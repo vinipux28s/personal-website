@@ -48,10 +48,16 @@ builder.Services.AddHttpClient<INotionService, NotionService>(client =>
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 
+builder.Services.AddHttpClient<IGitHubService, GitHubService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+
 // Register services
 builder.Services.AddScoped<IGymService, GymService>();
 builder.Services.AddScoped<IGtdService, GtdService>();
 builder.Services.AddScoped<INotionService, NotionService>();
+builder.Services.AddScoped<IGitHubService, GitHubService>();
 
 // Register Background Services
 builder.Services.AddHostedService<WgerBackgroundService>();

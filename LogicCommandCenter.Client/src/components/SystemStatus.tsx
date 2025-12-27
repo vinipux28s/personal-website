@@ -32,11 +32,11 @@ export function SystemStatus() {
   };
 
   const system = {
-    activeProjects: 3,
-    codeCommits: 247,
-    uptimePercentage: 99.9,
-    commitTrend: '+18%',
-    projectTrend: '+2 this month',
+    activeProjects: status?.system?.activeProjects ?? 3,
+    codeCommits: status?.system?.codeCommits ?? 247,
+    uptimePercentage: status?.system?.uptimePercentage ?? 99.9,
+    commitTrend: status?.system?.commitTrend ?? '+18%',
+    projectTrend: status?.system?.projectTrend ?? '+2 this month',
   };
 
   return (
