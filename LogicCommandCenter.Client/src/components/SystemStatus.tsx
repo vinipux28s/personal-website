@@ -17,15 +17,15 @@ export function SystemStatus() {
 
   // Computed values from backend data
   const gtd = {
-    tasksCompleted: 42, // Placeholder or fetch from another endpoint
-    totalTasks: 54,
-    velocityPercentage: gtdVelocity ? Math.round(gtdVelocity) : 78,
-    averageVelocity: 8.4,
+    tasksCompleted: status?.gtd?.tasksCompleted ?? 42,
+    totalTasks: status?.gtd?.totalTasks ?? 54,
+    velocityPercentage: gtdVelocity ? Math.round(gtdVelocity) : (status?.gtd?.velocityPercentage ? Math.round(status.gtd.velocityPercentage) : 78),
+    averageVelocity: status?.gtd?.averageVelocity ?? 8.4,
     syncStatus: isConnected ? 'Active' : 'Disconnected',
   };
 
   const gym = {
-    currentStreak: status?.gym?.currentStreak ?? 5,
+    currentStreak: status?.gym?.currentStreak ?? 0,
     sleepQuality: status?.gym?.sleepQuality ?? 8.2,
     recoveryPercentage: status?.gym?.recoveryPercentage ?? 92,
     status: status?.gym?.status ?? 'Optimal',

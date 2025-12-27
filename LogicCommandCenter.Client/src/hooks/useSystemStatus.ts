@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import * as signalR from '@microsoft/signalr';
-import { apiConfig } from '../api/config';
+import { apiConfig, apiFetch } from '../api/config';
 
 export interface GymStatus {
   currentStreak: number;
@@ -9,10 +9,18 @@ export interface GymStatus {
   status: string;
 }
 
+export interface GtdMetrics {
+  tasksCompleted: number;
+  totalTasks: number;
+  velocityPercentage: number;
+  averageVelocity: number;
+  syncStatus: string;
+}
+
 export interface SystemStatusResponse {
-  gtd: any; // Define properly if needed
+  gtd: GtdMetrics;
   gym: GymStatus;
-  system: any; // Define properly if needed
+  system: any;
   timestamp: string;
 }
 
@@ -30,6 +38,22 @@ export function useSystemStatus(): UseSystemStatusResult {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Fetch initial status via HTTP
+    const fetchInitialStatus = async () => {
+      try {
+        const data = await apiFetch<SystemStatusResponse>(apiConfig.endpoints.systemStatus);
+        console.log('Fetched initial system status:', data);
+        setStatus(data);
+        setLoading(false);
+      } catch (err) {
+        console.error('Error fetching initial system status:', err);
+        // Don't set loading to false here, let the timeout or SignalR handle it
+        // or maybe set it to false so we show *something* (even if null)
+      }
+    };
+
+    fetchInitialStatus();
+
     const connection = new signalR.HubConnectionBuilder()
       .withUrl(apiConfig.signalR.systemHealthHub)
       .withAutomaticReconnect()
@@ -52,9 +76,6 @@ export function useSystemStatus(): UseSystemStatusResult {
         await connection.start();
         setIsConnected(true);
         console.log('Connected to SystemHealthHub');
-        // If we don't get an immediate update, we might want to fetch initial state via API
-        // For now, we'll just set loading to false after a timeout if no data comes in
-        setTimeout(() => setLoading(false), 2000);
       } catch (err) {
         console.error('Error connecting to SystemHealthHub:', err);
         setIsConnected(false);
