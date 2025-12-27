@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Activity, TrendingUp, Shield } from 'lucide-react';
+import { Activity, TrendingUp } from 'lucide-react';
 import { RadarChart, PolarGrid, PolarAngleAxis, Radar, ResponsiveContainer } from 'recharts';
 
 export function CircularProgress({ value, label }: { value: number; label: string }) {
