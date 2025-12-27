@@ -1,0 +1,61 @@
+namespace LogicCommandCenter.Api.Models;
+
+/// <summary>
+/// Unified system status response for the health dashboard
+/// </summary>
+public record SystemStatusResponse
+{
+    public GtdMetrics Gtd { get; init; } = new();
+    public GymStatus Gym { get; init; } = new();
+    public SystemMetrics System { get; init; } = new();
+    public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// GTD (Getting Things Done) metrics from Notion integration
+/// </summary>
+public record GtdMetrics
+{
+    public int TasksCompleted { get; init; }
+    public int TotalTasks { get; init; }
+    public double VelocityPercentage => TotalTasks > 0 ? (double)TasksCompleted / TotalTasks * 100 : 0;
+    public double AverageVelocity { get; init; }
+    public string SyncStatus { get; init; } = "Active";
+    public DateTime LastSync { get; init; } = DateTime.UtcNow;
+}
+
+/// <summary>
+/// Gym and recovery metrics from Wger integration
+/// </summary>
+public record GymStatus
+{
+    public int CurrentStreak { get; init; }
+    public double SleepQuality { get; init; }
+    public int RecoveryPercentage { get; init; }
+    public string Status { get; init; } = "Optimal";
+    public List<WorkoutLog> RecentWorkouts { get; init; } = new();
+}
+
+/// <summary>
+/// Individual workout log entry from Wger
+/// </summary>
+public record WorkoutLog
+{
+    public int Id { get; init; }
+    public DateTime Date { get; init; }
+    public string Description { get; init; } = string.Empty;
+    public int DurationMinutes { get; init; }
+    public string Impression { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// General system metrics
+/// </summary>
+public record SystemMetrics
+{
+    public int ActiveProjects { get; init; }
+    public int CodeCommits { get; init; }
+    public double UptimePercentage { get; init; }
+    public string CommitTrend { get; init; } = "+0%";
+    public string ProjectTrend { get; init; } = "+0 this month";
+}
