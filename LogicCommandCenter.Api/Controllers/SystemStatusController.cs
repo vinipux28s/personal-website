@@ -43,7 +43,7 @@ public class SystemStatusController : ControllerBase
             // Fetch metrics in parallel for better performance
             var gtdTask = _gtdService.GetGtdMetricsAsync();
             var gymTask = _gymService.GetGymStatusAsync();
-            var githubTask = _gitHubService.GetTotalCommitsAsync();
+            var githubTask = _gitHubService.GetCommitStatsAsync();
 
             await Task.WhenAll(gtdTask, gymTask, githubTask);
 
@@ -78,7 +78,7 @@ public class SystemStatusController : ControllerBase
                     RecoveryPercentage = 92,
                     Status = "Optimal"
                 },
-                System = GetSystemMetrics(247), // Fallback value
+                System = GetSystemMetrics(new CommitStats { TotalCommits = 247, Trend = "+18%" }), // Fallback value
                 Timestamp = DateTime.UtcNow
             });
         }
@@ -125,15 +125,15 @@ public class SystemStatusController : ControllerBase
         });
     }
 
-    private static SystemMetrics GetSystemMetrics(int codeCommits)
+    private static SystemMetrics GetSystemMetrics(CommitStats commitStats)
     {
         // In production, these could come from actual monitoring services
         return new SystemMetrics
         {
             ActiveProjects = 3,
-            CodeCommits = codeCommits,
+            CodeCommits = commitStats.TotalCommits,
             UptimePercentage = 99.9,
-            CommitTrend = "+18%",
+            CommitTrend = commitStats.Trend,
             ProjectTrend = "+2 this month"
         };
     }

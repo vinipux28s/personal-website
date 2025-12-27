@@ -5,7 +5,7 @@ namespace LogicCommandCenter.Api.Services;
 
 public interface IGitHubService
 {
-    Task<int> GetTotalCommitsAsync();
+    Task<CommitStats> GetCommitStatsAsync();
 }
 
 public class GitHubService : IGitHubService
@@ -24,41 +24,73 @@ public class GitHubService : IGitHubService
         _httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("LogicCommandCenter", "1.0"));
     }
 
-    public async Task<int> GetTotalCommitsAsync()
+    public async Task<CommitStats> GetCommitStatsAsync()
     {
         var accounts = _configuration.GetSection("GitHub:Accounts").Get<GitHubAccountConfig[]>();
         if (accounts == null || accounts.Length == 0)
         {
             _logger.LogWarning("No GitHub accounts configured.");
-            return 0;
+            return new CommitStats { TotalCommits = 0, Trend = "0%" };
         }
 
-        var totalCommits = 0;
+        var currentYearCommits = 0;
+        var previousYearCommits = 0;
+
+        // Calculate dates for Year-Over-Year comparison
+        // Current period: Last 365 days
+        var now = DateTime.UtcNow;
+        var oneYearAgo = now.AddYears(-1);
+        var twoYearsAgo = now.AddYears(-2);
 
         foreach (var account in accounts)
         {
             if (string.IsNullOrEmpty(account.Username)) continue;
-            totalCommits += await GetUserCommitsAsync(account.Username, account.Token);
+            
+            // Fetch current year (last 365 days)
+            currentYearCommits += await GetUserCommitsAsync(account.Username, account.Token, oneYearAgo, now);
+            
+            // Fetch previous year (365 days before that)
+            previousYearCommits += await GetUserCommitsAsync(account.Username, account.Token, twoYearsAgo, oneYearAgo);
         }
 
-        return totalCommits;
+        // Calculate trend percentage
+        string trend;
+        if (previousYearCommits == 0)
+        {
+            trend = currentYearCommits > 0 ? "+100%" : "0%";
+        }
+        else
+        {
+            var percentageChange = ((double)(currentYearCommits - previousYearCommits) / previousYearCommits) * 100;
+            trend = $"{(percentageChange >= 0 ? "+" : "")}{percentageChange:F0}%";
+        }
+
+        return new CommitStats
+        {
+            TotalCommits = currentYearCommits,
+            Trend = trend
+        };
     }
 
-    private async Task<int> GetUserCommitsAsync(string username, string token)
+    private async Task<int> GetUserCommitsAsync(string username, string token, DateTime from, DateTime to)
     {
         try
         {
             var query = new
             {
                 query = @"
-                query($login: String!) {
+                query($login: String!, $from: DateTime!, $to: DateTime!) {
                   user(login: $login) {
-                    contributionsCollection {
+                    contributionsCollection(from: $from, to: $to) {
                       totalCommitContributions
                     }
                   }
                 }",
-                variables = new { login = username }
+                variables = new { 
+                    login = username,
+                    from = from.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+                    to = to.ToString("yyyy-MM-ddTHH:mm:ssZ")
+                }
             };
 
             var request = new HttpRequestMessage(HttpMethod.Post, "");

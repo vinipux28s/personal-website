@@ -31,3 +31,9 @@ public class GitHubAccountConfig
     public string Username { get; set; } = string.Empty;
     public string Token { get; set; } = string.Empty;
 }
+
+public class CommitStats
+{
+    public int TotalCommits { get; set; }
+    public string Trend { get; set; } = string.Empty;
+}
