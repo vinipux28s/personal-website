@@ -13,7 +13,7 @@ builder.Services.AddOpenApi();
 
 // Database Context
 builder.Services.AddDbContext<LogicCommandCenterContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Configure CORS for React client
 builder.Services.AddCors(options =>
