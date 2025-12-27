@@ -1,5 +1,5 @@
 // API configuration and base URL
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5236';
 
 export const apiConfig = {
   baseUrl: API_BASE_URL,
