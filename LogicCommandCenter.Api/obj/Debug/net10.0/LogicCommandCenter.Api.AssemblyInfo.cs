@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("LogicCommandCenter.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+7933a93a32606b01745a43435d5a8a1f9ad27ec5")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5a3c3826bd91ab75d0634bf103bcceea426ecb25")]
 [assembly: System.Reflection.AssemblyProductAttribute("LogicCommandCenter.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("LogicCommandCenter.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
