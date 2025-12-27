@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Activity, TrendingUp } from 'lucide-react';
+import { Activity, TrendingUp, Info } from 'lucide-react';
 import { RadarChart, PolarGrid, PolarAngleAxis, Radar, ResponsiveContainer } from 'recharts';
 
 export function CircularProgress({ value, label }: { value: number; label: string }) {
@@ -104,20 +104,32 @@ export function MetricCard({
   title, 
   value, 
   icon, 
-  trend 
+  trend,
+  tooltip
 }: { 
   title: string; 
   value: string; 
   icon: React.ReactNode; 
   trend?: string;
+  tooltip?: string;
 }) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
       whileInView={{ opacity: 1, scale: 1 }}
       viewport={{ once: true }}
-      className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl"
+      className="group relative rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl"
     >
+      {tooltip && (
+        <div className="absolute right-2 top-2 opacity-0 transition-opacity group-hover:opacity-100">
+          <div className="group/tooltip relative">
+            <Info className="h-4 w-4 text-gray-500 hover:text-gray-300 cursor-help" />
+            <div className="absolute right-0 top-6 z-50 w-48 rounded-lg border border-white/10 bg-[#1a1a24] p-2 text-xs text-gray-300 shadow-xl backdrop-blur-xl">
+              {tooltip}
+            </div>
+          </div>
+        </div>
+      )}
       <div className="flex items-start justify-between mb-4">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0070f3]/10 ring-1 ring-[#0070f3]/20">
           {icon}

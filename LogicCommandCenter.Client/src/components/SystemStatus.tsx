@@ -128,12 +128,14 @@ export function SystemStatus() {
                     value={String(system.activeProjects)}
                     icon={<Layers className="h-5 w-5 text-[#0070f3]" />}
                     trend={system.projectTrend}
+                    tooltip="Projects I'm currently procrastinating on"
                   />
                   <MetricCard
                     title="Code Commits"
                     value={String(system.codeCommits)}
                     icon={<Code2 className="h-5 w-5 text-[#0070f3]" />}
                     trend={system.commitTrend}
+                    tooltip="Total commits across all accounts in the last 3 months"
                   />
                 </div>
 
@@ -141,6 +143,7 @@ export function SystemStatus() {
                   title="API Uptime"
                   value={`${system.uptimePercentage}%`}
                   icon={<Cpu className="h-5 w-5 text-[#0070f3]" />}
+                  tooltip="Time since I last broke production"
                 />
 
                 {/* GTD Metric Card */}

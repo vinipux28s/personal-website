@@ -36,21 +36,21 @@ public class GitHubService : IGitHubService
         var currentYearCommits = 0;
         var previousYearCommits = 0;
 
-        // Calculate dates for Year-Over-Year comparison
-        // Current period: Last 365 days
+        // Calculate dates for Period-Over-Period comparison
+        // Current period: Last 3 months
         var now = DateTime.UtcNow;
-        var oneYearAgo = now.AddYears(-1);
-        var twoYearsAgo = now.AddYears(-2);
+        var currentPeriodStart = now.AddMonths(-3);
+        var previousPeriodStart = currentPeriodStart.AddMonths(-3);
 
         foreach (var account in accounts)
         {
             if (string.IsNullOrEmpty(account.Username)) continue;
             
-            // Fetch current year (last 365 days)
-            currentYearCommits += await GetUserCommitsAsync(account.Username, account.Token, oneYearAgo, now);
+            // Fetch current period
+            currentYearCommits += await GetUserCommitsAsync(account.Username, account.Token, currentPeriodStart, now);
             
-            // Fetch previous year (365 days before that)
-            previousYearCommits += await GetUserCommitsAsync(account.Username, account.Token, twoYearsAgo, oneYearAgo);
+            // Fetch previous period
+            previousYearCommits += await GetUserCommitsAsync(account.Username, account.Token, previousPeriodStart, currentPeriodStart);
         }
 
         // Calculate trend percentage
