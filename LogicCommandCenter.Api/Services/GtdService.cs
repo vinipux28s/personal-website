@@ -161,9 +161,15 @@ public class GtdService : IGtdService
 
     private async Task<NotionQueryResponse?> QueryDatabaseAsync(string databaseId, object? filter)
     {
-        var requestContent = filter != null
-            ? JsonContent.Create(filter)
-            : new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+        HttpContent requestContent;
+        if (filter != null)
+        {
+            requestContent = JsonContent.Create(filter);
+        }
+        else
+        {
+            requestContent = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
+        }
 
         var response = await _httpClient.PostAsync($"/databases/{databaseId}/query", requestContent);
 
