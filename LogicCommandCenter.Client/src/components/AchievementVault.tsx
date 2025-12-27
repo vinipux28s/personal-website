@@ -138,10 +138,11 @@ export function AchievementVault() {
           </h2>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 auto-rows-[minmax(180px,auto)]">
           {featuredAchievements.map((achievement, index) => {
             const Icon = categoryIcons[achievement.category];
             const color = categoryColors[achievement.category];
+            const isPrimary = index === 0;
 
             return (
               <motion.div
@@ -151,9 +152,11 @@ export function AchievementVault() {
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.1 }}
                 whileHover={{ y: -8 }}
-                className="group relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]"
+                className={`group relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)] ${
+                  isPrimary ? 'md:col-span-2 md:row-span-2' : 'md:col-span-2 md:row-span-1'
+                }`}
               >
-                <div className="relative z-10">
+                <div className="relative z-10 h-full flex flex-col">
                   <div className="mb-4 flex items-start justify-between">
                     <div
                       className="flex h-12 w-12 items-center justify-center rounded-lg"
@@ -167,19 +170,19 @@ export function AchievementVault() {
                     <span className="text-xs text-gray-500 font-mono">{achievement.year}</span>
                   </div>
 
-                  <h3 className="mb-3 text-white leading-snug">
+                  <h3 className={`mb-3 text-white leading-snug ${isPrimary ? 'text-2xl' : 'text-lg'}`}>
                     {achievement.title}
                   </h3>
 
                   {achievement.context && (
-                    <p className="mb-4 text-sm text-gray-400 leading-relaxed">
+                    <p className="mb-4 text-sm text-gray-400 leading-relaxed flex-grow">
                       {achievement.context}
                     </p>
                   )}
 
                   {achievement.impact && (
                     <div
-                      className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs"
+                      className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs w-fit"
                       style={{
                         backgroundColor: `${color}10`,
                         border: `1px solid ${color}30`,

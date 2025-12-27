@@ -1,5 +1,6 @@
 using LogicCommandCenter.Api.Services;
 using LogicCommandCenter.Api.Hubs;
+using LogicCommandCenter.Api.BackgroundServices;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -42,9 +43,18 @@ builder.Services.AddHttpClient<IGtdService, GtdService>(client =>
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 
+builder.Services.AddHttpClient<INotionService, NotionService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+
 // Register services
 builder.Services.AddScoped<IGymService, GymService>();
 builder.Services.AddScoped<IGtdService, GtdService>();
+builder.Services.AddScoped<INotionService, NotionService>();
+
+// Register Background Services
+builder.Services.AddHostedService<WgerBackgroundService>();
 
 var app = builder.Build();
 
@@ -65,6 +75,7 @@ app.MapControllers();
 
 // Map SignalR hub
 app.MapHub<LogicHub>("/hubs/logic");
+app.MapHub<SystemHealthHub>("/hubs/systemhealth");
 
 // Health check endpoint at root
 app.MapGet("/", () => Results.Ok(new
@@ -77,7 +88,8 @@ app.MapGet("/", () => Results.Ok(new
     {
         SystemStatus = "/api/systemstatus",
         Achievements = "/api/achievements",
-        SignalR = "/hubs/logic"
+        SignalR = "/hubs/logic",
+        SystemHealthHub = "/hubs/systemhealth"
     }
 }));
 
