@@ -135,7 +135,7 @@ export function SystemStatus() {
                     value={String(system.codeCommits)}
                     icon={<Code2 className="h-5 w-5 text-[#0070f3]" />}
                     trend={system.commitTrend}
-                    tooltip="Total commits across all accounts in the last 3 months"
+                    tooltip="Total commits across all accounts in the last 2 weeks"
                   />
                 </div>
 

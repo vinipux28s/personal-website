@@ -37,10 +37,10 @@ public class GitHubService : IGitHubService
         var previousYearCommits = 0;
 
         // Calculate dates for Period-Over-Period comparison
-        // Current period: Last 3 months
+        // Current period: Last 2 weeks
         var now = DateTime.UtcNow;
-        var currentPeriodStart = now.AddMonths(-3);
-        var previousPeriodStart = currentPeriodStart.AddMonths(-3);
+        var currentPeriodStart = now.AddDays(-14);
+        var previousPeriodStart = currentPeriodStart.AddDays(-14);
 
         foreach (var account in accounts)
         {
