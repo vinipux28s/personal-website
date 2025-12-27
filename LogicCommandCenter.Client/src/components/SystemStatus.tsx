@@ -1,10 +1,43 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Activity, X, ChevronLeft, Layers, Code2, Cpu } from 'lucide-react';
+import { Activity, X, ChevronLeft, Layers, Code2, Cpu, RefreshCw } from 'lucide-react';
 import { CircularProgress, StatusBar, TechRadar, MetricCard } from './DashboardWidgets';
+import { useSystemStatus } from '../api/hooks';
 
 export function SystemStatus() {
   const [isOpen, setIsOpen] = useState(false);
+  const { data: systemStatus, loading, error, refetch } = useSystemStatus(30000);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setIsRefreshing(true);
+    await refetch();
+    setTimeout(() => setIsRefreshing(false), 500);
+  };
+
+  // Computed values from backend data
+  const gtd = systemStatus?.gtd ?? {
+    tasksCompleted: 42,
+    totalTasks: 54,
+    velocityPercentage: 78,
+    averageVelocity: 8.4,
+    syncStatus: 'Active',
+  };
+
+  const gym = systemStatus?.gym ?? {
+    currentStreak: 5,
+    sleepQuality: 8.2,
+    recoveryPercentage: 92,
+    status: 'Optimal',
+  };
+
+  const system = systemStatus?.system ?? {
+    activeProjects: 3,
+    codeCommits: 247,
+    uptimePercentage: 99.9,
+    commitTrend: '+18%',
+    projectTrend: '+2 this month',
+  };
 
   return (
     <>
@@ -57,19 +90,32 @@ export function SystemStatus() {
                       <h2 className="text-white" style={{ fontSize: '1.5rem', fontWeight: 600 }}>
                         System Health Dashboard
                       </h2>
+                      {loading && (
+                        <span className="text-xs text-gray-500 ml-2">Loading...</span>
+                      )}
                     </div>
                     <p className="text-sm text-gray-500">
                       Real-time metrics tracking productivity and performance
                     </p>
                   </div>
-                  <motion.button
-                    whileHover={{ scale: 1.1, rotate: 90 }}
-                    whileTap={{ scale: 0.9 }}
-                    onClick={() => setIsOpen(false)}
-                    className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 transition-all hover:border-white/20 hover:bg-white/10 hover:text-white"
-                  >
-                    <X className="h-5 w-5" />
-                  </motion.button>
+                  <div className="flex items-center gap-2">
+                    <motion.button
+                      whileHover={{ scale: 1.1 }}
+                      whileTap={{ scale: 0.9 }}
+                      onClick={handleRefresh}
+                      className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 transition-all hover:border-white/20 hover:bg-white/10 hover:text-white"
+                    >
+                      <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                    </motion.button>
+                    <motion.button
+                      whileHover={{ scale: 1.1, rotate: 90 }}
+                      whileTap={{ scale: 0.9 }}
+                      onClick={() => setIsOpen(false)}
+                      className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 transition-all hover:border-white/20 hover:bg-white/10 hover:text-white"
+                    >
+                      <X className="h-5 w-5" />
+                    </motion.button>
+                  </div>
                 </div>
               </div>
 
@@ -79,21 +125,21 @@ export function SystemStatus() {
                 <div className="grid grid-cols-2 gap-4">
                   <MetricCard
                     title="Active Projects"
-                    value="3"
+                    value={String(system.activeProjects)}
                     icon={<Layers className="h-5 w-5 text-[#0070f3]" />}
-                    trend="+2 this month"
+                    trend={system.projectTrend}
                   />
                   <MetricCard
                     title="Code Commits"
-                    value="247"
+                    value={String(system.codeCommits)}
                     icon={<Code2 className="h-5 w-5 text-[#0070f3]" />}
-                    trend="+18%"
+                    trend={system.commitTrend}
                   />
                 </div>
 
                 <MetricCard
                   title="API Uptime"
-                  value="99.9%"
+                  value={`${system.uptimePercentage}%`}
                   icon={<Cpu className="h-5 w-5 text-[#0070f3]" />}
                 />
 
@@ -101,18 +147,18 @@ export function SystemStatus() {
                 <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl">
                   <h3 className="mb-6 text-white">GTD Task Velocity</h3>
                   <div className="flex flex-col items-center justify-center gap-6">
-                    <CircularProgress value={78} label="Sprint Progress" />
+                    <CircularProgress value={Math.round(gtd.velocityPercentage)} label="Sprint Progress" />
                     <div className="w-full space-y-4">
                       <div className="space-y-2">
                         <div className="flex justify-between text-sm">
                           <span className="text-gray-400">Tasks Completed</span>
-                          <span className="text-white">42/54</span>
+                          <span className="text-white">{gtd.tasksCompleted}/{gtd.totalTasks}</span>
                         </div>
                         <div className="h-2 overflow-hidden rounded-full bg-white/5">
                           <motion.div
                             className="h-full bg-gradient-to-r from-[#0070f3] to-[#00c3ff]"
                             initial={{ width: 0 }}
-                            animate={{ width: '78%' }}
+                            animate={{ width: `${gtd.velocityPercentage}%` }}
                             transition={{ duration: 1.5, ease: "easeOut" }}
                           />
                         </div>
@@ -120,11 +166,11 @@ export function SystemStatus() {
                       <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/5">
                         <div>
                           <p className="text-xs text-gray-500 mb-1">Avg Velocity</p>
-                          <p className="text-sm text-white">8.4 tasks/day</p>
+                          <p className="text-sm text-white">{gtd.averageVelocity.toFixed(1)} tasks/day</p>
                         </div>
                         <div>
                           <p className="text-xs text-gray-500 mb-1">Notion Sync</p>
-                          <p className="text-sm text-[#0070f3]">Active</p>
+                          <p className={`text-sm ${gtd.syncStatus === 'Active' ? 'text-[#0070f3]' : 'text-gray-400'}`}>{gtd.syncStatus}</p>
                         </div>
                       </div>
                     </div>
@@ -135,21 +181,23 @@ export function SystemStatus() {
                 <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl">
                   <StatusBar
                     label="System Recovery Status"
-                    status="Optimal"
-                    percentage={92}
+                    status={gym.status}
+                    percentage={gym.recoveryPercentage}
                   />
                   <div className="grid grid-cols-3 gap-4 mt-6 pt-6 border-t border-white/5">
                     <div>
                       <p className="text-xs text-gray-500 mb-1">Gym Streak</p>
-                      <p className="text-sm text-white">5 days</p>
+                      <p className="text-sm text-white">{gym.currentStreak} days</p>
                     </div>
                     <div>
                       <p className="text-xs text-gray-500 mb-1">Sleep Quality</p>
-                      <p className="text-sm text-white">8.2/10</p>
+                      <p className="text-sm text-white">{gym.sleepQuality.toFixed(1)}/10</p>
                     </div>
                     <div>
                       <p className="text-xs text-gray-500 mb-1">Burnout Risk</p>
-                      <p className="text-sm text-emerald-400">Low</p>
+                      <p className={`text-sm ${gym.recoveryPercentage >= 80 ? 'text-emerald-400' : gym.recoveryPercentage >= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
+                        {gym.recoveryPercentage >= 80 ? 'Low' : gym.recoveryPercentage >= 50 ? 'Medium' : 'High'}
+                      </p>
                     </div>
                   </div>
                 </div>
