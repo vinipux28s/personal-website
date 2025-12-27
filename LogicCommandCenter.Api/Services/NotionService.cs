@@ -5,6 +5,7 @@ namespace LogicCommandCenter.Api.Services;
 public interface INotionService
 {
     Task<NotionPage> GetPageAsync(string pageId);
+    Task<List<NotionPage>> GetDatabaseTasksAsync(string databaseId);
     Task<double> CalculateGtdVelocityAsync();
 }
 
@@ -39,6 +40,39 @@ public class NotionService : INotionService
         response.EnsureSuccessStatusCode();
         
         return await response.Content.ReadFromJsonAsync<NotionPage>();
+    }
+
+    public async Task<List<NotionPage>> GetDatabaseTasksAsync(string databaseId)
+    {
+        var results = new List<NotionPage>();
+        string? cursor = null;
+        bool hasMore = true;
+
+        while (hasMore)
+        {
+            var query = new { start_cursor = cursor };
+            var response = await _httpClient.PostAsJsonAsync($"databases/{databaseId}/query", query);
+            
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogError("Failed to fetch Notion database: {StatusCode}", response.StatusCode);
+                break;
+            }
+
+            var data = await response.Content.ReadFromJsonAsync<NotionQueryResponse>();
+            if (data != null)
+            {
+                results.AddRange(data.Results);
+                hasMore = data.HasMore;
+                cursor = data.NextCursor;
+            }
+            else
+            {
+                hasMore = false;
+            }
+        }
+
+        return results;
     }
 
     public async Task<double> CalculateGtdVelocityAsync()

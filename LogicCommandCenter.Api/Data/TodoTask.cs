@@ -1,0 +1,20 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace LogicCommandCenter.Api.Data;
+
+public class TodoTask
+{
+    [Key]
+    public int Id { get; set; }
+
+    [Required]
+    public string NotionId { get; set; } = string.Empty;
+
+    public string Title { get; set; } = string.Empty;
+
+    public string Status { get; set; } = string.Empty;
+
+    public DateTime LastEdited { get; set; }
+
+    public DateTime? DueDate { get; set; }
+}

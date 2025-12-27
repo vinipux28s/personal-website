@@ -11,16 +11,16 @@ namespace LogicCommandCenter.Api.Controllers;
 public class NotionWebhookController : ControllerBase
 {
     private readonly INotionService _notionService;
-    private readonly IHubContext<SystemHealthHub> _hubContext;
+    private readonly INotionSyncService _notionSyncService;
     private readonly ILogger<NotionWebhookController> _logger;
 
     public NotionWebhookController(
         INotionService notionService, 
-        IHubContext<SystemHealthHub> hubContext,
+        INotionSyncService notionSyncService,
         ILogger<NotionWebhookController> logger)
     {
         _notionService = notionService;
-        _hubContext = hubContext;
+        _notionSyncService = notionSyncService;
         _logger = logger;
     }
 
@@ -39,13 +39,10 @@ public class NotionWebhookController : ControllerBase
             // 1. Fetch full page properties
             var page = await _notionService.GetPageAsync(payload.Data.Id);
             
-            // 2. Calculate GTD Velocity (mocked or real logic)
-            var velocity = await _notionService.CalculateGtdVelocityAsync();
+            // 2. Sync to local database
+            await _notionSyncService.SyncPageAsync(page);
             
-            // 3. Broadcast updates
-            await _hubContext.Clients.All.SendAsync("ReceiveGtdVelocity", velocity);
-            
-            return Ok(new { message = "Processed", pageId = page.Id, velocity });
+            return Ok(new { message = "Processed", pageId = page.Id });
         }
         catch (Exception ex)
         {

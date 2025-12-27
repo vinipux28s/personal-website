@@ -2,11 +2,18 @@ using LogicCommandCenter.Api.Services;
 using LogicCommandCenter.Api.Hubs;
 using LogicCommandCenter.Api.BackgroundServices;
 
+using LogicCommandCenter.Api.Data;
+using Microsoft.EntityFrameworkCore;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+
+// Database Context
+builder.Services.AddDbContext<LogicCommandCenterContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Configure CORS for React client
 builder.Services.AddCors(options =>
@@ -57,10 +64,12 @@ builder.Services.AddHttpClient<IGitHubService, GitHubService>(client =>
 builder.Services.AddScoped<IGymService, GymService>();
 builder.Services.AddScoped<IGtdService, GtdService>();
 builder.Services.AddScoped<INotionService, NotionService>();
+builder.Services.AddScoped<INotionSyncService, NotionSyncService>();
 builder.Services.AddScoped<IGitHubService, GitHubService>();
 
 // Register Background Services
 builder.Services.AddHostedService<WgerBackgroundService>();
+builder.Services.AddHostedService<NotionSyncStartupService>();
 
 var app = builder.Build();
 
