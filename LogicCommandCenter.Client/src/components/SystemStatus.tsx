@@ -2,41 +2,41 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Activity, X, ChevronLeft, Layers, Code2, Cpu, RefreshCw } from 'lucide-react';
 import { CircularProgress, StatusBar, TechRadar, MetricCard } from './DashboardWidgets';
-import { useSystemStatus } from '../api/hooks';
+import { useSystemStatus } from '../hooks/useSystemStatus';
 
 export function SystemStatus() {
   const [isOpen, setIsOpen] = useState(false);
-  const { data: systemStatus, loading, error, refetch } = useSystemStatus(30000);
+  const { status, gtdVelocity, isConnected, loading } = useSystemStatus();
   const [isRefreshing, setIsRefreshing] = useState(false);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await refetch();
+    // SignalR updates automatically, but we could force a fetch if we had a method
     setTimeout(() => setIsRefreshing(false), 500);
   };
 
   // Computed values from backend data
-  const gtd = systemStatus?.gtd ?? {
-    tasksCompleted: 42,
-    totalTasks: 54,
-    velocityPercentage: 78,
-    averageVelocity: 8.4,
-    syncStatus: 'Active',
+  const gtd = {
+    tasksCompleted: status?.gtd?.tasksCompleted ?? 42,
+    totalTasks: status?.gtd?.totalTasks ?? 54,
+    velocityPercentage: gtdVelocity ? Math.round(gtdVelocity) : (status?.gtd?.velocityPercentage ? Math.round(status.gtd.velocityPercentage) : 78),
+    averageVelocity: status?.gtd?.averageVelocity ?? 8.4,
+    syncStatus: isConnected ? 'Active' : 'Disconnected',
   };
 
-  const gym = systemStatus?.gym ?? {
-    currentStreak: 5,
-    sleepQuality: 8.2,
-    recoveryPercentage: 92,
-    status: 'Optimal',
+  const gym = {
+    currentStreak: status?.gym?.currentStreak ?? 0,
+    sleepQuality: status?.gym?.sleepQuality ?? 8.2,
+    recoveryPercentage: status?.gym?.recoveryPercentage ?? 92,
+    status: status?.gym?.status ?? 'Optimal',
   };
 
-  const system = systemStatus?.system ?? {
-    activeProjects: 3,
-    codeCommits: 247,
-    uptimePercentage: 99.9,
-    commitTrend: '+18%',
-    projectTrend: '+2 this month',
+  const system = {
+    activeProjects: status?.system?.activeProjects ?? 3,
+    codeCommits: status?.system?.codeCommits ?? 247,
+    uptimePercentage: status?.system?.uptimePercentage ?? 99.9,
+    commitTrend: status?.system?.commitTrend ?? '+18%',
+    projectTrend: status?.system?.projectTrend ?? '+2 this month',
   };
 
   return (

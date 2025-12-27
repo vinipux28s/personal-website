@@ -13,6 +13,7 @@ export const apiConfig = {
   },
   signalR: {
     logicHub: `${API_BASE_URL}/hubs/logic`,
+    systemHealthHub: `${API_BASE_URL}/hubs/systemhealth`,
   },
 };
 

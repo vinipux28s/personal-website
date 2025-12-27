@@ -13,15 +13,18 @@ public class SystemStatusController : ControllerBase
 {
     private readonly IGymService _gymService;
     private readonly IGtdService _gtdService;
+    private readonly IGitHubService _gitHubService;
     private readonly ILogger<SystemStatusController> _logger;
 
     public SystemStatusController(
         IGymService gymService,
         IGtdService gtdService,
+        IGitHubService gitHubService,
         ILogger<SystemStatusController> logger)
     {
         _gymService = gymService;
         _gtdService = gtdService;
+        _gitHubService = gitHubService;
         _logger = logger;
     }
 
@@ -40,14 +43,15 @@ public class SystemStatusController : ControllerBase
             // Fetch metrics in parallel for better performance
             var gtdTask = _gtdService.GetGtdMetricsAsync();
             var gymTask = _gymService.GetGymStatusAsync();
+            var githubTask = _gitHubService.GetTotalCommitsAsync();
 
-            await Task.WhenAll(gtdTask, gymTask);
+            await Task.WhenAll(gtdTask, gymTask, githubTask);
 
             var response = new SystemStatusResponse
             {
                 Gtd = await gtdTask,
                 Gym = await gymTask,
-                System = GetSystemMetrics(),
+                System = GetSystemMetrics(await githubTask),
                 Timestamp = DateTime.UtcNow
             };
 
@@ -74,7 +78,7 @@ public class SystemStatusController : ControllerBase
                     RecoveryPercentage = 92,
                     Status = "Optimal"
                 },
-                System = GetSystemMetrics(),
+                System = GetSystemMetrics(247), // Fallback value
                 Timestamp = DateTime.UtcNow
             });
         }
@@ -121,13 +125,13 @@ public class SystemStatusController : ControllerBase
         });
     }
 
-    private static SystemMetrics GetSystemMetrics()
+    private static SystemMetrics GetSystemMetrics(int codeCommits)
     {
         // In production, these could come from actual monitoring services
         return new SystemMetrics
         {
             ActiveProjects = 3,
-            CodeCommits = 247,
+            CodeCommits = codeCommits,
             UptimePercentage = 99.9,
             CommitTrend = "+18%",
             ProjectTrend = "+2 this month"

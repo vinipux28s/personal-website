@@ -20,7 +20,7 @@ public class GymService : IGymService
     private readonly ILogger<GymService> _logger;
     private readonly IConfiguration _configuration;
 
-    private const string WgerBaseUrl = "https://wger.de/api/v2";
+    private const string WgerBaseUrl = "https://wger.de/api/v2/";
 
     public GymService(
         HttpClient httpClient,
@@ -75,7 +75,7 @@ public class GymService : IGymService
         try
         {
             // Fetch workout sessions from Wger API
-            var response = await _httpClient.GetAsync($"/workoutsession/?limit={count}&ordering=-date");
+            var response = await _httpClient.GetAsync($"workoutsession/?limit={count}&ordering=-date");
             
             if (response.IsSuccessStatusCode)
             {
