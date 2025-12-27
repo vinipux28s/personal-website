@@ -22,34 +22,29 @@ public class GitHubService : IGitHubService
 
         _httpClient.BaseAddress = new Uri("https://api.github.com/graphql");
         _httpClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("LogicCommandCenter", "1.0"));
-        
-        var token = _configuration["GitHub:ApiToken"];
-        if (!string.IsNullOrEmpty(token))
-        {
-            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        }
     }
 
     public async Task<int> GetTotalCommitsAsync()
     {
-        var usernames = _configuration.GetSection("GitHub:Usernames").Get<string[]>();
-        if (usernames == null || usernames.Length == 0)
+        var accounts = _configuration.GetSection("GitHub:Accounts").Get<GitHubAccountConfig[]>();
+        if (accounts == null || accounts.Length == 0)
         {
-            _logger.LogWarning("No GitHub usernames configured.");
+            _logger.LogWarning("No GitHub accounts configured.");
             return 0;
         }
 
         var totalCommits = 0;
 
-        foreach (var username in usernames)
+        foreach (var account in accounts)
         {
-            totalCommits += await GetUserCommitsAsync(username);
+            if (string.IsNullOrEmpty(account.Username)) continue;
+            totalCommits += await GetUserCommitsAsync(account.Username, account.Token);
         }
 
         return totalCommits;
     }
 
-    private async Task<int> GetUserCommitsAsync(string username)
+    private async Task<int> GetUserCommitsAsync(string username, string token)
     {
         try
         {
@@ -66,7 +61,15 @@ public class GitHubService : IGitHubService
                 variables = new { login = username }
             };
 
-            var response = await _httpClient.PostAsJsonAsync("", query);
+            var request = new HttpRequestMessage(HttpMethod.Post, "");
+            request.Content = JsonContent.Create(query);
+
+            if (!string.IsNullOrEmpty(token))
+            {
+                request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            }
+
+            var response = await _httpClient.SendAsync(request);
             
             if (!response.IsSuccessStatusCode)
             {

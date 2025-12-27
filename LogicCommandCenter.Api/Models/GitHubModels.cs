@@ -25,3 +25,9 @@ public class ContributionsCollection
     [JsonPropertyName("totalCommitContributions")]
     public int TotalCommitContributions { get; set; }
 }
+
+public class GitHubAccountConfig
+{
+    public string Username { get; set; } = string.Empty;
+    public string Token { get; set; } = string.Empty;
+}
