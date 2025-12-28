@@ -23,7 +23,7 @@ public class NotionService : INotionService
         
         _httpClient.BaseAddress = new Uri("https://api.notion.com/v1/");
         _httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {_configuration["Notion:ApiToken"]}");
-        _httpClient.DefaultRequestHeaders.Add("Notion-Version", "2025-09-03");
+        _httpClient.DefaultRequestHeaders.Add("Notion-Version", "2022-06-28");
     }
 
     public async Task<NotionPage> GetPageAsync(string pageId)
@@ -34,7 +34,7 @@ public class NotionService : INotionService
         {
              _httpClient.DefaultRequestHeaders.Remove("Notion-Version");
         }
-        _httpClient.DefaultRequestHeaders.Add("Notion-Version", "2025-09-03");
+        _httpClient.DefaultRequestHeaders.Add("Notion-Version", "2022-06-28");
         
         var response = await _httpClient.GetAsync($"pages/{pageId}");
         response.EnsureSuccessStatusCode();
@@ -50,12 +50,22 @@ public class NotionService : INotionService
 
         while (hasMore)
         {
-            var query = new { start_cursor = cursor };
+            object query;
+            if (string.IsNullOrEmpty(cursor))
+            {
+                query = new { };
+            }
+            else
+            {
+                query = new { start_cursor = cursor };
+            }
+
             var response = await _httpClient.PostAsJsonAsync($"databases/{databaseId}/query", query);
             
             if (!response.IsSuccessStatusCode)
             {
-                _logger.LogError("Failed to fetch Notion database: {StatusCode}", response.StatusCode);
+                var errorContent = await response.Content.ReadAsStringAsync();
+                _logger.LogError("Failed to fetch Notion database: {StatusCode}. Response: {ErrorContent}", response.StatusCode, errorContent);
                 break;
             }
 
