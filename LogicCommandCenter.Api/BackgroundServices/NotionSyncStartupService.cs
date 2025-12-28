@@ -29,7 +29,10 @@ public class NotionSyncStartupService : IHostedService
                 {
                     // Ensure database exists
                     var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
-                    await context.Database.EnsureCreatedAsync(cancellationToken);
+                    // EnsureCreatedAsync does NOT apply migrations if the DB exists.
+                    // We should use MigrateAsync to ensure schema is up to date.
+                    // await context.Database.EnsureCreatedAsync(cancellationToken);
+                    await context.Database.MigrateAsync(cancellationToken);
 
                     // Small delay to ensure other services are ready
                     await Task.Delay(5000, cancellationToken);
