@@ -5,25 +5,25 @@ namespace LogicCommandCenter.Api.Models;
 public class NotionWebhookPayload
 {
     [JsonPropertyName("data")]
-    public NotionData Data { get; set; }
+    public NotionData? Data { get; set; }
 }
 
 public class NotionData
 {
     [JsonPropertyName("id")]
-    public string Id { get; set; }
+    public string? Id { get; set; }
 }
 
 public class NotionQueryResponse
 {
     [JsonPropertyName("object")]
-    public string Object { get; set; }
+    public string? Object { get; set; }
     
     [JsonPropertyName("results")]
-    public List<NotionPage> Results { get; set; }
+    public List<NotionPage>? Results { get; set; }
     
     [JsonPropertyName("next_cursor")]
-    public string NextCursor { get; set; }
+    public string? NextCursor { get; set; }
     
     [JsonPropertyName("has_more")]
     public bool HasMore { get; set; }
@@ -32,10 +32,10 @@ public class NotionQueryResponse
 public class NotionPage
 {
     [JsonPropertyName("id")]
-    public string Id { get; set; }
+    public string? Id { get; set; }
     
     [JsonPropertyName("object")]
-    public string Object { get; set; }
+    public string? Object { get; set; }
     
     [JsonPropertyName("created_time")]
     public DateTime CreatedTime { get; set; }
@@ -44,40 +44,40 @@ public class NotionPage
     public DateTime LastEditedTime { get; set; }
     
     [JsonPropertyName("properties")]
-    public Dictionary<string, NotionProperty> Properties { get; set; }
+    public Dictionary<string, NotionProperty>? Properties { get; set; }
 }
 
 public class NotionProperty
 {
     [JsonPropertyName("id")]
-    public string Id { get; set; }
+    public string? Id { get; set; }
     
     [JsonPropertyName("type")]
-    public string Type { get; set; }
+    public string? Type { get; set; }
     
     [JsonPropertyName("checkbox")]
     public bool? Checkbox { get; set; }
     
     [JsonPropertyName("status")]
-    public NotionStatus Status { get; set; }
+    public NotionStatus? Status { get; set; }
     
     [JsonPropertyName("date")]
-    public NotionDate Date { get; set; }
+    public NotionDate? Date { get; set; }
     
     [JsonPropertyName("title")]
-    public List<NotionRichText> Title { get; set; }
+    public List<NotionRichText>? Title { get; set; }
 
     [JsonPropertyName("formula")]
-    public NotionFormula Formula { get; set; }
+    public NotionFormula? Formula { get; set; }
 }
 
 public class NotionFormula
 {
     [JsonPropertyName("type")]
-    public string Type { get; set; }
+    public string? Type { get; set; }
 
     [JsonPropertyName("string")]
-    public string String { get; set; }
+    public string? String { get; set; }
 
     [JsonPropertyName("boolean")]
     public bool? Boolean { get; set; }
@@ -86,26 +86,26 @@ public class NotionFormula
 public class NotionStatus
 {
     [JsonPropertyName("id")]
-    public string Id { get; set; }
+    public string? Id { get; set; }
 
     [JsonPropertyName("name")]
-    public string Name { get; set; }
+    public string? Name { get; set; }
     
     [JsonPropertyName("color")]
-    public string Color { get; set; }
+    public string? Color { get; set; }
 }
 
 public class NotionDate
 {
     [JsonPropertyName("start")]
-    public string Start { get; set; }
+    public string? Start { get; set; }
     
     [JsonPropertyName("end")]
-    public string End { get; set; }
+    public string? End { get; set; }
 }
 
 public class NotionRichText
 {
     [JsonPropertyName("plain_text")]
-    public string PlainText { get; set; }
+    public string? PlainText { get; set; }
 }

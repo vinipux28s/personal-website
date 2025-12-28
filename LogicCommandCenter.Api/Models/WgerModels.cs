@@ -8,7 +8,7 @@ public class WgerWorkoutLog
     public int Id { get; set; }
     
     [JsonPropertyName("date")]
-    public string Date { get; set; }
+    public string? Date { get; set; }
     
     [JsonPropertyName("reps")]
     public int Reps { get; set; }
@@ -20,5 +20,5 @@ public class WgerWorkoutLog
 public class WgerResponse<T>
 {
     [JsonPropertyName("results")]
-    public List<T> Results { get; set; }
+    public List<T>? Results { get; set; }
 }
