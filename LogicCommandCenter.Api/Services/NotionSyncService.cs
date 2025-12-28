@@ -111,7 +111,7 @@ public class NotionSyncService : INotionSyncService
         {
             var newTask = new TodoTask
             {
-                NotionId = page.Id,
+                NotionId = page.Id ?? string.Empty,
                 Title = title,
                 Status = status,
                 LastEdited = page.LastEditedTime,
@@ -125,16 +125,19 @@ public class NotionSyncService : INotionSyncService
 
     private string ExtractTitle(NotionPage page)
     {
-        if (page.Properties.TryGetValue("Name", out var prop) && prop.Title != null && prop.Title.Count > 0)
+        if (page.Properties != null && page.Properties.TryGetValue("Name", out var prop) && prop.Title != null && prop.Title.Count > 0)
         {
-            return prop.Title[0].PlainText;
+            return prop.Title[0].PlainText ?? "Untitled";
         }
         // Fallback for different property names if "Name" isn't the title
-        foreach (var p in page.Properties.Values)
+        if (page.Properties != null)
         {
-            if (p.Type == "title" && p.Title != null && p.Title.Count > 0)
+            foreach (var p in page.Properties.Values)
             {
-                return p.Title[0].PlainText;
+                if (p.Type == "title" && p.Title != null && p.Title.Count > 0)
+                {
+                    return p.Title[0].PlainText ?? "Untitled";
+                }
             }
         }
         return "Untitled";
@@ -142,6 +145,8 @@ public class NotionSyncService : INotionSyncService
 
     private string ExtractStatus(NotionPage page)
     {
+        if (page.Properties == null) return "Unknown";
+
         // Try "isDone" formula first
         if (page.Properties.TryGetValue("isDone", out var isDoneProp) && isDoneProp.Formula != null && isDoneProp.Formula.Boolean.HasValue)
         {
@@ -150,14 +155,14 @@ public class NotionSyncService : INotionSyncService
 
         if (page.Properties.TryGetValue("Status", out var prop) && prop.Status != null)
         {
-            return prop.Status.Name;
+            return prop.Status.Name ?? "Unknown";
         }
         return "Unknown";
     }
 
     private string ExtractProjectName(NotionPage page)
     {
-        if (page.Properties.TryGetValue("Site_Project_Name", out var prop) && prop.Formula != null)
+        if (page.Properties != null && page.Properties.TryGetValue("Site_Project_Name", out var prop) && prop.Formula != null)
         {
             return prop.Formula.String ?? string.Empty;
         }
@@ -166,7 +171,7 @@ public class NotionSyncService : INotionSyncService
 
     private DateTime? ExtractLastCompleted(NotionPage page)
     {
-        if (page.Properties.TryGetValue("Site_Last_Completed", out var prop) && prop.Formula != null && !string.IsNullOrEmpty(prop.Formula.String))
+        if (page.Properties != null && page.Properties.TryGetValue("Site_Last_Completed", out var prop) && prop.Formula != null && !string.IsNullOrEmpty(prop.Formula.String))
         {
             if (DateTime.TryParse(prop.Formula.String, out var date))
             {
@@ -178,7 +183,7 @@ public class NotionSyncService : INotionSyncService
 
     private DateTime? ExtractDate(NotionPage page)
     {
-        if (page.Properties.TryGetValue("Date", out var prop) && prop.Date != null)
+        if (page.Properties != null && page.Properties.TryGetValue("Date", out var prop) && prop.Date != null)
         {
             if (DateTime.TryParse(prop.Date.Start, out var date))
             {

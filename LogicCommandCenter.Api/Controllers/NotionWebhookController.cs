@@ -27,7 +27,7 @@ public class NotionWebhookController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> ReceiveWebhook([FromBody] NotionWebhookPayload payload)
     {
-        if (payload?.Data == null)
+        if (payload?.Data == null || string.IsNullOrEmpty(payload.Data.Id))
         {
             return BadRequest("Invalid payload");
         }

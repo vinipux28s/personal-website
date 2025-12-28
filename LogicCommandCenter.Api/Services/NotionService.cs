@@ -39,7 +39,8 @@ public class NotionService : INotionService
         var response = await _httpClient.GetAsync($"pages/{pageId}");
         response.EnsureSuccessStatusCode();
         
-        return await response.Content.ReadFromJsonAsync<NotionPage>();
+        var page = await response.Content.ReadFromJsonAsync<NotionPage>();
+        return page ?? throw new InvalidOperationException("Failed to deserialize Notion page.");
     }
 
     public async Task<List<NotionPage>> GetDatabaseTasksAsync(string databaseId)
@@ -81,7 +82,10 @@ public class NotionService : INotionService
             var data = await response.Content.ReadFromJsonAsync<NotionQueryResponse>();
             if (data != null)
             {
-                results.AddRange(data.Results);
+                if (data.Results != null)
+                {
+                    results.AddRange(data.Results);
+                }
                 hasMore = data.HasMore;
                 cursor = data.NextCursor;
             }

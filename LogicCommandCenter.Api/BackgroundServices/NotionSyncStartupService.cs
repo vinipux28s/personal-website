@@ -83,7 +83,7 @@ public class NotionSyncStartupService : IHostedService
 
             using var cmd = connection.CreateCommand();
             cmd.CommandText = "SELECT datcollate, datctype FROM pg_database WHERE datname = @dbname";
-            cmd.Parameters.AddWithValue("dbname", targetDatabase);
+            cmd.Parameters.AddWithValue("dbname", targetDatabase ?? string.Empty);
 
             using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
             if (await reader.ReadAsync(cancellationToken))
