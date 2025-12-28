@@ -23,7 +23,7 @@ public class NotionService : INotionService
         
         _httpClient.BaseAddress = new Uri("https://api.notion.com/v1/");
         _httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {_configuration["Notion:ApiToken"]}");
-        _httpClient.DefaultRequestHeaders.Add("Notion-Version", "2022-06-28");
+        _httpClient.DefaultRequestHeaders.Add("Notion-Version", "2025-09-03");
     }
 
     public async Task<NotionPage> GetPageAsync(string pageId)
@@ -34,7 +34,7 @@ public class NotionService : INotionService
         {
              _httpClient.DefaultRequestHeaders.Remove("Notion-Version");
         }
-        _httpClient.DefaultRequestHeaders.Add("Notion-Version", "2022-06-28");
+        _httpClient.DefaultRequestHeaders.Add("Notion-Version", "2025-09-03");
         
         var response = await _httpClient.GetAsync($"pages/{pageId}");
         response.EnsureSuccessStatusCode();
@@ -51,16 +51,25 @@ public class NotionService : INotionService
         while (hasMore)
         {
             object query;
+            var filter = new
+            {
+                property = "Show",
+                checkbox = new
+                {
+                    equals = true
+                }
+            };
+
             if (string.IsNullOrEmpty(cursor))
             {
-                query = new { };
+                query = new { filter = filter };
             }
             else
             {
-                query = new { start_cursor = cursor };
+                query = new { filter = filter, start_cursor = cursor };
             }
 
-            var response = await _httpClient.PostAsJsonAsync($"databases/{databaseId}/query", query);
+            var response = await _httpClient.PostAsJsonAsync($"data_sources/{databaseId}/query", query);
             
             if (!response.IsSuccessStatusCode)
             {
