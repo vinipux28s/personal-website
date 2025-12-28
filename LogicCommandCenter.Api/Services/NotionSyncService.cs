@@ -3,6 +3,7 @@ using LogicCommandCenter.Api.Hubs;
 using LogicCommandCenter.Api.Models;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace LogicCommandCenter.Api.Services;
 
@@ -63,6 +64,10 @@ public class NotionSyncService : INotionSyncService
 
             await BroadcastUpdatesAsync();
             _logger.LogInformation("Full Notion sync completed.");
+        }
+        catch (DbUpdateException dbEx) when (dbEx.InnerException is PostgresException pgEx && pgEx.SqlState == "22P05")
+        {
+            _logger.LogError(dbEx, "Database encoding error detected. The database likely uses WIN1252 instead of UTF8. Please recreate the database with UTF8 encoding.");
         }
         catch (Exception ex)
         {
