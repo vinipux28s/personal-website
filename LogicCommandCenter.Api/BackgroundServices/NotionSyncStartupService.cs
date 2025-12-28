@@ -37,6 +37,9 @@ public class NotionSyncStartupService : IHostedService
                         return;
                     }
 
+                    // Validate Database Locale/Collation
+                    await ValidateDatabaseLocaleAsync(scope.ServiceProvider, cancellationToken);
+
                     // Apply migrations
                     await context.Database.MigrateAsync(cancellationToken);
 
@@ -59,5 +62,49 @@ public class NotionSyncStartupService : IHostedService
     public Task StopAsync(CancellationToken cancellationToken)
     {
         return Task.CompletedTask;
+    }
+
+    private async Task ValidateDatabaseLocaleAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var configuration = serviceProvider.GetRequiredService<IConfiguration>();
+            var connectionString = configuration.GetConnectionString("DefaultConnection");
+            var builder = new NpgsqlConnectionStringBuilder(connectionString);
+            var targetDatabase = builder.Database;
+
+            // Connect to 'postgres' to check metadata without connecting to the target DB itself (though we could check from within)
+            // Actually, we can check from within the target DB if we can connect.
+            // But if the collation is wrong, we might want to check from outside or just query pg_database.
+            
+            // Let's query pg_database using the target connection since we know it exists.
+            using var connection = new NpgsqlConnection(connectionString);
+            await connection.OpenAsync(cancellationToken);
+
+            using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT datcollate, datctype FROM pg_database WHERE datname = @dbname";
+            cmd.Parameters.AddWithValue("dbname", targetDatabase);
+
+            using var reader = await cmd.ExecuteReaderAsync(cancellationToken);
+            if (await reader.ReadAsync(cancellationToken))
+            {
+                var collate = reader.GetString(0);
+                var ctype = reader.GetString(1);
+
+                // On Windows, "English_United States.1252" is the problematic default.
+                // We want "C" or a UTF-8 compatible locale.
+                if (collate.Contains("1252") || ctype.Contains("1252"))
+                {
+                    _logger.LogError("CRITICAL: Database '{Database}' is using incompatible locale settings (Collate: {Collate}, Ctype: {Ctype}). This will cause encoding errors with UTF8 characters. Please recreate the database with LC_COLLATE='C' and LC_CTYPE='C'. Run 'scripts/recreate-db.ps1'.", targetDatabase, collate, ctype);
+                    // We don't throw here to allow the app to try running, but it will likely fail.
+                    // Actually, let's throw to stop the sync from crashing later with obscure errors.
+                    throw new InvalidOperationException($"Database locale is incompatible (Collate: {collate}). Please recreate the database using 'scripts/recreate-db.ps1'.");
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not InvalidOperationException)
+        {
+            _logger.LogWarning(ex, "Could not validate database locale. Proceeding with caution.");
+        }
     }
 }
