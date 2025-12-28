@@ -53,7 +53,7 @@ public class NotionService : INotionService
             object query;
             var filter = new
             {
-                property = "Show",
+                property = "show",
                 checkbox = new
                 {
                     equals = true
