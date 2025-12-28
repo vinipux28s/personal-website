@@ -69,6 +69,18 @@ public class NotionProperty
 
     [JsonPropertyName("formula")]
     public NotionFormula? Formula { get; set; }
+
+    [JsonPropertyName("rollup")]
+    public NotionRollup? Rollup { get; set; }
+}
+
+public class NotionRollup
+{
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+
+    [JsonPropertyName("array")]
+    public List<NotionProperty>? Array { get; set; }
 }
 
 public class NotionFormula

@@ -54,10 +54,24 @@ public class NotionService : INotionService
             object query;
             var filter = new
             {
-                property = "show",
-                checkbox = new
+                or = new object[]
                 {
-                    equals = true
+                    new
+                    {
+                        property = "show",
+                        checkbox = new
+                        {
+                            equals = true
+                        }
+                    },
+                    new
+                    {
+                        property = "Site_Completed_At",
+                        rollup = new
+                        {
+                            is_not_empty = true
+                        }
+                    }
                 }
             };
 

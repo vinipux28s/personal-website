@@ -21,4 +21,6 @@ public class TodoTask
     public DateTime LastEdited { get; set; }
 
     public DateTime? DueDate { get; set; }
+
+    public List<DateTime>? CompletionHistory { get; set; } = new();
 }

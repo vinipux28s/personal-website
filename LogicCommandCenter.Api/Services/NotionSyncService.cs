@@ -95,7 +95,9 @@ public class NotionSyncService : INotionSyncService
         var status = ExtractStatus(page);
         var dueDate = ExtractDate(page);
         var projectName = ExtractProjectName(page);
-        var lastCompleted = ExtractLastCompleted(page);
+        var completionHistory = ExtractCompletionHistory(page);
+        DateTime? lastCompleted = completionHistory.OrderByDescending(d => d).FirstOrDefault();
+        if (lastCompleted == default(DateTime)) lastCompleted = null; // Handle default(DateTime)
 
         if (existingTask != null)
         {
@@ -104,7 +106,8 @@ public class NotionSyncService : INotionSyncService
             existingTask.LastEdited = page.LastEditedTime;
             existingTask.DueDate = dueDate;
             existingTask.ProjectName = projectName;
-            existingTask.LastCompleted = lastCompleted;
+            existingTask.LastCompleted = lastCompleted; // Keep for backward compatibility or easy access
+            existingTask.CompletionHistory = completionHistory;
             context.Tasks.Update(existingTask);
         }
         else
@@ -117,10 +120,37 @@ public class NotionSyncService : INotionSyncService
                 LastEdited = page.LastEditedTime,
                 DueDate = dueDate,
                 ProjectName = projectName,
-                LastCompleted = lastCompleted
+                LastCompleted = lastCompleted,
+                CompletionHistory = completionHistory
             };
             await context.Tasks.AddAsync(newTask);
         }
+    }
+
+    private List<DateTime> ExtractCompletionHistory(NotionPage page)
+    {
+        var history = new List<DateTime>();
+        if (page.Properties != null && page.Properties.TryGetValue("Site_Completed_At", out var prop))
+        {
+            // Handle Rollup
+            if (prop.Rollup != null && prop.Rollup.Array != null)
+            {
+                foreach (var item in prop.Rollup.Array)
+                {
+                    if (item.Date != null && DateTime.TryParse(item.Date.Start, out var date))
+                    {
+                        history.Add(date);
+                    }
+                }
+            }
+            // Handle Formula (if it returns a date or string) - less likely for "array of dates" but possible
+            else if (prop.Formula != null && prop.Formula.Type == "date") // Hypothetical, formula usually returns single value
+            {
+                 // If formula returns a single date
+                 // history.Add(...)
+            }
+        }
+        return history;
     }
 
     private string ExtractTitle(NotionPage page)
@@ -171,6 +201,7 @@ public class NotionSyncService : INotionSyncService
 
     private DateTime? ExtractLastCompleted(NotionPage page)
     {
+        // Deprecated in favor of ExtractCompletionHistory, but kept for fallback if needed
         if (page.Properties != null && page.Properties.TryGetValue("Site_Last_Completed", out var prop) && prop.Formula != null && !string.IsNullOrEmpty(prop.Formula.String))
         {
             if (DateTime.TryParse(prop.Formula.String, out var date))
@@ -200,13 +231,33 @@ public class NotionSyncService : INotionSyncService
         using (var scope = _scopeFactory.CreateScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
-            // Count tasks completed in the last 7 days
-            var sevenDaysAgo = DateTime.UtcNow.AddDays(-7);
-            var completedCount = await context.Tasks
-                .Where(t => t.Status == "Done" && t.LastCompleted >= sevenDaysAgo)
-                .CountAsync();
+            // Count tasks completed in the last 14 days using the history array
+            var fourteenDaysAgo = DateTime.UtcNow.AddDays(-14);
             
-            velocity = completedCount; // Simple velocity: tasks per week
+            // We need to fetch all tasks that have completion history and flatten it in memory 
+            // because EF Core translation for arrays might be limited depending on the provider/version.
+            // However, Npgsql supports array operations. Let's try to do it efficiently.
+            // But since we just added the column, let's fetch relevant tasks and count in memory for simplicity and correctness first.
+            
+            var tasksWithHistory = await context.Tasks
+                .Where(t => t.CompletionHistory != null)
+                .Select(t => t.CompletionHistory)
+                .ToListAsync();
+
+            int totalCompletedInPeriod = 0;
+            if (tasksWithHistory != null)
+            {
+                foreach (var history in tasksWithHistory)
+                {
+                    if (history != null)
+                    {
+                        totalCompletedInPeriod += history.Count(d => d >= fourteenDaysAgo);
+                    }
+                }
+            }
+            
+            // Velocity = tasks per day over the last 14 days
+            velocity = totalCompletedInPeriod / 14.0;
         }
 
         await _hubContext.Clients.All.SendAsync("ReceiveGtdVelocity", velocity);
