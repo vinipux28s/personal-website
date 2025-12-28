@@ -14,6 +14,10 @@ public class TodoTask
 
     public string Status { get; set; } = string.Empty;
 
+    public string ProjectName { get; set; } = string.Empty;
+
+    public DateTime? LastCompleted { get; set; }
+
     public DateTime LastEdited { get; set; }
 
     public DateTime? DueDate { get; set; }

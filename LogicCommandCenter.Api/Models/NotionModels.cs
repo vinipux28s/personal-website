@@ -66,6 +66,21 @@ public class NotionProperty
     
     [JsonPropertyName("title")]
     public List<NotionRichText> Title { get; set; }
+
+    [JsonPropertyName("formula")]
+    public NotionFormula Formula { get; set; }
+}
+
+public class NotionFormula
+{
+    [JsonPropertyName("type")]
+    public string Type { get; set; }
+
+    [JsonPropertyName("string")]
+    public string String { get; set; }
+
+    [JsonPropertyName("boolean")]
+    public bool? Boolean { get; set; }
 }
 
 public class NotionStatus

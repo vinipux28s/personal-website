@@ -89,6 +89,8 @@ public class NotionSyncService : INotionSyncService
         var title = ExtractTitle(page);
         var status = ExtractStatus(page);
         var dueDate = ExtractDate(page);
+        var projectName = ExtractProjectName(page);
+        var lastCompleted = ExtractLastCompleted(page);
 
         if (existingTask != null)
         {
@@ -96,6 +98,8 @@ public class NotionSyncService : INotionSyncService
             existingTask.Status = status;
             existingTask.LastEdited = page.LastEditedTime;
             existingTask.DueDate = dueDate;
+            existingTask.ProjectName = projectName;
+            existingTask.LastCompleted = lastCompleted;
             context.Tasks.Update(existingTask);
         }
         else
@@ -106,7 +110,9 @@ public class NotionSyncService : INotionSyncService
                 Title = title,
                 Status = status,
                 LastEdited = page.LastEditedTime,
-                DueDate = dueDate
+                DueDate = dueDate,
+                ProjectName = projectName,
+                LastCompleted = lastCompleted
             };
             await context.Tasks.AddAsync(newTask);
         }
@@ -131,11 +137,38 @@ public class NotionSyncService : INotionSyncService
 
     private string ExtractStatus(NotionPage page)
     {
+        // Try "isDone" formula first
+        if (page.Properties.TryGetValue("isDone", out var isDoneProp) && isDoneProp.Formula != null && isDoneProp.Formula.Boolean.HasValue)
+        {
+            return isDoneProp.Formula.Boolean.Value ? "Done" : "Todo";
+        }
+
         if (page.Properties.TryGetValue("Status", out var prop) && prop.Status != null)
         {
             return prop.Status.Name;
         }
         return "Unknown";
+    }
+
+    private string ExtractProjectName(NotionPage page)
+    {
+        if (page.Properties.TryGetValue("Site_Project_Name", out var prop) && prop.Formula != null)
+        {
+            return prop.Formula.String ?? string.Empty;
+        }
+        return string.Empty;
+    }
+
+    private DateTime? ExtractLastCompleted(NotionPage page)
+    {
+        if (page.Properties.TryGetValue("Site_Last_Completed", out var prop) && prop.Formula != null && !string.IsNullOrEmpty(prop.Formula.String))
+        {
+            if (DateTime.TryParse(prop.Formula.String, out var date))
+            {
+                return date;
+            }
+        }
+        return null;
     }
 
     private DateTime? ExtractDate(NotionPage page)
@@ -152,11 +185,20 @@ public class NotionSyncService : INotionSyncService
 
     private async Task BroadcastUpdatesAsync()
     {
-        // In a real scenario, we might calculate velocity here
-        var velocity = await _notionService.CalculateGtdVelocityAsync();
+        // Calculate velocity from local DB
+        double velocity = 0;
+        using (var scope = _scopeFactory.CreateScope())
+        {
+            var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
+            // Count tasks completed in the last 7 days
+            var sevenDaysAgo = DateTime.UtcNow.AddDays(-7);
+            var completedCount = await context.Tasks
+                .Where(t => t.Status == "Done" && t.LastCompleted >= sevenDaysAgo)
+                .CountAsync();
+            
+            velocity = completedCount; // Simple velocity: tasks per week
+        }
+
         await _hubContext.Clients.All.SendAsync("ReceiveGtdVelocity", velocity);
-        
-        // Also broadcast the updated task list if needed
-        // await _hubContext.Clients.All.SendAsync("ReceiveTasks", ...);
     }
 }
