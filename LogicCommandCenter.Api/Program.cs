@@ -23,6 +23,7 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(
                 "http://localhost:5173",  // Vite dev server
                 "http://localhost:3000",  // Alternative dev port
+                "http://localhost:3001",  // Another alternative dev port
                 "https://localhost:5173"
             )
             .AllowAnyHeader()
