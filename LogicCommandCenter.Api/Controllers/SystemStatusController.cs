@@ -129,6 +129,18 @@ public class SystemStatusController : ControllerBase
         });
     }
 
+    /// <summary>
+    /// GET /api/system-status/github
+    /// Returns GitHub dashboard data including streak, build status, and recent activity
+    /// </summary>
+    [HttpGet("github")]
+    [ProducesResponseType<GitHubDashboard>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<GitHubDashboard>> GetGitHubDashboard()
+    {
+        var dashboard = await _gitHubService.GetDashboardAsync();
+        return Ok(dashboard);
+    }
+
     private static SystemMetrics GetSystemMetrics(CommitStats commitStats, ProjectMetrics projectMetrics)
     {
         return new SystemMetrics
