@@ -2,11 +2,23 @@ import { useEffect, useState } from 'react';
 import * as signalR from '@microsoft/signalr';
 import { apiConfig, apiFetch } from '../api/config';
 
+export interface PersonalRecord {
+  exerciseId: number;
+  exerciseName: string;
+  weight: number;
+  reps: number;
+  date: string;
+  isNew: boolean;
+}
+
 export interface GymStatus {
   currentStreak: number;
   sleepQuality: number;
   recoveryPercentage: number;
   status: string;
+  totalMinutesThisMonth: number;
+  averageSessionMinutes: number;
+  recentPRs: PersonalRecord[];
 }
 
 export interface GtdMetrics {

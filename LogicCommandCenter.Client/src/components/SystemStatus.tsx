@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Activity, X, ChevronLeft, Layers, Code2, Cpu, RefreshCw } from 'lucide-react';
 import { CircularProgress, StatusBar, TechRadar, MetricCard } from './DashboardWidgets';
@@ -19,8 +19,8 @@ export function SystemStatus() {
   const gtd = {
     tasksCompleted: status?.gtd?.tasksCompleted ?? 42,
     totalTasks: status?.gtd?.totalTasks ?? 54,
-    velocityPercentage: gtdVelocity ? Math.round(gtdVelocity) : (status?.gtd?.velocityPercentage ? Math.round(status.gtd.velocityPercentage) : 78),
-    averageVelocity: status?.gtd?.averageVelocity ?? 8.4,
+    velocityPercentage: status?.gtd?.velocityPercentage ? Math.round(status.gtd.velocityPercentage) : 78,
+    averageVelocity: gtdVelocity ?? status?.gtd?.averageVelocity ?? 8.4,
     syncStatus: isConnected ? 'Active' : 'Disconnected',
   };
 
@@ -29,6 +29,9 @@ export function SystemStatus() {
     sleepQuality: status?.gym?.sleepQuality ?? 8.2,
     recoveryPercentage: status?.gym?.recoveryPercentage ?? 92,
     status: status?.gym?.status ?? 'Optimal',
+    totalMinutesThisMonth: status?.gym?.totalMinutesThisMonth ?? 0,
+    averageSessionMinutes: status?.gym?.averageSessionMinutes ?? 0,
+    recentPRs: status?.gym?.recentPRs ?? [],
   };
 
   const system = {
@@ -120,119 +123,178 @@ export function SystemStatus() {
               </div>
 
               {/* Content */}
-              <div className="p-8 space-y-6">
-                {/* Top Metrics Row */}
-                <div className="grid grid-cols-2 gap-4">
-                  <MetricCard
-                    title="Active Projects"
-                    value={String(system.activeProjects)}
-                    icon={<Layers className="h-5 w-5 text-[#0070f3]" />}
-                    trend={system.projectTrend}
-                    tooltip="Projects I'm currently procrastinating on"
-                  />
-                  <MetricCard
-                    title="Code Commits"
-                    value={String(system.codeCommits)}
-                    icon={<Code2 className="h-5 w-5 text-[#0070f3]" />}
-                    trend={system.commitTrend}
-                    tooltip="Total commits across all accounts in the last 2 weeks"
-                  />
-                </div>
+              <div className="p-8 space-y-8">
+                {/* Development Section */}
+                <section>
+                  <div className="flex items-center gap-2 mb-4">
+                    <Code2 className="h-4 w-4 text-[#0070f3]" />
+                    <h3 className="text-sm font-medium text-gray-400 uppercase tracking-wider">Development</h3>
+                  </div>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <MetricCard
+                        title="Active Projects"
+                        value={String(system.activeProjects)}
+                        icon={<Layers className="h-5 w-5 text-[#0070f3]" />}
+                        trend={system.projectTrend}
+                        tooltip="Projects I'm currently procrastinating on"
+                      />
+                      <MetricCard
+                        title="Code Commits"
+                        value={String(system.codeCommits)}
+                        icon={<Code2 className="h-5 w-5 text-[#0070f3]" />}
+                        trend={system.commitTrend}
+                        tooltip="Total commits across all accounts in the last 2 weeks"
+                      />
+                    </div>
+                    <MetricCard
+                      title="API Uptime"
+                      value={`${system.uptimePercentage}%`}
+                      icon={<Cpu className="h-5 w-5 text-[#0070f3]" />}
+                      tooltip="Time since I last broke production"
+                    />
+                    {/* Tech Radar */}
+                    <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl">
+                      <div className="flex items-center justify-between mb-4">
+                        <h3 className="text-white">Tech Radar</h3>
+                        <span className="text-xs text-gray-600" title="Self-assessed expertise levels">📊 Self-assessed</span>
+                      </div>
+                      <TechRadar />
+                      <div className="mt-6 pt-6 border-t border-white/5 space-y-3">
+                        {[
+                          { name: '.NET', level: 95, color: '#512BD4' },
+                          { name: 'React', level: 90, color: '#61DAFB' },
+                          { name: 'Azure', level: 85, color: '#0078D4' },
+                        ].map((tech) => (
+                          <div key={tech.name}>
+                            <div className="flex justify-between text-sm mb-2">
+                              <span className="text-gray-400">{tech.name}</span>
+                              <span className="text-white">{tech.level}%</span>
+                            </div>
+                            <div className="h-1.5 overflow-hidden rounded-full bg-white/5">
+                              <motion.div
+                                className="h-full"
+                                style={{ backgroundColor: tech.color }}
+                                initial={{ width: 0 }}
+                                animate={{ width: `${tech.level}%` }}
+                                transition={{ duration: 1.5, ease: "easeOut" }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </section>
 
-                <MetricCard
-                  title="API Uptime"
-                  value={`${system.uptimePercentage}%`}
-                  icon={<Cpu className="h-5 w-5 text-[#0070f3]" />}
-                  tooltip="Time since I last broke production"
-                />
-
-                {/* GTD Metric Card */}
-                <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl">
-                  <h3 className="mb-6 text-white">GTD Task Velocity</h3>
-                  <div className="flex flex-col items-center justify-center gap-6">
-                    <CircularProgress value={Math.round(gtd.velocityPercentage)} label="Sprint Progress" />
-                    <div className="w-full space-y-4">
-                      <div className="space-y-2">
-                        <div className="flex justify-between text-sm">
-                          <span className="text-gray-400">Tasks Completed</span>
-                          <span className="text-white">{gtd.tasksCompleted}/{gtd.totalTasks}</span>
+                {/* Productivity Section - Notion Integration */}
+                <section>
+                  <div className="flex items-center gap-2 mb-4">
+                    <Activity className="h-4 w-4 text-emerald-400" />
+                    <h3 className="text-sm font-medium text-gray-400 uppercase tracking-wider">Productivity</h3>
+                    <span className="text-xs text-gray-600 ml-auto">via Notion</span>
+                  </div>
+                  {/* GTD Metric Card */}
+                  <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl">
+                    <h3 className="mb-6 text-white">GTD Task Velocity</h3>
+                    <div className="flex flex-col items-center justify-center gap-6">
+                      <CircularProgress value={Math.round(gtd.velocityPercentage)} label="Sprint Progress" />
+                      <div className="w-full space-y-4">
+                        <div className="space-y-2">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-gray-400">Tasks Completed</span>
+                            <span className="text-white">{gtd.tasksCompleted}/{gtd.totalTasks}</span>
+                          </div>
+                          <div className="h-2 overflow-hidden rounded-full bg-white/5">
+                            <motion.div
+                              className="h-full bg-gradient-to-r from-[#0070f3] to-[#00c3ff]"
+                              initial={{ width: 0 }}
+                              animate={{ width: `${gtd.velocityPercentage}%` }}
+                              transition={{ duration: 1.5, ease: "easeOut" }}
+                            />
+                          </div>
                         </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-white/5">
-                          <motion.div
-                            className="h-full bg-gradient-to-r from-[#0070f3] to-[#00c3ff]"
-                            initial={{ width: 0 }}
-                            animate={{ width: `${gtd.velocityPercentage}%` }}
-                            transition={{ duration: 1.5, ease: "easeOut" }}
-                          />
+                        <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/5">
+                          <div>
+                            <p className="text-xs text-gray-500 mb-1">Avg Velocity</p>
+                            <p className="text-sm text-white">{gtd.averageVelocity.toFixed(1)} tasks/day</p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-gray-500 mb-1">Notion Sync</p>
+                            <p className={`text-sm ${gtd.syncStatus === 'Active' ? 'text-[#0070f3]' : 'text-gray-400'}`}>{gtd.syncStatus}</p>
+                          </div>
                         </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/5">
+                    </div>
+                  </div>
+                </section>
+
+                {/* Health Section - Wger Integration */}
+                <section>
+                  <div className="flex items-center gap-2 mb-4">
+                    <Cpu className="h-4 w-4 text-purple-400" />
+                    <h3 className="text-sm font-medium text-gray-400 uppercase tracking-wider">Health & Recovery</h3>
+                    <span className="text-xs text-gray-600 ml-auto">via wger</span>
+                  </div>
+                  {/* Gym Status Card */}
+                  <div className="space-y-4">
+                    <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl">
+                      <StatusBar
+                        label="System Recovery Status"
+                        status={gym.status}
+                        percentage={gym.recoveryPercentage}
+                      />
+                      <div className="grid grid-cols-3 gap-4 mt-6 pt-6 border-t border-white/5">
                         <div>
-                          <p className="text-xs text-gray-500 mb-1">Avg Velocity</p>
-                          <p className="text-sm text-white">{gtd.averageVelocity.toFixed(1)} tasks/day</p>
+                          <p className="text-xs text-gray-500 mb-1">Gym Streak</p>
+                          <p className="text-sm text-white">{gym.currentStreak} days</p>
                         </div>
                         <div>
-                          <p className="text-xs text-gray-500 mb-1">Notion Sync</p>
-                          <p className={`text-sm ${gtd.syncStatus === 'Active' ? 'text-[#0070f3]' : 'text-gray-400'}`}>{gtd.syncStatus}</p>
+                          <p className="text-xs text-gray-500 mb-1">Sleep Quality</p>
+                          <p className="text-sm text-white">{gym.sleepQuality.toFixed(1)}/10</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-gray-500 mb-1">Burnout Risk</p>
+                          <p className={`text-sm ${gym.recoveryPercentage >= 80 ? 'text-emerald-400' : gym.recoveryPercentage >= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
+                            {gym.recoveryPercentage >= 80 ? 'Low' : gym.recoveryPercentage >= 50 ? 'Medium' : 'High'}
+                          </p>
                         </div>
                       </div>
                     </div>
-                  </div>
-                </div>
 
-                {/* System Status Card */}
-                <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl">
-                  <StatusBar
-                    label="System Recovery Status"
-                    status={gym.status}
-                    percentage={gym.recoveryPercentage}
-                  />
-                  <div className="grid grid-cols-3 gap-4 mt-6 pt-6 border-t border-white/5">
-                    <div>
-                      <p className="text-xs text-gray-500 mb-1">Gym Streak</p>
-                      <p className="text-sm text-white">{gym.currentStreak} days</p>
+                    {/* Workout Stats */}
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl">
+                        <p className="text-xs text-gray-500 mb-1">Time This Month</p>
+                        <p className="text-lg text-white font-semibold">
+                          {Math.floor(gym.totalMinutesThisMonth / 60)}h {gym.totalMinutesThisMonth % 60}m
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl">
+                        <p className="text-xs text-gray-500 mb-1">Avg Session</p>
+                        <p className="text-lg text-white font-semibold">{gym.averageSessionMinutes} min</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-xs text-gray-500 mb-1">Sleep Quality</p>
-                      <p className="text-sm text-white">{gym.sleepQuality.toFixed(1)}/10</p>
-                    </div>
-                    <div>
-                      <p className="text-xs text-gray-500 mb-1">Burnout Risk</p>
-                      <p className={`text-sm ${gym.recoveryPercentage >= 80 ? 'text-emerald-400' : gym.recoveryPercentage >= 50 ? 'text-yellow-400' : 'text-red-400'}`}>
-                        {gym.recoveryPercentage >= 80 ? 'Low' : gym.recoveryPercentage >= 50 ? 'Medium' : 'High'}
-                      </p>
-                    </div>
-                  </div>
-                </div>
 
-                {/* Tech Radar */}
-                <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl">
-                  <h3 className="mb-4 text-white">Tech Radar</h3>
-                  <TechRadar />
-                  <div className="mt-6 pt-6 border-t border-white/5 space-y-3">
-                    {[
-                      { name: '.NET', level: 95, color: '#512BD4' },
-                      { name: 'React', level: 90, color: '#61DAFB' },
-                      { name: 'Azure', level: 85, color: '#0078D4' },
-                    ].map((tech) => (
-                      <div key={tech.name}>
-                        <div className="flex justify-between text-sm mb-2">
-                          <span className="text-gray-400">{tech.name}</span>
-                          <span className="text-white">{tech.level}%</span>
-                        </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-white/5">
-                          <motion.div
-                            className="h-full"
-                            style={{ backgroundColor: tech.color }}
-                            initial={{ width: 0 }}
-                            animate={{ width: `${tech.level}%` }}
-                            transition={{ duration: 1.5, ease: "easeOut" }}
-                          />
+                    {/* Recent PRs */}
+                    {gym.recentPRs.length > 0 && (
+                      <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl">
+                        <h4 className="text-sm text-white mb-3">Recent PRs 🏆</h4>
+                        <div className="space-y-2">
+                          {gym.recentPRs.map((pr, idx) => (
+                            <div key={idx} className="flex items-center justify-between text-sm">
+                              <span className="text-gray-400">{pr.exerciseName}</span>
+                              <span className="text-white">
+                                {pr.weight}kg × {pr.reps}
+                                {pr.isNew && <span className="ml-2 text-xs text-emerald-400">NEW!</span>}
+                              </span>
+                            </div>
+                          ))}
                         </div>
                       </div>
-                    ))}
+                    )}
                   </div>
-                </div>
+                </section>
               </div>
 
               {/* Footer */}

@@ -69,15 +69,16 @@ export function StatusBar({ label, status, percentage }: { label: string; status
   );
 }
 
-export function TechRadar() {
-  const data = [
-    { technology: '.NET', expertise: 95 },
-    { technology: 'React', expertise: 90 },
-    { technology: 'Azure', expertise: 85 },
-    { technology: 'Python', expertise: 75 },
-    { technology: 'AI/ML', expertise: 80 },
-  ];
+// Tech expertise data - can be moved to config/API later
+const defaultTechData = [
+  { technology: '.NET', expertise: 95 },
+  { technology: 'React', expertise: 90 },
+  { technology: 'Azure', expertise: 85 },
+  { technology: 'Python', expertise: 75 },
+  { technology: 'AI/ML', expertise: 80 },
+];
 
+export function TechRadar({ data = defaultTechData }: { data?: { technology: string; expertise: number }[] }) {
   return (
     <div className="relative">
       <ResponsiveContainer width="100%" height={280}>
