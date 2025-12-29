@@ -6,7 +6,8 @@ import {
   GitPullRequest, AlertCircle, MessageSquare, Bug, Heart, ExternalLink
 } from 'lucide-react';
 import { CircularProgress, StatusBar } from './DashboardWidgets';
-import { useSystemStatus, BuildStatus, RecentActivity, ContributionDay } from '../hooks/useSystemStatus';
+import { useSystemStatus } from '../hooks/useSystemStatus';
+import type { BuildStatus, RecentActivity, ContributionDay } from '../hooks/useSystemStatus';
 
 // Tooltip component that actually works
 function Tooltip({ children, content }: { children: ReactNode; content: string }) {
