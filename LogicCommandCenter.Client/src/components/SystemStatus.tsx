@@ -10,8 +10,16 @@ import { useSystemStatus } from '../hooks/useSystemStatus';
 import type { BuildStatus, RecentActivity, ContributionDay } from '../hooks/useSystemStatus';
 
 // Tooltip component that actually works
-function Tooltip({ children, content }: { children: ReactNode; content: string }) {
+function Tooltip({ children, content, position = 'top' }: { children: ReactNode; content: string; position?: 'top' | 'left' }) {
   const [isVisible, setIsVisible] = useState(false);
+
+  const positionClasses = position === 'left' 
+    ? 'right-full top-1/2 -translate-y-1/2 mr-2'
+    : 'bottom-full left-1/2 -translate-x-1/2 mb-2';
+
+  const arrowClasses = position === 'left'
+    ? 'absolute left-full top-1/2 -translate-y-1/2 border-4 border-transparent border-l-gray-900'
+    : 'absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900';
 
   return (
     <div 
@@ -23,13 +31,14 @@ function Tooltip({ children, content }: { children: ReactNode; content: string }
       <AnimatePresence>
         {isVisible && (
           <motion.div
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 5 }}
-            className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 text-xs text-white bg-gray-900 rounded-lg shadow-xl whitespace-nowrap border border-white/10"
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ duration: 0.1 }}
+            className={`absolute z-[100] ${positionClasses} px-3 py-2 text-xs text-white bg-gray-900 rounded-lg shadow-xl max-w-xs border border-white/10`}
           >
             {content}
-            <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900" />
+            <div className={arrowClasses} />
           </motion.div>
         )}
       </AnimatePresence>
@@ -78,12 +87,23 @@ function StreakCalendar({ contributions }: { contributions: ContributionDay[] })
     return 'bg-emerald-700/30';
   };
 
+  // Take last 21 days (3 rows of 7)
+  const days = contributions.slice(-21);
+  // Pad to 21 if needed
+  while (days.length < 21) {
+    days.unshift({ date: '', count: 0 });
+  }
+
   return (
-    <div className="flex gap-[2px] flex-wrap justify-center">
-      {contributions.slice(-28).map((day, idx) => (
-        <Tooltip key={idx} content={`${new Date(day.date).toLocaleDateString()}: ${day.count} contributions`}>
+    <div className="grid grid-cols-7 gap-1">
+      {days.map((day, idx) => (
+        <Tooltip 
+          key={idx} 
+          content={day.date ? `${new Date(day.date).toLocaleDateString()}: ${day.count} contributions` : 'No data'}
+          position="left"
+        >
           <div 
-            className={`w-3 h-3 rounded-sm ${getIntensity(day.count)} transition-colors cursor-pointer hover:ring-1 hover:ring-white/30`}
+            className={`w-4 h-4 rounded-sm ${getIntensity(day.count)} transition-colors cursor-pointer hover:ring-1 hover:ring-white/30`}
           />
         </Tooltip>
       ))}
@@ -165,6 +185,12 @@ function FeedbackSection() {
   const [type, setType] = useState<'feedback' | 'bug' | 'suggestion'>('feedback');
   const [submitted, setSubmitted] = useState(false);
 
+  const placeholders = {
+    feedback: "Tell me what you think! Did you love it? Hate it? Feel meh about it? I can handle the truth... probably 😅",
+    bug: "Describe the bug... What broke? What did you click? Did you try turning it off and on again? 🐛",
+    suggestion: "Got a genius idea? Share it! Even if it's 'add more cat pictures' - I'm listening 🚀"
+  };
+
   const handleSubmit = () => {
     // In a real app, this would send to an API
     console.log('Feedback submitted:', { type, feedback });
@@ -240,8 +266,9 @@ function FeedbackSection() {
                 <textarea
                   value={feedback}
                   onChange={(e) => setFeedback(e.target.value)}
-                  placeholder="Share your thoughts..."
-                  className="w-full h-20 px-3 py-2 text-xs text-white bg-white/5 border border-white/10 rounded-lg resize-none focus:outline-none focus:border-[#0070f3]/50"
+                  placeholder={placeholders[type]}
+                  className="w-full h-24 px-3 py-2 text-xs text-white bg-white/5 border border-white/10 rounded-lg resize-none focus:outline-none focus:border-[#0070f3]/50 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/10"
+                  style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}
                 />
                 <motion.button
                   whileHover={{ scale: 1.02 }}
@@ -346,7 +373,8 @@ export function SystemStatus() {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="fixed right-0 top-0 z-50 h-screen w-full max-w-md overflow-y-auto bg-[#0a0a0f] border-l border-white/10 shadow-2xl"
+              className="fixed right-0 top-0 z-50 h-screen w-full max-w-lg overflow-y-auto bg-[#0a0a0f] border-l border-white/10 shadow-2xl scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20"
+              style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}
             >
               {/* Header */}
               <div className="sticky top-0 z-10 border-b border-white/10 bg-[#0a0a0f]/95 px-6 py-4 backdrop-blur-xl">
@@ -432,7 +460,7 @@ export function SystemStatus() {
                         <div className="pt-3 border-t border-white/5">
                           <div className="flex items-center gap-1 mb-2">
                             <Code2 className="h-3 w-3 text-gray-500" />
-                            <span className="text-[10px] text-gray-500 uppercase">Last 4 Weeks</span>
+                            <span className="text-[10px] text-gray-500 uppercase">Last 3 Weeks</span>
                           </div>
                           <StreakCalendar contributions={codingStreak.recentContributions} />
                         </div>
@@ -463,7 +491,10 @@ export function SystemStatus() {
                                 <span className="text-[10px] text-gray-500 uppercase">Recent Activity</span>
                               </div>
                             </Tooltip>
-                            <div className="max-h-40 overflow-y-auto">
+                            <div 
+                              className="max-h-40 overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/10"
+                              style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}
+                            >
                               {recentActivities.slice(0, 5).map((activity, idx) => (
                                 <ActivityItem key={idx} activity={activity} />
                               ))}
