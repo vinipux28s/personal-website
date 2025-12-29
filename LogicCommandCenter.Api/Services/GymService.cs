@@ -78,8 +78,19 @@ public class GymService : IGymService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to fetch gym status from Wger API, using fallback data");
-            return GetFallbackGymStatus();
+            _logger.LogWarning(ex, "Failed to fetch gym status from Wger API");
+            // Return empty state, let UI handle display
+            return new GymStatus
+            {
+                CurrentStreak = 0,
+                SleepQuality = 0,
+                RecoveryPercentage = 100,
+                Status = "Unknown",
+                RecentWorkouts = new List<WorkoutLog>(),
+                TotalMinutesThisMonth = 0,
+                AverageSessionMinutes = 0,
+                RecentPRs = new List<PersonalRecord>()
+            };
         }
     }
 
@@ -97,12 +108,12 @@ public class GymService : IGymService
             }
 
             _logger.LogWarning("Wger API returned status {StatusCode}", response.StatusCode);
-            return GetFallbackWorkouts();
+            return new List<WorkoutLog>();
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to fetch workouts from Wger API");
-            return GetFallbackWorkouts();
+            return new List<WorkoutLog>();
         }
     }
 
@@ -116,13 +127,13 @@ public class GymService : IGymService
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogWarning("Wger API returned status {StatusCode} for workout logs", response.StatusCode);
-                return GetFallbackPRs();
+                return new List<PersonalRecord>(); // Return empty, not fallback
             }
 
             var content = await response.Content.ReadFromJsonAsync<WgerWorkoutLogResponse>();
             if (content?.Results == null || content.Results.Count == 0)
             {
-                return GetFallbackPRs();
+                return new List<PersonalRecord>(); // Return empty, not fallback
             }
 
             // Group by exercise and find max weight for each
@@ -151,19 +162,11 @@ public class GymService : IGymService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to fetch PRs from Wger API");
-            return GetFallbackPRs();
+            return new List<PersonalRecord>(); // Return empty on error, let UI handle it
         }
     }
 
-    private static List<PersonalRecord> GetFallbackPRs()
-    {
-        return new List<PersonalRecord>
-        {
-            new() { ExerciseId = 1, ExerciseName = "Bench Press", Weight = 100, Reps = 5, Date = DateTime.Today.AddDays(-3), IsNew = true },
-            new() { ExerciseId = 2, ExerciseName = "Squat", Weight = 120, Reps = 5, Date = DateTime.Today.AddDays(-5), IsNew = false },
-            new() { ExerciseId = 3, ExerciseName = "Deadlift", Weight = 140, Reps = 3, Date = DateTime.Today.AddDays(-7), IsNew = false }
-        };
-    }
+    // Fallback PRs removed - we show empty state in UI instead
 
     private static WorkoutLog MapToWorkoutLog(WgerWorkoutSession session)
     {
@@ -223,34 +226,7 @@ public class GymService : IGymService
         return Math.Max(20, recoveryPercentage);
     }
 
-    private static GymStatus GetFallbackGymStatus()
-    {
-        var workouts = GetFallbackWorkouts();
-        return new GymStatus
-        {
-            CurrentStreak = 5,
-            SleepQuality = 8.2,
-            RecoveryPercentage = 92,
-            Status = "Optimal",
-            RecentWorkouts = workouts,
-            TotalMinutesThisMonth = workouts.Sum(w => w.DurationMinutes),
-            AverageSessionMinutes = Math.Round(workouts.Average(w => w.DurationMinutes), 1),
-            RecentPRs = GetFallbackPRs()
-        };
-    }
-
-    private static List<WorkoutLog> GetFallbackWorkouts()
-    {
-        var today = DateTime.Today;
-        return new List<WorkoutLog>
-        {
-            new() { Id = 1, Date = today.AddDays(-1), Description = "Upper Body Strength", DurationMinutes = 65, Impression = "Good" },
-            new() { Id = 2, Date = today.AddDays(-2), Description = "HIIT Cardio", DurationMinutes = 45, Impression = "Good" },
-            new() { Id = 3, Date = today.AddDays(-4), Description = "Lower Body Strength", DurationMinutes = 70, Impression = "Good" },
-            new() { Id = 4, Date = today.AddDays(-5), Description = "Full Body Circuit", DurationMinutes = 55, Impression = "Neutral" },
-            new() { Id = 5, Date = today.AddDays(-7), Description = "Core & Flexibility", DurationMinutes = 40, Impression = "Good" }
-        };
-    }
+    // Fallback methods removed - UI now handles empty states gracefully
 }
 
 #region Wger API Response Models
