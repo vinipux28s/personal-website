@@ -46,11 +46,6 @@ builder.Services.AddHttpClient<IGymService, GymService>(client =>
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 
-builder.Services.AddHttpClient<IGtdService, GtdService>(client =>
-{
-    client.Timeout = TimeSpan.FromSeconds(30);
-});
-
 builder.Services.AddHttpClient<INotionService, NotionService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(30);

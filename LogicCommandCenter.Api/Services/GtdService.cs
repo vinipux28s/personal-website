@@ -1,4 +1,6 @@
+using LogicCommandCenter.Api.Data;
 using LogicCommandCenter.Api.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace LogicCommandCenter.Api.Services;
 
@@ -12,69 +14,61 @@ public interface IGtdService
 }
 
 /// <summary>
-/// Service for integrating with Notion API for GTD task velocity tracking
+/// Service for GTD task velocity tracking using local database synced from Notion
 /// </summary>
 public class GtdService : IGtdService
 {
-    private readonly HttpClient _httpClient;
+    private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<GtdService> _logger;
-    private readonly IConfiguration _configuration;
-
-    private const string NotionApiVersion = "2022-06-28";
-    private const string NotionBaseUrl = "https://api.notion.com/v1";
 
     public GtdService(
-        HttpClient httpClient,
-        ILogger<GtdService> logger,
-        IConfiguration configuration)
+        IServiceScopeFactory scopeFactory,
+        ILogger<GtdService> logger)
     {
-        _httpClient = httpClient;
+        _scopeFactory = scopeFactory;
         _logger = logger;
-        _configuration = configuration;
-
-        ConfigureHttpClient();
-    }
-
-    private void ConfigureHttpClient()
-    {
-        _httpClient.BaseAddress = new Uri(NotionBaseUrl);
-        _httpClient.DefaultRequestHeaders.Add("Accept", "application/json");
-        _httpClient.DefaultRequestHeaders.Add("Notion-Version", NotionApiVersion);
-
-        var apiToken = _configuration["Notion:ApiToken"];
-        if (!string.IsNullOrEmpty(apiToken))
-        {
-            _httpClient.DefaultRequestHeaders.Add("Authorization", $"Bearer {apiToken}");
-        }
     }
 
     public async Task<GtdMetrics> GetGtdMetricsAsync()
     {
         try
         {
-            var databaseId = _configuration["Notion:TaskDatabaseId"];
-            
-            if (string.IsNullOrEmpty(databaseId))
+            using var scope = _scopeFactory.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
+
+            var fourteenDaysAgo = DateTime.UtcNow.AddDays(-14);
+
+            // Get all tasks from local database
+            var tasks = await context.Tasks.ToListAsync();
+
+            // Total tasks = all tasks in db (active or with completion history)
+            var totalTasks = tasks.Count;
+
+            // Count completed tasks in last 14 days from CompletionHistory
+            var completedInPeriod = 0;
+            foreach (var task in tasks)
             {
-                _logger.LogWarning("Notion database ID not configured, using fallback data");
-                return GetFallbackMetrics();
+                if (task.CompletionHistory != null)
+                {
+                    completedInPeriod += task.CompletionHistory.Count(d => d >= fourteenDaysAgo);
+                }
             }
 
-            var (completed, total) = await FetchTaskCountsAsync(databaseId);
-            var velocity = await CalculateVelocityAsync();
+            // Velocity = tasks completed per day over 14 days
+            var velocity = completedInPeriod / 14.0;
 
             return new GtdMetrics
             {
-                TasksCompleted = completed,
-                TotalTasks = total,
-                AverageVelocity = velocity,
+                TasksCompleted = completedInPeriod,
+                TotalTasks = totalTasks,
+                AverageVelocity = Math.Round(velocity, 1),
                 SyncStatus = "Active",
                 LastSync = DateTime.UtcNow
             };
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to fetch GTD metrics from Notion API, using fallback data");
+            _logger.LogWarning(ex, "Failed to fetch GTD metrics from database");
             return GetFallbackMetrics();
         }
     }
@@ -83,113 +77,43 @@ public class GtdService : IGtdService
     {
         try
         {
-            var databaseId = _configuration["Notion:TaskDatabaseId"];
-            
-            if (string.IsNullOrEmpty(databaseId))
+            using var scope = _scopeFactory.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
+
+            var fourteenDaysAgo = DateTime.UtcNow.AddDays(-14);
+
+            // Fetch tasks with completion history
+            var tasksWithHistory = await context.Tasks
+                .Where(t => t.CompletionHistory != null)
+                .Select(t => t.CompletionHistory)
+                .ToListAsync();
+
+            var completedInPeriod = 0;
+            foreach (var history in tasksWithHistory)
             {
-                return 8.4; // Fallback velocity
+                if (history != null)
+                {
+                    completedInPeriod += history.Count(d => d >= fourteenDaysAgo);
+                }
             }
 
-            // Calculate tasks completed in the last 7 days
-            var weeklyTasks = await FetchWeeklyCompletedTasksAsync(databaseId);
-            return weeklyTasks / 7.0;
+            return Math.Round(completedInPeriod / 14.0, 1);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to calculate velocity from Notion API");
-            return 8.4;
+            _logger.LogWarning(ex, "Failed to calculate velocity from database");
+            return 0;
         }
-    }
-
-    private async Task<(int completed, int total)> FetchTaskCountsAsync(string databaseId)
-    {
-        try
-        {
-            // Query for all tasks
-            var totalResponse = await QueryDatabaseAsync(databaseId, null);
-            var total = totalResponse?.Results?.Count ?? 54;
-
-            // Query for completed tasks
-            var completedFilter = new
-            {
-                filter = new
-                {
-                    property = "Status",
-                    status = new { equals = "Done" }
-                }
-            };
-
-            var completedResponse = await QueryDatabaseAsync(databaseId, completedFilter);
-            var completed = completedResponse?.Results?.Count ?? 42;
-
-            return (completed, total);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to fetch task counts");
-            return (42, 54);
-        }
-    }
-
-    private async Task<int> FetchWeeklyCompletedTasksAsync(string databaseId)
-    {
-        try
-        {
-            var weekAgo = DateTime.UtcNow.AddDays(-7).ToString("yyyy-MM-dd");
-
-            var filter = new
-            {
-                filter = new
-                {
-                    and = new object[]
-                    {
-                        new { property = "Status", status = new { equals = "Done" } },
-                        new { property = "Completed Date", date = new { on_or_after = weekAgo } }
-                    }
-                }
-            };
-
-            var response = await QueryDatabaseAsync(databaseId, filter);
-            return response?.Results?.Count ?? 59;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to fetch weekly completed tasks");
-            return 59;
-        }
-    }
-
-    private async Task<NotionQueryResponse?> QueryDatabaseAsync(string databaseId, object? filter)
-    {
-        HttpContent requestContent;
-        if (filter != null)
-        {
-            requestContent = JsonContent.Create(filter);
-        }
-        else
-        {
-            requestContent = new StringContent("{}", System.Text.Encoding.UTF8, "application/json");
-        }
-
-        var response = await _httpClient.PostAsync($"/databases/{databaseId}/query", requestContent);
-
-        if (response.IsSuccessStatusCode)
-        {
-            return await response.Content.ReadFromJsonAsync<NotionQueryResponse>();
-        }
-
-        _logger.LogWarning("Notion API returned status {StatusCode}", response.StatusCode);
-        return null;
     }
 
     private static GtdMetrics GetFallbackMetrics()
     {
         return new GtdMetrics
         {
-            TasksCompleted = 42,
-            TotalTasks = 54,
-            AverageVelocity = 8.4,
-            SyncStatus = "Active",
+            TasksCompleted = 0,
+            TotalTasks = 0,
+            AverageVelocity = 0,
+            SyncStatus = "Error",
             LastSync = DateTime.UtcNow
         };
     }
