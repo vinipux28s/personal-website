@@ -34,6 +34,9 @@ public record GymStatus
     public int RecoveryPercentage { get; init; }
     public string Status { get; init; } = "Optimal";
     public List<WorkoutLog> RecentWorkouts { get; init; } = new();
+    public int TotalMinutesThisMonth { get; init; }
+    public double AverageSessionMinutes { get; init; }
+    public List<PersonalRecord> RecentPRs { get; init; } = new();
 }
 
 /// <summary>
@@ -49,6 +52,19 @@ public record WorkoutLog
 }
 
 /// <summary>
+/// Personal record for an exercise
+/// </summary>
+public record PersonalRecord
+{
+    public int ExerciseId { get; init; }
+    public string ExerciseName { get; init; } = string.Empty;
+    public decimal Weight { get; init; }
+    public int Reps { get; init; }
+    public DateTime Date { get; init; }
+    public bool IsNew { get; init; }
+}
+
+/// <summary>
 /// General system metrics
 /// </summary>
 public record SystemMetrics
@@ -58,4 +74,17 @@ public record SystemMetrics
     public double UptimePercentage { get; init; }
     public string CommitTrend { get; init; } = "+0%";
     public string ProjectTrend { get; init; } = "+0 this month";
+}
+
+/// <summary>
+/// Project metrics from local database
+/// </summary>
+public record ProjectMetrics
+{
+    public int ActiveProjects { get; init; }
+    public int NewThisMonth { get; init; }
+    public int NewLastMonth { get; init; }
+    public string Trend => NewThisMonth >= NewLastMonth 
+        ? $"+{NewThisMonth} this month" 
+        : $"-{NewLastMonth - NewThisMonth} vs last month";
 }

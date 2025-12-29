@@ -11,6 +11,7 @@ public interface IGtdService
 {
     Task<GtdMetrics> GetGtdMetricsAsync();
     Task<double> CalculateVelocityAsync();
+    Task<ProjectMetrics> GetProjectMetricsAsync();
 }
 
 /// <summary>
@@ -103,6 +104,52 @@ public class GtdService : IGtdService
         {
             _logger.LogWarning(ex, "Failed to calculate velocity from database");
             return 0;
+        }
+    }
+
+    public async Task<ProjectMetrics> GetProjectMetricsAsync()
+    {
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
+
+            var now = DateTime.UtcNow;
+            var startOfThisMonth = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
+            var startOfLastMonth = startOfThisMonth.AddMonths(-1);
+
+            // Get all tasks with project names
+            var tasks = await context.Tasks
+                .Where(t => !string.IsNullOrEmpty(t.ProjectName))
+                .Select(t => new { t.ProjectName, t.LastEdited })
+                .ToListAsync();
+
+            // Count distinct active projects (all unique project names)
+            var activeProjects = tasks
+                .Select(t => t.ProjectName)
+                .Distinct()
+                .Count();
+
+            // Projects that first appeared this month
+            var projectsByFirstSeen = tasks
+                .GroupBy(t => t.ProjectName)
+                .Select(g => new { ProjectName = g.Key, FirstSeen = g.Min(t => t.LastEdited) })
+                .ToList();
+
+            var newThisMonth = projectsByFirstSeen.Count(p => p.FirstSeen >= startOfThisMonth);
+            var newLastMonth = projectsByFirstSeen.Count(p => p.FirstSeen >= startOfLastMonth && p.FirstSeen < startOfThisMonth);
+
+            return new ProjectMetrics
+            {
+                ActiveProjects = activeProjects,
+                NewThisMonth = newThisMonth,
+                NewLastMonth = newLastMonth
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to fetch project metrics from database");
+            return new ProjectMetrics { ActiveProjects = 0, NewThisMonth = 0, NewLastMonth = 0 };
         }
     }
 

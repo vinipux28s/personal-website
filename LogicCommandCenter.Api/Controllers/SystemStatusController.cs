@@ -44,14 +44,15 @@ public class SystemStatusController : ControllerBase
             var gtdTask = _gtdService.GetGtdMetricsAsync();
             var gymTask = _gymService.GetGymStatusAsync();
             var githubTask = _gitHubService.GetCommitStatsAsync();
+            var projectTask = _gtdService.GetProjectMetricsAsync();
 
-            await Task.WhenAll(gtdTask, gymTask, githubTask);
+            await Task.WhenAll(gtdTask, gymTask, githubTask, projectTask);
 
             var response = new SystemStatusResponse
             {
                 Gtd = await gtdTask,
                 Gym = await gymTask,
-                System = GetSystemMetrics(await githubTask),
+                System = GetSystemMetrics(await githubTask, await projectTask),
                 Timestamp = DateTime.UtcNow
             };
 
@@ -78,7 +79,10 @@ public class SystemStatusController : ControllerBase
                     RecoveryPercentage = 92,
                     Status = "Optimal"
                 },
-                System = GetSystemMetrics(new CommitStats { TotalCommits = 247, Trend = "+18%" }), // Fallback value
+                System = GetSystemMetrics(
+                    new CommitStats { TotalCommits = 247, Trend = "+18%" },
+                    new ProjectMetrics { ActiveProjects = 3, NewThisMonth = 2, NewLastMonth = 1 }
+                ),
                 Timestamp = DateTime.UtcNow
             });
         }
@@ -125,16 +129,15 @@ public class SystemStatusController : ControllerBase
         });
     }
 
-    private static SystemMetrics GetSystemMetrics(CommitStats commitStats)
+    private static SystemMetrics GetSystemMetrics(CommitStats commitStats, ProjectMetrics projectMetrics)
     {
-        // In production, these could come from actual monitoring services
         return new SystemMetrics
         {
-            ActiveProjects = 3,
+            ActiveProjects = projectMetrics.ActiveProjects,
             CodeCommits = commitStats.TotalCommits,
             UptimePercentage = 99.9,
             CommitTrend = commitStats.Trend,
-            ProjectTrend = "+2 this month"
+            ProjectTrend = projectMetrics.Trend
         };
     }
 }
