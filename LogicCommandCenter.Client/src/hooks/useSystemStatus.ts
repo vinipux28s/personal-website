@@ -29,6 +29,42 @@ export interface GtdMetrics {
   syncStatus: string;
 }
 
+// GitHub Dashboard Types
+export interface ContributionDay {
+  date: string;
+  count: number;
+}
+
+export interface CodingStreak {
+  currentStreak: number;
+  longestStreak: number;
+  recentContributions: ContributionDay[];
+}
+
+export interface BuildStatus {
+  repository: string;
+  workflowName: string;
+  status: string;
+  branch: string;
+  lastRun: string;
+  url: string;
+}
+
+export interface RecentActivity {
+  type: string;
+  repository: string;
+  title: string;
+  url: string;
+  timestamp: string;
+}
+
+export interface GitHubDashboard {
+  commitStats: { totalCommits: number; trend: string };
+  codingStreak: CodingStreak;
+  buildStatuses: BuildStatus[];
+  recentActivities: RecentActivity[];
+}
+
 export interface SystemStatusResponse {
   gtd: GtdMetrics;
   gym: GymStatus;
@@ -39,28 +75,38 @@ export interface SystemStatusResponse {
 export interface UseSystemStatusResult {
   status: SystemStatusResponse | null;
   gtdVelocity: number | null;
+  githubDashboard: GitHubDashboard | null;
   isConnected: boolean;
   loading: boolean;
+  error: string | null;
 }
 
 export function useSystemStatus(): UseSystemStatusResult {
   const [status, setStatus] = useState<SystemStatusResponse | null>(null);
   const [gtdVelocity, setGtdVelocity] = useState<number | null>(null);
+  const [githubDashboard, setGithubDashboard] = useState<GitHubDashboard | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     // Fetch initial status via HTTP
     const fetchInitialStatus = async () => {
       try {
-        const data = await apiFetch<SystemStatusResponse>(apiConfig.endpoints.systemStatus);
-        console.log('Fetched initial system status:', data);
-        setStatus(data);
+        const [statusData, githubData] = await Promise.all([
+          apiFetch<SystemStatusResponse>(apiConfig.endpoints.systemStatus),
+          apiFetch<GitHubDashboard>(`${apiConfig.endpoints.systemStatus}/github`).catch(() => null)
+        ]);
+        console.log('Fetched initial system status:', statusData);
+        console.log('Fetched GitHub dashboard:', githubData);
+        setStatus(statusData);
+        setGithubDashboard(githubData);
         setLoading(false);
+        setError(null);
       } catch (err) {
         console.error('Error fetching initial system status:', err);
-        // Don't set loading to false here, let the timeout or SignalR handle it
-        // or maybe set it to false so we show *something* (even if null)
+        setError('Failed to fetch status data');
+        setLoading(false);
       }
     };
 
@@ -102,5 +148,5 @@ export function useSystemStatus(): UseSystemStatusResult {
     };
   }, []);
 
-  return { status, gtdVelocity, isConnected, loading };
+  return { status, gtdVelocity, githubDashboard, isConnected, loading, error };
 }
