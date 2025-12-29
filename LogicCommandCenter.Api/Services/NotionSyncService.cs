@@ -126,26 +126,44 @@ public class NotionSyncService : INotionSyncService
     private List<DateTime> ExtractCompletionHistory(NotionPage page)
     {
         var history = new List<DateTime>();
-        if (page.Properties != null && page.Properties.TryGetValue("Site_Completed_At", out var prop))
+        if (page.Properties == null || !page.Properties.TryGetValue("Site_Completed_At", out var prop))
+            return history;
+
+        // Site_Completed_At is a formula returning a comma-separated string of dates
+        // Format: "@December 14, 2025 3:05 PM (GMT+2),@December 25, 2025 2:31 PM (GMT+2)"
+        if (prop.Formula?.String != null)
         {
-            // Handle Rollup
-            if (prop.Rollup != null && prop.Rollup.Array != null)
+            var dateStrings = prop.Formula.String.Split(',', StringSplitOptions.RemoveEmptyEntries);
+            foreach (var dateStr in dateStrings)
             {
-                foreach (var item in prop.Rollup.Array)
+                // Remove the leading '@' and timezone info like "(GMT+2)"
+                var cleanedDate = dateStr.Trim().TrimStart('@');
+                
+                // Remove timezone suffix in parentheses
+                var tzIndex = cleanedDate.LastIndexOf('(');
+                if (tzIndex > 0)
                 {
-                    if (item.Date != null && DateTime.TryParse(item.Date.Start, out var date))
-                    {
-                        history.Add(date);
-                    }
+                    cleanedDate = cleanedDate.Substring(0, tzIndex).Trim();
+                }
+
+                if (DateTime.TryParse(cleanedDate, out var date))
+                {
+                    history.Add(DateTime.SpecifyKind(date, DateTimeKind.Utc));
                 }
             }
-            // Handle Formula (if it returns a date or string) - less likely for "array of dates" but possible
-            else if (prop.Formula != null && prop.Formula.Type == "date") // Hypothetical, formula usually returns single value
+        }
+        // Fallback: Handle Rollup if the property type changes
+        else if (prop.Rollup?.Array != null)
+        {
+            foreach (var item in prop.Rollup.Array)
             {
-                 // If formula returns a single date
-                 // history.Add(...)
+                if (item.Date != null && DateTime.TryParse(item.Date.Start, out var date))
+                {
+                    history.Add(DateTime.SpecifyKind(date, DateTimeKind.Utc));
+                }
             }
         }
+
         return history;
     }
 

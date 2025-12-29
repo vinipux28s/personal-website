@@ -49,9 +49,13 @@ public class NotionService : INotionService
         string? cursor = null;
         bool hasMore = true;
 
+        // Filter properties to reduce payload size
+        var filterProperties = "filter_properties=title&filter_properties=Site_Project_Name&filter_properties=Site_Completed_At&filter_properties=show&filter_properties=Last%20edited%20time";
+
         while (hasMore)
         {
-            object query;
+            // Filter for tasks where show=true OR Site_Completed_At is not empty
+            // Both properties are formulas in Notion
             var filter = new
             {
                 or = new object[]
@@ -59,39 +63,34 @@ public class NotionService : INotionService
                     new
                     {
                         property = "show",
-                        checkbox = new
+                        formula = new
                         {
-                            equals = true
+                            checkbox = new
+                            {
+                                equals = true
+                            }
                         }
                     },
                     new
                     {
                         property = "Site_Completed_At",
-                        rollup = new
+                        formula = new
                         {
-                            any = new
+                            @string = new
                             {
-                                date = new
-                                {
-                                    is_not_empty = true
-                                }
+                                is_not_empty = true
                             }
                         }
                     }
                 }
             };
 
-            if (string.IsNullOrEmpty(cursor))
-            {
-                query = new { filter = filter };
-            }
-            else
-            {
-                query = new { filter = filter, start_cursor = cursor };
-            }
+            object query = string.IsNullOrEmpty(cursor)
+                ? new { filter }
+                : new { filter, start_cursor = cursor };
 
-            var response = await _httpClient.PostAsJsonAsync($"data_sources/{databaseId}/query", query);
-            
+            var response = await _httpClient.PostAsJsonAsync($"data_sources/{databaseId}/query?{filterProperties}", query);
+
             if (!response.IsSuccessStatusCode)
             {
                 var errorContent = await response.Content.ReadAsStringAsync();
@@ -100,12 +99,9 @@ public class NotionService : INotionService
             }
 
             var data = await response.Content.ReadFromJsonAsync<NotionQueryResponse>();
-            if (data != null)
+            if (data?.Results != null)
             {
-                if (data.Results != null)
-                {
-                    results.AddRange(data.Results);
-                }
+                results.AddRange(data.Results);
                 hasMore = data.HasMore;
                 cursor = data.NextCursor;
             }
