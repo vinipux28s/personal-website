@@ -69,7 +69,13 @@ public class NotionService : INotionService
                         property = "Site_Completed_At",
                         rollup = new
                         {
-                            is_not_empty = true
+                            any = new
+                            {
+                                date = new
+                                {
+                                    is_not_empty = true
+                                }
+                            }
                         }
                     }
                 }

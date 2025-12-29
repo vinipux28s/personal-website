@@ -96,8 +96,6 @@ public class NotionSyncService : INotionSyncService
         var dueDate = ExtractDate(page);
         var projectName = ExtractProjectName(page);
         var completionHistory = ExtractCompletionHistory(page);
-        DateTime? lastCompleted = completionHistory.OrderByDescending(d => d).FirstOrDefault();
-        if (lastCompleted == default(DateTime)) lastCompleted = null; // Handle default(DateTime)
 
         if (existingTask != null)
         {
@@ -106,7 +104,6 @@ public class NotionSyncService : INotionSyncService
             existingTask.LastEdited = page.LastEditedTime;
             existingTask.DueDate = dueDate;
             existingTask.ProjectName = projectName;
-            existingTask.LastCompleted = lastCompleted; // Keep for backward compatibility or easy access
             existingTask.CompletionHistory = completionHistory;
             context.Tasks.Update(existingTask);
         }
@@ -120,7 +117,6 @@ public class NotionSyncService : INotionSyncService
                 LastEdited = page.LastEditedTime,
                 DueDate = dueDate,
                 ProjectName = projectName,
-                LastCompleted = lastCompleted,
                 CompletionHistory = completionHistory
             };
             await context.Tasks.AddAsync(newTask);
