@@ -1,0 +1,426 @@
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { ArrowUpRight, Zap, Database, Brain, X, ChevronLeft, ChevronRight, Play, ExternalLink, Github } from 'lucide-react';
+
+interface ProjectMedia {
+  type: 'image' | 'video';
+  url: string;
+  thumbnail?: string;
+  caption?: string;
+}
+
+interface ProjectData {
+  id: string;
+  title: string;
+  description: string;
+  longDescription?: string;
+  features: string[];
+  icon: 'zap' | 'database' | 'brain';
+  metrics?: string;
+  media?: ProjectMedia[];
+  techStack?: string[];
+  links?: {
+    demo?: string;
+    github?: string;
+    live?: string;
+  };
+}
+
+const iconMap = {
+  zap: Zap,
+  database: Database,
+  brain: Brain,
+};
+
+// Sample project data - can be moved to API/config later
+export const projectsData: ProjectData[] = [
+  {
+    id: 'synthi',
+    title: 'Synthi',
+    description: 'An AI-Native collaborative IDE featuring real-time code synchronization and cloud scalability metrics.',
+    longDescription: 'Synthi is a next-generation collaborative development environment that brings AI capabilities directly into the coding workflow. Built with performance and scalability in mind, it supports real-time multi-user editing with sub-50ms latency.',
+    features: [
+      'Real-time collaborative editing',
+      'AI-powered code suggestions',
+      'Cloud infrastructure scaling',
+      'Performance analytics dashboard',
+    ],
+    icon: 'zap',
+    metrics: '99.9% uptime • 50ms latency',
+    techStack: ['React', 'TypeScript', '.NET 8', 'SignalR', 'Azure'],
+    media: [
+      { type: 'image', url: '/projects/synthi-1.png', caption: 'Collaborative editor view' },
+      { type: 'image', url: '/projects/synthi-2.png', caption: 'AI suggestions panel' },
+    ],
+    links: {
+      github: 'https://github.com/yourusername/synthi',
+      demo: 'https://synthi.demo.com',
+    },
+  },
+  {
+    id: 'dotlink',
+    title: 'DotLink',
+    description: 'Robust enterprise backend API built with Clean Architecture principles and .NET 8 for maximum performance.',
+    longDescription: 'DotLink demonstrates enterprise-grade API development patterns including Clean Architecture, CQRS, and comprehensive testing strategies. Designed to handle high-throughput scenarios with intelligent caching.',
+    features: [
+      'Clean Architecture pattern',
+      'RESTful & GraphQL APIs',
+      'Advanced caching strategies',
+      'Comprehensive test coverage',
+    ],
+    icon: 'database',
+    metrics: '10k+ requests/sec',
+    techStack: ['.NET 8', 'PostgreSQL', 'Redis', 'Docker', 'Kubernetes'],
+    media: [
+      { type: 'image', url: '/projects/dotlink-1.png', caption: 'Architecture diagram' },
+    ],
+    links: {
+      github: 'https://github.com/yourusername/dotlink',
+    },
+  },
+  {
+    id: 'hivemind',
+    title: 'The HiveMind',
+    description: 'AI-powered roadmap generator leveraging OpenAI APIs to create intelligent project planning solutions.',
+    longDescription: 'HiveMind uses advanced NLP and machine learning to understand project requirements and automatically generate comprehensive development roadmaps with realistic timelines and resource allocation.',
+    features: [
+      'OpenAI GPT-4 integration',
+      'Automated task breakdown',
+      'Smart dependency mapping',
+      'Natural language processing',
+    ],
+    icon: 'brain',
+    metrics: '95% accuracy rate',
+    techStack: ['Python', 'FastAPI', 'OpenAI', 'React', 'TailwindCSS'],
+    media: [
+      { type: 'image', url: '/projects/hivemind-1.png', caption: 'Roadmap generation interface' },
+      { type: 'video', url: '/projects/hivemind-demo.mp4', thumbnail: '/projects/hivemind-thumb.png', caption: 'Demo walkthrough' },
+    ],
+    links: {
+      demo: 'https://hivemind.demo.com',
+      github: 'https://github.com/yourusername/hivemind',
+    },
+  },
+];
+
+// Hook to manage query params
+function useProjectQueryParam() {
+  const [projectId, setProjectId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('project');
+    if (id) setProjectId(id);
+  }, []);
+
+  const updateQueryParam = (id: string | null) => {
+    const url = new URL(window.location.href);
+    if (id) {
+      url.searchParams.set('project', id);
+    } else {
+      url.searchParams.delete('project');
+    }
+    window.history.pushState({}, '', url.toString());
+    setProjectId(id);
+  };
+
+  return { projectId, setProjectId: updateQueryParam };
+}
+
+// Project Card Component
+function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onClick: () => void }) {
+  const Icon = iconMap[project.icon];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      whileHover={{ y: -8 }}
+      transition={{ duration: 0.3 }}
+      className="group relative cursor-pointer"
+      onClick={onClick}
+    >
+      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-8 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]">
+        {/* Preview image if available */}
+        {project.media && project.media.length > 0 && (
+          <div className="mb-6 -mx-2 -mt-2 h-40 overflow-hidden rounded-lg bg-white/5">
+            <div className="h-full w-full bg-gradient-to-br from-[#0070f3]/20 to-[#00c3ff]/10 flex items-center justify-center">
+              <span className="text-gray-500 text-sm">Preview</span>
+            </div>
+          </div>
+        )}
+        
+        {/* Glassmorphism overlay */}
+        <div className="absolute inset-0 bg-gradient-to-br from-white/[0.03] to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+        
+        {/* Content */}
+        <div className="relative z-10">
+          <div className="flex items-start justify-between mb-6">
+            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#0070f3]/10 ring-1 ring-[#0070f3]/20">
+              <Icon className="h-6 w-6 text-[#0070f3]" />
+            </div>
+            <motion.div
+              whileHover={{ scale: 1.1, rotate: 45 }}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/5 transition-colors group-hover:bg-[#0070f3]/20"
+            >
+              <ArrowUpRight className="h-4 w-4 text-gray-400 group-hover:text-[#0070f3]" />
+            </motion.div>
+          </div>
+
+          <h3 className="mb-3 text-white">{project.title}</h3>
+          <p className="mb-6 text-gray-400 leading-relaxed line-clamp-2">
+            {project.description}
+          </p>
+
+          <div className="space-y-2 mb-6">
+            {project.features.slice(0, 3).map((feature, index) => (
+              <div key={index} className="flex items-center gap-2 text-gray-500">
+                <div className="h-1 w-1 rounded-full bg-[#0070f3]" />
+                <span className="text-sm">{feature}</span>
+              </div>
+            ))}
+            {project.features.length > 3 && (
+              <span className="text-xs text-gray-600">+{project.features.length - 3} more</span>
+            )}
+          </div>
+
+          {project.metrics && (
+            <div className="rounded-lg border border-white/5 bg-white/[0.02] px-4 py-3">
+              <div className="text-xs text-gray-500 mb-1">Performance</div>
+              <div className="text-[#0070f3]">{project.metrics}</div>
+            </div>
+          )}
+        </div>
+
+        {/* Glow effect */}
+        <div className="absolute -bottom-20 -right-20 h-40 w-40 rounded-full bg-[#0070f3]/20 blur-[80px] opacity-0 transition-opacity group-hover:opacity-100" />
+      </div>
+    </motion.div>
+  );
+}
+
+// Media Viewer Component
+function MediaViewer({ media, currentIndex, onIndexChange }: { 
+  media: ProjectMedia[]; 
+  currentIndex: number; 
+  onIndexChange: (index: number) => void;
+}) {
+  const current = media[currentIndex];
+
+  return (
+    <div className="relative">
+      <div className="aspect-video bg-black/50 rounded-lg overflow-hidden">
+        {current.type === 'image' ? (
+          <div className="h-full w-full bg-gradient-to-br from-[#0070f3]/20 to-[#00c3ff]/10 flex items-center justify-center">
+            <span className="text-gray-400">{current.caption || 'Project screenshot'}</span>
+          </div>
+        ) : (
+          <div className="h-full w-full bg-gradient-to-br from-[#0070f3]/20 to-[#00c3ff]/10 flex items-center justify-center">
+            <Play className="h-16 w-16 text-[#0070f3]" />
+          </div>
+        )}
+      </div>
+
+      {media.length > 1 && (
+        <>
+          <button
+            onClick={() => onIndexChange((currentIndex - 1 + media.length) % media.length)}
+            className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 text-white hover:bg-black/70"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          <button
+            onClick={() => onIndexChange((currentIndex + 1) % media.length)}
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 text-white hover:bg-black/70"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+
+          <div className="flex justify-center gap-2 mt-4">
+            {media.map((_, idx) => (
+              <button
+                key={idx}
+                onClick={() => onIndexChange(idx)}
+                className={`h-2 w-2 rounded-full transition-colors ${
+                  idx === currentIndex ? 'bg-[#0070f3]' : 'bg-white/20'
+                }`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      {current.caption && (
+        <p className="text-center text-sm text-gray-500 mt-2">{current.caption}</p>
+      )}
+    </div>
+  );
+}
+
+// Project Detail Modal
+function ProjectDetailModal({ project, onClose }: { project: ProjectData; onClose: () => void }) {
+  const [mediaIndex, setMediaIndex] = useState(0);
+  const Icon = iconMap[project.icon];
+
+  // Handle ESC key
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [onClose]);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.9, opacity: 0 }}
+        className="relative w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#0a0a0f] p-8"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Close button */}
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 p-2 rounded-lg bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white"
+        >
+          <X className="h-5 w-5" />
+        </button>
+
+        {/* Header */}
+        <div className="flex items-center gap-4 mb-6">
+          <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#0070f3]/10 ring-1 ring-[#0070f3]/20">
+            <Icon className="h-7 w-7 text-[#0070f3]" />
+          </div>
+          <div>
+            <h2 className="text-2xl text-white font-semibold">{project.title}</h2>
+            {project.metrics && (
+              <p className="text-[#0070f3] text-sm">{project.metrics}</p>
+            )}
+          </div>
+        </div>
+
+        {/* Media viewer */}
+        {project.media && project.media.length > 0 && (
+          <div className="mb-8">
+            <MediaViewer 
+              media={project.media} 
+              currentIndex={mediaIndex}
+              onIndexChange={setMediaIndex}
+            />
+          </div>
+        )}
+
+        {/* Description */}
+        <div className="mb-8">
+          <h3 className="text-white text-lg mb-3">About</h3>
+          <p className="text-gray-400 leading-relaxed">
+            {project.longDescription || project.description}
+          </p>
+        </div>
+
+        {/* Features */}
+        <div className="mb-8">
+          <h3 className="text-white text-lg mb-3">Features</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {project.features.map((feature, index) => (
+              <div key={index} className="flex items-center gap-3 text-gray-400">
+                <div className="h-2 w-2 rounded-full bg-[#0070f3]" />
+                <span>{feature}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Tech Stack */}
+        {project.techStack && (
+          <div className="mb-8">
+            <h3 className="text-white text-lg mb-3">Tech Stack</h3>
+            <div className="flex flex-wrap gap-2">
+              {project.techStack.map((tech, index) => (
+                <span
+                  key={index}
+                  className="px-3 py-1 rounded-full bg-white/5 border border-white/10 text-sm text-gray-400"
+                >
+                  {tech}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Links */}
+        {project.links && (
+          <div className="flex gap-4">
+            {project.links.demo && (
+              <a
+                href={project.links.demo}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0070f3] text-white hover:bg-[#0060d3]"
+              >
+                <ExternalLink className="h-4 w-4" />
+                Live Demo
+              </a>
+            )}
+            {project.links.github && (
+              <a
+                href={project.links.github}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-white/10 text-gray-400 hover:bg-white/5"
+              >
+                <Github className="h-4 w-4" />
+                View Source
+              </a>
+            )}
+          </div>
+        )}
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// Main Projects Section Component
+export function ProjectsSection() {
+  const { projectId, setProjectId } = useProjectQueryParam();
+  const selectedProject = projectsData.find(p => p.id === projectId);
+
+  // Open modal if URL has project param on mount
+  useEffect(() => {
+    if (projectId && !selectedProject) {
+      setProjectId(null); // Clear invalid project ID
+    }
+  }, [projectId, selectedProject, setProjectId]);
+
+  return (
+    <>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {projectsData.map((project) => (
+          <ProjectCardEnhanced
+            key={project.id}
+            project={project}
+            onClick={() => setProjectId(project.id)}
+          />
+        ))}
+      </div>
+
+      <AnimatePresence>
+        {selectedProject && (
+          <ProjectDetailModal
+            project={selectedProject}
+            onClose={() => setProjectId(null)}
+          />
+        )}
+      </AnimatePresence>
+    </>
+  );
+}

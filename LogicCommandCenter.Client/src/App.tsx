@@ -3,7 +3,7 @@ import { Github, Linkedin, Mail, Code2, Layers } from 'lucide-react';
 import { ParticleMesh } from './components/ParticleMesh';
 import { MetadataStrip } from './components/MetadataStrip';
 import { AchievementVault } from './components/AchievementVault';
-import { ProjectCard } from './components/ProjectCard';
+import { ProjectsSection } from './components/ProjectSlider';
 import { LogicStream } from './components/LogicStream';
 import { SystemStatus } from './components/SystemStatus';
 
@@ -162,44 +162,7 @@ export default function App() {
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <ProjectCard
-              title="Synthi"
-              description="An AI-Native collaborative IDE featuring real-time code synchronization and cloud scalability metrics."
-              features={[
-                'Real-time collaborative editing',
-                'AI-powered code suggestions',
-                'Cloud infrastructure scaling',
-                'Performance analytics dashboard',
-              ]}
-              icon="zap"
-              metrics="99.9% uptime • 50ms latency"
-            />
-            <ProjectCard
-              title="DotLink"
-              description="Robust enterprise backend API built with Clean Architecture principles and .NET 8 for maximum performance."
-              features={[
-                'Clean Architecture pattern',
-                'RESTful & GraphQL APIs',
-                'Advanced caching strategies',
-                'Comprehensive test coverage',
-              ]}
-              icon="database"
-              metrics="10k+ requests/sec"
-            />
-            <ProjectCard
-              title="The HiveMind"
-              description="AI-powered roadmap generator leveraging OpenAI APIs to create intelligent project planning solutions."
-              features={[
-                'OpenAI GPT-4 integration',
-                'Automated task breakdown',
-                'Smart dependency mapping',
-                'Natural language processing',
-              ]}
-              icon="brain"
-              metrics="95% accuracy rate"
-            />
-          </div>
+          <ProjectsSection />
         </div>
       </section>
 
