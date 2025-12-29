@@ -37,9 +37,6 @@ namespace LogicCommandCenter.Api.Migrations
                     b.Property<DateTime?>("DueDate")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime?>("LastCompleted")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<DateTime>("LastEdited")
                         .HasColumnType("timestamp with time zone");
 
