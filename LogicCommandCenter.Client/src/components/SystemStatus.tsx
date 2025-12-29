@@ -1,4 +1,5 @@
-import { useState, ReactNode } from 'react';
+import { useState, ReactNode, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Activity, X, ChevronLeft, Layers, Code2, RefreshCw, Dumbbell, Trophy, Clock, 
@@ -9,39 +10,50 @@ import { CircularProgress, StatusBar } from './DashboardWidgets';
 import { useSystemStatus } from '../hooks/useSystemStatus';
 import type { BuildStatus, RecentActivity, ContributionDay } from '../hooks/useSystemStatus';
 
-// Tooltip component that actually works
-function Tooltip({ children, content, position = 'top' }: { children: ReactNode; content: string; position?: 'top' | 'left' }) {
+// Tooltip component using portal to escape container boundaries
+function Tooltip({ children, content }: { children: ReactNode; content: string }) {
   const [isVisible, setIsVisible] = useState(false);
+  const [position, setPosition] = useState({ top: 0, left: 0 });
+  const triggerRef = useRef<HTMLDivElement>(null);
 
-  const positionClasses = position === 'left' 
-    ? 'right-full top-1/2 -translate-y-1/2 mr-2'
-    : 'bottom-full left-1/2 -translate-x-1/2 mb-2';
-
-  const arrowClasses = position === 'left'
-    ? 'absolute left-full top-1/2 -translate-y-1/2 border-4 border-transparent border-l-gray-900'
-    : 'absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900';
+  useEffect(() => {
+    if (isVisible && triggerRef.current) {
+      const rect = triggerRef.current.getBoundingClientRect();
+      setPosition({
+        top: rect.top - 8,
+        left: rect.left + rect.width / 2,
+      });
+    }
+  }, [isVisible]);
 
   return (
     <div 
-      className="relative inline-block"
+      ref={triggerRef}
+      className="inline-block"
       onMouseEnter={() => setIsVisible(true)}
       onMouseLeave={() => setIsVisible(false)}
     >
       {children}
-      <AnimatePresence>
-        {isVisible && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.1 }}
-            className={`absolute z-[100] ${positionClasses} px-3 py-2 text-xs text-white bg-gray-900 rounded-lg shadow-xl max-w-xs border border-white/10`}
-          >
-            {content}
-            <div className={arrowClasses} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {isVisible && createPortal(
+        <motion.div
+          initial={{ opacity: 0, y: 5 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 5 }}
+          transition={{ duration: 0.15 }}
+          style={{
+            position: 'fixed',
+            top: position.top,
+            left: position.left,
+            transform: 'translate(-50%, -100%)',
+            zIndex: 9999,
+          }}
+          className="px-3 py-2 text-xs text-white bg-gray-900 rounded-lg shadow-xl max-w-[280px] border border-white/20 pointer-events-none"
+        >
+          {content}
+          <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900" />
+        </motion.div>,
+        document.body
+      )}
     </div>
   );
 }
@@ -100,7 +112,6 @@ function StreakCalendar({ contributions }: { contributions: ContributionDay[] })
         <Tooltip 
           key={idx} 
           content={day.date ? `${new Date(day.date).toLocaleDateString()}: ${day.count} contributions` : 'No data'}
-          position="left"
         >
           <div 
             className={`w-4 h-4 rounded-sm ${getIntensity(day.count)} transition-colors cursor-pointer hover:ring-1 hover:ring-white/30`}
@@ -329,7 +340,7 @@ export function SystemStatus() {
   const recentActivities = githubDashboard?.recentActivities ?? [];
 
   // Check if we have any real data
-  const hasGymData = gym.totalMinutesThisMonth > 0 || gym.recentPRs.length > 0;
+  const hasGymData = gym.currentStreak > 0 || gym.totalMinutesThisMonth > 0 || gym.recentPRs.length > 0;
   const hasGtdData = gtd.totalTasks > 0;
   const hasGitHubData = system.codeCommits > 0 || codingStreak.currentStreak > 0;
 
@@ -373,7 +384,7 @@ export function SystemStatus() {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="fixed right-0 top-0 z-50 h-screen w-full max-w-lg overflow-y-auto bg-[#0a0a0f] border-l border-white/10 shadow-2xl scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20"
+              className="fixed right-0 top-0 z-50 h-screen w-full max-w-xl overflow-y-auto bg-[#0a0a0f] border-l border-white/10 shadow-2xl scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20"
               style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}
             >
               {/* Header */}
@@ -520,58 +531,60 @@ export function SystemStatus() {
                         message="No tasks synced yet. Connect Notion or add some tasks!" 
                       />
                     ) : (
-                      <>
+                      <div className="space-y-4">
                         {/* Projects count - moved from Development */}
                         <Tooltip content="Projects I'm currently juggling like a caffeinated octopus">
-                          <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/5">
+                          <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                               <Layers className="h-4 w-4 text-emerald-400" />
-                              <span className="text-xs text-gray-400">Active Projects</span>
+                              <span className="text-sm text-gray-400">Active Projects</span>
                             </div>
                             <div className="text-right">
-                              <p className="text-lg font-bold text-white">{system.activeProjects}</p>
-                              <p className="text-xs text-emerald-400">{system.projectTrend}</p>
+                              <span className="text-xl font-bold text-white">{system.activeProjects}</span>
+                              <span className="text-xs text-emerald-400 ml-2">{system.projectTrend}</span>
                             </div>
                           </div>
                         </Tooltip>
 
-                        <div className="flex items-center gap-4">
-                          <CircularProgress 
-                            value={Math.round(gtd.velocityPercentage)} 
-                            label="" 
-                          />
-                          <div className="flex-1 space-y-3">
-                            <Tooltip content="Tasks I've actually finished vs tasks I've optimistically added">
-                              <div>
-                                <div className="flex justify-between text-sm mb-1">
-                                  <span className="text-gray-400">Tasks</span>
-                                  <span className="text-white">{gtd.tasksCompleted}/{gtd.totalTasks}</span>
+                        <div className="border-t border-white/5 pt-4">
+                          <div className="flex items-start gap-5">
+                            <CircularProgress 
+                              value={Math.round(gtd.velocityPercentage)} 
+                              label="" 
+                            />
+                            <div className="flex-1 space-y-3">
+                              <Tooltip content="Tasks I've actually finished vs tasks I've optimistically added">
+                                <div>
+                                  <div className="flex justify-between text-sm mb-1">
+                                    <span className="text-gray-400">Tasks</span>
+                                    <span className="text-white font-medium">{gtd.tasksCompleted}/{gtd.totalTasks}</span>
+                                  </div>
+                                  <div className="h-2 overflow-hidden rounded-full bg-white/5">
+                                    <motion.div
+                                      className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400"
+                                      initial={{ width: 0 }}
+                                      animate={{ width: `${gtd.velocityPercentage}%` }}
+                                      transition={{ duration: 1.5, ease: "easeOut" }}
+                                    />
+                                  </div>
                                 </div>
-                                <div className="h-1.5 overflow-hidden rounded-full bg-white/5">
-                                  <motion.div
-                                    className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400"
-                                    initial={{ width: 0 }}
-                                    animate={{ width: `${gtd.velocityPercentage}%` }}
-                                    transition={{ duration: 1.5, ease: "easeOut" }}
-                                  />
+                              </Tooltip>
+                              <Tooltip content="How many tasks I crush per day (when I'm not watching YouTube)">
+                                <div className="flex justify-between text-sm">
+                                  <span className="text-gray-500">Velocity</span>
+                                  <span className="text-white">{gtd.averageVelocity.toFixed(1)} tasks/day</span>
                                 </div>
+                              </Tooltip>
+                              <div className="flex justify-between text-sm">
+                                <span className="text-gray-500">Sync</span>
+                                <span className={gtd.syncStatus === 'Active' ? 'text-emerald-400' : 'text-gray-400'}>
+                                  {gtd.syncStatus}
+                                </span>
                               </div>
-                            </Tooltip>
-                            <Tooltip content="How many tasks I crush per day (when I'm not watching YouTube)">
-                              <div className="flex justify-between text-xs">
-                                <span className="text-gray-500">Velocity</span>
-                                <span className="text-white">{gtd.averageVelocity.toFixed(1)}/day</span>
-                              </div>
-                            </Tooltip>
-                            <div className="flex justify-between text-xs">
-                              <span className="text-gray-500">Sync</span>
-                              <span className={gtd.syncStatus === 'Active' ? 'text-emerald-400' : 'text-gray-400'}>
-                                {gtd.syncStatus}
-                              </span>
                             </div>
                           </div>
                         </div>
-                      </>
+                      </div>
                     )}
                   </div>
                 </section>
@@ -584,81 +597,78 @@ export function SystemStatus() {
                     <span className="text-[10px] text-gray-600 ml-auto">wger</span>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl space-y-4">
-                    {!hasGymData ? (
-                      <EmptyState 
-                        icon={Dumbbell} 
-                        message="No gym data yet. Time to hit the weights! 💪 (or configure wger API)" 
-                      />
-                    ) : (
-                      <>
-                        {/* Recovery Bar */}
-                        <Tooltip content="How close I am to being a functional human again">
-                          <div>
-                            <StatusBar
-                              label="Recovery"
-                              status={gym.status}
-                              percentage={gym.recoveryPercentage}
-                            />
+                    {/* Recovery Bar - Always show */}
+                    <Tooltip content="How close I am to being a functional human again">
+                      <div>
+                        <StatusBar
+                          label="Recovery"
+                          status={gym.status}
+                          percentage={gym.recoveryPercentage}
+                        />
+                      </div>
+                    </Tooltip>
+                    
+                    {/* Stats Grid - Always show, even if 0 */}
+                    <div className="grid grid-cols-3 gap-4 pt-3 border-t border-white/5">
+                      <Tooltip content="Days in a row I've convinced myself to leave the house">
+                        <div>
+                          <div className="flex items-center gap-1 mb-1">
+                            <Flame className="h-3 w-3 text-orange-400" />
+                            <span className="text-[10px] text-gray-500">Streak</span>
                           </div>
-                        </Tooltip>
-                        
-                        {/* Stats Grid - Compact */}
-                        <div className="grid grid-cols-3 gap-3 pt-3 border-t border-white/5">
-                          <Tooltip content="Days in a row I've convinced myself to leave the house">
-                            <div>
-                              <div className="flex items-center gap-1 mb-1">
-                                <Flame className="h-3 w-3 text-orange-400" />
-                                <span className="text-[10px] text-gray-500">Streak</span>
-                              </div>
-                              <p className="text-sm font-semibold text-white">{gym.currentStreak}d</p>
-                            </div>
-                          </Tooltip>
-                          <Tooltip content="Total time spent pretending I know what I'm doing at the gym">
-                            <div>
-                              <div className="flex items-center gap-1 mb-1">
-                                <Clock className="h-3 w-3 text-blue-400" />
-                                <span className="text-[10px] text-gray-500">Month</span>
-                              </div>
-                              <p className="text-sm font-semibold text-white">
-                                {Math.floor(gym.totalMinutesThisMonth / 60)}h {gym.totalMinutesThisMonth % 60}m
-                              </p>
-                            </div>
-                          </Tooltip>
-                          <Tooltip content="Average time before I give up and hit the sauna">
-                            <div>
-                              <div className="flex items-center gap-1 mb-1">
-                                <Activity className="h-3 w-3 text-emerald-400" />
-                                <span className="text-[10px] text-gray-500">Avg</span>
-                              </div>
-                              <p className="text-sm font-semibold text-white">{Math.round(gym.averageSessionMinutes)}m</p>
-                            </div>
-                          </Tooltip>
+                          <p className="text-lg font-semibold text-white">{gym.currentStreak}d</p>
                         </div>
-
-                        {/* Recent PRs - From API, not hardcoded */}
-                        {gym.recentPRs.length > 0 && (
-                          <div className="pt-3 border-t border-white/5">
-                            <Tooltip content="Weights I've lifted exactly once and will never attempt again">
-                              <div className="flex items-center gap-1 mb-2">
-                                <Trophy className="h-3 w-3 text-yellow-400" />
-                                <span className="text-[10px] text-gray-500 uppercase">Recent PRs</span>
-                              </div>
-                            </Tooltip>
-                            <div className="space-y-1">
-                              {gym.recentPRs.slice(0, 3).map((pr, idx) => (
-                                <div key={idx} className="flex items-center justify-between text-xs">
-                                  <span className="text-gray-400 truncate max-w-[120px]">{pr.exerciseName}</span>
-                                  <span className="text-white">
-                                    {pr.weight}kg×{pr.reps}
-                                    {pr.isNew && <span className="ml-1 text-emerald-400">✨</span>}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
+                      </Tooltip>
+                      <Tooltip content="Total time spent pretending I know what I'm doing at the gym">
+                        <div>
+                          <div className="flex items-center gap-1 mb-1">
+                            <Clock className="h-3 w-3 text-blue-400" />
+                            <span className="text-[10px] text-gray-500">Month</span>
                           </div>
-                        )}
-                      </>
-                    )}
+                          <p className="text-lg font-semibold text-white">
+                            {gym.totalMinutesThisMonth > 0 
+                              ? `${Math.floor(gym.totalMinutesThisMonth / 60)}h ${gym.totalMinutesThisMonth % 60}m`
+                              : '0h'}
+                          </p>
+                        </div>
+                      </Tooltip>
+                      <Tooltip content="Average time before I give up and hit the sauna">
+                        <div>
+                          <div className="flex items-center gap-1 mb-1">
+                            <Activity className="h-3 w-3 text-emerald-400" />
+                            <span className="text-[10px] text-gray-500">Avg</span>
+                          </div>
+                          <p className="text-lg font-semibold text-white">{Math.round(gym.averageSessionMinutes)}m</p>
+                        </div>
+                      </Tooltip>
+                    </div>
+
+                    {/* Recent PRs - Show nice message if none */}
+                    <div className="pt-3 border-t border-white/5">
+                      <Tooltip content="Weights I've lifted exactly once and will never attempt again">
+                        <div className="flex items-center gap-1 mb-2">
+                          <Trophy className="h-3 w-3 text-yellow-400" />
+                          <span className="text-[10px] text-gray-500 uppercase">Recent PRs</span>
+                        </div>
+                      </Tooltip>
+                      {gym.recentPRs.length > 0 ? (
+                        <div className="space-y-1.5">
+                          {gym.recentPRs.slice(0, 3).map((pr, idx) => (
+                            <div key={idx} className="flex items-center justify-between text-sm">
+                              <span className="text-gray-400 truncate max-w-[180px]">{pr.exerciseName}</span>
+                              <span className="text-white font-medium">
+                                {pr.weight}kg × {pr.reps}
+                                {pr.isNew && <span className="ml-1 text-emerald-400">✨</span>}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-gray-500 italic text-center py-2">
+                          No PRs yet... the iron awaits its champion! 🏋️
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </section>
 
