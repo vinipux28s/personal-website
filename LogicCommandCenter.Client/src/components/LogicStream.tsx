@@ -29,9 +29,14 @@ export function LogicStream() {
   } = useLogicHub({ autoConnect: true });
 
   // Initialize local nodes when hub provides data, or use defaults
+  // Use a ref to track if we've initialized from hub data
+  const initializedFromHubRef = useRef(false);
+  
   useEffect(() => {
-    if (hubNodes.length > 0) {
+    // Only initialize from hub data once, then let local updates handle it
+    if (hubNodes.length > 0 && !initializedFromHubRef.current) {
       localNodesRef.current = hubNodes.map(node => ({ ...node }));
+      initializedFromHubRef.current = true;
     } else if (localNodesRef.current.length === 0) {
       // Initialize with default nodes if no hub data
       const canvas = canvasRef.current;
@@ -62,6 +67,30 @@ export function LogicStream() {
         localNodesRef.current.push(node);
       }
     }
+  }, [hubNodes]);
+
+  // Handle incoming node updates from other clients (merge, don't replace)
+  useEffect(() => {
+    if (!initializedFromHubRef.current || hubNodes.length === 0) return;
+    
+    hubNodes.forEach(hubNode => {
+      const localNode = localNodesRef.current.find(n => n.id === hubNode.id);
+      if (localNode) {
+        // Only update if the hub position is significantly different (from another client)
+        const dx = Math.abs(localNode.x - hubNode.x);
+        const dy = Math.abs(localNode.y - hubNode.y);
+        // Only apply remote updates if they moved significantly (indicates another user moved it)
+        if (dx > 50 || dy > 50) {
+          localNode.x = hubNode.x;
+          localNode.y = hubNode.y;
+          localNode.vx = hubNode.vx;
+          localNode.vy = hubNode.vy;
+        }
+      } else {
+        // New node from another client
+        localNodesRef.current.push({ ...hubNode });
+      }
+    });
   }, [hubNodes]);
 
   // Sync node position changes back to hub (throttled)
