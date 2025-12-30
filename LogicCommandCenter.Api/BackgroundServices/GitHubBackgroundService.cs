@@ -104,19 +104,43 @@ public class GitHubBackgroundService : BackgroundService
             
             _logger.LogInformation("📡 Received manual trigger signal {RequestId}", signal.RequestId);
             
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            
             try
             {
-                await SyncGitHubDataAsync(stoppingToken, isInitialSync: false, isManualTrigger: true);
+                var hasNewData = await SyncGitHubDataAsync(stoppingToken, isInitialSync: false, isManualTrigger: true);
+                stopwatch.Stop();
+                
+                // Broadcast sync completed event via SSE
+                await _eventChannel.PublishAsync(new SyncCompletedEvent
+                {
+                    Sources = new[] { "github" },
+                    HasNewData = hasNewData,
+                    DurationMs = stopwatch.ElapsedMilliseconds,
+                    WasManualTrigger = true,
+                    LastSyncTime = DateTime.UtcNow
+                }, stoppingToken);
             }
             catch (Exception ex)
             {
+                stopwatch.Stop();
                 _logger.LogError(ex, "Error in manual GitHub sync");
-                _syncTriggerService.ReportSyncCompleted("github", hasNewData: false);
+                
+                // Broadcast sync error event via SSE
+                await _eventChannel.PublishAsync(new SyncErrorEvent
+                {
+                    Source = "github",
+                    Error = ex.Message,
+                    WasManualTrigger = true,
+                    RetryAfterSeconds = 300
+                }, stoppingToken);
+                
+                _syncTriggerService.ReportSyncCompleted("github", hasNewData: false, errorMessage: ex.Message);
             }
         }
     }
 
-    private async Task SyncGitHubDataAsync(CancellationToken stoppingToken, bool isInitialSync, bool isManualTrigger)
+    private async Task<bool> SyncGitHubDataAsync(CancellationToken stoppingToken, bool isInitialSync, bool isManualTrigger)
     {
         _logger.LogDebug("Starting GitHub sync cycle (initial={IsInitial}, manual={IsManual})", isInitialSync, isManualTrigger);
         
@@ -179,6 +203,8 @@ public class GitHubBackgroundService : BackgroundService
         {
             _syncTriggerService.ReportSyncCompleted("github", hasNewData);
         }
+        
+        return hasNewData;
     }
 
     private async Task<int> ProcessActivitiesAsync(
@@ -216,12 +242,27 @@ public class GitHubBackgroundService : BackgroundService
                 _logger.LogInformation("📝 New commit detected: {Repo} - {Title}", 
                     activity.Repository, TruncateMessage(activity.Title, 50));
                 
-                await _eventChannel.PublishAsync(new GitHubCommitEvent
+                var commitEvent = new GitHubCommitEvent
                 {
                     Repository = activity.Repository,
                     CommitMessage = activity.Title,
+                    CommitSha = activity.Url?.Split('/').LastOrDefault() ?? Guid.NewGuid().ToString("N")[..7],
                     Branch = "main", // GitHub Events API doesn't include branch in simplified view
                     Author = "viniw" // Could be fetched from account config
+                };
+                
+                await _eventChannel.PublishAsync(commitEvent, stoppingToken);
+                
+                // Also publish notification for toast display
+                await _eventChannel.PublishAsync(new NotificationEvent
+                {
+                    Type = NotificationType.COMMIT_PUSHED,
+                    NotificationMessage = $"📝 Pushed to {activity.Repository}: {TruncateMessage(activity.Title, 40)}",
+                    TargetElementId = commitEvent.TargetElementId,
+                    TargetSection = commitEvent.TargetSection,
+                    Priority = NotificationPriority.Normal,
+                    AutoDismiss = true,
+                    DismissAfterMs = 5000
                 }, stoppingToken);
             }
         }

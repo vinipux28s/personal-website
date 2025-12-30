@@ -104,21 +104,44 @@ public class HevyBackgroundService : BackgroundService
             
             _logger.LogInformation("📡 Received manual trigger signal {RequestId}", signal.RequestId);
             
+            var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+            
             try
             {
-                await SyncHevyDataAsync(stoppingToken, isInitialSync: false, isManualTrigger: true);
+                var (hasNewData, errorMessage) = await SyncHevyDataAsync(stoppingToken, isInitialSync: false, isManualTrigger: true);
+                stopwatch.Stop();
+                
+                // Broadcast sync completed event via SSE
+                await _eventChannel.PublishAsync(new SyncCompletedEvent
+                {
+                    Sources = new[] { "hevy" },
+                    HasNewData = hasNewData,
+                    DurationMs = stopwatch.ElapsedMilliseconds,
+                    WasManualTrigger = true,
+                    LastSyncTime = DateTime.UtcNow
+                }, stoppingToken);
             }
             catch (Exception ex)
             {
+                stopwatch.Stop();
                 _logger.LogError(ex, "Error in manual Hevy sync");
                 
+                // Broadcast sync error event via SSE
+                await _eventChannel.PublishAsync(new SyncErrorEvent
+                {
+                    Source = "hevy",
+                    Error = ex.Message,
+                    WasManualTrigger = true,
+                    RetryAfterSeconds = 300
+                }, stoppingToken);
+                
                 // Report failure to trigger service
-                _syncTriggerService.ReportSyncCompleted("hevy", hasNewData: false);
+                _syncTriggerService.ReportSyncCompleted("hevy", hasNewData: false, errorMessage: ex.Message);
             }
         }
     }
 
-    private async Task SyncHevyDataAsync(CancellationToken stoppingToken, bool isInitialSync, bool isManualTrigger)
+    private async Task<(bool hasNewData, string? errorMessage)> SyncHevyDataAsync(CancellationToken stoppingToken, bool isInitialSync, bool isManualTrigger)
     {
         _logger.LogDebug("Starting Hevy sync cycle (initial={IsInitial}, manual={IsManual})", isInitialSync, isManualTrigger);
         
@@ -171,6 +194,8 @@ public class HevyBackgroundService : BackgroundService
         {
             _syncTriggerService.ReportSyncCompleted("hevy", hasNewData);
         }
+        
+        return (hasNewData, null);
     }
 
     private async Task<int> ProcessWorkoutsAsync(
@@ -271,11 +296,25 @@ public class HevyBackgroundService : BackgroundService
             _logger.LogInformation("🏆 New PR detected: {Exercise} {Weight}kg x {Reps}", 
                 pr.ExerciseName, pr.Weight, pr.Reps);
             
-            await _eventChannel.PublishAsync(new WorkoutPREvent
+            var prEvent = new WorkoutPREvent
             {
                 ExerciseName = pr.ExerciseName,
                 Weight = pr.Weight,
                 Reps = pr.Reps
+            };
+            
+            await _eventChannel.PublishAsync(prEvent, stoppingToken);
+            
+            // Also publish high-priority notification for toast display
+            await _eventChannel.PublishAsync(new NotificationEvent
+            {
+                Type = NotificationType.PR_HIT,
+                NotificationMessage = $"🔥 New PR: {pr.Weight}kg {pr.ExerciseName}!",
+                TargetElementId = prEvent.TargetElementId,
+                TargetSection = prEvent.TargetSection,
+                Priority = NotificationPriority.High,
+                AutoDismiss = true,
+                DismissAfterMs = 8000
             }, stoppingToken);
         }
         
