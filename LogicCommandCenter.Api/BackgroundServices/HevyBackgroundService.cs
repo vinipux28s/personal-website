@@ -112,14 +112,30 @@ public class HevyBackgroundService : BackgroundService
                 stopwatch.Stop();
                 
                 // Broadcast sync completed event via SSE
-                await _eventChannel.PublishAsync(new SyncCompletedEvent
+                var syncEvent = new SyncCompletedEvent
                 {
                     Sources = new[] { "hevy" },
                     HasNewData = hasNewData,
                     DurationMs = stopwatch.ElapsedMilliseconds,
                     WasManualTrigger = true,
                     LastSyncTime = DateTime.UtcNow
+                };
+                await _eventChannel.PublishAsync(syncEvent, stoppingToken);
+                
+                // Also send a toast notification for user feedback
+                await _eventChannel.PublishAsync(new NotificationEvent
+                {
+                    NotificationKind = hasNewData ? NotificationType.SYNC_SUCCESS : NotificationType.INFO,
+                    NotificationMessage = hasNewData 
+                        ? $"🔄 Hevy synced: new workout data found!"
+                        : $"✅ Hevy up to date",
+                    TargetSection = "gym",
+                    Priority = NotificationPriority.Normal,
+                    AutoDismiss = true,
+                    DismissAfterMs = 3000
                 }, stoppingToken);
+                
+                _logger.LogInformation("📤 Sent sync notification (hasNewData={HasNew})", hasNewData);
             }
             catch (Exception ex)
             {
@@ -133,6 +149,17 @@ public class HevyBackgroundService : BackgroundService
                     Error = ex.Message,
                     WasManualTrigger = true,
                     RetryAfterSeconds = 300
+                }, stoppingToken);
+                
+                // Send error notification toast
+                await _eventChannel.PublishAsync(new NotificationEvent
+                {
+                    NotificationKind = NotificationType.ERROR,
+                    NotificationMessage = $"❌ Hevy sync failed: {ex.Message}",
+                    TargetSection = "gym",
+                    Priority = NotificationPriority.High,
+                    AutoDismiss = true,
+                    DismissAfterMs = 5000
                 }, stoppingToken);
                 
                 // Report failure to trigger service
@@ -308,7 +335,7 @@ public class HevyBackgroundService : BackgroundService
             // Also publish high-priority notification for toast display
             await _eventChannel.PublishAsync(new NotificationEvent
             {
-                Type = NotificationType.PR_HIT,
+                NotificationKind = NotificationType.PR_HIT,
                 NotificationMessage = $"🔥 New PR: {pr.Weight}kg {pr.ExerciseName}!",
                 TargetElementId = prEvent.TargetElementId,
                 TargetSection = prEvent.TargetSection,

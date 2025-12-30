@@ -251,7 +251,8 @@ public record NotificationEvent : DashboardEvent
     /// <summary>
     /// Notification type for categorization and icon display
     /// </summary>
-    public NotificationType Type { get; init; }
+    [JsonPropertyName("notificationType")]
+    public NotificationType NotificationKind { get; init; }
     
     /// <summary>
     /// Optional target element ID for "View" button scroll-to behavior

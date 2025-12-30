@@ -112,14 +112,30 @@ public class GitHubBackgroundService : BackgroundService
                 stopwatch.Stop();
                 
                 // Broadcast sync completed event via SSE
-                await _eventChannel.PublishAsync(new SyncCompletedEvent
+                var syncEvent = new SyncCompletedEvent
                 {
                     Sources = new[] { "github" },
                     HasNewData = hasNewData,
                     DurationMs = stopwatch.ElapsedMilliseconds,
                     WasManualTrigger = true,
                     LastSyncTime = DateTime.UtcNow
+                };
+                await _eventChannel.PublishAsync(syncEvent, stoppingToken);
+                
+                // Also send a toast notification for user feedback
+                await _eventChannel.PublishAsync(new NotificationEvent
+                {
+                    NotificationKind = hasNewData ? NotificationType.SYNC_SUCCESS : NotificationType.INFO,
+                    NotificationMessage = hasNewData 
+                        ? $"🔄 GitHub synced: new activity found!"
+                        : $"✅ GitHub up to date",
+                    TargetSection = "github",
+                    Priority = NotificationPriority.Normal,
+                    AutoDismiss = true,
+                    DismissAfterMs = 3000
                 }, stoppingToken);
+                
+                _logger.LogInformation("📤 Sent sync notification (hasNewData={HasNew})", hasNewData);
             }
             catch (Exception ex)
             {
@@ -133,6 +149,17 @@ public class GitHubBackgroundService : BackgroundService
                     Error = ex.Message,
                     WasManualTrigger = true,
                     RetryAfterSeconds = 300
+                }, stoppingToken);
+                
+                // Send error notification toast
+                await _eventChannel.PublishAsync(new NotificationEvent
+                {
+                    NotificationKind = NotificationType.ERROR,
+                    NotificationMessage = $"❌ GitHub sync failed: {ex.Message}",
+                    TargetSection = "github",
+                    Priority = NotificationPriority.High,
+                    AutoDismiss = true,
+                    DismissAfterMs = 5000
                 }, stoppingToken);
                 
                 _syncTriggerService.ReportSyncCompleted("github", hasNewData: false, errorMessage: ex.Message);
@@ -256,7 +283,7 @@ public class GitHubBackgroundService : BackgroundService
                 // Also publish notification for toast display
                 await _eventChannel.PublishAsync(new NotificationEvent
                 {
-                    Type = NotificationType.COMMIT_PUSHED,
+                    NotificationKind = NotificationType.COMMIT_PUSHED,
                     NotificationMessage = $"📝 Pushed to {activity.Repository}: {TruncateMessage(activity.Title, 40)}",
                     TargetElementId = commitEvent.TargetElementId,
                     TargetSection = commitEvent.TargetSection,
