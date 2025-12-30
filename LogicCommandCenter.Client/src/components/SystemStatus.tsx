@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { ReactNode } from 'react';
@@ -11,52 +11,112 @@ import {
 import { CircularProgress, StatusBar } from './DashboardWidgets';
 import { useSystemStatus } from '../hooks/useSystemStatus';
 import type { BuildStatus, RecentActivity, ContributionDay } from '../hooks/useSystemStatus';
+import {
+  useFloating,
+  autoUpdate,
+  offset,
+  flip,
+  shift,
+  useHover,
+  useFocus,
+  useDismiss,
+  useRole,
+  useInteractions,
+  FloatingPortal,
+} from '@floating-ui/react';
 
-// Tooltip component using portal to escape container boundaries
-function Tooltip({ children, content, className = "inline-block" }: { children: ReactNode; content: string; className?: string }) {
-  const [isVisible, setIsVisible] = useState(false);
-  const [position, setPosition] = useState({ top: 0, left: 0 });
-  const triggerRef = useRef<HTMLDivElement>(null);
+// Production-ready Tooltip with Floating UI
+function Tooltip({ 
+  children, 
+  content, 
+  className = "inline-block" 
+}: { 
+  children: ReactNode; 
+  content: string; 
+  className?: string;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
 
-  useEffect(() => {
-    if (isVisible && triggerRef.current) {
-      const rect = triggerRef.current.getBoundingClientRect();
-      setPosition({
-        top: rect.top - 8,
-        left: rect.left + rect.width / 2,
-      });
-    }
-  }, [isVisible]);
+  const { refs, floatingStyles, context, placement } = useFloating({
+    open: isOpen,
+    onOpenChange: setIsOpen,
+    placement: 'top',
+    // Auto-update position on scroll/resize
+    whileElementsMounted: autoUpdate,
+    middleware: [
+      // 8px offset from trigger
+      offset(8),
+      // Flip to bottom if not enough space on top
+      flip({ fallbackPlacements: ['bottom', 'left', 'right'] }),
+      // Shift horizontally to stay in viewport
+      shift({ padding: 8 }),
+    ],
+  });
+
+  // Hover interaction - hide immediately on mouseleave
+  const hover = useHover(context, { 
+    move: false,
+    delay: { open: 0, close: 0 }
+  });
+  
+  // Focus interaction for accessibility
+  const focus = useFocus(context);
+  
+  // Dismiss on Escape key, scroll, or outside interaction
+  const dismiss = useDismiss(context, {
+    escapeKey: true,
+    ancestorScroll: true,
+  });
+  
+  // ARIA role for accessibility
+  const role = useRole(context, { role: 'tooltip' });
+
+  const { getReferenceProps, getFloatingProps } = useInteractions([
+    hover,
+    focus,
+    dismiss,
+    role,
+  ]);
+
+  // Determine arrow direction based on placement
+  const arrowDirection = placement.startsWith('bottom') ? 'top' : 'bottom';
 
   return (
-    <div 
-      ref={triggerRef}
-      className={className}
-      onMouseEnter={() => setIsVisible(true)}
-      onMouseLeave={() => setIsVisible(false)}
-    >
-      {children}
-      {isVisible && createPortal(
-        <motion.div
-          initial={{ opacity: 0, y: 5 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 5 }}
-          transition={{ duration: 0.15 }}
-          style={{
-            position: 'fixed',
-            top: position.top,
-            left: position.left,
-            transform: 'translate(-50%, -100%)',
-            zIndex: 9999,
-          }}
-          className="px-3 py-2 text-xs text-white bg-gray-900 rounded-lg shadow-xl max-w-[280px] border border-white/20 pointer-events-none"
-        >
-          {content}
-          <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900" />
-        </motion.div>,
-        document.body
-      )}
-    </div>
+    <>
+      <div
+        ref={refs.setReference}
+        className={className}
+        {...getReferenceProps()}
+      >
+        {children}
+      </div>
+      <FloatingPortal>
+        <AnimatePresence>
+          {isOpen && (
+            <motion.div
+              ref={refs.setFloating}
+              style={floatingStyles}
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.15, ease: 'easeOut' }}
+              className="z-[9999] px-3 py-2 text-xs text-white bg-gray-900 rounded-lg shadow-xl border border-white/20 pointer-events-none"
+              {...getFloatingProps()}
+            >
+              <span className="block max-w-[280px] break-words">{content}</span>
+              {/* Arrow indicator */}
+              <div 
+                className={`absolute left-1/2 -translate-x-1/2 border-4 border-transparent ${
+                  arrowDirection === 'bottom' 
+                    ? 'top-full border-t-gray-900' 
+                    : 'bottom-full border-b-gray-900'
+                }`} 
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </FloatingPortal>
+    </>
   );
 }
 
