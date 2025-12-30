@@ -141,25 +141,25 @@ public class GymService : IGymService
 
     /// <summary>
     /// Fetches ALL workouts from Hevy API with proper pagination.
-    /// Hevy returns 10 workouts per batch. We continue fetching until we get fewer than 10.
+    /// Uses the "index" property of the last workout to fetch the next batch.
     /// </summary>
     private async Task<List<HevyWorkout>> FetchAllWorkoutsAsync()
     {
         var allWorkouts = new List<HevyWorkout>();
-        var pageIndex = 0;
+        long nextIndex = 0; // Start from index 0
         const int pageSize = 10; // Hevy returns max 10 per batch
         
         try
         {
             while (true)
             {
-                var request = CreateAuthenticatedRequest($"/workouts_batch/{pageIndex}");
+                var request = CreateAuthenticatedRequest($"/workouts_batch/{nextIndex}");
                 var response = await _httpClient.SendAsync(request);
                 
                 if (!response.IsSuccessStatusCode)
                 {
-                    _logger.LogWarning("Hevy API returned status {StatusCode} at page index {PageIndex}", 
-                        response.StatusCode, pageIndex);
+                    _logger.LogWarning("Hevy API returned status {StatusCode} at index {Index}", 
+                        response.StatusCode, nextIndex);
                     break;
                 }
                 
@@ -171,22 +171,21 @@ public class GymService : IGymService
                 }
                 
                 allWorkouts.AddRange(workouts);
-                _logger.LogDebug("Fetched {Count} workouts from page {PageIndex}, total so far: {Total}", 
-                    workouts.Count, pageIndex, allWorkouts.Count);
+                _logger.LogDebug("Fetched {Count} workouts from index {Index}, total so far: {Total}", 
+                    workouts.Count, nextIndex, allWorkouts.Count);
                 
-                // If we got fewer than 20, we've reached the end
+                // If we got fewer than page size, we've reached the end
                 if (workouts.Count < pageSize)
                 {
                     break;
                 }
                 
-                // Move to next page - use the index of the last workout
-                // The API expects the index (0-based position), not workout ID
-                pageIndex = allWorkouts.Count;
+                // Use the "index" property of the last workout for the next request
+                nextIndex = workouts[^1].Index;
             }
             
-            _logger.LogInformation("Successfully fetched {TotalCount} total workouts from Hevy ({Pages} pages)", 
-                allWorkouts.Count, (allWorkouts.Count / pageSize) + 1);
+            _logger.LogInformation("Successfully fetched {TotalCount} total workouts from Hevy", 
+                allWorkouts.Count);
             
             return allWorkouts;
         }
