@@ -22,6 +22,16 @@ public record GtdMetrics
     public double AverageVelocity { get; init; }
     public string SyncStatus { get; init; } = "Active";
     public DateTime LastSync { get; init; } = DateTime.UtcNow;
+    
+    /// <summary>
+    /// Tasks due today
+    /// </summary>
+    public int TasksDueToday { get; init; }
+    
+    /// <summary>
+    /// Tasks currently in progress
+    /// </summary>
+    public int InProgressCount { get; init; }
 }
 
 /// <summary>
