@@ -9,12 +9,14 @@ namespace LogicCommandCenter.Api.BackgroundServices;
 /// <summary>
 /// Background service that polls GitHub API for commit/activity updates,
 /// publishes events to EventChannel, and updates the DashboardCache.
+/// Supports manual trigger signals from the Refresh button.
 /// </summary>
 public class GitHubBackgroundService : BackgroundService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly IEventChannel _eventChannel;
     private readonly IDashboardCache _dashboardCache;
+    private readonly ISyncTriggerService _syncTriggerService;
     private readonly ILogger<GitHubBackgroundService> _logger;
     
     // Poll every 10 minutes for real-time updates
@@ -30,11 +32,13 @@ public class GitHubBackgroundService : BackgroundService
         IServiceProvider serviceProvider,
         IEventChannel eventChannel,
         IDashboardCache dashboardCache,
+        ISyncTriggerService syncTriggerService,
         ILogger<GitHubBackgroundService> logger)
     {
         _serviceProvider = serviceProvider;
         _eventChannel = eventChannel;
         _dashboardCache = dashboardCache;
+        _syncTriggerService = syncTriggerService;
         _logger = logger;
     }
 
@@ -47,29 +51,37 @@ public class GitHubBackgroundService : BackgroundService
         await Task.Delay(TimeSpan.FromSeconds(10), stoppingToken);
 
         // Initial sync on startup
-        await SyncGitHubDataAsync(stoppingToken, isInitialSync: true);
+        await SyncGitHubDataAsync(stoppingToken, isInitialSync: true, isManualTrigger: false);
 
+        // Create tasks for both scheduled polling and manual triggers
+        var scheduledPollTask = RunScheduledPollAsync(stoppingToken);
+        var manualTriggerTask = ListenForManualTriggersAsync(stoppingToken);
+        
+        // Run both concurrently until cancellation
+        await Task.WhenAll(scheduledPollTask, manualTriggerTask);
+        
+        _logger.LogInformation("🐙 GitHub Sync Worker stopped");
+    }
+    
+    private async Task RunScheduledPollAsync(CancellationToken stoppingToken)
+    {
         while (!stoppingToken.IsCancellationRequested)
         {
             await Task.Delay(_pollInterval, stoppingToken);
             
             try
             {
-                await SyncGitHubDataAsync(stoppingToken, isInitialSync: false);
-                
-                // Periodically cleanup old event IDs
+                await SyncGitHubDataAsync(stoppingToken, isInitialSync: false, isManualTrigger: false);
                 CleanupOldEventIds();
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
-                // Graceful shutdown
                 break;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in GitHub sync cycle");
+                _logger.LogError(ex, "Error in scheduled GitHub sync cycle");
                 
-                // Publish system status event for monitoring
                 await _eventChannel.PublishAsync(new SystemStatusEvent
                 {
                     Source = "github",
@@ -78,13 +90,37 @@ public class GitHubBackgroundService : BackgroundService
                 }, stoppingToken);
             }
         }
-        
-        _logger.LogInformation("🐙 GitHub Sync Worker stopped");
+    }
+    
+    private async Task ListenForManualTriggersAsync(CancellationToken stoppingToken)
+    {
+        await foreach (var signal in _syncTriggerService.TriggerChannel.ReadAllAsync(stoppingToken))
+        {
+            // Check if this signal is for us
+            if (!signal.Sources.Contains("github", StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            
+            _logger.LogInformation("📡 Received manual trigger signal {RequestId}", signal.RequestId);
+            
+            try
+            {
+                await SyncGitHubDataAsync(stoppingToken, isInitialSync: false, isManualTrigger: true);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in manual GitHub sync");
+                _syncTriggerService.ReportSyncCompleted("github", hasNewData: false);
+            }
+        }
     }
 
-    private async Task SyncGitHubDataAsync(CancellationToken stoppingToken, bool isInitialSync)
+    private async Task SyncGitHubDataAsync(CancellationToken stoppingToken, bool isInitialSync, bool isManualTrigger)
     {
-        _logger.LogDebug("Starting GitHub sync cycle (initial={IsInitial})", isInitialSync);
+        _logger.LogDebug("Starting GitHub sync cycle (initial={IsInitial}, manual={IsManual})", isInitialSync, isManualTrigger);
+        
+        var hasNewData = false;
         
         using var scope = _serviceProvider.CreateScope();
         var gitHubService = scope.ServiceProvider.GetRequiredService<IGitHubService>();
@@ -121,7 +157,8 @@ public class GitHubBackgroundService : BackgroundService
             commitStats.TotalCommits, commitStats.Trend, codingStreak.CurrentStreak, recentActivities.Count);
 
         // Process activities for new commit events
-        await ProcessActivitiesAsync(recentActivities, isInitialSync, stoppingToken);
+        var newActivities = await ProcessActivitiesAsync(recentActivities, isInitialSync, stoppingToken);
+        if (newActivities > 0) hasNewData = true;
 
         // Broadcast via SignalR (for existing clients)
         await hubContext.Clients.All.SendAsync("ReceiveGitHubStats", commitStats, cancellationToken: stoppingToken);
@@ -136,13 +173,21 @@ public class GitHubBackgroundService : BackgroundService
                 Details = $"Synced: {commitStats.TotalCommits} commits, {recentActivities.Count} activities"
             }, stoppingToken);
         }
+        
+        // Report completion to trigger service (for manual triggers)
+        if (isManualTrigger)
+        {
+            _syncTriggerService.ReportSyncCompleted("github", hasNewData);
+        }
     }
 
-    private async Task ProcessActivitiesAsync(
+    private async Task<int> ProcessActivitiesAsync(
         List<RecentActivity> activities, 
         bool isInitialSync, 
         CancellationToken stoppingToken)
     {
+        var newActivityCount = 0;
+        
         foreach (var activity in activities.OrderBy(a => a.Timestamp))
         {
             // Create unique key for this activity
@@ -167,6 +212,7 @@ public class GitHubBackgroundService : BackgroundService
             // Only publish events for commits (PushEvents)
             if (activity.Type == "commit")
             {
+                newActivityCount++;
                 _logger.LogInformation("📝 New commit detected: {Repo} - {Title}", 
                     activity.Repository, TruncateMessage(activity.Title, 50));
                 
@@ -179,6 +225,8 @@ public class GitHubBackgroundService : BackgroundService
                 }, stoppingToken);
             }
         }
+        
+        return newActivityCount;
     }
 
     private static string CreateEventKey(RecentActivity activity)
