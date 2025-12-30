@@ -4,6 +4,9 @@ using LogicCommandCenter.Api.BackgroundServices;
 
 using LogicCommandCenter.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Text.Json;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +17,45 @@ builder.Services.AddOpenApi();
 // Database Context
 builder.Services.AddDbContext<LogicCommandCenterContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Configure Rate Limiting for manual sync endpoint
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    
+    // Fixed window rate limit: 1 request per 60 seconds per IP
+    options.AddPolicy("SyncTriggerPolicy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 1,
+                Window = TimeSpan.FromSeconds(60),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0 // Don't queue, reject immediately
+            }));
+    
+    // Global fallback for other endpoints
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 100,
+                Window = TimeSpan.FromMinutes(1)
+            }));
+    
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await context.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            error = "Too many requests",
+            message = "Please wait before refreshing again",
+            retryAfter = 60
+        }, token);
+    };
+});
 
 // Configure CORS for React client
 builder.Services.AddCors(options =>
@@ -32,12 +74,15 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Register SignalR
+// Register SignalR with camelCase JSON serialization for JavaScript clients
 builder.Services.AddSignalR(options =>
 {
     options.EnableDetailedErrors = builder.Environment.IsDevelopment();
     options.KeepAliveInterval = TimeSpan.FromSeconds(15);
     options.ClientTimeoutInterval = TimeSpan.FromSeconds(30);
+}).AddJsonProtocol(options =>
+{
+    options.PayloadSerializerOptions.PropertyNamingPolicy = JsonNamingPolicy.CamelCase;
 });
 
 // Register HTTP clients for external APIs
@@ -66,6 +111,7 @@ builder.Services.AddScoped<IGitHubService, GitHubService>();
 // Register Real-time Sync Engine (singletons for cross-request state)
 builder.Services.AddSingleton<IEventChannel, EventChannel>();
 builder.Services.AddSingleton<IDashboardCache, DashboardCache>();
+builder.Services.AddSingleton<ISyncTriggerService, SyncTriggerService>();
 
 // Register Background Services
 builder.Services.AddHostedService<HevyBackgroundService>();
@@ -83,6 +129,9 @@ if (app.Environment.IsDevelopment())
 
 // Enable CORS - must be before UseRouting
 app.UseCors("AllowReactClient");
+
+// Enable Rate Limiting
+app.UseRateLimiter();
 
 app.UseHttpsRedirection();
 

@@ -1,16 +1,17 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { 
   Activity, X, ChevronLeft, Layers, Code2, RefreshCw, Dumbbell, Trophy, Clock, 
   Flame, Target, GitCommit, Github, CheckCircle2, XCircle, Loader2, 
   GitPullRequest, AlertCircle, MessageSquare, Bug, Heart, ExternalLink,
   Zap
 } from 'lucide-react';
-import { CircularProgress, StatusBar } from './DashboardWidgets';
-import { useSystemStatus } from '../hooks/useSystemStatus';
-import type { BuildStatus, RecentActivity, ContributionDay } from '../hooks/useSystemStatus';
+import { StatusBar } from './DashboardWidgets';
+import { useSystemStatus, NAVIGATE_TO_SECTION_EVENT } from '../hooks/useSystemStatus';
+import type { BuildStatus, RecentActivity, ContributionDay, NavigateToSectionDetail } from '../hooks/useSystemStatus';
+import { apiConfig } from '../api/config';
+import { formatDistanceToNow } from 'date-fns';
 import {
   useFloating,
   autoUpdate,
@@ -190,14 +191,14 @@ function StreakCalendar({ contributions }: { contributions: ContributionDay[] })
 
 // Build status indicator
 function BuildStatusCard({ build }: { build: BuildStatus }) {
-  const statusConfig = {
+  const statusConfig: Record<string, { icon: typeof CheckCircle2; color: string; bg: string; animate?: boolean }> = {
     success: { icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
     failure: { icon: XCircle, color: 'text-red-400', bg: 'bg-red-400/10' },
     pending: { icon: Loader2, color: 'text-yellow-400', bg: 'bg-yellow-400/10', animate: true },
     in_progress: { icon: Loader2, color: 'text-blue-400', bg: 'bg-blue-400/10', animate: true },
   };
 
-  const config = statusConfig[build.status as keyof typeof statusConfig] || statusConfig.pending;
+  const config = statusConfig[build.status] || statusConfig.pending;
   const Icon = config.icon;
 
   return (
@@ -366,14 +367,69 @@ function FeedbackSection() {
 }
 
 export function SystemStatus() {
+  // SignalR hook with change detection (sonner toasts handled internally)
+  const { status, gtdVelocity, githubDashboard, isConnected, loading, error, lastSynced } = useSystemStatus();
+  
   const [isOpen, setIsOpen] = useState(false);
-  const { status, gtdVelocity, githubDashboard, isConnected, loading, error } = useSystemStatus();
+  const [highlightedSection, setHighlightedSection] = useState<'gym' | 'github' | 'gtd' | null>(null);
+  const [highlightedElement, setHighlightedElement] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  // Navigate to section and highlight specific element
+  const navigateToSection = useCallback((section: 'gym' | 'github' | 'gtd', targetElement?: string) => {
+    // Open the panel if not open
+    setIsOpen(true);
+    
+    // Wait for panel to open, then scroll and highlight
+    setTimeout(() => {
+      // Try to find specific element first, then fall back to section
+      const specificElement = targetElement ? document.getElementById(targetElement) : null;
+      const sectionElement = document.querySelector(`[data-section="${section}"]`);
+      const elementToScroll = specificElement || sectionElement;
+      
+      if (elementToScroll) {
+        elementToScroll.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        
+        // If we have a specific element, highlight it; otherwise highlight the section
+        if (specificElement && targetElement) {
+          setHighlightedElement(targetElement);
+          setTimeout(() => setHighlightedElement(null), 2500);
+        } else {
+          setHighlightedSection(section);
+          setTimeout(() => setHighlightedSection(null), 2500);
+        }
+      }
+    }, 300);
+  }, []);
+
+  // Listen for navigation events from toast clicks
+  useEffect(() => {
+    const handleNavigate = (event: Event) => {
+      const customEvent = event as CustomEvent<NavigateToSectionDetail>;
+      navigateToSection(customEvent.detail.section, customEvent.detail.targetElement);
+    };
+
+    window.addEventListener(NAVIGATE_TO_SECTION_EVENT, handleNavigate);
+    return () => window.removeEventListener(NAVIGATE_TO_SECTION_EVENT, handleNavigate);
+  }, [navigateToSection]);
+
+  // Simple sync trigger
   const handleRefresh = async () => {
+    if (isRefreshing) return;
     setIsRefreshing(true);
-    // Trigger a page reload to refetch data
-    window.location.reload();
+    
+    try {
+      await fetch(apiConfig.endpoints.syncTrigger, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sources: ['hevy', 'github'] }),
+      });
+    } catch (err) {
+      console.error('Sync trigger failed:', err);
+    } finally {
+      // Reset after 2 seconds to allow button animation
+      setTimeout(() => setIsRefreshing(false), 2000);
+    }
   };
 
   // Computed values from backend data
@@ -406,7 +462,6 @@ export function SystemStatus() {
   const recentActivities = githubDashboard?.recentActivities ?? [];
 
   // Check if we have any real data
-  const hasGymData = gym.currentStreak > 0 || gym.totalMinutesThisMonth > 0 || gym.recentPRs.length > 0;
   const hasGtdData = gtd.totalTasks > 0;
   const hasGitHubData = system.codeCommits > 0 || codingStreak.currentStreak > 0;
 
@@ -465,12 +520,22 @@ export function SystemStatus() {
                     <p className="text-xs text-gray-500 mt-1">Real-time life metrics</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Tooltip content="Refresh all data">
+                    {/* Last synced indicator */}
+                    {lastSynced && (
+                      <span className="text-[10px] text-gray-500 mr-2">
+                        Synced {formatDistanceToNow(lastSynced, { addSuffix: true })}
+                      </span>
+                    )}
+                    <Tooltip content={isRefreshing ? 'Syncing...' : 'Refresh all data'}>
                       <motion.button
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.9 }}
+                        whileHover={{ scale: isRefreshing ? 1 : 1.1 }}
+                        whileTap={{ scale: isRefreshing ? 1 : 0.9 }}
                         onClick={handleRefresh}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 hover:text-white"
+                        disabled={isRefreshing}
+                        className={`flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 
+                          ${isRefreshing ? 'text-gray-600 cursor-not-allowed' : 'text-gray-400 hover:text-white'}`}
+                        aria-label="Refresh data"
+                        aria-busy={isRefreshing}
                       >
                         <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
                       </motion.button>
@@ -493,13 +558,17 @@ export function SystemStatus() {
               {/* Content */}
               <div className="p-6 space-y-6">
                 {/* GitHub Development Section */}
-                <section>
+                <section data-section="github">
                   <div className="flex items-center gap-2 mb-3">
                     <Github className="h-4 w-4 text-[#0070f3]" />
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Development</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">GitHub</span>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl space-y-4">
+                  <div className={`rounded-xl border bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl space-y-4 transition-all duration-500 ${
+                    highlightedSection === 'github' 
+                      ? 'border-[#0070f3] shadow-[0_0_30px_rgba(0,112,243,0.6)] ring-2 ring-[#0070f3]/50' 
+                      : 'border-white/10'
+                  }`}>
                     {!hasGitHubData ? (
                       <EmptyState 
                         icon={Code2} 
@@ -510,7 +579,14 @@ export function SystemStatus() {
                         {/* Commit Stats */}
                         <div className="grid grid-cols-2 gap-4">
                           <Tooltip content="Evidence that I do, in fact, write code sometimes">
-                            <div>
+                            <div 
+                              id="github-commits"
+                              className={`p-2 -m-2 rounded-lg transition-all duration-500 ${
+                                highlightedElement === 'github-commits' 
+                                  ? 'bg-[#0070f3]/20 ring-2 ring-[#0070f3] shadow-[0_0_20px_rgba(0,112,243,0.5)]' 
+                                  : ''
+                              }`}
+                            >
                               <div className="flex items-center gap-2 mb-1">
                                 <GitCommit className="h-4 w-4 text-[#0070f3]" />
                                 <span className="text-xs text-gray-500">Commits (2w)</span>
@@ -522,7 +598,14 @@ export function SystemStatus() {
                             </div>
                           </Tooltip>
                           <Tooltip content="Days in a row pretending to be productive">
-                            <div>
+                            <div 
+                              id="github-streak"
+                              className={`p-2 -m-2 rounded-lg transition-all duration-500 ${
+                                highlightedElement === 'github-streak' 
+                                  ? 'bg-orange-400/20 ring-2 ring-orange-400 shadow-[0_0_20px_rgba(251,146,60,0.5)]' 
+                                  : ''
+                              }`}
+                            >
                               <div className="flex items-center gap-2 mb-1">
                                 <Flame className="h-4 w-4 text-orange-400" />
                                 <span className="text-xs text-gray-500">Streak</span>
@@ -561,7 +644,14 @@ export function SystemStatus() {
 
                         {/* Recent Activity */}
                         {recentActivities.length > 0 && (
-                          <div className="pt-3 border-t border-white/5">
+                          <div 
+                            id="github-activity"
+                            className={`pt-3 border-t border-white/5 rounded-lg transition-all duration-500 ${
+                              highlightedElement === 'github-activity' 
+                                ? 'bg-purple-400/10 ring-2 ring-purple-400 shadow-[0_0_20px_rgba(192,132,252,0.5)] p-2 -mx-2' 
+                                : ''
+                            }`}
+                          >
                             <Tooltip content="Evidence I wasn't just reorganizing my terminal themes all week">
                               <div className="flex items-center gap-1 mb-2">
                                 <Activity className="h-3 w-3 text-gray-500" />
@@ -584,13 +674,17 @@ export function SystemStatus() {
                 </section>
 
                 {/* Productivity Section - Notion (now includes Projects) */}
-                <section>
+                <section data-section="gtd">
                   <div className="flex items-center gap-2 mb-3">
                     <Target className="h-4 w-4 text-emerald-400" />
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Productivity</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">Notion</span>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl">
+                  <div className={`rounded-xl border bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl transition-all duration-500 ${
+                    highlightedSection === 'gtd' 
+                      ? 'border-emerald-400 shadow-[0_0_30px_rgba(52,211,153,0.6)] ring-2 ring-emerald-400/50' 
+                      : 'border-white/10'
+                  }`}>
                     {!hasGtdData ? (
                       <EmptyState icon={Target} message="No tasks synced yet." />
                     ) : (
@@ -609,7 +703,14 @@ export function SystemStatus() {
                             </div>
                           </div>
 
-                          <div className="p-3 rounded-lg bg-white/5 border border-white/5">
+                          <div 
+                            id="gtd-velocity"
+                            className={`p-3 rounded-lg bg-white/5 border transition-all duration-500 ${
+                              highlightedElement === 'gtd-velocity' 
+                                ? 'border-yellow-400 bg-yellow-400/10 ring-2 ring-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.5)]' 
+                                : 'border-white/5'
+                            }`}
+                          >
                              <div className="flex items-center gap-2 mb-1 text-gray-400">
                               <Zap className="h-3.5 w-3.5 text-yellow-400" />
                               <span className="text-[10px] uppercase font-medium">Daily Velocity</span>
@@ -684,16 +785,27 @@ export function SystemStatus() {
                 </section>
 
                 {/* Health Section - Hevy */}
-                <section>
+                <section data-section="gym">
                   <div className="flex items-center gap-2 mb-3">
                     <Dumbbell className="h-4 w-4 text-purple-400" />
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Gym & Recovery</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">Hevy</span>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl space-y-4">
+                  <div className={`rounded-xl border bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl space-y-4 transition-all duration-500 ${
+                    highlightedSection === 'gym' 
+                      ? 'border-purple-400 shadow-[0_0_30px_rgba(192,132,252,0.6)] ring-2 ring-purple-400/50' 
+                      : 'border-white/10'
+                  }`}>
                     {/* Recovery Bar - Always show */}
                     <Tooltip content="How close I am to being a functional human again" className="block w-full">
-                      <div className="w-full">
+                      <div 
+                        id="gym-recovery"
+                        className={`w-full p-2 -m-2 rounded-lg transition-all duration-500 ${
+                          highlightedElement === 'gym-recovery' 
+                            ? 'bg-purple-400/20 ring-2 ring-purple-400 shadow-[0_0_20px_rgba(192,132,252,0.5)]' 
+                            : ''
+                        }`}
+                      >
                         <StatusBar
                           label="Recovery"
                           status={gym.status}
@@ -705,7 +817,14 @@ export function SystemStatus() {
                     {/* Stats Grid - Always show, even if 0 */}
                     <div className="grid grid-cols-3 gap-4 pt-3 border-t border-white/5">
                       <Tooltip content="Consecutive workout sessions (up to 3 rest days between counts)">
-                        <div>
+                        <div 
+                          id="gym-streak"
+                          className={`p-2 -m-2 rounded-lg transition-all duration-500 ${
+                            highlightedElement === 'gym-streak' 
+                              ? 'bg-orange-400/20 ring-2 ring-orange-400 shadow-[0_0_20px_rgba(251,146,60,0.5)]' 
+                              : ''
+                          }`}
+                        >
                           <div className="flex items-center gap-1 mb-1">
                             <Flame className="h-3 w-3 text-orange-400" />
                             <span className="text-[10px] text-gray-500">Streak</span>
@@ -714,7 +833,14 @@ export function SystemStatus() {
                         </div>
                       </Tooltip>
                       <Tooltip content="Total time spent at the gym in the last 30 days">
-                        <div>
+                        <div 
+                          id="gym-minutes"
+                          className={`p-2 -m-2 rounded-lg transition-all duration-500 ${
+                            highlightedElement === 'gym-minutes' 
+                              ? 'bg-blue-400/20 ring-2 ring-blue-400 shadow-[0_0_20px_rgba(96,165,250,0.5)]' 
+                              : ''
+                          }`}
+                        >
                           <div className="flex items-center gap-1 mb-1">
                             <Clock className="h-3 w-3 text-blue-400" />
                             <span className="text-[10px] text-gray-500">Total</span>
@@ -738,7 +864,14 @@ export function SystemStatus() {
                     </div>
 
                     {/* Recent PRs - Show nice message if none */}
-                    <div className="pt-3 border-t border-white/5">
+                    <div 
+                      id="gym-prs"
+                      className={`pt-3 border-t border-white/5 rounded-lg transition-all duration-500 ${
+                        highlightedElement === 'gym-prs' 
+                          ? 'bg-yellow-400/10 ring-2 ring-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.5)] p-2 -mx-2' 
+                          : ''
+                      }`}
+                    >
                       <Tooltip content="Weights I've lifted exactly once and will never attempt again">
                         <div className="flex items-center gap-1 mb-2">
                           <Trophy className="h-3 w-3 text-yellow-400" />
