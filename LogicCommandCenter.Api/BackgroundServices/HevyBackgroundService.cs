@@ -9,12 +9,14 @@ namespace LogicCommandCenter.Api.BackgroundServices;
 /// <summary>
 /// Background service that polls Hevy API for workout updates,
 /// publishes events to EventChannel, and updates the DashboardCache.
+/// Supports manual trigger signals from the Refresh button.
 /// </summary>
 public class HevyBackgroundService : BackgroundService
 {
     private readonly IServiceProvider _serviceProvider;
     private readonly IEventChannel _eventChannel;
     private readonly IDashboardCache _dashboardCache;
+    private readonly ISyncTriggerService _syncTriggerService;
     private readonly ILogger<HevyBackgroundService> _logger;
     
     // Poll every 5 minutes for real-time updates
@@ -34,11 +36,13 @@ public class HevyBackgroundService : BackgroundService
         IServiceProvider serviceProvider,
         IEventChannel eventChannel,
         IDashboardCache dashboardCache,
+        ISyncTriggerService syncTriggerService,
         ILogger<HevyBackgroundService> logger)
     {
         _serviceProvider = serviceProvider;
         _eventChannel = eventChannel;
         _dashboardCache = dashboardCache;
+        _syncTriggerService = syncTriggerService;
         _logger = logger;
     }
 
@@ -48,26 +52,36 @@ public class HevyBackgroundService : BackgroundService
             _pollInterval.TotalMinutes);
 
         // Initial sync on startup
-        await SyncHevyDataAsync(stoppingToken, isInitialSync: true);
+        await SyncHevyDataAsync(stoppingToken, isInitialSync: true, isManualTrigger: false);
 
+        // Create tasks for both scheduled polling and manual triggers
+        var scheduledPollTask = RunScheduledPollAsync(stoppingToken);
+        var manualTriggerTask = ListenForManualTriggersAsync(stoppingToken);
+        
+        // Run both concurrently until cancellation
+        await Task.WhenAll(scheduledPollTask, manualTriggerTask);
+        
+        _logger.LogInformation("🏋️ Hevy Sync Worker stopped");
+    }
+    
+    private async Task RunScheduledPollAsync(CancellationToken stoppingToken)
+    {
         while (!stoppingToken.IsCancellationRequested)
         {
             await Task.Delay(_pollInterval, stoppingToken);
             
             try
             {
-                await SyncHevyDataAsync(stoppingToken, isInitialSync: false);
+                await SyncHevyDataAsync(stoppingToken, isInitialSync: false, isManualTrigger: false);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
-                // Graceful shutdown
                 break;
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in Hevy sync cycle");
+                _logger.LogError(ex, "Error in scheduled Hevy sync cycle");
                 
-                // Publish system status event for monitoring
                 await _eventChannel.PublishAsync(new SystemStatusEvent
                 {
                     Source = "hevy",
@@ -76,13 +90,39 @@ public class HevyBackgroundService : BackgroundService
                 }, stoppingToken);
             }
         }
-        
-        _logger.LogInformation("🏋️ Hevy Sync Worker stopped");
+    }
+    
+    private async Task ListenForManualTriggersAsync(CancellationToken stoppingToken)
+    {
+        await foreach (var signal in _syncTriggerService.TriggerChannel.ReadAllAsync(stoppingToken))
+        {
+            // Check if this signal is for us
+            if (!signal.Sources.Contains("hevy", StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            
+            _logger.LogInformation("📡 Received manual trigger signal {RequestId}", signal.RequestId);
+            
+            try
+            {
+                await SyncHevyDataAsync(stoppingToken, isInitialSync: false, isManualTrigger: true);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in manual Hevy sync");
+                
+                // Report failure to trigger service
+                _syncTriggerService.ReportSyncCompleted("hevy", hasNewData: false);
+            }
+        }
     }
 
-    private async Task SyncHevyDataAsync(CancellationToken stoppingToken, bool isInitialSync)
+    private async Task SyncHevyDataAsync(CancellationToken stoppingToken, bool isInitialSync, bool isManualTrigger)
     {
-        _logger.LogDebug("Starting Hevy sync cycle (initial={IsInitial})", isInitialSync);
+        _logger.LogDebug("Starting Hevy sync cycle (initial={IsInitial}, manual={IsManual})", isInitialSync, isManualTrigger);
+        
+        var hasNewData = false;
         
         using var scope = _serviceProvider.CreateScope();
         var gymService = scope.ServiceProvider.GetRequiredService<IGymService>();
@@ -101,13 +141,15 @@ public class HevyBackgroundService : BackgroundService
         // Process workouts for new workout events
         if (gymStatus.RecentWorkouts != null)
         {
-            await ProcessWorkoutsAsync(gymStatus.RecentWorkouts, isInitialSync, stoppingToken);
+            var newWorkouts = await ProcessWorkoutsAsync(gymStatus.RecentWorkouts, isInitialSync, stoppingToken);
+            if (newWorkouts > 0) hasNewData = true;
         }
         
         // Process PRs for PR events
         if (gymStatus.RecentPRs != null)
         {
-            await ProcessPRsAsync(gymStatus.RecentPRs, isInitialSync, stoppingToken);
+            var newPRs = await ProcessPRsAsync(gymStatus.RecentPRs, isInitialSync, stoppingToken);
+            if (newPRs > 0) hasNewData = true;
         }
 
         // Broadcast via SignalR (for existing clients)
@@ -128,13 +170,21 @@ public class HevyBackgroundService : BackgroundService
                 Details = $"Synced {gymStatus.RecentWorkouts?.Count ?? 0} workouts"
             }, stoppingToken);
         }
+        
+        // Report completion to trigger service (for manual triggers)
+        if (isManualTrigger)
+        {
+            _syncTriggerService.ReportSyncCompleted("hevy", hasNewData);
+        }
     }
 
-    private async Task ProcessWorkoutsAsync(
+    private async Task<int> ProcessWorkoutsAsync(
         List<WorkoutLog> workouts, 
         bool isInitialSync, 
         CancellationToken stoppingToken)
     {
+        var newWorkoutCount = 0;
+        
         foreach (var workout in workouts.OrderBy(w => w.Date))
         {
             // Skip if we've already seen this workout
@@ -176,6 +226,7 @@ public class HevyBackgroundService : BackgroundService
             }
             
             // This is a genuinely new workout - publish event!
+            newWorkoutCount++;
             _logger.LogInformation("🆕 New workout detected: {WorkoutName} ({Duration}min)", 
                 workout.Name, workout.DurationMinutes);
             
@@ -188,13 +239,17 @@ public class HevyBackgroundService : BackgroundService
                 TotalSets = workout.TotalSets
             }, stoppingToken);
         }
+        
+        return newWorkoutCount;
     }
 
-    private async Task ProcessPRsAsync(
+    private async Task<int> ProcessPRsAsync(
         List<PersonalRecord> prs, 
         bool isInitialSync, 
         CancellationToken stoppingToken)
     {
+        var newPRCount = 0;
+        
         foreach (var pr in prs)
         {
             // Create unique key for this PR (exercise + weight + reps)
@@ -217,6 +272,7 @@ public class HevyBackgroundService : BackgroundService
             }
             
             // This is a new PR - publish event!
+            newPRCount++;
             _logger.LogInformation("🏆 New PR detected: {Exercise} {Weight}kg x {Reps}", 
                 pr.ExerciseName, pr.Weight, pr.Reps);
             
@@ -227,5 +283,7 @@ public class HevyBackgroundService : BackgroundService
                 Reps = pr.Reps
             }, stoppingToken);
         }
+        
+        return newPRCount;
     }
 }
