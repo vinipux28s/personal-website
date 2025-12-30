@@ -1,0 +1,138 @@
+using System.Text.Json.Serialization;
+
+namespace LogicCommandCenter.Api.Models;
+
+/// <summary>
+/// Base class for all dashboard events that can be streamed via SSE
+/// </summary>
+public abstract record DashboardEvent
+{
+    public string Id { get; init; } = Guid.NewGuid().ToString();
+    public DateTime Timestamp { get; init; } = DateTime.UtcNow;
+    
+    [JsonPropertyName("type")]
+    public abstract string EventType { get; }
+    
+    /// <summary>
+    /// Human-readable message for UI display
+    /// </summary>
+    public abstract string Message { get; }
+}
+
+/// <summary>
+/// Event fired when a new personal record is achieved in Hevy
+/// </summary>
+public record WorkoutPREvent : DashboardEvent
+{
+    public override string EventType => "workout_pr";
+    
+    public string ExerciseName { get; init; } = string.Empty;
+    public decimal Weight { get; init; }
+    public int Reps { get; init; }
+    public string? PreviousBest { get; init; }
+    
+    public override string Message => 
+        $"🏆 New PR on {ExerciseName}! {Weight}kg × {Reps} reps";
+}
+
+/// <summary>
+/// Event fired when a new workout is logged in Hevy
+/// </summary>
+public record NewWorkoutEvent : DashboardEvent
+{
+    public override string EventType => "new_workout";
+    
+    public string WorkoutId { get; init; } = string.Empty;
+    public string WorkoutName { get; init; } = string.Empty;
+    public int DurationMinutes { get; init; }
+    public int ExerciseCount { get; init; }
+    public int TotalSets { get; init; }
+    
+    public override string Message => 
+        $"💪 Completed workout: {WorkoutName} ({DurationMinutes}min, {ExerciseCount} exercises)";
+}
+
+/// <summary>
+/// Event fired when a new GitHub commit is detected
+/// </summary>
+public record GitHubCommitEvent : DashboardEvent
+{
+    public override string EventType => "github_commit";
+    
+    public string Repository { get; init; } = string.Empty;
+    public string CommitSha { get; init; } = string.Empty;
+    public string CommitMessage { get; init; } = string.Empty;
+    public string Branch { get; init; } = string.Empty;
+    public string Author { get; init; } = string.Empty;
+    
+    public override string Message => 
+        $"📝 Pushed to {Repository}: {TruncateMessage(CommitMessage, 50)}";
+    
+    private static string TruncateMessage(string message, int maxLength)
+    {
+        var firstLine = message.Split('\n')[0];
+        return firstLine.Length <= maxLength 
+            ? firstLine 
+            : firstLine[..(maxLength - 3)] + "...";
+    }
+}
+
+/// <summary>
+/// Event fired when a Notion task is updated
+/// </summary>
+public record NotionTaskEvent : DashboardEvent
+{
+    public override string EventType => "notion_task";
+    
+    public string TaskId { get; init; } = string.Empty;
+    public string TaskTitle { get; init; } = string.Empty;
+    public string Status { get; init; } = string.Empty;
+    public string? ProjectName { get; init; }
+    public NotionTaskAction Action { get; init; }
+    
+    public override string Message => Action switch
+    {
+        NotionTaskAction.Completed => $"✅ Completed: {TaskTitle}",
+        NotionTaskAction.Created => $"📋 New task: {TaskTitle}",
+        NotionTaskAction.Updated => $"🔄 Updated: {TaskTitle}",
+        _ => $"📋 Task: {TaskTitle}"
+    };
+}
+
+public enum NotionTaskAction
+{
+    Created,
+    Updated,
+    Completed,
+    Deleted
+}
+
+/// <summary>
+/// Event fired for system status updates (connection state, errors, etc.)
+/// </summary>
+public record SystemStatusEvent : DashboardEvent
+{
+    public override string EventType => "system_status";
+    
+    public string Source { get; init; } = string.Empty;
+    public SystemStatusType StatusType { get; init; }
+    public string? Details { get; init; }
+    
+    public override string Message => StatusType switch
+    {
+        SystemStatusType.Connected => $"🟢 {Source} connected",
+        SystemStatusType.Disconnected => $"🔴 {Source} disconnected",
+        SystemStatusType.Error => $"⚠️ {Source}: {Details}",
+        SystemStatusType.RateLimited => $"⏳ {Source} rate limited, retrying...",
+        _ => $"ℹ️ {Source}: {Details}"
+    };
+}
+
+public enum SystemStatusType
+{
+    Connected,
+    Disconnected,
+    Error,
+    RateLimited,
+    Info
+}
