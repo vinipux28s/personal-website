@@ -75,13 +75,34 @@ public class GymService : IGymService
             var streak = CalculateStreak(workouts);
             var recovery = CalculateRecoveryStatus(workouts);
 
-            // Calculate monthly workout stats
-            var startOfMonth = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1);
-            var workoutsThisMonth = workouts.Where(w => w.Date >= startOfMonth).ToList();
-            var totalMinutes = workoutsThisMonth.Sum(w => w.DurationMinutes);
-            var avgMinutes = workoutsThisMonth.Count > 0 
-                ? workoutsThisMonth.Average(w => w.DurationMinutes) 
-                : 0;
+            // Calculate workout stats for the last 30 days of activity
+            // If no recent workouts, calculate from all available data
+            var now = DateTime.UtcNow;
+            var thirtyDaysAgo = now.AddDays(-30);
+            
+            // Get workouts from last 30 days, or if none, use all workouts for averages
+            var recentWorkouts = workouts.Where(w => w.Date >= thirtyDaysAgo).ToList();
+            
+            int totalMinutes;
+            double avgMinutes;
+            
+            if (recentWorkouts.Count > 0)
+            {
+                // We have recent workouts - use them
+                totalMinutes = recentWorkouts.Sum(w => w.DurationMinutes);
+                avgMinutes = recentWorkouts.Average(w => w.DurationMinutes);
+            }
+            else if (workouts.Count > 0)
+            {
+                // No recent workouts, but we have historical data - show lifetime stats
+                totalMinutes = workouts.Sum(w => w.DurationMinutes);
+                avgMinutes = workouts.Average(w => w.DurationMinutes);
+            }
+            else
+            {
+                totalMinutes = 0;
+                avgMinutes = 0;
+            }
 
             return new GymStatus
             {
@@ -253,16 +274,49 @@ public class GymService : IGymService
     {
         if (workouts.Count == 0) return 0;
 
-        var streak = 0;
-        var today = DateTime.Today;
         var orderedWorkouts = workouts.OrderByDescending(w => w.Date).ToList();
+        var today = DateTime.Today;
+        var lastWorkoutDate = orderedWorkouts.First().Date.Date;
+        
+        // If the last workout was more than 7 days ago, streak is broken
+        // But show how many consecutive workout days there were
+        var daysSinceLastWorkout = (today - lastWorkoutDate).Days;
+        
+        if (daysSinceLastWorkout > 7)
+        {
+            // Streak is broken, but count consecutive workout days in the data
+            // to show historical streak
+            var streak = 1;
+            for (int i = 1; i < orderedWorkouts.Count; i++)
+            {
+                var daysBetween = (orderedWorkouts[i - 1].Date.Date - orderedWorkouts[i].Date.Date).Days;
+                // Allow up to 3 days between workouts to count as maintaining a streak
+                if (daysBetween <= 3)
+                {
+                    streak++;
+                }
+                else
+                {
+                    break;
+                }
+            }
+            return streak;
+        }
+
+        // Active streak - count from today backwards
+        var activeStreak = 0;
+        var checkDate = today;
 
         foreach (var workout in orderedWorkouts)
         {
-            var daysDiff = (today - workout.Date.Date).Days;
-            if (daysDiff <= streak + 1)
+            var workoutDate = workout.Date.Date;
+            var daysDiff = (checkDate - workoutDate).Days;
+            
+            // Allow up to 3 days gap for a streak (rest days are normal)
+            if (daysDiff <= 3)
             {
-                streak++;
+                activeStreak++;
+                checkDate = workoutDate;
             }
             else
             {
@@ -270,7 +324,7 @@ public class GymService : IGymService
             }
         }
 
-        return streak;
+        return activeStreak;
     }
 
     private static int CalculateRecoveryStatus(List<WorkoutLog> workouts)

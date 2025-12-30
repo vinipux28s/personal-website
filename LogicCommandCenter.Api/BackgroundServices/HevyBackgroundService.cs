@@ -5,13 +5,13 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace LogicCommandCenter.Api.BackgroundServices;
 
-public class WgerBackgroundService : BackgroundService
+public class HevyBackgroundService : BackgroundService
 {
     private readonly IServiceProvider _serviceProvider;
-    private readonly ILogger<WgerBackgroundService> _logger;
+    private readonly ILogger<HevyBackgroundService> _logger;
     private readonly TimeSpan _checkInterval = TimeSpan.FromMinutes(15); // Check every 15 mins
 
-    public WgerBackgroundService(IServiceProvider serviceProvider, ILogger<WgerBackgroundService> logger)
+    public HevyBackgroundService(IServiceProvider serviceProvider, ILogger<HevyBackgroundService> logger)
     {
         _serviceProvider = serviceProvider;
         _logger = logger;
@@ -19,7 +19,7 @@ public class WgerBackgroundService : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _logger.LogInformation("Wger Background Service is starting.");
+        _logger.LogInformation("Hevy Background Service is starting.");
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -46,7 +46,7 @@ public class WgerBackgroundService : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error in Wger Background Service");
+                _logger.LogError(ex, "Error in Hevy Background Service");
             }
 
             await Task.Delay(_checkInterval, stoppingToken);

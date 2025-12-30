@@ -25,7 +25,7 @@ public record GtdMetrics
 }
 
 /// <summary>
-/// Gym and recovery metrics from Wger integration
+/// Gym and recovery metrics from Hevy integration
 /// </summary>
 public record GymStatus
 {
@@ -40,7 +40,7 @@ public record GymStatus
 }
 
 /// <summary>
-/// Individual workout log entry from Wger
+/// Individual workout log entry from Hevy
 /// </summary>
 public record WorkoutLog
 {

@@ -64,7 +64,7 @@ builder.Services.AddScoped<INotionSyncService, NotionSyncService>();
 builder.Services.AddScoped<IGitHubService, GitHubService>();
 
 // Register Background Services
-builder.Services.AddHostedService<WgerBackgroundService>();
+builder.Services.AddHostedService<HevyBackgroundService>();
 builder.Services.AddHostedService<GitHubBackgroundService>();
 builder.Services.AddHostedService<NotionSyncStartupService>();
 
