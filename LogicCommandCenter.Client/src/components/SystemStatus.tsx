@@ -1,18 +1,16 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { 
   Activity, X, ChevronLeft, Layers, Code2, RefreshCw, Dumbbell, Trophy, Clock, 
   Flame, Target, GitCommit, Github, CheckCircle2, XCircle, Loader2, 
   GitPullRequest, AlertCircle, MessageSquare, Bug, Heart, ExternalLink,
-  Zap, Eye
+  Zap
 } from 'lucide-react';
-import { CircularProgress, StatusBar } from './DashboardWidgets';
-import { useSystemStatus } from '../hooks/useSystemStatus';
-import type { BuildStatus, RecentActivity, ContributionDay } from '../hooks/useSystemStatus';
+import { StatusBar } from './DashboardWidgets';
+import { useSystemStatus, NAVIGATE_TO_SECTION_EVENT } from '../hooks/useSystemStatus';
+import type { BuildStatus, RecentActivity, ContributionDay, NavigateToSectionDetail } from '../hooks/useSystemStatus';
 import { apiConfig } from '../api/config';
-import { formatDistanceToNow } from 'date-fns';
 import {
   useFloating,
   autoUpdate,
@@ -192,14 +190,14 @@ function StreakCalendar({ contributions }: { contributions: ContributionDay[] })
 
 // Build status indicator
 function BuildStatusCard({ build }: { build: BuildStatus }) {
-  const statusConfig = {
+  const statusConfig: Record<string, { icon: typeof CheckCircle2; color: string; bg: string; animate?: boolean }> = {
     success: { icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
     failure: { icon: XCircle, color: 'text-red-400', bg: 'bg-red-400/10' },
     pending: { icon: Loader2, color: 'text-yellow-400', bg: 'bg-yellow-400/10', animate: true },
     in_progress: { icon: Loader2, color: 'text-blue-400', bg: 'bg-blue-400/10', animate: true },
   };
 
-  const config = statusConfig[build.status as keyof typeof statusConfig] || statusConfig.pending;
+  const config = statusConfig[build.status] || statusConfig.pending;
   const Icon = config.icon;
 
   return (
@@ -368,257 +366,60 @@ function FeedbackSection() {
 }
 
 export function SystemStatus() {
-  // Use both existing SignalR hook and new SSE context
-  const { status, gtdVelocity, githubDashboard, isConnected, loading, error, notifications: legacyNotifications, dismissNotification: legacyDismiss } = useSystemStatus();
+  // SignalR hook with change detection (sonner toasts handled internally)
+  const { status, gtdVelocity, githubDashboard, isConnected, loading, error } = useSystemStatus();
   
-  // SSE Context for sync state and notifications
-  const sseAvailable = typeof window !== 'undefined';
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedSection, setHighlightedSection] = useState<'gym' | 'github' | 'gtd' | null>(null);
-  
-  // SSE-powered sync state
-  const [syncState, setSyncState] = useState({
-    isSyncing: false,
-    lastSynced: null as Date | null,
-    message: null as string | null,
-    error: null as string | null,
-  });
-  
-  // SSE notifications (separate from SignalR)
-  const [sseNotifications, setSseNotifications] = useState<Array<{
-    id: string;
-    type: 'gym' | 'github' | 'gtd';
-    title: string;
-    message: string;
-    targetElementId?: string;
-    targetSection?: string;
-    timestamp: Date;
-  }>>([]);
-  
-  // SSE connection
-  useEffect(() => {
-    if (!sseAvailable) return;
-    
-    const sseUrl = `${apiConfig.baseUrl}/api/notifications/stream`;
-    console.log('🔗 Connecting to SSE:', sseUrl);
-    
-    const eventSource = new EventSource(sseUrl);
-    
-    eventSource.onopen = () => {
-      console.log('✅ SSE connected');
-    };
-    
-    eventSource.onerror = (error) => {
-      console.error('❌ SSE error:', error);
-    };
-    
-    // Handle 'connected' event
-    eventSource.addEventListener('connected', (event) => {
-      const data = JSON.parse(event.data);
-      console.log('📡 SSE handshake:', data);
-      if (data.lastSynced) {
-        setSyncState(prev => ({ ...prev, lastSynced: new Date(data.lastSynced) }));
-      }
-    });
-    
-    // Handle 'sync_completed' event
-    eventSource.addEventListener('sync_completed', (event) => {
-      const data = JSON.parse(event.data);
-      console.log('✅ Sync completed:', data);
-      setSyncState({
-        isSyncing: false,
-        lastSynced: new Date(data.lastSyncTime || data.timestamp),
-        message: data.hasNewData ? 'Synced! New data found.' : 'Already up to date.',
-        error: null,
-      });
-      // Clear message after 3 seconds
-      setTimeout(() => setSyncState(prev => ({ ...prev, message: null })), 3000);
-    });
-    
-    // Handle 'sync_error' event
-    eventSource.addEventListener('sync_error', (event) => {
-      const data = JSON.parse(event.data);
-      console.error('❌ Sync error:', data);
-      setSyncState(prev => ({
-        ...prev,
-        isSyncing: false,
-        error: data.error,
-        message: null,
-      }));
-      // Clear error after 5 seconds
-      setTimeout(() => setSyncState(prev => ({ ...prev, error: null })), 5000);
-    });
-    
-    // Handle 'notification' event
-    eventSource.addEventListener('notification', (event) => {
-      const data = JSON.parse(event.data);
-      console.log('🔔 SSE notification:', data);
-      addSseNotification(data);
-    });
-    
-    // Handle 'workout_pr' event
-    eventSource.addEventListener('workout_pr', (event) => {
-      const data = JSON.parse(event.data);
-      addSseNotification({
-        type: 'gym',
-        title: '🏆 New PR!',
-        message: data.message,
-        targetElementId: data.targetElementId,
-        targetSection: 'gym',
-      });
-    });
-    
-    // Handle 'github_commit' event  
-    eventSource.addEventListener('github_commit', (event) => {
-      const data = JSON.parse(event.data);
-      addSseNotification({
-        type: 'github',
-        title: '📝 New Commit',
-        message: data.message,
-        targetElementId: data.targetElementId,
-        targetSection: 'github',
-      });
-    });
-    
-    // Handle 'new_workout' event
-    eventSource.addEventListener('new_workout', (event) => {
-      const data = JSON.parse(event.data);
-      addSseNotification({
-        type: 'gym',
-        title: '💪 Workout Complete',
-        message: data.message,
-        targetElementId: data.targetElementId,
-        targetSection: 'gym',
-      });
-    });
-    
-    return () => {
-      eventSource.close();
-    };
-  }, [sseAvailable]);
-  
-  // Add SSE notification
-  const addSseNotification = (data: any) => {
-    const notification = {
-      id: `sse-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-      type: data.targetSection || data.type || 'info',
-      title: data.title || data.notificationMessage || 'Update',
-      message: data.message || data.notificationMessage || '',
-      targetElementId: data.targetElementId,
-      targetSection: data.targetSection,
-      timestamp: new Date(),
-    };
-    setSseNotifications(prev => [...prev, notification]);
-    
-    // Auto-dismiss after 5 seconds
-    setTimeout(() => {
-      dismissSseNotification(notification.id);
-    }, 5000);
-  };
-  
-  // Dismiss SSE notification
-  const dismissSseNotification = (id: string) => {
-    setSseNotifications(prev => prev.filter(n => n.id !== id));
-  };
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  // Handle toast click - open panel and highlight section
-  const handleToastClick = (type: 'gym' | 'github' | 'gtd', notificationId: string, targetElementId?: string) => {
+  // Navigate to section and highlight it
+  const navigateToSection = useCallback((section: 'gym' | 'github' | 'gtd') => {
+    // Open the panel if not open
     setIsOpen(true);
-    setHighlightedSection(type);
-    dismissSseNotification(notificationId);
-    legacyDismiss(notificationId);
     
-    // Scroll to element if provided
-    if (targetElementId) {
-      setTimeout(() => {
-        const element = document.getElementById(targetElementId);
-        if (element) {
-          element.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          element.classList.add('highlight-pulse');
-          element.setAttribute('tabindex', '-1');
-          element.focus({ preventScroll: true });
-          setTimeout(() => element.classList.remove('highlight-pulse'), 2000);
-        }
-      }, 300);
-    }
-    
-    // Remove highlight after animation
-    setTimeout(() => setHighlightedSection(null), 2000);
-  };
-
-  // Auto-dismiss legacy notifications after 5 seconds
-  useEffect(() => {
-    if (legacyNotifications.length === 0) return;
-    
-    const timer = setTimeout(() => {
-      const oldestNotification = legacyNotifications[0];
-      if (oldestNotification) {
-        legacyDismiss(oldestNotification.id);
+    // Wait for panel to open, then scroll and highlight
+    setTimeout(() => {
+      const element = document.querySelector(`[data-section="${section}"]`);
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setHighlightedSection(section);
+        
+        // Remove highlight after animation completes
+        setTimeout(() => setHighlightedSection(null), 2500);
       }
-    }, 5000);
+    }, 300);
+  }, []);
 
-    return () => clearTimeout(timer);
-  }, [legacyNotifications, legacyDismiss]);
+  // Listen for navigation events from toast clicks
+  useEffect(() => {
+    const handleNavigate = (event: Event) => {
+      const customEvent = event as CustomEvent<NavigateToSectionDetail>;
+      navigateToSection(customEvent.detail.section);
+    };
 
-  // Non-blocking sync trigger using SSE
+    window.addEventListener(NAVIGATE_TO_SECTION_EVENT, handleNavigate);
+    return () => window.removeEventListener(NAVIGATE_TO_SECTION_EVENT, handleNavigate);
+  }, [navigateToSection]);
+
+  // Simple sync trigger
   const handleRefresh = async () => {
-    if (syncState.isSyncing) return;
-    
-    setSyncState(prev => ({ ...prev, isSyncing: true, message: null, error: null }));
+    if (isRefreshing) return;
+    setIsRefreshing(true);
     
     try {
-      const response = await fetch(apiConfig.endpoints.syncTrigger, {
+      await fetch(apiConfig.endpoints.syncTrigger, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sources: ['hevy', 'github'] }),
       });
-      
-      const data = await response.json();
-      
-      if (response.status === 202) {
-        // Sync started - SSE will notify when complete
-        setSyncState(prev => ({ ...prev, message: 'Syncing...' }));
-      } else if (response.ok) {
-        // Rate limited - already up to date
-        setSyncState(prev => ({
-          ...prev,
-          isSyncing: false,
-          lastSynced: data.lastSyncTime ? new Date(data.lastSyncTime) : prev.lastSynced,
-          message: data.message || 'Already up to date',
-        }));
-        setTimeout(() => setSyncState(prev => ({ ...prev, message: null })), 3000);
-      } else {
-        throw new Error(data.message || 'Sync failed');
-      }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Connection error';
-      setSyncState(prev => ({
-        ...prev,
-        isSyncing: false,
-        error: errorMessage,
-      }));
-      setTimeout(() => setSyncState(prev => ({ ...prev, error: null })), 5000);
+      console.error('Sync trigger failed:', err);
+    } finally {
+      // Reset after 2 seconds to allow button animation
+      setTimeout(() => setIsRefreshing(false), 2000);
     }
   };
-  
-  // Compute "Last synced" text
-  const lastSyncedText = syncState.lastSynced 
-    ? formatDistanceToNow(syncState.lastSynced, { addSuffix: true })
-    : 'Never';
-
-  // Combine notifications from both sources with unified shape
-  const allNotifications = [
-    ...sseNotifications.map(n => ({ 
-      ...n, 
-      source: 'sse' as const 
-    })),
-    ...legacyNotifications.map(n => ({ 
-      ...n, 
-      source: 'legacy' as const,
-      targetElementId: undefined as string | undefined,
-      targetSection: undefined as string | undefined,
-    })),
-  ].slice(0, 5); // Limit to 5 notifications
 
   // Computed values from backend data
   const gtd = {
@@ -650,7 +451,6 @@ export function SystemStatus() {
   const recentActivities = githubDashboard?.recentActivities ?? [];
 
   // Check if we have any real data
-  const hasGymData = gym.currentStreak > 0 || gym.totalMinutesThisMonth > 0 || gym.recentPRs.length > 0;
   const hasGtdData = gtd.totalTasks > 0;
   const hasGitHubData = system.codeCommits > 0 || codingStreak.currentStreak > 0;
 
@@ -709,22 +509,18 @@ export function SystemStatus() {
                     <p className="text-xs text-gray-500 mt-1">Real-time life metrics</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    {/* Last synced indicator */}
-                    <span className="text-[10px] text-gray-500 mr-2">
-                      {syncState.message || syncState.error || `Synced ${lastSyncedText}`}
-                    </span>
-                    <Tooltip content={syncState.isSyncing ? 'Syncing...' : syncState.error || 'Refresh all data'}>
+                    <Tooltip content={isRefreshing ? 'Syncing...' : 'Refresh all data'}>
                       <motion.button
-                        whileHover={{ scale: syncState.isSyncing ? 1 : 1.1 }}
-                        whileTap={{ scale: syncState.isSyncing ? 1 : 0.9 }}
+                        whileHover={{ scale: isRefreshing ? 1 : 1.1 }}
+                        whileTap={{ scale: isRefreshing ? 1 : 0.9 }}
                         onClick={handleRefresh}
-                        disabled={syncState.isSyncing}
+                        disabled={isRefreshing}
                         className={`flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 
-                          ${syncState.isSyncing ? 'text-gray-600 cursor-not-allowed' : syncState.error ? 'text-red-400' : 'text-gray-400 hover:text-white'}`}
+                          ${isRefreshing ? 'text-gray-600 cursor-not-allowed' : 'text-gray-400 hover:text-white'}`}
                         aria-label="Refresh data"
-                        aria-busy={syncState.isSyncing}
+                        aria-busy={isRefreshing}
                       >
-                        <RefreshCw className={`h-4 w-4 ${syncState.isSyncing ? 'animate-spin' : ''}`} />
+                        <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
                       </motion.button>
                     </Tooltip>
                     <motion.button
@@ -745,7 +541,7 @@ export function SystemStatus() {
               {/* Content */}
               <div className="p-6 space-y-6">
                 {/* GitHub Development Section */}
-                <section>
+                <section data-section="github">
                   <div className="flex items-center gap-2 mb-3">
                     <Github className="h-4 w-4 text-[#0070f3]" />
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Development</h3>
@@ -753,7 +549,7 @@ export function SystemStatus() {
                   </div>
                   <div className={`rounded-xl border bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl space-y-4 transition-all duration-500 ${
                     highlightedSection === 'github' 
-                      ? 'border-[#0070f3] shadow-[0_0_20px_rgba(0,112,243,0.4)] animate-pulse' 
+                      ? 'border-[#0070f3] shadow-[0_0_30px_rgba(0,112,243,0.6)] ring-2 ring-[#0070f3]/50' 
                       : 'border-white/10'
                   }`}>
                     {!hasGitHubData ? (
@@ -840,7 +636,7 @@ export function SystemStatus() {
                 </section>
 
                 {/* Productivity Section - Notion (now includes Projects) */}
-                <section>
+                <section data-section="gtd">
                   <div className="flex items-center gap-2 mb-3">
                     <Target className="h-4 w-4 text-emerald-400" />
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Productivity</h3>
@@ -848,7 +644,7 @@ export function SystemStatus() {
                   </div>
                   <div className={`rounded-xl border bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl transition-all duration-500 ${
                     highlightedSection === 'gtd' 
-                      ? 'border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.4)] animate-pulse' 
+                      ? 'border-emerald-400 shadow-[0_0_30px_rgba(52,211,153,0.6)] ring-2 ring-emerald-400/50' 
                       : 'border-white/10'
                   }`}>
                     {!hasGtdData ? (
@@ -944,7 +740,7 @@ export function SystemStatus() {
                 </section>
 
                 {/* Health Section - Hevy */}
-                <section>
+                <section data-section="gym">
                   <div className="flex items-center gap-2 mb-3">
                     <Dumbbell className="h-4 w-4 text-purple-400" />
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Gym & Recovery</h3>
@@ -952,7 +748,7 @@ export function SystemStatus() {
                   </div>
                   <div className={`rounded-xl border bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl space-y-4 transition-all duration-500 ${
                     highlightedSection === 'gym' 
-                      ? 'border-purple-400 shadow-[0_0_20px_rgba(192,132,252,0.4)] animate-pulse' 
+                      ? 'border-purple-400 shadow-[0_0_30px_rgba(192,132,252,0.6)] ring-2 ring-purple-400/50' 
                       : 'border-white/10'
                   }`}>
                     {/* Recovery Bar - Always show */}
@@ -1057,89 +853,6 @@ export function SystemStatus() {
           </>
         )}
       </AnimatePresence>
-
-      {/* Toast Notifications - Uses combined SSE + Legacy notifications */}
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2" role="region" aria-label="Notifications" aria-live="polite">
-        <AnimatePresence mode="popLayout">
-          {allNotifications.map((notification) => (
-            <motion.div
-              key={notification.id}
-              initial={{ opacity: 0, y: 50, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 100, scale: 0.9 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              onClick={() => handleToastClick(notification.type as 'gym' | 'github' | 'gtd', notification.id, notification.targetElementId)}
-              className={`
-                cursor-pointer rounded-xl border px-4 py-3 backdrop-blur-xl
-                bg-[#0a0a0f]/95 shadow-lg
-                transition-all hover:scale-105
-                ${notification.type === 'gym' ? 'border-purple-400/50 hover:border-purple-400' : ''}
-                ${notification.type === 'github' ? 'border-[#0070f3]/50 hover:border-[#0070f3]' : ''}
-                ${notification.type === 'gtd' ? 'border-emerald-400/50 hover:border-emerald-400' : ''}
-              `}
-              role="alert"
-              aria-atomic="true"
-            >
-              <div className="flex items-center gap-3">
-                <div className={`
-                  flex h-8 w-8 items-center justify-center rounded-lg
-                  ${notification.type === 'gym' ? 'bg-purple-400/20 text-purple-400' : ''}
-                  ${notification.type === 'github' ? 'bg-[#0070f3]/20 text-[#0070f3]' : ''}
-                  ${notification.type === 'gtd' ? 'bg-emerald-400/20 text-emerald-400' : ''}
-                `}>
-                  {notification.type === 'gym' && <Dumbbell className="h-4 w-4" />}
-                  {notification.type === 'github' && <Github className="h-4 w-4" />}
-                  {notification.type === 'gtd' && <Target className="h-4 w-4" />}
-                </div>
-                <div className="flex flex-col flex-1">
-                  <span className="text-sm font-medium text-white">{notification.title}</span>
-                  <span className="text-xs text-gray-400">{notification.message}</span>
-                </div>
-                {/* View button for interactive navigation */}
-                {notification.targetElementId && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleToastClick(notification.type as 'gym' | 'github' | 'gtd', notification.id, notification.targetElementId);
-                    }}
-                    className="flex items-center gap-1 text-xs text-gray-400 hover:text-white transition-colors px-2 py-1 rounded border border-white/10 hover:border-white/30"
-                    aria-label={`View ${notification.title}`}
-                  >
-                    <Eye className="h-3 w-3" />
-                    View
-                  </button>
-                )}
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    if (notification.source === 'sse') {
-                      dismissSseNotification(notification.id);
-                    } else {
-                      legacyDismiss(notification.id);
-                    }
-                  }}
-                  className="ml-2 text-gray-500 hover:text-white transition-colors"
-                  aria-label="Dismiss notification"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-              {/* Progress bar for auto-dismiss */}
-              <motion.div
-                initial={{ scaleX: 1 }}
-                animate={{ scaleX: 0 }}
-                transition={{ duration: 5, ease: 'linear' }}
-                className={`
-                  mt-2 h-0.5 origin-left rounded-full
-                  ${notification.type === 'gym' ? 'bg-purple-400/50' : ''}
-                  ${notification.type === 'github' ? 'bg-[#0070f3]/50' : ''}
-                  ${notification.type === 'gtd' ? 'bg-emerald-400/50' : ''}
-                `}
-              />
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
     </>
   );
 }

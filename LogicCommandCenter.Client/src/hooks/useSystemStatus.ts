@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import * as signalR from '@microsoft/signalr';
+import { toast } from 'sonner';
 import { apiConfig, apiFetch } from '../api/config';
 
 export interface PersonalRecord {
@@ -72,14 +73,6 @@ export interface SystemStatusResponse {
   timestamp: string;
 }
 
-export type UpdateNotification = {
-  id: string;
-  type: 'gym' | 'github' | 'gtd';
-  title: string;
-  message: string;
-  timestamp: Date;
-};
-
 export interface UseSystemStatusResult {
   status: SystemStatusResponse | null;
   gtdVelocity: number | null;
@@ -87,9 +80,41 @@ export interface UseSystemStatusResult {
   isConnected: boolean;
   loading: boolean;
   error: string | null;
-  notifications: UpdateNotification[];
-  dismissNotification: (id: string) => void;
-  clearNotifications: () => void;
+}
+
+// Custom event to trigger panel navigation
+export const NAVIGATE_TO_SECTION_EVENT = 'navigateToSection';
+
+export interface NavigateToSectionDetail {
+  section: 'gym' | 'github' | 'gtd';
+}
+
+// Show toast only when data actually changes
+function showChangeToast(
+  type: 'gym' | 'github' | 'gtd',
+  description: string
+) {
+  const config = {
+    gym: { icon: '🏋️', title: 'Gym Updated' },
+    github: { icon: '🐙', title: 'GitHub Updated' },
+    gtd: { icon: '📋', title: 'Tasks Updated' },
+  }[type];
+
+  toast(config.title, {
+    description,
+    icon: config.icon,
+    duration: 5000,
+    action: {
+      label: 'View',
+      onClick: () => {
+        // Dispatch custom event that SystemStatus listens for
+        window.dispatchEvent(new CustomEvent<NavigateToSectionDetail>(
+          NAVIGATE_TO_SECTION_EVENT,
+          { detail: { section: type } }
+        ));
+      },
+    },
+  });
 }
 
 export function useSystemStatus(): UseSystemStatusResult {
@@ -99,33 +124,14 @@ export function useSystemStatus(): UseSystemStatusResult {
   const [isConnected, setIsConnected] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [notifications, setNotifications] = useState<UpdateNotification[]>([]);
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
-
-  const addNotification = (type: UpdateNotification['type'], title: string, message: string) => {
-    // Don't show notifications during initial load
-    if (isInitialLoad) return;
-    
-    const notification: UpdateNotification = {
-      id: `${type}-${Date.now()}`,
-      type,
-      title,
-      message,
-      timestamp: new Date(),
-    };
-    setNotifications(prev => [...prev, notification]);
-  };
-
-  const dismissNotification = (id: string) => {
-    setNotifications(prev => prev.filter(n => n.id !== id));
-  };
-
-  const clearNotifications = () => {
-    setNotifications([]);
-  };
+  
+  // Refs to track previous values for change detection
+  const prevGymRef = useRef<GymStatus | null>(null);
+  const prevGitHubRef = useRef<GitHubDashboard | null>(null);
+  const prevGtdVelocityRef = useRef<number | null>(null);
+  const isInitialLoadRef = useRef(true);
 
   useEffect(() => {
-    // Fetch initial status via HTTP
     const fetchInitialStatus = async () => {
       try {
         const [statusData, githubData] = await Promise.all([
@@ -134,17 +140,25 @@ export function useSystemStatus(): UseSystemStatusResult {
         ]);
         console.log('Fetched initial system status:', statusData);
         console.log('Fetched GitHub dashboard:', githubData);
+        
         setStatus(statusData);
         setGithubDashboard(githubData);
+        
+        // Store initial values (no toast on first load)
+        prevGymRef.current = statusData?.gym ?? null;
+        prevGitHubRef.current = githubData;
+        prevGtdVelocityRef.current = statusData?.gtd?.averageVelocity ?? null;
+        
         setLoading(false);
         setError(null);
-        // Mark initial load as complete after a short delay
-        setTimeout(() => setIsInitialLoad(false), 2000);
+        
+        // Mark initial load complete after delay
+        setTimeout(() => { isInitialLoadRef.current = false; }, 2000);
       } catch (err) {
         console.error('Error fetching initial system status:', err);
         setError('Failed to fetch status data');
         setLoading(false);
-        setIsInitialLoad(false);
+        isInitialLoadRef.current = false;
       }
     };
 
@@ -156,38 +170,57 @@ export function useSystemStatus(): UseSystemStatusResult {
       .configureLogging(signalR.LogLevel.Information)
       .build();
 
-    // Full status update (rarely used now)
     connection.on('ReceiveSystemStatus', (newStatus: SystemStatusResponse) => {
       console.log('Received full system status update:', newStatus);
       setStatus(newStatus);
       setLoading(false);
     });
 
-    // Partial update: Gym data only (merge with existing)
+    // Gym update with REAL change detection
     connection.on('ReceiveGymStatus', (gymStatus: GymStatus) => {
       console.log('Received gym status update:', gymStatus);
-      setStatus(prev => {
-        // Generate notification with meaningful info
-        const streakInfo = gymStatus.currentStreak > 0 ? `${gymStatus.currentStreak} day streak` : '';
-        const recoveryInfo = `${gymStatus.recoveryPercentage}% recovery`;
-        addNotification('gym', '🏋️ Gym Data Updated', `${streakInfo}${streakInfo ? ' • ' : ''}${recoveryInfo}`);
-        return prev ? { ...prev, gym: gymStatus, timestamp: new Date().toISOString() } : prev;
-      });
+      
+      const prev = prevGymRef.current;
+      
+      // Only show toast if data actually changed
+      if (!isInitialLoadRef.current && prev) {
+        const changes: string[] = [];
+        
+        if (prev.currentStreak !== gymStatus.currentStreak) {
+          const diff = gymStatus.currentStreak - prev.currentStreak;
+          changes.push(`Streak ${diff > 0 ? '+' : ''}${diff} → ${gymStatus.currentStreak}d`);
+        }
+        if (prev.recoveryPercentage !== gymStatus.recoveryPercentage) {
+          changes.push(`Recovery ${gymStatus.recoveryPercentage}%`);
+        }
+        if (prev.totalMinutesThisMonth !== gymStatus.totalMinutesThisMonth) {
+          const diff = gymStatus.totalMinutesThisMonth - prev.totalMinutesThisMonth;
+          if (diff > 0) changes.push(`+${diff} min this month`);
+        }
+        // Check for new PRs
+        const prevPRIds = new Set(prev.recentPRs?.map(p => `${p.exerciseName}-${p.weight}-${p.reps}`) ?? []);
+        const newPRs = gymStatus.recentPRs?.filter(p => !prevPRIds.has(`${p.exerciseName}-${p.weight}-${p.reps}`)) ?? [];
+        if (newPRs.length > 0) {
+          changes.push(`🏆 ${newPRs.length} new PR${newPRs.length > 1 ? 's' : ''}!`);
+        }
+        
+        if (changes.length > 0) {
+          showChangeToast('gym', changes.join(' • '));
+        }
+      }
+      
+      prevGymRef.current = gymStatus;
+      setStatus(prev => prev ? { ...prev, gym: gymStatus, timestamp: new Date().toISOString() } : prev);
     });
 
-    // Partial update: GitHub dashboard (merge with existing)
-    // Backend sends GitHubDashboardData format, convert to GitHubDashboard
+    // GitHub update with REAL change detection
     connection.on('ReceiveGitHubDashboard', (data: any) => {
       console.log('Received GitHub dashboard update:', data);
-      // Handle both formats - direct GitHubDashboardData and nested GitHubDashboard
+      
       const dashboard: GitHubDashboard = data.commitStats 
-        ? data  // Already in GitHubDashboard format
+        ? data
         : {
-            // Convert from GitHubDashboardData format
-            commitStats: { 
-              totalCommits: data.totalCommits ?? 0, 
-              trend: data.commitTrend ?? '+0%' 
-            },
+            commitStats: { totalCommits: data.totalCommits ?? 0, trend: data.commitTrend ?? '+0%' },
             codingStreak: {
               currentStreak: data.currentStreak ?? 0,
               longestStreak: data.longestStreak ?? 0,
@@ -197,18 +230,53 @@ export function useSystemStatus(): UseSystemStatusResult {
             recentActivities: data.recentActivities ?? []
           };
       
-      // Generate notification
-      const commits = dashboard.commitStats?.totalCommits ?? data.totalCommits ?? 0;
-      const trend = dashboard.commitStats?.trend ?? data.commitTrend ?? '+0%';
-      const streak = dashboard.codingStreak?.currentStreak ?? data.currentStreak ?? 0;
-      addNotification('github', '🐙 GitHub Data Updated', `${commits} commits (${trend}) • ${streak}d streak`);
+      const prev = prevGitHubRef.current;
       
+      // Only show toast if data actually changed
+      if (!isInitialLoadRef.current && prev) {
+        const changes: string[] = [];
+        
+        const newCommits = dashboard.commitStats?.totalCommits ?? 0;
+        const oldCommits = prev.commitStats?.totalCommits ?? 0;
+        if (newCommits !== oldCommits) {
+          const diff = newCommits - oldCommits;
+          changes.push(`${diff > 0 ? '+' : ''}${diff} commit${Math.abs(diff) !== 1 ? 's' : ''} → ${newCommits}`);
+        }
+        
+        const newStreak = dashboard.codingStreak?.currentStreak ?? 0;
+        const oldStreak = prev.codingStreak?.currentStreak ?? 0;
+        if (newStreak !== oldStreak) {
+          changes.push(`Streak → ${newStreak}d`);
+        }
+        
+        // Check for new activities
+        const oldActivityUrls = new Set(prev.recentActivities?.map(a => a.url) ?? []);
+        const newActivities = dashboard.recentActivities?.filter(a => !oldActivityUrls.has(a.url)) ?? [];
+        if (newActivities.length > 0) {
+          changes.push(`${newActivities.length} new activit${newActivities.length !== 1 ? 'ies' : 'y'}`);
+        }
+        
+        if (changes.length > 0) {
+          showChangeToast('github', changes.join(' • '));
+        }
+      }
+      
+      prevGitHubRef.current = dashboard;
       setGithubDashboard(dashboard);
     });
 
+    // GTD velocity with REAL change detection
     connection.on('ReceiveGtdVelocity', (velocity: number) => {
       console.log('Received GTD velocity update:', velocity);
-      addNotification('gtd', '📋 GTD Velocity Updated', `${velocity.toFixed(1)} tasks/day`);
+      
+      const prev = prevGtdVelocityRef.current;
+      
+      if (!isInitialLoadRef.current && prev !== null && Math.abs(prev - velocity) > 0.01) {
+        const diff = velocity - prev;
+        showChangeToast('gtd', `${velocity.toFixed(1)} tasks/day (${diff > 0 ? '+' : ''}${diff.toFixed(1)})`);
+      }
+      
+      prevGtdVelocityRef.current = velocity;
       setGtdVelocity(velocity);
     });
 
@@ -226,10 +294,8 @@ export function useSystemStatus(): UseSystemStatusResult {
 
     startConnection();
 
-    return () => {
-      connection.stop();
-    };
+    return () => { connection.stop(); };
   }, []);
 
-  return { status, gtdVelocity, githubDashboard, isConnected, loading, error, notifications, dismissNotification, clearNotifications };
+  return { status, gtdVelocity, githubDashboard, isConnected, loading, error };
 }
