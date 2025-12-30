@@ -6,12 +6,13 @@ import {
   Activity, X, ChevronLeft, Layers, Code2, RefreshCw, Dumbbell, Trophy, Clock, 
   Flame, Target, GitCommit, Github, CheckCircle2, XCircle, Loader2, 
   GitPullRequest, AlertCircle, MessageSquare, Bug, Heart, ExternalLink,
-  Zap
+  Zap, Eye
 } from 'lucide-react';
 import { CircularProgress, StatusBar } from './DashboardWidgets';
 import { useSystemStatus } from '../hooks/useSystemStatus';
 import type { BuildStatus, RecentActivity, ContributionDay } from '../hooks/useSystemStatus';
 import { apiConfig } from '../api/config';
+import { formatDistanceToNow } from 'date-fns';
 import {
   useFloating,
   autoUpdate,
@@ -367,43 +368,203 @@ function FeedbackSection() {
 }
 
 export function SystemStatus() {
+  // Use both existing SignalR hook and new SSE context
+  const { status, gtdVelocity, githubDashboard, isConnected, loading, error, notifications: legacyNotifications, dismissNotification: legacyDismiss } = useSystemStatus();
+  
+  // SSE Context for sync state and notifications
+  const sseAvailable = typeof window !== 'undefined';
   const [isOpen, setIsOpen] = useState(false);
-  const { status, gtdVelocity, githubDashboard, isConnected, loading, error, notifications, dismissNotification } = useSystemStatus();
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [refreshMessage, setRefreshMessage] = useState<string | null>(null);
   const [highlightedSection, setHighlightedSection] = useState<'gym' | 'github' | 'gtd' | null>(null);
+  
+  // SSE-powered sync state
+  const [syncState, setSyncState] = useState({
+    isSyncing: false,
+    lastSynced: null as Date | null,
+    message: null as string | null,
+    error: null as string | null,
+  });
+  
+  // SSE notifications (separate from SignalR)
+  const [sseNotifications, setSseNotifications] = useState<Array<{
+    id: string;
+    type: 'gym' | 'github' | 'gtd';
+    title: string;
+    message: string;
+    targetElementId?: string;
+    targetSection?: string;
+    timestamp: Date;
+  }>>([]);
+  
+  // SSE connection
+  useEffect(() => {
+    if (!sseAvailable) return;
+    
+    const sseUrl = `${apiConfig.baseUrl}/api/notifications/stream`;
+    console.log('🔗 Connecting to SSE:', sseUrl);
+    
+    const eventSource = new EventSource(sseUrl);
+    
+    eventSource.onopen = () => {
+      console.log('✅ SSE connected');
+    };
+    
+    eventSource.onerror = (error) => {
+      console.error('❌ SSE error:', error);
+    };
+    
+    // Handle 'connected' event
+    eventSource.addEventListener('connected', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('📡 SSE handshake:', data);
+      if (data.lastSynced) {
+        setSyncState(prev => ({ ...prev, lastSynced: new Date(data.lastSynced) }));
+      }
+    });
+    
+    // Handle 'sync_completed' event
+    eventSource.addEventListener('sync_completed', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('✅ Sync completed:', data);
+      setSyncState({
+        isSyncing: false,
+        lastSynced: new Date(data.lastSyncTime || data.timestamp),
+        message: data.hasNewData ? 'Synced! New data found.' : 'Already up to date.',
+        error: null,
+      });
+      // Clear message after 3 seconds
+      setTimeout(() => setSyncState(prev => ({ ...prev, message: null })), 3000);
+    });
+    
+    // Handle 'sync_error' event
+    eventSource.addEventListener('sync_error', (event) => {
+      const data = JSON.parse(event.data);
+      console.error('❌ Sync error:', data);
+      setSyncState(prev => ({
+        ...prev,
+        isSyncing: false,
+        error: data.error,
+        message: null,
+      }));
+      // Clear error after 5 seconds
+      setTimeout(() => setSyncState(prev => ({ ...prev, error: null })), 5000);
+    });
+    
+    // Handle 'notification' event
+    eventSource.addEventListener('notification', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('🔔 SSE notification:', data);
+      addSseNotification(data);
+    });
+    
+    // Handle 'workout_pr' event
+    eventSource.addEventListener('workout_pr', (event) => {
+      const data = JSON.parse(event.data);
+      addSseNotification({
+        type: 'gym',
+        title: '🏆 New PR!',
+        message: data.message,
+        targetElementId: data.targetElementId,
+        targetSection: 'gym',
+      });
+    });
+    
+    // Handle 'github_commit' event  
+    eventSource.addEventListener('github_commit', (event) => {
+      const data = JSON.parse(event.data);
+      addSseNotification({
+        type: 'github',
+        title: '📝 New Commit',
+        message: data.message,
+        targetElementId: data.targetElementId,
+        targetSection: 'github',
+      });
+    });
+    
+    // Handle 'new_workout' event
+    eventSource.addEventListener('new_workout', (event) => {
+      const data = JSON.parse(event.data);
+      addSseNotification({
+        type: 'gym',
+        title: '💪 Workout Complete',
+        message: data.message,
+        targetElementId: data.targetElementId,
+        targetSection: 'gym',
+      });
+    });
+    
+    return () => {
+      eventSource.close();
+    };
+  }, [sseAvailable]);
+  
+  // Add SSE notification
+  const addSseNotification = (data: any) => {
+    const notification = {
+      id: `sse-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      type: data.targetSection || data.type || 'info',
+      title: data.title || data.notificationMessage || 'Update',
+      message: data.message || data.notificationMessage || '',
+      targetElementId: data.targetElementId,
+      targetSection: data.targetSection,
+      timestamp: new Date(),
+    };
+    setSseNotifications(prev => [...prev, notification]);
+    
+    // Auto-dismiss after 5 seconds
+    setTimeout(() => {
+      dismissSseNotification(notification.id);
+    }, 5000);
+  };
+  
+  // Dismiss SSE notification
+  const dismissSseNotification = (id: string) => {
+    setSseNotifications(prev => prev.filter(n => n.id !== id));
+  };
 
   // Handle toast click - open panel and highlight section
-  const handleToastClick = (type: 'gym' | 'github' | 'gtd', notificationId: string) => {
+  const handleToastClick = (type: 'gym' | 'github' | 'gtd', notificationId: string, targetElementId?: string) => {
     setIsOpen(true);
     setHighlightedSection(type);
-    dismissNotification(notificationId);
+    dismissSseNotification(notificationId);
+    legacyDismiss(notificationId);
+    
+    // Scroll to element if provided
+    if (targetElementId) {
+      setTimeout(() => {
+        const element = document.getElementById(targetElementId);
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          element.classList.add('highlight-pulse');
+          element.setAttribute('tabindex', '-1');
+          element.focus({ preventScroll: true });
+          setTimeout(() => element.classList.remove('highlight-pulse'), 2000);
+        }
+      }, 300);
+    }
+    
     // Remove highlight after animation
     setTimeout(() => setHighlightedSection(null), 2000);
   };
 
-  // Auto-dismiss notifications after 5 seconds
+  // Auto-dismiss legacy notifications after 5 seconds
   useEffect(() => {
-    if (notifications.length === 0) return;
+    if (legacyNotifications.length === 0) return;
     
     const timer = setTimeout(() => {
-      const oldestNotification = notifications[0];
+      const oldestNotification = legacyNotifications[0];
       if (oldestNotification) {
-        dismissNotification(oldestNotification.id);
+        legacyDismiss(oldestNotification.id);
       }
     }, 5000);
 
     return () => clearTimeout(timer);
-  }, [notifications, dismissNotification]);
+  }, [legacyNotifications, legacyDismiss]);
 
+  // Non-blocking sync trigger using SSE
   const handleRefresh = async () => {
-    // Allow spam - server handles rate limiting and returns cached data
-    if (isRefreshing) {
-      return; // Only prevent during active request
-    }
+    if (syncState.isSyncing) return;
     
-    setIsRefreshing(true);
-    setRefreshMessage(null);
+    setSyncState(prev => ({ ...prev, isSyncing: true, message: null, error: null }));
     
     try {
       const response = await fetch(apiConfig.endpoints.syncTrigger, {
@@ -412,20 +573,52 @@ export function SystemStatus() {
         body: JSON.stringify({ sources: ['hevy', 'github'] }),
       });
       
-      if (response.ok) {
-        const data = await response.json();
-        setRefreshMessage(data.message || 'Data refreshed');
+      const data = await response.json();
+      
+      if (response.status === 202) {
+        // Sync started - SSE will notify when complete
+        setSyncState(prev => ({ ...prev, message: 'Syncing...' }));
+      } else if (response.ok) {
+        // Rate limited - already up to date
+        setSyncState(prev => ({
+          ...prev,
+          isSyncing: false,
+          lastSynced: data.lastSyncTime ? new Date(data.lastSyncTime) : prev.lastSynced,
+          message: data.message || 'Already up to date',
+        }));
+        setTimeout(() => setSyncState(prev => ({ ...prev, message: null })), 3000);
       } else {
-        setRefreshMessage('Refresh failed');
+        throw new Error(data.message || 'Sync failed');
       }
     } catch (err) {
-      setRefreshMessage('Connection error');
-    } finally {
-      setIsRefreshing(false);
-      // Clear message after 2 seconds
-      setTimeout(() => setRefreshMessage(null), 2000);
+      const errorMessage = err instanceof Error ? err.message : 'Connection error';
+      setSyncState(prev => ({
+        ...prev,
+        isSyncing: false,
+        error: errorMessage,
+      }));
+      setTimeout(() => setSyncState(prev => ({ ...prev, error: null })), 5000);
     }
   };
+  
+  // Compute "Last synced" text
+  const lastSyncedText = syncState.lastSynced 
+    ? formatDistanceToNow(syncState.lastSynced, { addSuffix: true })
+    : 'Never';
+
+  // Combine notifications from both sources with unified shape
+  const allNotifications = [
+    ...sseNotifications.map(n => ({ 
+      ...n, 
+      source: 'sse' as const 
+    })),
+    ...legacyNotifications.map(n => ({ 
+      ...n, 
+      source: 'legacy' as const,
+      targetElementId: undefined as string | undefined,
+      targetSection: undefined as string | undefined,
+    })),
+  ].slice(0, 5); // Limit to 5 notifications
 
   // Computed values from backend data
   const gtd = {
@@ -516,16 +709,22 @@ export function SystemStatus() {
                     <p className="text-xs text-gray-500 mt-1">Real-time life metrics</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Tooltip content={refreshMessage || 'Refresh all data'}>
+                    {/* Last synced indicator */}
+                    <span className="text-[10px] text-gray-500 mr-2">
+                      {syncState.message || syncState.error || `Synced ${lastSyncedText}`}
+                    </span>
+                    <Tooltip content={syncState.isSyncing ? 'Syncing...' : syncState.error || 'Refresh all data'}>
                       <motion.button
-                        whileHover={{ scale: isRefreshing ? 1 : 1.1 }}
-                        whileTap={{ scale: isRefreshing ? 1 : 0.9 }}
+                        whileHover={{ scale: syncState.isSyncing ? 1 : 1.1 }}
+                        whileTap={{ scale: syncState.isSyncing ? 1 : 0.9 }}
                         onClick={handleRefresh}
-                        disabled={isRefreshing}
+                        disabled={syncState.isSyncing}
                         className={`flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 
-                          ${isRefreshing ? 'text-gray-600 cursor-not-allowed' : 'text-gray-400 hover:text-white'}`}
+                          ${syncState.isSyncing ? 'text-gray-600 cursor-not-allowed' : syncState.error ? 'text-red-400' : 'text-gray-400 hover:text-white'}`}
+                        aria-label="Refresh data"
+                        aria-busy={syncState.isSyncing}
                       >
-                        <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
+                        <RefreshCw className={`h-4 w-4 ${syncState.isSyncing ? 'animate-spin' : ''}`} />
                       </motion.button>
                     </Tooltip>
                     <motion.button
@@ -859,17 +1058,17 @@ export function SystemStatus() {
         )}
       </AnimatePresence>
 
-      {/* Toast Notifications */}
-      <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2">
+      {/* Toast Notifications - Uses combined SSE + Legacy notifications */}
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2" role="region" aria-label="Notifications" aria-live="polite">
         <AnimatePresence mode="popLayout">
-          {notifications.map((notification) => (
+          {allNotifications.map((notification) => (
             <motion.div
               key={notification.id}
               initial={{ opacity: 0, y: 50, scale: 0.9 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, x: 100, scale: 0.9 }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              onClick={() => handleToastClick(notification.type, notification.id)}
+              onClick={() => handleToastClick(notification.type as 'gym' | 'github' | 'gtd', notification.id, notification.targetElementId)}
               className={`
                 cursor-pointer rounded-xl border px-4 py-3 backdrop-blur-xl
                 bg-[#0a0a0f]/95 shadow-lg
@@ -878,6 +1077,8 @@ export function SystemStatus() {
                 ${notification.type === 'github' ? 'border-[#0070f3]/50 hover:border-[#0070f3]' : ''}
                 ${notification.type === 'gtd' ? 'border-emerald-400/50 hover:border-emerald-400' : ''}
               `}
+              role="alert"
+              aria-atomic="true"
             >
               <div className="flex items-center gap-3">
                 <div className={`
@@ -890,16 +1091,35 @@ export function SystemStatus() {
                   {notification.type === 'github' && <Github className="h-4 w-4" />}
                   {notification.type === 'gtd' && <Target className="h-4 w-4" />}
                 </div>
-                <div className="flex flex-col">
+                <div className="flex flex-col flex-1">
                   <span className="text-sm font-medium text-white">{notification.title}</span>
                   <span className="text-xs text-gray-400">{notification.message}</span>
                 </div>
+                {/* View button for interactive navigation */}
+                {notification.targetElementId && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToastClick(notification.type as 'gym' | 'github' | 'gtd', notification.id, notification.targetElementId);
+                    }}
+                    className="flex items-center gap-1 text-xs text-gray-400 hover:text-white transition-colors px-2 py-1 rounded border border-white/10 hover:border-white/30"
+                    aria-label={`View ${notification.title}`}
+                  >
+                    <Eye className="h-3 w-3" />
+                    View
+                  </button>
+                )}
                 <button
                   onClick={(e) => {
                     e.stopPropagation();
-                    dismissNotification(notification.id);
+                    if (notification.source === 'sse') {
+                      dismissSseNotification(notification.id);
+                    } else {
+                      legacyDismiss(notification.id);
+                    }
                   }}
                   className="ml-2 text-gray-500 hover:text-white transition-colors"
+                  aria-label="Dismiss notification"
                 >
                   <X className="h-4 w-4" />
                 </button>
