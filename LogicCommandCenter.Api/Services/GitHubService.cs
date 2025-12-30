@@ -335,23 +335,36 @@ public class GitHubService : IGitHubService
 
         var activities = new List<RecentActivity>();
 
-        using var restClient = new HttpClient();
-        restClient.BaseAddress = new Uri("https://api.github.com/");
-        restClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("LogicCommandCenter", "1.0"));
-
         foreach (var account in accounts)
         {
             if (string.IsNullOrEmpty(account.Username)) continue;
 
             try
             {
+                // Create a new client per account to avoid header conflicts
+                using var restClient = new HttpClient();
+                restClient.BaseAddress = new Uri("https://api.github.com/");
+                restClient.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("LogicCommandCenter", "1.0"));
+                
+                // Use authenticated endpoint for private events when token is available
+                string eventsUrl;
                 if (!string.IsNullOrEmpty(account.Token))
                 {
                     restClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", account.Token);
+                    // Use received_events endpoint which includes private repo activity for authenticated users
+                    eventsUrl = $"users/{account.Username}/events?per_page=30";
+                }
+                else
+                {
+                    eventsUrl = $"users/{account.Username}/events/public?per_page=30";
                 }
 
-                var response = await restClient.GetAsync($"users/{account.Username}/events?per_page=30");
-                if (!response.IsSuccessStatusCode) continue;
+                var response = await restClient.GetAsync(eventsUrl);
+                if (!response.IsSuccessStatusCode)
+                {
+                    _logger.LogWarning("GitHub events API returned {StatusCode} for {Username}", response.StatusCode, account.Username);
+                    continue;
+                }
 
                 var events = await response.Content.ReadFromJsonAsync<List<GitHubEvent>>();
                 if (events == null) continue;

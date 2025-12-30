@@ -152,13 +152,8 @@ public class HevyBackgroundService : BackgroundService
             if (newPRs > 0) hasNewData = true;
         }
 
-        // Broadcast via SignalR (for existing clients)
-        var systemStatus = new SystemStatusResponse
-        {
-            Gym = gymStatus,
-            Timestamp = DateTime.UtcNow
-        };
-        await hubContext.Clients.All.SendAsync("ReceiveSystemStatus", systemStatus, cancellationToken: stoppingToken);
+        // Broadcast gym update via SignalR (partial update - client will merge)
+        await hubContext.Clients.All.SendAsync("ReceiveGymStatus", gymStatus, cancellationToken: stoppingToken);
         
         // Publish sync success event
         if (!isInitialSync)

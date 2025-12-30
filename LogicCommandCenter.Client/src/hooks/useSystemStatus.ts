@@ -118,10 +118,23 @@ export function useSystemStatus(): UseSystemStatusResult {
       .configureLogging(signalR.LogLevel.Information)
       .build();
 
+    // Full status update (rarely used now)
     connection.on('ReceiveSystemStatus', (newStatus: SystemStatusResponse) => {
-      console.log('Received system status update:', newStatus);
+      console.log('Received full system status update:', newStatus);
       setStatus(newStatus);
       setLoading(false);
+    });
+
+    // Partial update: Gym data only (merge with existing)
+    connection.on('ReceiveGymStatus', (gymStatus: GymStatus) => {
+      console.log('Received gym status update:', gymStatus);
+      setStatus(prev => prev ? { ...prev, gym: gymStatus, timestamp: new Date().toISOString() } : prev);
+    });
+
+    // Partial update: GitHub dashboard (merge with existing)
+    connection.on('ReceiveGitHubDashboard', (githubData: GitHubDashboard) => {
+      console.log('Received GitHub dashboard update:', githubData);
+      setGithubDashboard(githubData);
     });
 
     connection.on('ReceiveGtdVelocity', (velocity: number) => {

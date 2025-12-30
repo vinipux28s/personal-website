@@ -160,8 +160,8 @@ public class GitHubBackgroundService : BackgroundService
         var newActivities = await ProcessActivitiesAsync(recentActivities, isInitialSync, stoppingToken);
         if (newActivities > 0) hasNewData = true;
 
-        // Broadcast via SignalR (for existing clients)
-        await hubContext.Clients.All.SendAsync("ReceiveGitHubStats", commitStats, cancellationToken: stoppingToken);
+        // Broadcast GitHub dashboard update via SignalR (partial update - client will merge)
+        await hubContext.Clients.All.SendAsync("ReceiveGitHubDashboard", gitHubData, cancellationToken: stoppingToken);
         
         // Publish sync success event
         if (!isInitialSync)
