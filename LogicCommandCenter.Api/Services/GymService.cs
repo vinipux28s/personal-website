@@ -70,10 +70,15 @@ public class GymService : IGymService
     {
         try
         {
-            var workouts = await GetRecentWorkoutsAsync(30); // Get last 30 for stats
-            var recentPRs = await GetRecentPRsAsync(3);
-            var streak = CalculateStreak(workouts);
-            var recovery = CalculateRecoveryStatus(workouts);
+            // Fetch ALL workouts with pagination (single API call sequence, data reused)
+            var allWorkouts = await FetchAllWorkoutsAsync();
+            var workoutLogs = allWorkouts.Select(MapToWorkoutLog).ToList();
+            
+            var streak = CalculateStreak(workoutLogs);
+            var recovery = CalculateRecoveryStatus(workoutLogs);
+            
+            // Extract PRs from the same data (no additional API call)
+            var recentPRs = ExtractPRsFromWorkouts(allWorkouts, 3);
 
             // Calculate workout stats for the last 30 days of activity
             // If no recent workouts, calculate from all available data
@@ -81,7 +86,7 @@ public class GymService : IGymService
             var thirtyDaysAgo = now.AddDays(-30);
             
             // Get workouts from last 30 days, or if none, use all workouts for averages
-            var recentWorkouts = workouts.Where(w => w.Date >= thirtyDaysAgo).ToList();
+            var recentWorkouts = workoutLogs.Where(w => w.Date >= thirtyDaysAgo).ToList();
             
             int totalMinutes;
             double avgMinutes;
@@ -92,11 +97,11 @@ public class GymService : IGymService
                 totalMinutes = recentWorkouts.Sum(w => w.DurationMinutes);
                 avgMinutes = recentWorkouts.Average(w => w.DurationMinutes);
             }
-            else if (workouts.Count > 0)
+            else if (workoutLogs.Count > 0)
             {
                 // No recent workouts, but we have historical data - show lifetime stats
-                totalMinutes = workouts.Sum(w => w.DurationMinutes);
-                avgMinutes = workouts.Average(w => w.DurationMinutes);
+                totalMinutes = workoutLogs.Sum(w => w.DurationMinutes);
+                avgMinutes = workoutLogs.Average(w => w.DurationMinutes);
             }
             else
             {
@@ -110,7 +115,7 @@ public class GymService : IGymService
                 SleepQuality = 8.2, // Could integrate with sleep tracking API
                 RecoveryPercentage = recovery,
                 Status = recovery >= 80 ? "Optimal" : recovery >= 50 ? "Recovering" : "Rest Needed",
-                RecentWorkouts = workouts.Take(5).ToList(),
+                RecentWorkouts = workoutLogs.Take(5).ToList(),
                 TotalMinutesThisMonth = totalMinutes,
                 AverageSessionMinutes = Math.Round(avgMinutes, 1),
                 RecentPRs = recentPRs
@@ -134,18 +139,74 @@ public class GymService : IGymService
         }
     }
 
+    /// <summary>
+    /// Fetches ALL workouts from Hevy API with proper pagination.
+    /// Hevy returns 20 workouts per batch. We continue fetching until we get fewer than 20.
+    /// </summary>
+    private async Task<List<HevyWorkout>> FetchAllWorkoutsAsync()
+    {
+        var allWorkouts = new List<HevyWorkout>();
+        var pageIndex = 0;
+        const int pageSize = 20; // Hevy returns max 20 per batch
+        
+        try
+        {
+            while (true)
+            {
+                var request = CreateAuthenticatedRequest($"/workouts_batch/{pageIndex}");
+                var response = await _httpClient.SendAsync(request);
+                
+                if (!response.IsSuccessStatusCode)
+                {
+                    _logger.LogWarning("Hevy API returned status {StatusCode} at page index {PageIndex}", 
+                        response.StatusCode, pageIndex);
+                    break;
+                }
+                
+                var workouts = await response.Content.ReadFromJsonAsync<List<HevyWorkout>>();
+                
+                if (workouts == null || workouts.Count == 0)
+                {
+                    break;
+                }
+                
+                allWorkouts.AddRange(workouts);
+                _logger.LogDebug("Fetched {Count} workouts from page {PageIndex}, total so far: {Total}", 
+                    workouts.Count, pageIndex, allWorkouts.Count);
+                
+                // If we got fewer than 20, we've reached the end
+                if (workouts.Count < pageSize)
+                {
+                    break;
+                }
+                
+                // Move to next page - use the index of the last workout
+                // The API expects the index (0-based position), not workout ID
+                pageIndex = allWorkouts.Count;
+            }
+            
+            _logger.LogInformation("Successfully fetched {TotalCount} total workouts from Hevy ({Pages} pages)", 
+                allWorkouts.Count, (allWorkouts.Count / pageSize) + 1);
+            
+            return allWorkouts;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to fetch workouts from Hevy API");
+            return allWorkouts; // Return what we have so far
+        }
+    }
+
     public async Task<List<WorkoutLog>> GetRecentWorkoutsAsync(int count = 5)
     {
         try
         {
-            // Fetch workouts from Hevy API using workouts_batch endpoint
-            // workouts_batch/0 returns the most recent 20 workouts
+            // For the interface method, just fetch the first batch (optimization)
             var request = CreateAuthenticatedRequest("/workouts_batch/0");
             var response = await _httpClient.SendAsync(request);
             
             if (response.IsSuccessStatusCode)
             {
-                // workouts_batch returns array directly, not wrapped in response object
                 var workouts = await response.Content.ReadFromJsonAsync<List<HevyWorkout>>();
                 
                 if (workouts != null && workouts.Count > 0)
@@ -165,11 +226,83 @@ public class GymService : IGymService
         }
     }
 
+    /// <summary>
+    /// Extracts PRs from already-fetched workout data (no additional API call)
+    /// </summary>
+    private List<PersonalRecord> ExtractPRsFromWorkouts(List<HevyWorkout> workouts, int count)
+    {
+        if (workouts == null || workouts.Count == 0)
+        {
+            return new List<PersonalRecord>();
+        }
+
+        // Extract PRs that are marked in the sets (prs array contains actual PR markers)
+        var recentPRs = workouts
+            .SelectMany(w => w.Exercises
+                .SelectMany(e => e.Sets
+                    .Where(s => (s.Prs != null && s.Prs.Count > 0) || 
+                               (s.PersonalRecords != null && s.PersonalRecords.Count > 0))
+                    .SelectMany(s => {
+                        var prs = s.Prs ?? s.PersonalRecords ?? new List<HevyPersonalRecord>();
+                        return prs.Select(pr => new PersonalRecord
+                        {
+                            ExerciseId = e.ExerciseTemplateId.GetHashCode(),
+                            ExerciseName = e.Title,
+                            Weight = s.WeightKg ?? 0,
+                            Reps = s.Reps ?? 0,
+                            Date = w.StartTime,
+                            IsNew = w.StartTime >= DateTime.UtcNow.AddDays(-7)
+                        });
+                    })))
+            .DistinctBy(pr => new { pr.ExerciseName, pr.Weight })
+            .OrderByDescending(pr => pr.Date)
+            .Take(count)
+            .ToList();
+
+        // If no marked PRs found, fall back to finding max weights per exercise
+        if (recentPRs.Count == 0)
+        {
+            var allSets = workouts
+                .SelectMany(w => w.Exercises
+                    .SelectMany(e => e.Sets
+                        .Where(s => s.Indicator == "normal" && s.WeightKg.HasValue && s.Reps.HasValue)
+                        .Select(s => new
+                        {
+                            ExerciseTemplateId = e.ExerciseTemplateId,
+                            ExerciseName = e.Title,
+                            Weight = s.WeightKg!.Value,
+                            Reps = s.Reps!.Value,
+                            Date = w.StartTime
+                        })))
+                .ToList();
+
+            recentPRs = allSets
+                .GroupBy(s => s.ExerciseTemplateId)
+                .Select(g => {
+                    var maxSet = g.OrderByDescending(s => s.Weight).ThenByDescending(s => s.Reps).First();
+                    return new PersonalRecord
+                    {
+                        ExerciseId = 0,
+                        ExerciseName = maxSet.ExerciseName,
+                        Weight = maxSet.Weight,
+                        Reps = maxSet.Reps,
+                        Date = maxSet.Date,
+                        IsNew = maxSet.Date >= DateTime.UtcNow.AddDays(-7)
+                    };
+                })
+                .OrderByDescending(pr => pr.Weight)
+                .Take(count)
+                .ToList();
+        }
+
+        return recentPRs;
+    }
+
     public async Task<List<PersonalRecord>> GetRecentPRsAsync(int count = 3)
     {
         try
         {
-            // Fetch recent workouts from Hevy API using workouts_batch endpoint
+            // Fetch first batch of workouts for PRs
             var request = CreateAuthenticatedRequest("/workouts_batch/0");
             var response = await _httpClient.SendAsync(request);
             
@@ -179,73 +312,8 @@ public class GymService : IGymService
                 return new List<PersonalRecord>();
             }
 
-            // workouts_batch returns array directly
             var workouts = await response.Content.ReadFromJsonAsync<List<HevyWorkout>>();
-            if (workouts == null || workouts.Count == 0)
-            {
-                return new List<PersonalRecord>();
-            }
-
-            // Extract PRs that are marked in the sets (prs array contains actual PR markers)
-            var recentPRs = workouts
-                .SelectMany(w => w.Exercises
-                    .SelectMany(e => e.Sets
-                        .Where(s => (s.Prs != null && s.Prs.Count > 0) || 
-                                   (s.PersonalRecords != null && s.PersonalRecords.Count > 0))
-                        .SelectMany(s => {
-                            var prs = s.Prs ?? s.PersonalRecords ?? new List<HevyPersonalRecord>();
-                            return prs.Select(pr => new PersonalRecord
-                            {
-                                ExerciseId = e.ExerciseTemplateId.GetHashCode(),
-                                ExerciseName = e.Title,
-                                Weight = s.WeightKg ?? 0,
-                                Reps = s.Reps ?? 0,
-                                Date = w.StartTime,
-                                IsNew = w.StartTime >= DateTime.UtcNow.AddDays(-7)
-                            });
-                        })))
-                .DistinctBy(pr => new { pr.ExerciseName, pr.Weight })
-                .OrderByDescending(pr => pr.Date)
-                .Take(count)
-                .ToList();
-
-            // If no marked PRs found, fall back to finding max weights per exercise
-            if (recentPRs.Count == 0)
-            {
-                var allSets = workouts
-                    .SelectMany(w => w.Exercises
-                        .SelectMany(e => e.Sets
-                            .Where(s => s.Indicator == "normal" && s.WeightKg.HasValue && s.Reps.HasValue)
-                            .Select(s => new
-                            {
-                                ExerciseTemplateId = e.ExerciseTemplateId,
-                                ExerciseName = e.Title,
-                                Weight = s.WeightKg!.Value,
-                                Reps = s.Reps!.Value,
-                                Date = w.StartTime
-                            })))
-                    .ToList();
-
-                recentPRs = allSets
-                    .GroupBy(s => s.ExerciseTemplateId)
-                    .Select(g => {
-                        var maxSet = g.OrderByDescending(s => s.Weight).ThenByDescending(s => s.Reps).First();
-                        return new PersonalRecord
-                        {
-                            ExerciseId = 0,
-                            ExerciseName = maxSet.ExerciseName,
-                            Weight = maxSet.Weight,
-                            Reps = maxSet.Reps,
-                            Date = maxSet.Date,
-                            IsNew = maxSet.Date >= DateTime.UtcNow.AddDays(-7)
-                        };
-                    })
-                    .OrderByDescending(pr => pr.Weight)
-                    .Take(count)
-                    .ToList();
-            }
-
-            return recentPRs;
+            return ExtractPRsFromWorkouts(workouts ?? new List<HevyWorkout>(), count);
         }
         catch (Exception ex)
         {

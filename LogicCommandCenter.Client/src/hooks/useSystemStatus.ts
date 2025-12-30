@@ -132,9 +132,27 @@ export function useSystemStatus(): UseSystemStatusResult {
     });
 
     // Partial update: GitHub dashboard (merge with existing)
-    connection.on('ReceiveGitHubDashboard', (githubData: GitHubDashboard) => {
-      console.log('Received GitHub dashboard update:', githubData);
-      setGithubDashboard(githubData);
+    // Backend sends GitHubDashboardData format, convert to GitHubDashboard
+    connection.on('ReceiveGitHubDashboard', (data: any) => {
+      console.log('Received GitHub dashboard update:', data);
+      // Handle both formats - direct GitHubDashboardData and nested GitHubDashboard
+      const dashboard: GitHubDashboard = data.commitStats 
+        ? data  // Already in GitHubDashboard format
+        : {
+            // Convert from GitHubDashboardData format
+            commitStats: { 
+              totalCommits: data.totalCommits ?? 0, 
+              trend: data.commitTrend ?? '+0%' 
+            },
+            codingStreak: {
+              currentStreak: data.currentStreak ?? 0,
+              longestStreak: data.longestStreak ?? 0,
+              recentContributions: data.recentContributions ?? []
+            },
+            buildStatuses: data.buildStatuses ?? [],
+            recentActivities: data.recentActivities ?? []
+          };
+      setGithubDashboard(dashboard);
     });
 
     connection.on('ReceiveGtdVelocity', (velocity: number) => {
