@@ -69,11 +69,18 @@ public class NotificationsController : ControllerBase
 
         try
         {
-            // 1. Send initial snapshot
+            // 1. Send initial snapshot with lastSynced timestamp
             await SendSnapshotAsync(cancellationToken);
             
-            // 2. Send heartbeat to confirm connection
-            await SendEventAsync("connected", new { clientId, subscriberCount = _eventChannel.SubscriberCount + 1 }, cancellationToken);
+            // 2. Send connected event with lastSynced info
+            var lastSynced = GetMostRecentSyncTime();
+            await SendEventAsync("connected", new 
+            { 
+                clientId, 
+                subscriberCount = _eventChannel.SubscriberCount + 1,
+                lastSynced = lastSynced?.ToString("o"),
+                serverTime = DateTime.UtcNow.ToString("o")
+            }, cancellationToken);
 
             // 3. Stream events from EventChannel
             await foreach (var dashboardEvent in _eventChannel.SubscribeAsync(cancellationToken))
@@ -161,5 +168,20 @@ public class NotificationsController : ControllerBase
         
         await Response.WriteAsync(sseMessage, cancellationToken);
         await Response.Body.FlushAsync(cancellationToken);
+    }
+    
+    /// <summary>
+    /// Get the most recent sync time across all sources
+    /// </summary>
+    private DateTime? GetMostRecentSyncTime()
+    {
+        var syncTimes = new[]
+        {
+            _dashboardCache.LastHevySync,
+            _dashboardCache.LastGitHubSync,
+            _dashboardCache.LastNotionSync
+        };
+        
+        return syncTimes.Where(t => t.HasValue).Max();
     }
 }
