@@ -368,9 +368,33 @@ function FeedbackSection() {
 
 export function SystemStatus() {
   const [isOpen, setIsOpen] = useState(false);
-  const { status, gtdVelocity, githubDashboard, isConnected, loading, error } = useSystemStatus();
+  const { status, gtdVelocity, githubDashboard, isConnected, loading, error, notifications, dismissNotification } = useSystemStatus();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshMessage, setRefreshMessage] = useState<string | null>(null);
+  const [highlightedSection, setHighlightedSection] = useState<'gym' | 'github' | 'gtd' | null>(null);
+
+  // Handle toast click - open panel and highlight section
+  const handleToastClick = (type: 'gym' | 'github' | 'gtd', notificationId: string) => {
+    setIsOpen(true);
+    setHighlightedSection(type);
+    dismissNotification(notificationId);
+    // Remove highlight after animation
+    setTimeout(() => setHighlightedSection(null), 2000);
+  };
+
+  // Auto-dismiss notifications after 5 seconds
+  useEffect(() => {
+    if (notifications.length === 0) return;
+    
+    const timer = setTimeout(() => {
+      const oldestNotification = notifications[0];
+      if (oldestNotification) {
+        dismissNotification(oldestNotification.id);
+      }
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, [notifications, dismissNotification]);
 
   const handleRefresh = async () => {
     // Allow spam - server handles rate limiting and returns cached data
@@ -528,7 +552,11 @@ export function SystemStatus() {
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Development</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">GitHub</span>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl space-y-4">
+                  <div className={`rounded-xl border bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl space-y-4 transition-all duration-500 ${
+                    highlightedSection === 'github' 
+                      ? 'border-[#0070f3] shadow-[0_0_20px_rgba(0,112,243,0.4)] animate-pulse' 
+                      : 'border-white/10'
+                  }`}>
                     {!hasGitHubData ? (
                       <EmptyState 
                         icon={Code2} 
@@ -619,7 +647,11 @@ export function SystemStatus() {
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Productivity</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">Notion</span>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl">
+                  <div className={`rounded-xl border bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl transition-all duration-500 ${
+                    highlightedSection === 'gtd' 
+                      ? 'border-emerald-400 shadow-[0_0_20px_rgba(52,211,153,0.4)] animate-pulse' 
+                      : 'border-white/10'
+                  }`}>
                     {!hasGtdData ? (
                       <EmptyState icon={Target} message="No tasks synced yet." />
                     ) : (
@@ -719,7 +751,11 @@ export function SystemStatus() {
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Gym & Recovery</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">Hevy</span>
                   </div>
-                  <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl space-y-4">
+                  <div className={`rounded-xl border bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl space-y-4 transition-all duration-500 ${
+                    highlightedSection === 'gym' 
+                      ? 'border-purple-400 shadow-[0_0_20px_rgba(192,132,252,0.4)] animate-pulse' 
+                      : 'border-white/10'
+                  }`}>
                     {/* Recovery Bar - Always show */}
                     <Tooltip content="How close I am to being a functional human again" className="block w-full">
                       <div className="w-full">
@@ -822,6 +858,68 @@ export function SystemStatus() {
           </>
         )}
       </AnimatePresence>
+
+      {/* Toast Notifications */}
+      <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2">
+        <AnimatePresence mode="popLayout">
+          {notifications.map((notification) => (
+            <motion.div
+              key={notification.id}
+              initial={{ opacity: 0, y: 50, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 100, scale: 0.9 }}
+              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+              onClick={() => handleToastClick(notification.type, notification.id)}
+              className={`
+                cursor-pointer rounded-xl border px-4 py-3 backdrop-blur-xl
+                bg-[#0a0a0f]/95 shadow-lg
+                transition-all hover:scale-105
+                ${notification.type === 'gym' ? 'border-purple-400/50 hover:border-purple-400' : ''}
+                ${notification.type === 'github' ? 'border-[#0070f3]/50 hover:border-[#0070f3]' : ''}
+                ${notification.type === 'gtd' ? 'border-emerald-400/50 hover:border-emerald-400' : ''}
+              `}
+            >
+              <div className="flex items-center gap-3">
+                <div className={`
+                  flex h-8 w-8 items-center justify-center rounded-lg
+                  ${notification.type === 'gym' ? 'bg-purple-400/20 text-purple-400' : ''}
+                  ${notification.type === 'github' ? 'bg-[#0070f3]/20 text-[#0070f3]' : ''}
+                  ${notification.type === 'gtd' ? 'bg-emerald-400/20 text-emerald-400' : ''}
+                `}>
+                  {notification.type === 'gym' && <Dumbbell className="h-4 w-4" />}
+                  {notification.type === 'github' && <Github className="h-4 w-4" />}
+                  {notification.type === 'gtd' && <Target className="h-4 w-4" />}
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium text-white">{notification.title}</span>
+                  <span className="text-xs text-gray-400">{notification.message}</span>
+                </div>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    dismissNotification(notification.id);
+                  }}
+                  className="ml-2 text-gray-500 hover:text-white transition-colors"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {/* Progress bar for auto-dismiss */}
+              <motion.div
+                initial={{ scaleX: 1 }}
+                animate={{ scaleX: 0 }}
+                transition={{ duration: 5, ease: 'linear' }}
+                className={`
+                  mt-2 h-0.5 origin-left rounded-full
+                  ${notification.type === 'gym' ? 'bg-purple-400/50' : ''}
+                  ${notification.type === 'github' ? 'bg-[#0070f3]/50' : ''}
+                  ${notification.type === 'gtd' ? 'bg-emerald-400/50' : ''}
+                `}
+              />
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
     </>
   );
 }

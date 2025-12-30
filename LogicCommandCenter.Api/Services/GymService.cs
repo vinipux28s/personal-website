@@ -141,13 +141,13 @@ public class GymService : IGymService
 
     /// <summary>
     /// Fetches ALL workouts from Hevy API with proper pagination.
-    /// Hevy returns 20 workouts per batch. We continue fetching until we get fewer than 20.
+    /// Hevy returns 10 workouts per batch. We continue fetching until we get fewer than 10.
     /// </summary>
     private async Task<List<HevyWorkout>> FetchAllWorkoutsAsync()
     {
         var allWorkouts = new List<HevyWorkout>();
         var pageIndex = 0;
-        const int pageSize = 20; // Hevy returns max 20 per batch
+        const int pageSize = 10; // Hevy returns max 10 per batch
         
         try
         {

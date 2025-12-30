@@ -72,6 +72,14 @@ export interface SystemStatusResponse {
   timestamp: string;
 }
 
+export type UpdateNotification = {
+  id: string;
+  type: 'gym' | 'github' | 'gtd';
+  title: string;
+  message: string;
+  timestamp: Date;
+};
+
 export interface UseSystemStatusResult {
   status: SystemStatusResponse | null;
   gtdVelocity: number | null;
@@ -79,6 +87,9 @@ export interface UseSystemStatusResult {
   isConnected: boolean;
   loading: boolean;
   error: string | null;
+  notifications: UpdateNotification[];
+  dismissNotification: (id: string) => void;
+  clearNotifications: () => void;
 }
 
 export function useSystemStatus(): UseSystemStatusResult {
@@ -88,6 +99,30 @@ export function useSystemStatus(): UseSystemStatusResult {
   const [isConnected, setIsConnected] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notifications, setNotifications] = useState<UpdateNotification[]>([]);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+
+  const addNotification = (type: UpdateNotification['type'], title: string, message: string) => {
+    // Don't show notifications during initial load
+    if (isInitialLoad) return;
+    
+    const notification: UpdateNotification = {
+      id: `${type}-${Date.now()}`,
+      type,
+      title,
+      message,
+      timestamp: new Date(),
+    };
+    setNotifications(prev => [...prev, notification]);
+  };
+
+  const dismissNotification = (id: string) => {
+    setNotifications(prev => prev.filter(n => n.id !== id));
+  };
+
+  const clearNotifications = () => {
+    setNotifications([]);
+  };
 
   useEffect(() => {
     // Fetch initial status via HTTP
@@ -103,10 +138,13 @@ export function useSystemStatus(): UseSystemStatusResult {
         setGithubDashboard(githubData);
         setLoading(false);
         setError(null);
+        // Mark initial load as complete after a short delay
+        setTimeout(() => setIsInitialLoad(false), 2000);
       } catch (err) {
         console.error('Error fetching initial system status:', err);
         setError('Failed to fetch status data');
         setLoading(false);
+        setIsInitialLoad(false);
       }
     };
 
@@ -128,7 +166,13 @@ export function useSystemStatus(): UseSystemStatusResult {
     // Partial update: Gym data only (merge with existing)
     connection.on('ReceiveGymStatus', (gymStatus: GymStatus) => {
       console.log('Received gym status update:', gymStatus);
-      setStatus(prev => prev ? { ...prev, gym: gymStatus, timestamp: new Date().toISOString() } : prev);
+      setStatus(prev => {
+        // Generate notification with meaningful info
+        const streakInfo = gymStatus.currentStreak > 0 ? `${gymStatus.currentStreak} day streak` : '';
+        const recoveryInfo = `${gymStatus.recoveryPercentage}% recovery`;
+        addNotification('gym', '🏋️ Gym Data Updated', `${streakInfo}${streakInfo ? ' • ' : ''}${recoveryInfo}`);
+        return prev ? { ...prev, gym: gymStatus, timestamp: new Date().toISOString() } : prev;
+      });
     });
 
     // Partial update: GitHub dashboard (merge with existing)
@@ -152,11 +196,19 @@ export function useSystemStatus(): UseSystemStatusResult {
             buildStatuses: data.buildStatuses ?? [],
             recentActivities: data.recentActivities ?? []
           };
+      
+      // Generate notification
+      const commits = dashboard.commitStats?.totalCommits ?? data.totalCommits ?? 0;
+      const trend = dashboard.commitStats?.trend ?? data.commitTrend ?? '+0%';
+      const streak = dashboard.codingStreak?.currentStreak ?? data.currentStreak ?? 0;
+      addNotification('github', '🐙 GitHub Data Updated', `${commits} commits (${trend}) • ${streak}d streak`);
+      
       setGithubDashboard(dashboard);
     });
 
     connection.on('ReceiveGtdVelocity', (velocity: number) => {
       console.log('Received GTD velocity update:', velocity);
+      addNotification('gtd', '📋 GTD Velocity Updated', `${velocity.toFixed(1)} tasks/day`);
       setGtdVelocity(velocity);
     });
 
@@ -179,5 +231,5 @@ export function useSystemStatus(): UseSystemStatusResult {
     };
   }, []);
 
-  return { status, gtdVelocity, githubDashboard, isConnected, loading, error };
+  return { status, gtdVelocity, githubDashboard, isConnected, loading, error, notifications, dismissNotification, clearNotifications };
 }
