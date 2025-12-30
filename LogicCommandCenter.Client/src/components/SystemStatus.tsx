@@ -11,6 +11,7 @@ import {
 import { CircularProgress, StatusBar } from './DashboardWidgets';
 import { useSystemStatus } from '../hooks/useSystemStatus';
 import type { BuildStatus, RecentActivity, ContributionDay } from '../hooks/useSystemStatus';
+import { apiConfig } from '../api/config';
 import {
   useFloating,
   autoUpdate,
@@ -382,7 +383,7 @@ export function SystemStatus() {
     setRefreshMessage(null);
     
     try {
-      const response = await fetch('http://localhost:5236/api/sync/trigger', {
+      const response = await fetch(`${apiConfig.baseUrl}/api/sync/trigger`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sources: ['hevy', 'github'] }),
