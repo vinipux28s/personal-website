@@ -104,6 +104,8 @@ app.MapGet("/", () => Results.Ok(new
     {
         SystemStatus = "/api/systemstatus",
         Achievements = "/api/achievements",
+        Notifications = "/api/notifications/stream",
+        NotificationsSnapshot = "/api/notifications/snapshot",
         SignalR = "/hubs/logic",
         SystemHealthHub = "/hubs/systemhealth"
     }
