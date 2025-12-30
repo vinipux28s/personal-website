@@ -6,11 +6,9 @@ import { AchievementVault } from './components/AchievementVault';
 import { ProjectsSection } from './components/ProjectSlider';
 import { LogicStream } from './components/LogicStream';
 import { SystemStatus } from './components/SystemStatus';
-import { SSEProvider } from './contexts/SSEContext';
 
 export default function App() {
   return (
-    <SSEProvider>
     <div className="min-h-screen bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
       {/* System Status Sidebar */}
       <SystemStatus />
@@ -208,6 +206,5 @@ export default function App() {
         </div>
       </footer>
     </div>
-    </SSEProvider>
   );
 }
