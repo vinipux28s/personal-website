@@ -369,11 +369,46 @@ export function SystemStatus() {
   const [isOpen, setIsOpen] = useState(false);
   const { status, gtdVelocity, githubDashboard, isConnected, loading, error } = useSystemStatus();
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshCooldown, setRefreshCooldown] = useState(false);
+  const [refreshMessage, setRefreshMessage] = useState<string | null>(null);
 
   const handleRefresh = async () => {
+    // Client-side rate limiting - prevent spam
+    if (isRefreshing || refreshCooldown) {
+      return;
+    }
+    
     setIsRefreshing(true);
-    // Trigger a page reload to refetch data
-    window.location.reload();
+    setRefreshMessage(null);
+    
+    try {
+      const response = await fetch('http://localhost:5236/api/sync/trigger', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sources: ['hevy', 'github'] }),
+      });
+      
+      if (response.status === 429) {
+        // Rate limited by server
+        setRefreshMessage('Please wait before refreshing again');
+        setRefreshCooldown(true);
+        setTimeout(() => setRefreshCooldown(false), 60000);
+      } else if (response.ok) {
+        const data = await response.json();
+        setRefreshMessage(data.message || 'Data refreshed');
+        // Start cooldown to prevent immediate re-click
+        setRefreshCooldown(true);
+        setTimeout(() => setRefreshCooldown(false), 5000);
+      } else {
+        setRefreshMessage('Refresh failed');
+      }
+    } catch (err) {
+      setRefreshMessage('Connection error');
+    } finally {
+      setIsRefreshing(false);
+      // Clear message after 3 seconds
+      setTimeout(() => setRefreshMessage(null), 3000);
+    }
   };
 
   // Computed values from backend data
@@ -465,12 +500,14 @@ export function SystemStatus() {
                     <p className="text-xs text-gray-500 mt-1">Real-time life metrics</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Tooltip content="Refresh all data">
+                    <Tooltip content={refreshMessage || (refreshCooldown ? 'Please wait...' : 'Refresh all data')}>
                       <motion.button
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.9 }}
+                        whileHover={{ scale: refreshCooldown ? 1 : 1.1 }}
+                        whileTap={{ scale: refreshCooldown ? 1 : 0.9 }}
                         onClick={handleRefresh}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 hover:text-white"
+                        disabled={isRefreshing || refreshCooldown}
+                        className={`flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 
+                          ${refreshCooldown ? 'text-gray-600 cursor-not-allowed' : 'text-gray-400 hover:text-white'}`}
                       >
                         <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
                       </motion.button>
