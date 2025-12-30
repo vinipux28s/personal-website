@@ -5,110 +5,83 @@ using LogicCommandCenter.Api.Services;
 namespace LogicCommandCenter.Api.Controllers;
 
 /// <summary>
-/// Controller for system health and status endpoints
+/// Controller for system health and status endpoints.
+/// Returns cached data from background workers - does NOT trigger API calls.
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public class SystemStatusController : ControllerBase
 {
-    private readonly IGymService _gymService;
+    private readonly IDashboardCache _dashboardCache;
     private readonly IGtdService _gtdService;
-    private readonly IGitHubService _gitHubService;
     private readonly ILogger<SystemStatusController> _logger;
 
     public SystemStatusController(
-        IGymService gymService,
+        IDashboardCache dashboardCache,
         IGtdService gtdService,
-        IGitHubService gitHubService,
         ILogger<SystemStatusController> logger)
     {
-        _gymService = gymService;
+        _dashboardCache = dashboardCache;
         _gtdService = gtdService;
-        _gitHubService = gitHubService;
         _logger = logger;
     }
 
     /// <summary>
     /// GET /api/system-status
-    /// Returns unified system health metrics including GTD velocity, gym status, and system metrics
+    /// Returns unified system health metrics from cache (no API calls).
+    /// Data is populated by background workers.
     /// </summary>
     [HttpGet]
     [ProducesResponseType<SystemStatusResponse>(StatusCodes.Status200OK)]
     public async Task<ActionResult<SystemStatusResponse>> GetSystemStatus()
     {
-        _logger.LogInformation("Fetching system status at {Time}", DateTime.UtcNow);
+        _logger.LogDebug("Returning cached system status at {Time}", DateTime.UtcNow);
 
-        try
+        // Get cached data - no external API calls
+        var gymStatus = _dashboardCache.GymStatus;
+        var githubData = _dashboardCache.GitHubData;
+        
+        // GTD metrics come from local database (cheap)
+        var gtdMetrics = _dashboardCache.GtdMetrics ?? await _gtdService.GetGtdMetricsAsync();
+        var projectMetrics = await _gtdService.GetProjectMetricsAsync();
+
+        var response = new SystemStatusResponse
         {
-            // Fetch metrics in parallel for better performance
-            var gtdTask = _gtdService.GetGtdMetricsAsync();
-            var gymTask = _gymService.GetGymStatusAsync();
-            var githubTask = _gitHubService.GetCommitStatsAsync();
-            var projectTask = _gtdService.GetProjectMetricsAsync();
+            Gtd = gtdMetrics,
+            Gym = gymStatus ?? GetFallbackGymStatus(),
+            System = GetSystemMetrics(
+                githubData != null 
+                    ? new CommitStats { TotalCommits = githubData.TotalCommits, Trend = githubData.CommitTrend }
+                    : new CommitStats { TotalCommits = 0, Trend = "+0%" },
+                projectMetrics
+            ),
+            Timestamp = DateTime.UtcNow
+        };
 
-            await Task.WhenAll(gtdTask, gymTask, githubTask, projectTask);
-
-            var response = new SystemStatusResponse
-            {
-                Gtd = await gtdTask,
-                Gym = await gymTask,
-                System = GetSystemMetrics(await githubTask, await projectTask),
-                Timestamp = DateTime.UtcNow
-            };
-
-            return Ok(response);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error fetching system status");
-            
-            // Return fallback data instead of error
-            return Ok(new SystemStatusResponse
-            {
-                Gtd = new GtdMetrics
-                {
-                    TasksCompleted = 42,
-                    TotalTasks = 54,
-                    AverageVelocity = 8.4,
-                    SyncStatus = "Active"
-                },
-                Gym = new GymStatus
-                {
-                    CurrentStreak = 5,
-                    SleepQuality = 8.2,
-                    RecoveryPercentage = 92,
-                    Status = "Optimal"
-                },
-                System = GetSystemMetrics(
-                    new CommitStats { TotalCommits = 247, Trend = "+18%" },
-                    new ProjectMetrics { ActiveProjects = 3, NewThisMonth = 2, NewLastMonth = 1 }
-                ),
-                Timestamp = DateTime.UtcNow
-            });
-        }
+        return Ok(response);
     }
 
     /// <summary>
     /// GET /api/system-status/gtd
-    /// Returns only GTD task velocity metrics
+    /// Returns GTD task velocity metrics from local database
     /// </summary>
     [HttpGet("gtd")]
     [ProducesResponseType<GtdMetrics>(StatusCodes.Status200OK)]
     public async Task<ActionResult<GtdMetrics>> GetGtdMetrics()
     {
-        var metrics = await _gtdService.GetGtdMetricsAsync();
+        var metrics = _dashboardCache.GtdMetrics ?? await _gtdService.GetGtdMetricsAsync();
         return Ok(metrics);
     }
 
     /// <summary>
     /// GET /api/system-status/gym
-    /// Returns only gym and recovery metrics
+    /// Returns gym and recovery metrics from cache (no Hevy API call)
     /// </summary>
     [HttpGet("gym")]
     [ProducesResponseType<GymStatus>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<GymStatus>> GetGymStatus()
+    public ActionResult<GymStatus> GetGymStatus()
     {
-        var status = await _gymService.GetGymStatusAsync();
+        var status = _dashboardCache.GymStatus ?? GetFallbackGymStatus();
         return Ok(status);
     }
 
@@ -125,20 +98,83 @@ public class SystemStatusController : ControllerBase
             Status = "Healthy",
             Timestamp = DateTime.UtcNow,
             Version = "1.0.0",
-            Environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production"
+            Environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Production",
+            CacheStatus = new
+            {
+                HasGymData = _dashboardCache.GymStatus != null,
+                HasGitHubData = _dashboardCache.GitHubData != null,
+                HasGtdMetrics = _dashboardCache.GtdMetrics != null,
+                LastHevySync = _dashboardCache.LastHevySync,
+                LastGitHubSync = _dashboardCache.LastGitHubSync,
+                LastNotionSync = _dashboardCache.LastNotionSync
+            }
         });
     }
 
     /// <summary>
     /// GET /api/system-status/github
-    /// Returns GitHub dashboard data including streak, build status, and recent activity
+    /// Returns GitHub dashboard data from cache (no GitHub API call)
     /// </summary>
     [HttpGet("github")]
     [ProducesResponseType<GitHubDashboard>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<GitHubDashboard>> GetGitHubDashboard()
+    public ActionResult<GitHubDashboard> GetGitHubDashboard()
     {
-        var dashboard = await _gitHubService.GetDashboardAsync();
+        var cachedData = _dashboardCache.GitHubData;
+        
+        if (cachedData == null)
+        {
+            return Ok(GetFallbackGitHubDashboard());
+        }
+
+        // Convert cached data to GitHubDashboard format
+        var dashboard = new GitHubDashboard
+        {
+            CommitStats = new CommitStats 
+            { 
+                TotalCommits = cachedData.TotalCommits, 
+                Trend = cachedData.CommitTrend 
+            },
+            CodingStreak = new CodingStreak
+            {
+                CurrentStreak = cachedData.CurrentStreak,
+                LongestStreak = cachedData.LongestStreak,
+                RecentContributions = cachedData.RecentContributions
+            },
+            BuildStatuses = cachedData.BuildStatuses,
+            RecentActivities = cachedData.RecentActivities
+        };
+
         return Ok(dashboard);
+    }
+
+    private static GymStatus GetFallbackGymStatus()
+    {
+        return new GymStatus
+        {
+            CurrentStreak = 0,
+            SleepQuality = 0,
+            RecoveryPercentage = 0,
+            Status = "No data yet",
+            TotalMinutesThisMonth = 0,
+            AverageSessionMinutes = 0,
+            RecentPRs = new List<PersonalRecord>()
+        };
+    }
+
+    private static GitHubDashboard GetFallbackGitHubDashboard()
+    {
+        return new GitHubDashboard
+        {
+            CommitStats = new CommitStats { TotalCommits = 0, Trend = "+0%" },
+            CodingStreak = new CodingStreak
+            {
+                CurrentStreak = 0,
+                LongestStreak = 0,
+                RecentContributions = new List<ContributionDay>()
+            },
+            BuildStatuses = new List<BuildStatus>(),
+            RecentActivities = new List<RecentActivity>()
+        };
     }
 
     private static SystemMetrics GetSystemMetrics(CommitStats commitStats, ProjectMetrics projectMetrics)
