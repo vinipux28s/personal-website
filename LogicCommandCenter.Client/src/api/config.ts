@@ -10,6 +10,8 @@ export const apiConfig = {
     achievements: `${API_BASE_URL}/api/achievements`,
     featuredAchievements: `${API_BASE_URL}/api/achievements/featured`,
     health: `${API_BASE_URL}/api/systemstatus/health`,
+    syncTrigger: `${API_BASE_URL}/api/sync/trigger`,
+    syncStatus: `${API_BASE_URL}/api/sync/status`,
   },
   signalR: {
     logicHub: `${API_BASE_URL}/hubs/logic`,

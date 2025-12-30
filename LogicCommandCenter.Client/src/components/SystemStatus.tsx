@@ -383,7 +383,7 @@ export function SystemStatus() {
     setRefreshMessage(null);
     
     try {
-      const response = await fetch(`${apiConfig.baseUrl}/api/sync/trigger`, {
+      const response = await fetch(apiConfig.endpoints.syncTrigger, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sources: ['hevy', 'github'] }),
