@@ -258,15 +258,23 @@ public class GymService : IGymService
 
     private static WorkoutLog MapToWorkoutLog(HevyWorkout workout)
     {
+        var exerciseCount = workout.Exercises?.Count ?? 0;
+        var totalSets = workout.Exercises?.Sum(e => e.Sets?.Count ?? 0) ?? 0;
+        
         return new WorkoutLog
         {
             Id = workout.Id.GetHashCode(), // Convert string ID to int for compatibility
+            WorkoutId = workout.Id,
             Date = workout.StartTime,
+            Name = workout.Name ?? workout.Description ?? "Workout Session",
             Description = workout.Name ?? workout.Description ?? "Workout Session",
             DurationMinutes = workout.EndTime.HasValue
                 ? (int)(workout.EndTime.Value - workout.StartTime).TotalMinutes
                 : 60,
-            Impression = "Good" // Hevy doesn't have impression, default to positive
+            Impression = "Good", // Hevy doesn't have impression, default to positive
+            NthWorkout = workout.NthWorkout,
+            ExerciseCount = exerciseCount,
+            TotalSets = totalSets
         };
     }
 

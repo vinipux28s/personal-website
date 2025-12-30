@@ -63,6 +63,10 @@ builder.Services.AddScoped<INotionService, NotionService>();
 builder.Services.AddScoped<INotionSyncService, NotionSyncService>();
 builder.Services.AddScoped<IGitHubService, GitHubService>();
 
+// Register Real-time Sync Engine (singletons for cross-request state)
+builder.Services.AddSingleton<IEventChannel, EventChannel>();
+builder.Services.AddSingleton<IDashboardCache, DashboardCache>();
+
 // Register Background Services
 builder.Services.AddHostedService<HevyBackgroundService>();
 builder.Services.AddHostedService<GitHubBackgroundService>();
