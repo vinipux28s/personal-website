@@ -1,6 +1,5 @@
 using LogicCommandCenter.Api.Services;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 
 namespace LogicCommandCenter.Api.Controllers;
 
@@ -28,19 +27,17 @@ public class SyncController : ControllerBase
 
     /// <summary>
     /// Trigger a manual sync of specified data sources.
-    /// Rate limited to 1 request per 60 seconds per IP.
+    /// Returns cached data if synced recently (within 60 seconds).
+    /// Users can spam this - server handles it efficiently.
     /// </summary>
     /// <param name="request">Optional: specify which sources to sync</param>
     /// <returns>
-    /// 200 OK - Sync completed or data already up to date
+    /// 200 OK - Sync completed or data already up to date (cached)
     /// 202 Accepted - Sync already in progress
-    /// 429 Too Many Requests - Rate limited
     /// </returns>
     [HttpPost("trigger")]
-    [EnableRateLimiting("SyncTriggerPolicy")]
     [ProducesResponseType(typeof(SyncTriggerResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(SyncTriggerResponse), StatusCodes.Status202Accepted)]
-    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> TriggerSync([FromBody] SyncTriggerRequest? request = null)
     {
         var clientIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
