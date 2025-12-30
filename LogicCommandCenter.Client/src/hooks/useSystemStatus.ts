@@ -88,12 +88,14 @@ export const NAVIGATE_TO_SECTION_EVENT = 'navigateToSection';
 
 export interface NavigateToSectionDetail {
   section: 'gym' | 'github' | 'gtd';
+  targetElement?: string; // Specific element ID to highlight
 }
 
 // Show toast only when data actually changes
 function showChangeToast(
   type: 'gym' | 'github' | 'gtd',
-  description: string
+  description: string,
+  targetElement?: string
 ) {
   const config = {
     gym: { icon: '🏋️', title: 'Gym Updated' },
@@ -111,7 +113,7 @@ function showChangeToast(
         // Dispatch custom event that SystemStatus listens for
         window.dispatchEvent(new CustomEvent<NavigateToSectionDetail>(
           NAVIGATE_TO_SECTION_EVENT,
-          { detail: { section: type } }
+          { detail: { section: type, targetElement } }
         ));
       },
     },
@@ -145,6 +147,13 @@ export function useSystemStatus(): UseSystemStatusResult {
         
         setStatus(statusData);
         setGithubDashboard(githubData);
+        
+        // Set lastSynced from status timestamp or current time
+        if (statusData?.timestamp) {
+          setLastSynced(new Date(statusData.timestamp));
+        } else {
+          setLastSynced(new Date());
+        }
         
         // Store initial values (no toast on first load)
         prevGymRef.current = statusData?.gym ?? null;
@@ -184,30 +193,27 @@ export function useSystemStatus(): UseSystemStatusResult {
       
       const prev = prevGymRef.current;
       
-      // Only show toast if data actually changed
+      // Only show toast if data actually changed - track what changed for specific targeting
       if (!isInitialLoadRef.current && prev) {
-        const changes: string[] = [];
-        
+        // Check streak change
         if (prev.currentStreak !== gymStatus.currentStreak) {
           const diff = gymStatus.currentStreak - prev.currentStreak;
-          changes.push(`Streak ${diff > 0 ? '+' : ''}${diff} → ${gymStatus.currentStreak}d`);
+          showChangeToast('gym', `Streak ${diff > 0 ? '+' : ''}${diff} → ${gymStatus.currentStreak}d`, 'gym-streak');
         }
+        // Check recovery change
         if (prev.recoveryPercentage !== gymStatus.recoveryPercentage) {
-          changes.push(`Recovery ${gymStatus.recoveryPercentage}%`);
+          showChangeToast('gym', `Recovery now ${gymStatus.recoveryPercentage}%`, 'gym-recovery');
         }
+        // Check minutes change
         if (prev.totalMinutesThisMonth !== gymStatus.totalMinutesThisMonth) {
           const diff = gymStatus.totalMinutesThisMonth - prev.totalMinutesThisMonth;
-          if (diff > 0) changes.push(`+${diff} min this month`);
+          if (diff > 0) showChangeToast('gym', `+${diff} min this month`, 'gym-minutes');
         }
         // Check for new PRs
         const prevPRIds = new Set(prev.recentPRs?.map(p => `${p.exerciseName}-${p.weight}-${p.reps}`) ?? []);
         const newPRs = gymStatus.recentPRs?.filter(p => !prevPRIds.has(`${p.exerciseName}-${p.weight}-${p.reps}`)) ?? [];
         if (newPRs.length > 0) {
-          changes.push(`🏆 ${newPRs.length} new PR${newPRs.length > 1 ? 's' : ''}!`);
-        }
-        
-        if (changes.length > 0) {
-          showChangeToast('gym', changes.join(' • '));
+          showChangeToast('gym', `🏆 ${newPRs.length} new PR${newPRs.length > 1 ? 's' : ''}!`, 'gym-prs');
         }
       }
       
@@ -241,32 +247,28 @@ export function useSystemStatus(): UseSystemStatusResult {
       
       const prev = prevGitHubRef.current;
       
-      // Only show toast if data actually changed
+      // Only show toast if data actually changed - separate toasts for specific targeting
       if (!isInitialLoadRef.current && prev) {
-        const changes: string[] = [];
-        
+        // Check commits change
         const newCommits = dashboard.commitStats?.totalCommits ?? 0;
         const oldCommits = prev.commitStats?.totalCommits ?? 0;
         if (newCommits !== oldCommits) {
           const diff = newCommits - oldCommits;
-          changes.push(`${diff > 0 ? '+' : ''}${diff} commit${Math.abs(diff) !== 1 ? 's' : ''} → ${newCommits}`);
+          showChangeToast('github', `${diff > 0 ? '+' : ''}${diff} commit${Math.abs(diff) !== 1 ? 's' : ''} → ${newCommits}`, 'github-commits');
         }
         
+        // Check streak change
         const newStreak = dashboard.codingStreak?.currentStreak ?? 0;
         const oldStreak = prev.codingStreak?.currentStreak ?? 0;
         if (newStreak !== oldStreak) {
-          changes.push(`Streak → ${newStreak}d`);
+          showChangeToast('github', `Coding streak → ${newStreak}d`, 'github-streak');
         }
         
         // Check for new activities
         const oldActivityUrls = new Set(prev.recentActivities?.map(a => a.url) ?? []);
         const newActivities = dashboard.recentActivities?.filter(a => !oldActivityUrls.has(a.url)) ?? [];
         if (newActivities.length > 0) {
-          changes.push(`${newActivities.length} new activit${newActivities.length !== 1 ? 'ies' : 'y'}`);
-        }
-        
-        if (changes.length > 0) {
-          showChangeToast('github', changes.join(' • '));
+          showChangeToast('github', `${newActivities.length} new activit${newActivities.length !== 1 ? 'ies' : 'y'}`, 'github-activity');
         }
       }
       
@@ -283,7 +285,7 @@ export function useSystemStatus(): UseSystemStatusResult {
       
       if (!isInitialLoadRef.current && prev !== null && Math.abs(prev - velocity) > 0.01) {
         const diff = velocity - prev;
-        showChangeToast('gtd', `${velocity.toFixed(1)} tasks/day (${diff > 0 ? '+' : ''}${diff.toFixed(1)})`);
+        showChangeToast('gtd', `${velocity.toFixed(1)} tasks/day (${diff > 0 ? '+' : ''}${diff.toFixed(1)})`, 'gtd-velocity');
       }
       
       prevGtdVelocityRef.current = velocity;
