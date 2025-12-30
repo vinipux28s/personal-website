@@ -136,3 +136,37 @@ public enum SystemStatusType
     RateLimited,
     Info
 }
+
+/// <summary>
+/// Event fired when a manual sync completes (triggered by refresh button).
+/// Used by UI to reset button state and show "Updated" confirmation.
+/// </summary>
+public record SyncCompletedEvent : DashboardEvent
+{
+    public override string EventType => "sync_completed";
+    
+    /// <summary>
+    /// Which data sources were synced (e.g., "hevy", "github", "all")
+    /// </summary>
+    public string[] Sources { get; init; } = Array.Empty<string>();
+    
+    /// <summary>
+    /// Whether the sync found new data
+    /// </summary>
+    public bool HasNewData { get; init; }
+    
+    /// <summary>
+    /// How long the sync took in milliseconds
+    /// </summary>
+    public long DurationMs { get; init; }
+    
+    /// <summary>
+    /// Whether this was triggered manually vs scheduled
+    /// </summary>
+    public bool WasManualTrigger { get; init; }
+    
+    public override string Message => HasNewData 
+        ? $"🔄 Synced {string.Join(", ", Sources)} - new data found ({DurationMs}ms)"
+        : $"✅ {string.Join(", ", Sources)} already up to date ({DurationMs}ms)";
+}
+
