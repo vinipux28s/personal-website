@@ -5,7 +5,8 @@ namespace LogicCommandCenter.Api.Controllers;
 
 /// <summary>
 /// Controller for manual sync triggers (the "Refresh" button).
-/// Implements rate limiting and request aggregation for production safety.
+/// Implements non-blocking async pattern with rate limiting.
+/// Returns 202 Accepted immediately, actual sync happens in background workers.
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
@@ -26,19 +27,22 @@ public class SyncController : ControllerBase
     }
 
     /// <summary>
-    /// Trigger a manual sync of specified data sources.
-    /// Returns cached data if synced recently (within 60 seconds).
-    /// Users can spam this - server handles it efficiently.
+    /// Trigger a manual sync of specified data sources (non-blocking).
+    /// Validates rate limit (60s cooldown), signals background workers, and returns immediately.
+    /// Sync completion is broadcast via SSE.
     /// </summary>
     /// <param name="request">Optional: specify which sources to sync</param>
     /// <returns>
-    /// 200 OK - Sync completed or data already up to date (cached)
-    /// 202 Accepted - Sync already in progress
+    /// 202 Accepted - Sync started, completion will be broadcast via SSE
+    /// 200 OK - Rate limited, data synced recently (within 60s)
+    /// 400 Bad Request - Invalid source specified
+    /// 429 Too Many Requests - Sync queue is full
     /// </returns>
     [HttpPost("trigger")]
-    [ProducesResponseType(typeof(SyncTriggerResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(SyncTriggerResponse), StatusCodes.Status202Accepted)]
-    public async Task<IActionResult> TriggerSync([FromBody] SyncTriggerRequest? request = null)
+    [ProducesResponseType(typeof(SyncTriggerResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(SyncTriggerResponse), StatusCodes.Status429TooManyRequests)]
+    public IActionResult TriggerSync([FromBody] SyncTriggerRequest? request = null)
     {
         var clientIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         _logger.LogInformation("🔄 Sync trigger from {ClientIp}", clientIp);
@@ -60,62 +64,46 @@ public class SyncController : ControllerBase
             });
         }
         
-        try
+        // Non-blocking trigger (returns immediately)
+        var result = _syncTriggerService.TriggerSync(sources);
+        
+        // If rate limited (recently synced), return 200 with cached data
+        if (result.WasRateLimited || result.WasRecentlySynced)
         {
-            var result = await _syncTriggerService.TriggerSyncAsync(sources);
-            
-            // If sync was already in progress, return 202 Accepted
-            if (result.WasAlreadyInProgress)
-            {
-                return AcceptedAtAction(nameof(GetStatus), new SyncTriggerResponse
-                {
-                    Success = true,
-                    Message = result.Message,
-                    WasTriggered = false,
-                    SyncInProgress = true
-                });
-            }
-            
-            // If data was recently synced, return cached data
-            if (result.WasRecentlySynced)
-            {
-                return Ok(new SyncTriggerResponse
-                {
-                    Success = true,
-                    Message = result.Message,
-                    WasTriggered = false,
-                    LastSyncTime = result.LastSyncTime,
-                    Snapshot = _dashboardCache.GetSnapshot()
-                });
-            }
-            
-            // Sync was triggered and completed
             return Ok(new SyncTriggerResponse
             {
                 Success = true,
                 Message = result.Message,
-                WasTriggered = true,
+                WasTriggered = false,
+                SyncInProgress = _syncTriggerService.IsSyncInProgress,
                 LastSyncTime = result.LastSyncTime,
                 Snapshot = _dashboardCache.GetSnapshot()
             });
         }
-        catch (OperationCanceledException)
+        
+        // If queue was full
+        if (result.WasAlreadyInProgress && !result.WasTriggered)
         {
-            return StatusCode(StatusCodes.Status503ServiceUnavailable, new SyncTriggerResponse
+            return StatusCode(StatusCodes.Status429TooManyRequests, new SyncTriggerResponse
             {
                 Success = false,
-                Message = "Sync was cancelled or timed out"
+                Message = result.Message,
+                WasTriggered = false,
+                SyncInProgress = true
             });
         }
-        catch (Exception ex)
+        
+        // Sync was triggered - return 202 Accepted immediately
+        // Actual sync happens in background workers, completion broadcast via SSE
+        return AcceptedAtAction(nameof(GetStatus), new SyncTriggerResponse
         {
-            _logger.LogError(ex, "Error triggering sync");
-            return StatusCode(StatusCodes.Status500InternalServerError, new SyncTriggerResponse
-            {
-                Success = false,
-                Message = "An error occurred while syncing"
-            });
-        }
+            Success = true,
+            Message = "Sync started. Listen for completion via SSE.",
+            WasTriggered = true,
+            SyncInProgress = true,
+            RequestId = result.RequestId,
+            LastSyncTime = result.LastSyncTime
+        });
     }
 
     /// <summary>
@@ -150,7 +138,7 @@ public class SyncTriggerRequest
 }
 
 /// <summary>
-/// Response from sync trigger endpoint
+/// Response from sync trigger endpoint (non-blocking pattern)
 /// </summary>
 public class SyncTriggerResponse
 {
@@ -159,6 +147,7 @@ public class SyncTriggerResponse
     public bool WasTriggered { get; set; }
     public bool SyncInProgress { get; set; }
     public DateTime? LastSyncTime { get; set; }
+    public Guid? RequestId { get; set; }
     public string[]? ValidSources { get; set; }
     public DashboardSnapshot? Snapshot { get; set; }
 }
