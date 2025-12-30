@@ -11,6 +11,7 @@ import { StatusBar } from './DashboardWidgets';
 import { useSystemStatus, NAVIGATE_TO_SECTION_EVENT } from '../hooks/useSystemStatus';
 import type { BuildStatus, RecentActivity, ContributionDay, NavigateToSectionDetail } from '../hooks/useSystemStatus';
 import { apiConfig } from '../api/config';
+import { formatDistanceToNow } from 'date-fns';
 import {
   useFloating,
   autoUpdate,
@@ -367,7 +368,7 @@ function FeedbackSection() {
 
 export function SystemStatus() {
   // SignalR hook with change detection (sonner toasts handled internally)
-  const { status, gtdVelocity, githubDashboard, isConnected, loading, error } = useSystemStatus();
+  const { status, gtdVelocity, githubDashboard, isConnected, loading, error, lastSynced } = useSystemStatus();
   
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedSection, setHighlightedSection] = useState<'gym' | 'github' | 'gtd' | null>(null);
@@ -509,6 +510,12 @@ export function SystemStatus() {
                     <p className="text-xs text-gray-500 mt-1">Real-time life metrics</p>
                   </div>
                   <div className="flex items-center gap-2">
+                    {/* Last synced indicator */}
+                    {lastSynced && (
+                      <span className="text-[10px] text-gray-500 mr-2">
+                        Synced {formatDistanceToNow(lastSynced, { addSuffix: true })}
+                      </span>
+                    )}
                     <Tooltip content={isRefreshing ? 'Syncing...' : 'Refresh all data'}>
                       <motion.button
                         whileHover={{ scale: isRefreshing ? 1 : 1.1 }}

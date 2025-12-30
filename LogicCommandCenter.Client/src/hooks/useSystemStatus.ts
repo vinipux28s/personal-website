@@ -80,6 +80,7 @@ export interface UseSystemStatusResult {
   isConnected: boolean;
   loading: boolean;
   error: string | null;
+  lastSynced: Date | null;
 }
 
 // Custom event to trigger panel navigation
@@ -124,6 +125,7 @@ export function useSystemStatus(): UseSystemStatusResult {
   const [isConnected, setIsConnected] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [lastSynced, setLastSynced] = useState<Date | null>(null);
   
   // Refs to track previous values for change detection
   const prevGymRef = useRef<GymStatus | null>(null);
@@ -211,24 +213,31 @@ export function useSystemStatus(): UseSystemStatusResult {
       
       prevGymRef.current = gymStatus;
       setStatus(prev => prev ? { ...prev, gym: gymStatus, timestamp: new Date().toISOString() } : prev);
+      setLastSynced(new Date());
     });
 
     // GitHub update with REAL change detection
     connection.on('ReceiveGitHubDashboard', (data: any) => {
-      console.log('Received GitHub dashboard update:', data);
+      console.log('Received GitHub dashboard update (raw):', data);
       
+      // Handle both camelCase and PascalCase from backend
       const dashboard: GitHubDashboard = data.commitStats 
         ? data
         : {
-            commitStats: { totalCommits: data.totalCommits ?? 0, trend: data.commitTrend ?? '+0%' },
-            codingStreak: {
-              currentStreak: data.currentStreak ?? 0,
-              longestStreak: data.longestStreak ?? 0,
-              recentContributions: data.recentContributions ?? []
+            commitStats: { 
+              totalCommits: data.totalCommits ?? data.TotalCommits ?? 0, 
+              trend: data.commitTrend ?? data.CommitTrend ?? '+0%' 
             },
-            buildStatuses: data.buildStatuses ?? [],
-            recentActivities: data.recentActivities ?? []
+            codingStreak: {
+              currentStreak: data.currentStreak ?? data.CurrentStreak ?? 0,
+              longestStreak: data.longestStreak ?? data.LongestStreak ?? 0,
+              recentContributions: data.recentContributions ?? data.RecentContributions ?? []
+            },
+            buildStatuses: data.buildStatuses ?? data.BuildStatuses ?? [],
+            recentActivities: data.recentActivities ?? data.RecentActivities ?? []
           };
+      
+      console.log('Parsed GitHub dashboard:', dashboard);
       
       const prev = prevGitHubRef.current;
       
@@ -263,6 +272,7 @@ export function useSystemStatus(): UseSystemStatusResult {
       
       prevGitHubRef.current = dashboard;
       setGithubDashboard(dashboard);
+      setLastSynced(new Date());
     });
 
     // GTD velocity with REAL change detection
@@ -297,5 +307,5 @@ export function useSystemStatus(): UseSystemStatusResult {
     return () => { connection.stop(); };
   }, []);
 
-  return { status, gtdVelocity, githubDashboard, isConnected, loading, error };
+  return { status, gtdVelocity, githubDashboard, isConnected, loading, error, lastSynced };
 }
