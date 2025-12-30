@@ -90,18 +90,20 @@ function Tooltip({
       >
         {children}
       </div>
-      <FloatingPortal>
-        <AnimatePresence>
-          {isOpen && (
+      {isOpen && (
+        <FloatingPortal>
+          <div
+            ref={refs.setFloating}
+            style={floatingStyles}
+            className="z-[9999]"
+            {...getFloatingProps()}
+          >
             <motion.div
-              ref={refs.setFloating}
-              style={floatingStyles}
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               transition={{ duration: 0.15, ease: 'easeOut' }}
-              className="z-[9999] px-3 py-2 text-xs text-white bg-gray-900 rounded-lg shadow-xl border border-white/20 pointer-events-none"
-              {...getFloatingProps()}
+              className="px-3 py-2 text-xs text-white bg-gray-900 rounded-lg shadow-xl border border-white/20 pointer-events-none"
             >
               <span className="block max-w-[280px] break-words">{content}</span>
               {/* Arrow indicator */}
@@ -113,9 +115,9 @@ function Tooltip({
                 }`} 
               />
             </motion.div>
-          )}
-        </AnimatePresence>
-      </FloatingPortal>
+          </div>
+        </FloatingPortal>
+      )}
     </>
   );
 }
