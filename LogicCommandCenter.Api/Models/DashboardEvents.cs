@@ -31,8 +31,21 @@ public record WorkoutPREvent : DashboardEvent
     public int Reps { get; init; }
     public string? PreviousBest { get; init; }
     
+    /// <summary>
+    /// Target element ID for scroll-to behavior (e.g., "widget-hevy-pr-bench-press")
+    /// </summary>
+    public string TargetElementId => $"widget-hevy-pr-{SanitizeForId(ExerciseName)}";
+    
+    /// <summary>
+    /// Section of sidebar to highlight
+    /// </summary>
+    public string TargetSection => "gym";
+    
     public override string Message => 
         $"🏆 New PR on {ExerciseName}! {Weight}kg × {Reps} reps";
+    
+    private static string SanitizeForId(string name) => 
+        name.ToLowerInvariant().Replace(" ", "-").Replace("(", "").Replace(")", "");
 }
 
 /// <summary>
@@ -47,6 +60,16 @@ public record NewWorkoutEvent : DashboardEvent
     public int DurationMinutes { get; init; }
     public int ExerciseCount { get; init; }
     public int TotalSets { get; init; }
+    
+    /// <summary>
+    /// Target element ID for scroll-to behavior
+    /// </summary>
+    public string TargetElementId => $"widget-hevy-workout-{WorkoutId}";
+    
+    /// <summary>
+    /// Section of sidebar to highlight
+    /// </summary>
+    public string TargetSection => "gym";
     
     public override string Message => 
         $"💪 Completed workout: {WorkoutName} ({DurationMinutes}min, {ExerciseCount} exercises)";
@@ -64,6 +87,16 @@ public record GitHubCommitEvent : DashboardEvent
     public string CommitMessage { get; init; } = string.Empty;
     public string Branch { get; init; } = string.Empty;
     public string Author { get; init; } = string.Empty;
+    
+    /// <summary>
+    /// Target element ID for scroll-to behavior
+    /// </summary>
+    public string TargetElementId => $"widget-github-commit-{CommitSha[..7]}";
+    
+    /// <summary>
+    /// Section of sidebar to highlight
+    /// </summary>
+    public string TargetSection => "github";
     
     public override string Message => 
         $"📝 Pushed to {Repository}: {TruncateMessage(CommitMessage, 50)}";
@@ -165,8 +198,133 @@ public record SyncCompletedEvent : DashboardEvent
     /// </summary>
     public bool WasManualTrigger { get; init; }
     
+    /// <summary>
+    /// Last sync timestamp for "Last synced: X ago" display
+    /// </summary>
+    public DateTime LastSyncTime { get; init; } = DateTime.UtcNow;
+    
     public override string Message => HasNewData 
         ? $"🔄 Synced {string.Join(", ", Sources)} - new data found ({DurationMs}ms)"
         : $"✅ {string.Join(", ", Sources)} already up to date ({DurationMs}ms)";
+}
+
+/// <summary>
+/// Event fired when a sync fails (API error, timeout, etc.)
+/// UI should revert button state and show error toast.
+/// </summary>
+public record SyncErrorEvent : DashboardEvent
+{
+    public override string EventType => "sync_error";
+    
+    /// <summary>
+    /// Which data source failed
+    /// </summary>
+    public string Source { get; init; } = string.Empty;
+    
+    /// <summary>
+    /// Error description
+    /// </summary>
+    public string Error { get; init; } = string.Empty;
+    
+    /// <summary>
+    /// Whether this was a manual trigger
+    /// </summary>
+    public bool WasManualTrigger { get; init; }
+    
+    /// <summary>
+    /// Suggested retry delay in seconds
+    /// </summary>
+    public int RetryAfterSeconds { get; init; } = 300;
+    
+    public override string Message => 
+        $"⚠️ Sync failed for {Source}: {Error}. Try again in {RetryAfterSeconds / 60} minutes.";
+}
+
+/// <summary>
+/// High-priority notification event for toast display.
+/// Includes target element ID for scroll-to-element and highlight behavior.
+/// </summary>
+public record NotificationEvent : DashboardEvent
+{
+    public override string EventType => "notification";
+    
+    /// <summary>
+    /// Notification type for categorization and icon display
+    /// </summary>
+    public NotificationType Type { get; init; }
+    
+    /// <summary>
+    /// Optional target element ID for "View" button scroll-to behavior
+    /// Format: "widget-{source}-{identifier}" (e.g., "widget-hevy-bench-press")
+    /// </summary>
+    public string? TargetElementId { get; init; }
+    
+    /// <summary>
+    /// Section of the sidebar to highlight (gym, github, gtd)
+    /// </summary>
+    public string? TargetSection { get; init; }
+    
+    /// <summary>
+    /// Notification priority for ordering (higher = more important)
+    /// </summary>
+    public NotificationPriority Priority { get; init; } = NotificationPriority.Normal;
+    
+    /// <summary>
+    /// Custom message for the notification
+    /// </summary>
+    public string NotificationMessage { get; init; } = string.Empty;
+    
+    /// <summary>
+    /// Whether the notification should auto-dismiss
+    /// </summary>
+    public bool AutoDismiss { get; init; } = true;
+    
+    /// <summary>
+    /// Auto-dismiss delay in milliseconds (default: 5000)
+    /// </summary>
+    public int DismissAfterMs { get; init; } = 5000;
+    
+    public override string Message => NotificationMessage;
+}
+
+/// <summary>
+/// Notification types for toast categorization
+/// </summary>
+public enum NotificationType
+{
+    /// <summary>New personal record achieved</summary>
+    PR_HIT,
+    
+    /// <summary>Workout completed</summary>
+    WORKOUT_COMPLETE,
+    
+    /// <summary>New commit pushed</summary>
+    COMMIT_PUSHED,
+    
+    /// <summary>Pull request opened/merged</summary>
+    PR_ACTIVITY,
+    
+    /// <summary>Task completed</summary>
+    TASK_COMPLETE,
+    
+    /// <summary>Sync completed successfully</summary>
+    SYNC_SUCCESS,
+    
+    /// <summary>Sync or operation failed</summary>
+    ERROR,
+    
+    /// <summary>General information</summary>
+    INFO
+}
+
+/// <summary>
+/// Notification priority levels
+/// </summary>
+public enum NotificationPriority
+{
+    Low = 0,
+    Normal = 1,
+    High = 2,
+    Critical = 3
 }
 
