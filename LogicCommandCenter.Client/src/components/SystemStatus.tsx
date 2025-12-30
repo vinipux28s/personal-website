@@ -1,60 +1,124 @@
-import { useState, ReactNode, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
+import { ReactNode } from 'react';
 import { 
   Activity, X, ChevronLeft, Layers, Code2, RefreshCw, Dumbbell, Trophy, Clock, 
   Flame, Target, GitCommit, Github, CheckCircle2, XCircle, Loader2, 
-  GitPullRequest, AlertCircle, MessageSquare, Bug, Heart, ExternalLink
+  GitPullRequest, AlertCircle, MessageSquare, Bug, Heart, ExternalLink,
+  Zap
 } from 'lucide-react';
 import { CircularProgress, StatusBar } from './DashboardWidgets';
 import { useSystemStatus } from '../hooks/useSystemStatus';
 import type { BuildStatus, RecentActivity, ContributionDay } from '../hooks/useSystemStatus';
+import {
+  useFloating,
+  autoUpdate,
+  offset,
+  flip,
+  shift,
+  useHover,
+  useFocus,
+  useDismiss,
+  useRole,
+  useInteractions,
+  FloatingPortal,
+} from '@floating-ui/react';
 
-// Tooltip component using portal to escape container boundaries
-function Tooltip({ children, content }: { children: ReactNode; content: string }) {
-  const [isVisible, setIsVisible] = useState(false);
-  const [position, setPosition] = useState({ top: 0, left: 0 });
-  const triggerRef = useRef<HTMLDivElement>(null);
+// Production-ready Tooltip with Floating UI
+function Tooltip({ 
+  children, 
+  content, 
+  className = "inline-block" 
+}: { 
+  children: ReactNode; 
+  content: string; 
+  className?: string;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
 
-  useEffect(() => {
-    if (isVisible && triggerRef.current) {
-      const rect = triggerRef.current.getBoundingClientRect();
-      setPosition({
-        top: rect.top - 8,
-        left: rect.left + rect.width / 2,
-      });
-    }
-  }, [isVisible]);
+  const { refs, floatingStyles, context, placement } = useFloating({
+    open: isOpen,
+    onOpenChange: setIsOpen,
+    placement: 'top',
+    // Auto-update position on scroll/resize
+    whileElementsMounted: autoUpdate,
+    middleware: [
+      // 8px offset from trigger
+      offset(8),
+      // Flip to bottom if not enough space on top
+      flip({ fallbackPlacements: ['bottom', 'left', 'right'] }),
+      // Shift horizontally to stay in viewport
+      shift({ padding: 8 }),
+    ],
+  });
+
+  // Hover interaction - hide immediately on mouseleave
+  const hover = useHover(context, { 
+    move: false,
+    delay: { open: 0, close: 0 }
+  });
+  
+  // Focus interaction for accessibility
+  const focus = useFocus(context);
+  
+  // Dismiss on Escape key, scroll, or outside interaction
+  const dismiss = useDismiss(context, {
+    escapeKey: true,
+    ancestorScroll: true,
+  });
+  
+  // ARIA role for accessibility
+  const role = useRole(context, { role: 'tooltip' });
+
+  const { getReferenceProps, getFloatingProps } = useInteractions([
+    hover,
+    focus,
+    dismiss,
+    role,
+  ]);
+
+  // Determine arrow direction based on placement
+  const arrowDirection = placement.startsWith('bottom') ? 'top' : 'bottom';
 
   return (
-    <div 
-      ref={triggerRef}
-      className="inline-block"
-      onMouseEnter={() => setIsVisible(true)}
-      onMouseLeave={() => setIsVisible(false)}
-    >
-      {children}
-      {isVisible && createPortal(
-        <motion.div
-          initial={{ opacity: 0, y: 5 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 5 }}
-          transition={{ duration: 0.15 }}
-          style={{
-            position: 'fixed',
-            top: position.top,
-            left: position.left,
-            transform: 'translate(-50%, -100%)',
-            zIndex: 9999,
-          }}
-          className="px-3 py-2 text-xs text-white bg-gray-900 rounded-lg shadow-xl max-w-[280px] border border-white/20 pointer-events-none"
-        >
-          {content}
-          <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900" />
-        </motion.div>,
-        document.body
+    <>
+      <div
+        ref={refs.setReference}
+        className={className}
+        {...getReferenceProps()}
+      >
+        {children}
+      </div>
+      {isOpen && (
+        <FloatingPortal>
+          <div
+            ref={refs.setFloating}
+            style={floatingStyles}
+            className="z-[9999]"
+            {...getFloatingProps()}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ duration: 0.15, ease: 'easeOut' }}
+              className="px-3 py-2 text-xs text-white bg-gray-900 rounded-lg shadow-xl border border-white/20 pointer-events-none"
+            >
+              <span className="block max-w-[280px] break-words">{content}</span>
+              {/* Arrow indicator */}
+              <div 
+                className={`absolute left-1/2 -translate-x-1/2 border-4 border-transparent ${
+                  arrowDirection === 'bottom' 
+                    ? 'top-full border-t-gray-900' 
+                    : 'bottom-full border-b-gray-900'
+                }`} 
+              />
+            </motion.div>
+          </div>
+        </FloatingPortal>
       )}
-    </div>
+    </>
   );
 }
 
@@ -107,17 +171,19 @@ function StreakCalendar({ contributions }: { contributions: ContributionDay[] })
   }
 
   return (
-    <div className="grid grid-cols-7 gap-1">
-      {days.map((day, idx) => (
-        <Tooltip 
-          key={idx} 
-          content={day.date ? `${new Date(day.date).toLocaleDateString()}: ${day.count} contributions` : 'No data'}
-        >
-          <div 
-            className={`w-4 h-4 rounded-sm ${getIntensity(day.count)} transition-colors cursor-pointer hover:ring-1 hover:ring-white/30`}
-          />
-        </Tooltip>
-      ))}
+    <div className="flex justify-center">
+      <div className="grid grid-cols-7 gap-1.5">
+        {days.map((day, idx) => (
+          <Tooltip 
+            key={idx} 
+            content={day.date ? `${new Date(day.date).toLocaleDateString()}: ${day.count} contributions` : 'No data'}
+          >
+            <div 
+              className={`w-5 h-5 rounded-sm ${getIntensity(day.count)} transition-colors cursor-pointer hover:ring-1 hover:ring-white/30`}
+            />
+          </Tooltip>
+        ))}
+      </div>
     </div>
   );
 }
@@ -526,80 +592,108 @@ export function SystemStatus() {
                   </div>
                   <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl">
                     {!hasGtdData ? (
-                      <EmptyState 
-                        icon={Target} 
-                        message="No tasks synced yet. Connect Notion or add some tasks!" 
-                      />
+                      <EmptyState icon={Target} message="No tasks synced yet." />
                     ) : (
-                      <div className="space-y-4">
-                        {/* Projects count - moved from Development */}
-                        <Tooltip content="Projects I'm currently juggling like a caffeinated octopus">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <Layers className="h-4 w-4 text-emerald-400" />
-                              <span className="text-sm text-gray-400">Active Projects</span>
+                      <div className="space-y-6">
+                        
+                        {/* Top Row: Quick Stats */}
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="p-3 rounded-lg bg-white/5 border border-white/5">
+                            <div className="flex items-center gap-2 mb-1 text-gray-400">
+                              <Layers className="h-3.5 w-3.5" />
+                              <span className="text-[10px] uppercase font-medium">Active Projects</span>
                             </div>
-                            <div className="text-right">
+                            <div className="flex items-baseline gap-2">
                               <span className="text-xl font-bold text-white">{system.activeProjects}</span>
-                              <span className="text-xs text-emerald-400 ml-2">{system.projectTrend}</span>
+                              <span className="text-xs text-emerald-400 font-medium">{system.projectTrend}</span>
                             </div>
                           </div>
-                        </Tooltip>
 
-                        <div className="border-t border-white/5 pt-4">
-                          <div className="flex items-start gap-5">
-                            <CircularProgress 
-                              value={Math.round(gtd.velocityPercentage)} 
-                              label="" 
-                            />
-                            <div className="flex-1 space-y-3">
-                              <Tooltip content="Tasks I've actually finished vs tasks I've optimistically added">
-                                <div>
-                                  <div className="flex justify-between text-sm mb-1">
-                                    <span className="text-gray-400">Tasks</span>
-                                    <span className="text-white font-medium">{gtd.tasksCompleted}/{gtd.totalTasks}</span>
-                                  </div>
-                                  <div className="h-2 overflow-hidden rounded-full bg-white/5">
-                                    <motion.div
-                                      className="h-full bg-gradient-to-r from-emerald-500 to-emerald-400"
-                                      initial={{ width: 0 }}
-                                      animate={{ width: `${gtd.velocityPercentage}%` }}
-                                      transition={{ duration: 1.5, ease: "easeOut" }}
-                                    />
-                                  </div>
-                                </div>
-                              </Tooltip>
-                              <Tooltip content="How many tasks I crush per day (when I'm not watching YouTube)">
-                                <div className="flex justify-between text-sm">
-                                  <span className="text-gray-500">Velocity</span>
-                                  <span className="text-white">{gtd.averageVelocity.toFixed(1)} tasks/day</span>
-                                </div>
-                              </Tooltip>
-                              <div className="flex justify-between text-sm">
-                                <span className="text-gray-500">Sync</span>
-                                <span className={gtd.syncStatus === 'Active' ? 'text-emerald-400' : 'text-gray-400'}>
-                                  {gtd.syncStatus}
-                                </span>
-                              </div>
+                          <div className="p-3 rounded-lg bg-white/5 border border-white/5">
+                             <div className="flex items-center gap-2 mb-1 text-gray-400">
+                              <Zap className="h-3.5 w-3.5 text-yellow-400" />
+                              <span className="text-[10px] uppercase font-medium">Daily Velocity</span>
+                            </div>
+                             <div className="flex items-baseline gap-2">
+                              <span className="text-xl font-bold text-white">{gtd.averageVelocity.toFixed(1)}</span>
+                              <span className="text-xs text-gray-500">tasks/day</span>
                             </div>
                           </div>
                         </div>
+
+                        {/* Bottom Row: The Big Circle & Detail Stats */}
+                        <div className="flex items-center gap-6 pt-2">
+                          {/* Circular Progress (Fixed Alignment) */}
+                          <div className="relative flex-shrink-0">
+                            <svg className="w-24 h-24 -rotate-90 transform">
+                              <circle
+                                cx="48" cy="48" r="38"
+                                stroke="rgba(255,255,255,0.05)" strokeWidth="6" fill="none"
+                              />
+                              <motion.circle
+                                cx="48" cy="48" r="38"
+                                stroke="url(#progressGradient)" strokeWidth="6" fill="none"
+                                strokeDasharray={2 * Math.PI * 38}
+                                strokeDashoffset={2 * Math.PI * 38} // Initial
+                                animate={{ strokeDashoffset: 2 * Math.PI * 38 - (gtd.velocityPercentage / 100) * 2 * Math.PI * 38 }}
+                                transition={{ duration: 1.5, ease: "easeOut" }}
+                                strokeLinecap="round"
+                              />
+                              <defs>
+                                <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                  <stop offset="0%" stopColor="#10b981" />
+                                  <stop offset="100%" stopColor="#34d399" />
+                                </linearGradient>
+                              </defs>
+                            </svg>
+                            <div className="absolute inset-0 flex flex-col items-center justify-center">
+                              <span className="text-2xl font-bold text-white tracking-tight">{Math.round(gtd.velocityPercentage)}%</span>
+                              <span className="text-[10px] text-gray-500 font-medium uppercase mt-0.5">Done</span>
+                            </div>
+                          </div>
+
+                          {/* Task List Details */}
+                          <div className="flex-1 space-y-3">
+                            <div>
+                               <div className="flex justify-between items-end mb-1">
+                                  <span className="text-xs text-gray-400 font-medium">Task Completion</span>
+                                  <span className="text-sm font-bold text-white">
+                                    {gtd.tasksCompleted} <span className="text-gray-600 text-xs font-normal">/ {gtd.totalTasks}</span>
+                                  </span>
+                               </div>
+                               {/* Linear Progress Bar */}
+                               <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                                 <motion.div 
+                                    className="h-full bg-emerald-500"
+                                    initial={{ width: 0 }}
+                                    animate={{ width: `${gtd.velocityPercentage}%` }}
+                                    transition={{ duration: 1, delay: 0.2 }}
+                                 />
+                               </div>
+                            </div>
+                            
+                            <div className="text-xs text-gray-500 leading-relaxed">
+                              You are currently <span className="text-emerald-400 font-medium">on track</span> to clear your weekly queue. Keep pushing!
+                            </div>
+                          </div>
+                        </div>
+
                       </div>
                     )}
                   </div>
                 </section>
 
-                {/* Health Section - Wger */}
+                {/* Health Section - Hevy */}
                 <section>
                   <div className="flex items-center gap-2 mb-3">
                     <Dumbbell className="h-4 w-4 text-purple-400" />
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Gym & Recovery</h3>
-                    <span className="text-[10px] text-gray-600 ml-auto">wger</span>
+                    <span className="text-[10px] text-gray-600 ml-auto">Hevy</span>
                   </div>
                   <div className="rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl space-y-4">
                     {/* Recovery Bar - Always show */}
-                    <Tooltip content="How close I am to being a functional human again">
-                      <div>
+                    <Tooltip content="How close I am to being a functional human again" className="block w-full">
+                      <div className="w-full">
                         <StatusBar
                           label="Recovery"
                           status={gym.status}
@@ -610,7 +704,7 @@ export function SystemStatus() {
                     
                     {/* Stats Grid - Always show, even if 0 */}
                     <div className="grid grid-cols-3 gap-4 pt-3 border-t border-white/5">
-                      <Tooltip content="Days in a row I've convinced myself to leave the house">
+                      <Tooltip content="Consecutive workout sessions (up to 3 rest days between counts)">
                         <div>
                           <div className="flex items-center gap-1 mb-1">
                             <Flame className="h-3 w-3 text-orange-400" />
@@ -619,11 +713,11 @@ export function SystemStatus() {
                           <p className="text-lg font-semibold text-white">{gym.currentStreak}d</p>
                         </div>
                       </Tooltip>
-                      <Tooltip content="Total time spent pretending I know what I'm doing at the gym">
+                      <Tooltip content="Total time spent at the gym in the last 30 days">
                         <div>
                           <div className="flex items-center gap-1 mb-1">
                             <Clock className="h-3 w-3 text-blue-400" />
-                            <span className="text-[10px] text-gray-500">Month</span>
+                            <span className="text-[10px] text-gray-500">Total</span>
                           </div>
                           <p className="text-lg font-semibold text-white">
                             {gym.totalMinutesThisMonth > 0 
@@ -632,7 +726,7 @@ export function SystemStatus() {
                           </p>
                         </div>
                       </Tooltip>
-                      <Tooltip content="Average time before I give up and hit the sauna">
+                      <Tooltip content="Average time per workout session">
                         <div>
                           <div className="flex items-center gap-1 mb-1">
                             <Activity className="h-3 w-3 text-emerald-400" />

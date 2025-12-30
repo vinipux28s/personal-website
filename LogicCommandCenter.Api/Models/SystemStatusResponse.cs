@@ -22,10 +22,20 @@ public record GtdMetrics
     public double AverageVelocity { get; init; }
     public string SyncStatus { get; init; } = "Active";
     public DateTime LastSync { get; init; } = DateTime.UtcNow;
+    
+    /// <summary>
+    /// Tasks due today
+    /// </summary>
+    public int TasksDueToday { get; init; }
+    
+    /// <summary>
+    /// Tasks currently in progress
+    /// </summary>
+    public int InProgressCount { get; init; }
 }
 
 /// <summary>
-/// Gym and recovery metrics from Wger integration
+/// Gym and recovery metrics from Hevy integration
 /// </summary>
 public record GymStatus
 {
@@ -40,15 +50,33 @@ public record GymStatus
 }
 
 /// <summary>
-/// Individual workout log entry from Wger
+/// Individual workout log entry from Hevy
 /// </summary>
 public record WorkoutLog
 {
     public int Id { get; init; }
+    public string WorkoutId { get; init; } = string.Empty;
     public DateTime Date { get; init; }
+    public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
     public int DurationMinutes { get; init; }
     public string Impression { get; init; } = string.Empty;
+    
+    /// <summary>
+    /// Sequential workout number from Hevy (nth_workout field)
+    /// Used to validate ordering and detect missing workouts
+    /// </summary>
+    public int? NthWorkout { get; init; }
+    
+    /// <summary>
+    /// Number of exercises in this workout
+    /// </summary>
+    public int ExerciseCount { get; init; }
+    
+    /// <summary>
+    /// Total sets completed in this workout
+    /// </summary>
+    public int TotalSets { get; init; }
 }
 
 /// <summary>

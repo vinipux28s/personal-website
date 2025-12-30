@@ -45,7 +45,7 @@ export function CircularProgress({ value, label }: { value: number; label: strin
 
 export function StatusBar({ label, status, percentage }: { label: string; status: string; percentage: number }) {
   return (
-    <div className="space-y-3">
+    <div className="w-full space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-[#0070f3]" />
@@ -53,7 +53,7 @@ export function StatusBar({ label, status, percentage }: { label: string; status
         </div>
         <span className="text-white">{status}</span>
       </div>
-      <div className="relative h-2 overflow-hidden rounded-full bg-white/5">
+      <div className="relative h-2 w-full overflow-hidden rounded-full bg-white/5">
         <motion.div
           className="absolute left-0 top-0 h-full bg-gradient-to-r from-[#0070f3] to-[#00c3ff]"
           initial={{ width: 0 }}
