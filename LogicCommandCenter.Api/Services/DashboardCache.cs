@@ -20,6 +20,10 @@ public interface IDashboardCache
     GtdMetrics? GtdMetrics { get; }
     void UpdateGtdMetrics(GtdMetrics metrics);
     
+    // Project analytics data
+    ProjectMetrics? ProjectMetrics { get; }
+    void UpdateProjectMetrics(ProjectMetrics metrics);
+    
     // Recent events (for new SSE clients)
     IReadOnlyList<DashboardEvent> RecentEvents { get; }
     void AddEvent(DashboardEvent @event);
@@ -42,6 +46,7 @@ public record DashboardSnapshot
     public GymStatus? GymStatus { get; init; }
     public GitHubDashboardData? GitHubData { get; init; }
     public GtdMetrics? GtdMetrics { get; init; }
+    public ProjectMetrics? ProjectMetrics { get; init; }
     public IReadOnlyList<DashboardEvent> RecentEvents { get; init; } = Array.Empty<DashboardEvent>();
     public DateTime? LastHevySync { get; init; }
     public DateTime? LastGitHubSync { get; init; }
@@ -81,6 +86,7 @@ public class DashboardCache : IDashboardCache
     private const string KeyGymStatus = "gym_status";
     private const string KeyGitHubData = "github_data";
     private const string KeyGtdMetrics = "gtd_metrics";
+    private const string KeyProjectMetrics = "project_metrics";
     private const string KeyLastHevySync = "last_hevy_sync";
     private const string KeyLastGitHubSync = "last_github_sync";
     private const string KeyLastNotionSync = "last_notion_sync";
@@ -118,6 +124,16 @@ public class DashboardCache : IDashboardCache
         _cache[KeyGtdMetrics] = metrics;
         _logger.LogDebug("Updated GtdMetrics cache: Tasks={Completed}/{Total}", 
             metrics.TasksCompleted, metrics.TotalTasks);
+    }
+    
+    public ProjectMetrics? ProjectMetrics => 
+        _cache.TryGetValue(KeyProjectMetrics, out var value) ? value as ProjectMetrics : null;
+    
+    public void UpdateProjectMetrics(ProjectMetrics metrics)
+    {
+        _cache[KeyProjectMetrics] = metrics;
+        _logger.LogDebug("Updated ProjectMetrics cache: ActiveProjects={Active}, Last30Days={Last30Days}", 
+            metrics.ActiveProjects, metrics.ProjectsCreatedLast30Days);
     }
     
     public IReadOnlyList<DashboardEvent> RecentEvents
@@ -188,6 +204,7 @@ public class DashboardCache : IDashboardCache
             GymStatus = GymStatus,
             GitHubData = GitHubData,
             GtdMetrics = GtdMetrics,
+            ProjectMetrics = ProjectMetrics,
             RecentEvents = RecentEvents,
             LastHevySync = LastHevySync,
             LastGitHubSync = LastGitHubSync,
