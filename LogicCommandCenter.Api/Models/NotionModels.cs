@@ -4,14 +4,44 @@ namespace LogicCommandCenter.Api.Models;
 
 public class NotionWebhookPayload
 {
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+    
+    [JsonPropertyName("timestamp")]
+    public DateTime Timestamp { get; set; }
+    
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+    
+    [JsonPropertyName("entity")]
+    public NotionWebhookEntity? Entity { get; set; }
+    
     [JsonPropertyName("data")]
-    public NotionData? Data { get; set; }
+    public NotionWebhookData? Data { get; set; }
 }
 
-public class NotionData
+public class NotionWebhookEntity
 {
     [JsonPropertyName("id")]
     public string? Id { get; set; }
+    
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+}
+
+public class NotionWebhookData
+{
+    [JsonPropertyName("parent")]
+    public NotionWebhookParent? Parent { get; set; }
+}
+
+public class NotionWebhookParent
+{
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+    
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
 }
 
 public class NotionQueryResponse

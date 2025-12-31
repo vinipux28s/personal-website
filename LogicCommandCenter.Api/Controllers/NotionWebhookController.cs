@@ -44,17 +44,18 @@ public class NotionWebhookController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> ReceiveWebhook([FromBody] NotionWebhookPayload payload)
     {
-        if (payload?.Data == null || string.IsNullOrEmpty(payload.Data.Id))
+        if (payload?.Entity == null || string.IsNullOrEmpty(payload.Entity.Id))
         {
             return BadRequest("Invalid payload");
         }
 
-        _logger.LogInformation("📋 Received Notion webhook for page {PageId}", payload.Data.Id);
+        var pageId = payload.Entity.Id;
+        _logger.LogInformation("📋 Received Notion webhook for page {PageId}, type: {Type}", pageId, payload.Type);
 
         try
         {
             // 1. Fetch full page properties
-            var page = await _notionService.GetPageAsync(payload.Data.Id);
+            var page = await _notionService.GetPageAsync(pageId);
             
             // 2. Sync to local database
             await _notionSyncService.SyncPageAsync(page);
