@@ -93,6 +93,9 @@ public class NotionFormula
 
     [JsonPropertyName("boolean")]
     public bool? Boolean { get; set; }
+
+    [JsonPropertyName("number")]
+    public double? Number { get; set; }
 }
 
 public class NotionStatus

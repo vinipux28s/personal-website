@@ -96,7 +96,8 @@ public class NotionSyncService : INotionSyncService
         var dueDate = ExtractDate(page);
         var projectName = ExtractProjectName(page);
         var projectCreatedAt = ExtractProjectCreatedAt(page);
-        var completionHistory = ExtractCompletionHistory(page);
+        var assignmentCount = ExtractAssignmentCount(page);
+        var completedCount = ExtractCompletedCount(page);
 
         if (existingTask != null)
         {
@@ -106,7 +107,8 @@ public class NotionSyncService : INotionSyncService
             existingTask.DueDate = dueDate;
             existingTask.ProjectName = projectName;
             existingTask.ProjectCreatedAt = projectCreatedAt;
-            existingTask.CompletionHistory = completionHistory;
+            existingTask.AssignmentCount = assignmentCount;
+            existingTask.CompletedCount = completedCount;
             context.Tasks.Update(existingTask);
         }
         else
@@ -120,54 +122,39 @@ public class NotionSyncService : INotionSyncService
                 DueDate = dueDate,
                 ProjectName = projectName,
                 ProjectCreatedAt = projectCreatedAt,
-                CompletionHistory = completionHistory
+                AssignmentCount = assignmentCount,
+                CompletedCount = completedCount
             };
             await context.Tasks.AddAsync(newTask);
         }
     }
 
-    private List<DateTime> ExtractCompletionHistory(NotionPage page)
+    private int ExtractAssignmentCount(NotionPage page)
     {
-        var history = new List<DateTime>();
-        if (page.Properties == null || !page.Properties.TryGetValue("Site_Completed_At", out var prop))
-            return history;
+        if (page.Properties == null || !page.Properties.TryGetValue("Site_Assignment_Count", out var prop))
+            return 0;
 
-        // Site_Completed_At is a formula returning a comma-separated string of dates
-        // Format: "@December 14, 2025 3:05 PM (GMT+2),@December 25, 2025 2:31 PM (GMT+2)"
-        if (prop.Formula?.String != null)
+        // Site_Assignment_Count is a formula returning a number
+        if (prop.Formula?.Number != null)
         {
-            var dateStrings = prop.Formula.String.Split(',', StringSplitOptions.RemoveEmptyEntries);
-            foreach (var dateStr in dateStrings)
-            {
-                // Remove the leading '@' and timezone info like "(GMT+2)"
-                var cleanedDate = dateStr.Trim().TrimStart('@');
-                
-                // Remove timezone suffix in parentheses
-                var tzIndex = cleanedDate.LastIndexOf('(');
-                if (tzIndex > 0)
-                {
-                    cleanedDate = cleanedDate.Substring(0, tzIndex).Trim();
-                }
-
-                if (DateTime.TryParse(cleanedDate, out var date))
-                {
-                    history.Add(DateTime.SpecifyKind(date, DateTimeKind.Utc));
-                }
-            }
-        }
-        // Fallback: Handle Rollup if the property type changes
-        else if (prop.Rollup?.Array != null)
-        {
-            foreach (var item in prop.Rollup.Array)
-            {
-                if (item.Date != null && DateTime.TryParse(item.Date.Start, out var date))
-                {
-                    history.Add(DateTime.SpecifyKind(date, DateTimeKind.Utc));
-                }
-            }
+            return (int)prop.Formula.Number.Value;
         }
 
-        return history;
+        return 0;
+    }
+
+    private int ExtractCompletedCount(NotionPage page)
+    {
+        if (page.Properties == null || !page.Properties.TryGetValue("Site_Completed_Count", out var prop))
+            return 0;
+
+        // Site_Completed_Count is a formula returning a number
+        if (prop.Formula?.Number != null)
+        {
+            return (int)prop.Formula.Number.Value;
+        }
+
+        return 0;
     }
 
     private string ExtractTitle(NotionPage page)
@@ -283,33 +270,12 @@ public class NotionSyncService : INotionSyncService
         using (var scope = _scopeFactory.CreateScope())
         {
             var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
-            // Count tasks completed in the last 14 days using the history array
-            var fourteenDaysAgo = DateTime.UtcNow.AddDays(-14);
             
-            // We need to fetch all tasks that have completion history and flatten it in memory 
-            // because EF Core translation for arrays might be limited depending on the provider/version.
-            // However, Npgsql supports array operations. Let's try to do it efficiently.
-            // But since we just added the column, let's fetch relevant tasks and count in memory for simplicity and correctness first.
+            // Sum all completed counts (represents 30-day window from Notion)
+            var totalCompletedInPeriod = await context.Tasks.SumAsync(t => t.CompletedCount);
             
-            var tasksWithHistory = await context.Tasks
-                .Where(t => t.CompletionHistory != null)
-                .Select(t => t.CompletionHistory)
-                .ToListAsync();
-
-            int totalCompletedInPeriod = 0;
-            if (tasksWithHistory != null)
-            {
-                foreach (var history in tasksWithHistory)
-                {
-                    if (history != null)
-                    {
-                        totalCompletedInPeriod += history.Count(d => d >= fourteenDaysAgo);
-                    }
-                }
-            }
-            
-            // Velocity = tasks per day over the last 14 days
-            velocity = totalCompletedInPeriod / 14.0;
+            // Velocity = tasks per day over the last 30 days
+            velocity = totalCompletedInPeriod / 30.0;
         }
 
         await _hubContext.Clients.All.SendAsync("ReceiveGtdVelocity", velocity);

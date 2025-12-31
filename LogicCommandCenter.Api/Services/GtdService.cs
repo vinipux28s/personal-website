@@ -37,31 +37,24 @@ public class GtdService : IGtdService
             using var scope = _scopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
 
-            var fourteenDaysAgo = DateTime.UtcNow.AddDays(-14);
+            // Get tasks that are relevant (assigned or completed in the last 30 days)
+            var tasks = await context.Tasks
+                .Where(t => t.AssignmentCount > 0 || t.CompletedCount > 0)
+                .ToListAsync();
 
-            // Get all tasks from local database
-            var tasks = await context.Tasks.ToListAsync();
+            // Total assignments = sum of all assignment counts (how many times tasks were assigned)
+            var totalAssignments = tasks.Sum(t => t.AssignmentCount);
 
-            // Total tasks = all tasks in db (active or with completion history)
-            var totalTasks = tasks.Count;
+            // Total completions = sum of all completed counts (how many times tasks were completed)
+            var totalCompletions = tasks.Sum(t => t.CompletedCount);
 
-            // Count completed tasks in last 14 days from CompletionHistory
-            var completedInPeriod = 0;
-            foreach (var task in tasks)
-            {
-                if (task.CompletionHistory != null)
-                {
-                    completedInPeriod += task.CompletionHistory.Count(d => d >= fourteenDaysAgo);
-                }
-            }
-
-            // Velocity = tasks completed per day over 14 days
-            var velocity = completedInPeriod / 14.0;
+            // Velocity = tasks completed per day over 30 days (since counts are for 30 days)
+            var velocity = totalCompletions / 30.0;
 
             return new GtdMetrics
             {
-                TasksCompleted = completedInPeriod,
-                TotalTasks = totalTasks,
+                TasksCompleted = totalCompletions,
+                TotalTasks = totalAssignments,
                 AverageVelocity = Math.Round(velocity, 1),
                 SyncStatus = "Active",
                 LastSync = DateTime.UtcNow
@@ -81,24 +74,10 @@ public class GtdService : IGtdService
             using var scope = _scopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
 
-            var fourteenDaysAgo = DateTime.UtcNow.AddDays(-14);
+            // Sum all completed counts (already represents 30-day window from Notion)
+            var totalCompletions = await context.Tasks.SumAsync(t => t.CompletedCount);
 
-            // Fetch tasks with completion history
-            var tasksWithHistory = await context.Tasks
-                .Where(t => t.CompletionHistory != null)
-                .Select(t => t.CompletionHistory)
-                .ToListAsync();
-
-            var completedInPeriod = 0;
-            foreach (var history in tasksWithHistory)
-            {
-                if (history != null)
-                {
-                    completedInPeriod += history.Count(d => d >= fourteenDaysAgo);
-                }
-            }
-
-            return Math.Round(completedInPeriod / 14.0, 1);
+            return Math.Round(totalCompletions / 30.0, 1);
         }
         catch (Exception ex)
         {
