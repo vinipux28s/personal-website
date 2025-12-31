@@ -37,17 +37,15 @@ public class GtdService : IGtdService
             using var scope = _scopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
 
-            // Get tasks that are relevant (show=true OR assigned OR completed in the last 30 days)
+            // Get tasks that are relevant (assigned OR completed in the last 2 weeks)
             var tasks = await context.Tasks
-                .Where(t => t.Show || t.AssignmentCount > 0 || t.CompletedCount > 0)
+                .Where(t => t.AssignmentCount > 0 || t.CompletedCount > 0)
                 .ToListAsync();
 
             // Total assignments = sum of all assignment counts
-            // If Show=true but AssignmentCount=0, count as 1 assignment
             // If a task was completed but has 0 assignments, count it as at least 1 assignment
             var totalAssignments = tasks.Sum(t => 
-                t.AssignmentCount > 0 ? t.AssignmentCount : 
-                (t.Show || t.CompletedCount > 0 ? Math.Max(1, t.CompletedCount) : 0));
+                t.AssignmentCount > 0 ? t.AssignmentCount : t.CompletedCount);
 
             // Total completions = sum of all completed counts (how many times tasks were completed)
             var totalCompletions = tasks.Sum(t => t.CompletedCount);
