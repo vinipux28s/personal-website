@@ -54,6 +54,20 @@ public class NotionSyncService : INotionSyncService
             {
                 var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
                 
+                // Get all NotionIds that we're about to sync
+                var activeNotionIds = pages.Select(p => p.Id).Where(id => id != null).ToHashSet();
+                
+                // Remove tasks that are no longer active (not in the current sync set)
+                var staleTasks = await context.Tasks
+                    .Where(t => !activeNotionIds.Contains(t.NotionId))
+                    .ToListAsync();
+                
+                if (staleTasks.Any())
+                {
+                    _logger.LogInformation("Removing {Count} stale tasks from database.", staleTasks.Count);
+                    context.Tasks.RemoveRange(staleTasks);
+                }
+                
                 foreach (var page in pages)
                 {
                     await UpsertTaskAsync(context, page);
