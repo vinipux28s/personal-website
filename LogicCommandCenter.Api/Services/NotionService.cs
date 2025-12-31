@@ -50,12 +50,12 @@ public class NotionService : INotionService
         bool hasMore = true;
 
         // Filter properties to reduce payload size
-        var filterProperties = "filter_properties=title&filter_properties=Site_Project_Name&filter_properties=Site_Completed_At&filter_properties=show&filter_properties=Last%20edited%20time";
+        var filterProperties = "filter_properties=title&filter_properties=Site_Project_Name&filter_properties=Site_Project_Created_At&filter_properties=Site_Assignment_Count&filter_properties=Site_Completed_Count&filter_properties=show&filter_properties=Last%20edited%20time";
 
         while (hasMore)
         {
-            // Filter for tasks where show=true OR Site_Completed_At is not empty
-            // Both properties are formulas in Notion
+            // Filter for tasks where show=true OR Site_Assignment_Count > 0 OR Site_Completed_Count > 0
+            // All properties are formulas in Notion
             var filter = new
             {
                 or = new object[]
@@ -73,12 +73,23 @@ public class NotionService : INotionService
                     },
                     new
                     {
-                        property = "Site_Completed_At",
+                        property = "Site_Assignment_Count",
                         formula = new
                         {
-                            @string = new
+                            number = new
                             {
-                                is_not_empty = true
+                                greater_than = 0
+                            }
+                        }
+                    },
+                    new
+                    {
+                        property = "Site_Completed_Count",
+                        formula = new
+                        {
+                            number = new
+                            {
+                                greater_than = 0
                             }
                         }
                     }
