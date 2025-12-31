@@ -16,6 +16,12 @@ public class TodoTask
 
     public string ProjectName { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The creation date of the associated project (from Site_Project_Created_At).
+    /// Used to count unique active projects.
+    /// </summary>
+    public DateTime? ProjectCreatedAt { get; set; }
+
     public DateTime LastEdited { get; set; }
 
     public DateTime? DueDate { get; set; }
