@@ -95,6 +95,7 @@ public class NotionSyncService : INotionSyncService
         var status = ExtractStatus(page);
         var dueDate = ExtractDate(page);
         var projectName = ExtractProjectName(page);
+        var projectCreatedAt = ExtractProjectCreatedAt(page);
         var completionHistory = ExtractCompletionHistory(page);
 
         if (existingTask != null)
@@ -104,6 +105,7 @@ public class NotionSyncService : INotionSyncService
             existingTask.LastEdited = page.LastEditedTime;
             existingTask.DueDate = dueDate;
             existingTask.ProjectName = projectName;
+            existingTask.ProjectCreatedAt = projectCreatedAt;
             existingTask.CompletionHistory = completionHistory;
             context.Tasks.Update(existingTask);
         }
@@ -117,6 +119,7 @@ public class NotionSyncService : INotionSyncService
                 LastEdited = page.LastEditedTime,
                 DueDate = dueDate,
                 ProjectName = projectName,
+                ProjectCreatedAt = projectCreatedAt,
                 CompletionHistory = completionHistory
             };
             await context.Tasks.AddAsync(newTask);
@@ -211,6 +214,41 @@ public class NotionSyncService : INotionSyncService
             return prop.Formula.String ?? string.Empty;
         }
         return string.Empty;
+    }
+
+    private DateTime? ExtractProjectCreatedAt(NotionPage page)
+    {
+        if (page.Properties == null || !page.Properties.TryGetValue("Site_Project_Created_At", out var prop))
+            return null;
+
+        // Site_Project_Created_At is a formula returning a date string
+        // Format example: "@December 14, 2025 3:05 PM (GMT+2)" or just a date
+        if (prop.Formula?.String != null)
+        {
+            var dateStr = prop.Formula.String.Trim().TrimStart('@');
+            
+            // Remove timezone suffix in parentheses if present
+            var tzIndex = dateStr.LastIndexOf('(');
+            if (tzIndex > 0)
+            {
+                dateStr = dateStr.Substring(0, tzIndex).Trim();
+            }
+
+            if (DateTime.TryParse(dateStr, out var date))
+            {
+                return DateTime.SpecifyKind(date, DateTimeKind.Utc);
+            }
+        }
+        // Fallback: Handle Date property type
+        else if (prop.Date?.Start != null)
+        {
+            if (DateTime.TryParse(prop.Date.Start, out var date))
+            {
+                return DateTime.SpecifyKind(date, DateTimeKind.Utc);
+            }
+        }
+
+        return null;
     }
 
     private DateTime? ExtractLastCompleted(NotionPage page)
