@@ -288,11 +288,11 @@ public class NotionSyncService : INotionSyncService
         {
             var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
             
-            // Sum all completed counts (represents 30-day window from Notion)
+            // Sum all completed counts (represents 2-week window from Notion)
             var totalCompletedInPeriod = await context.Tasks.SumAsync(t => t.CompletedCount);
             
-            // Velocity = tasks per day over the last 30 days
-            velocity = totalCompletedInPeriod / 30.0;
+            // Velocity = tasks per day over the last 14 days (2 weeks)
+            velocity = totalCompletedInPeriod / 14.0;
         }
 
         await _hubContext.Clients.All.SendAsync("ReceiveGtdVelocity", velocity);

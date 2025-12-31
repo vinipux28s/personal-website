@@ -19,6 +19,7 @@ public class NotionWebhookController : ControllerBase
     private readonly IEventChannel _eventChannel;
     private readonly IDashboardCache _dashboardCache;
     private readonly IGtdService _gtdService;
+    private readonly IHubContext<SystemHealthHub> _hubContext;
     private readonly ILogger<NotionWebhookController> _logger;
 
     public NotionWebhookController(
@@ -27,6 +28,7 @@ public class NotionWebhookController : ControllerBase
         IEventChannel eventChannel,
         IDashboardCache dashboardCache,
         IGtdService gtdService,
+        IHubContext<SystemHealthHub> hubContext,
         ILogger<NotionWebhookController> logger)
     {
         _notionService = notionService;
@@ -34,6 +36,7 @@ public class NotionWebhookController : ControllerBase
         _eventChannel = eventChannel;
         _dashboardCache = dashboardCache;
         _gtdService = gtdService;
+        _hubContext = hubContext;
         _logger = logger;
     }
 
@@ -238,8 +241,11 @@ public class NotionWebhookController : ControllerBase
             var metrics = await _gtdService.GetGtdMetricsAsync();
             _dashboardCache.UpdateGtdMetrics(metrics);
             
-            _logger.LogDebug("Refreshed GTD metrics: TasksToday={TasksToday}, InProgress={InProgress}",
-                metrics.TasksDueToday, metrics.InProgressCount);
+            // Broadcast velocity update via SignalR
+            await _hubContext.Clients.All.SendAsync("ReceiveGtdVelocity", metrics.AverageVelocity);
+            
+            _logger.LogDebug("Refreshed GTD metrics: TasksToday={TasksToday}, InProgress={InProgress}, Velocity={Velocity}",
+                metrics.TasksDueToday, metrics.InProgressCount, metrics.AverageVelocity);
         }
         catch (Exception ex)
         {
