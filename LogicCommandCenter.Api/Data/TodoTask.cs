@@ -37,6 +37,11 @@ public class TodoTask
     /// </summary>
     public int CompletedCount { get; set; }
 
+    /// <summary>
+    /// Whether this task should be shown/tracked (from show formula property).
+    /// </summary>
+    public bool Show { get; set; }
+
     [Obsolete("Use AssignmentCount and CompletedCount instead")]
     public List<DateTime>? CompletionHistory { get; set; } = new();
 }

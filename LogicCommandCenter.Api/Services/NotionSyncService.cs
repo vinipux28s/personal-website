@@ -98,6 +98,7 @@ public class NotionSyncService : INotionSyncService
         var projectCreatedAt = ExtractProjectCreatedAt(page);
         var assignmentCount = ExtractAssignmentCount(page);
         var completedCount = ExtractCompletedCount(page);
+        var show = ExtractShow(page);
 
         if (existingTask != null)
         {
@@ -109,6 +110,7 @@ public class NotionSyncService : INotionSyncService
             existingTask.ProjectCreatedAt = projectCreatedAt;
             existingTask.AssignmentCount = assignmentCount;
             existingTask.CompletedCount = completedCount;
+            existingTask.Show = show;
             context.Tasks.Update(existingTask);
         }
         else
@@ -123,7 +125,8 @@ public class NotionSyncService : INotionSyncService
                 ProjectName = projectName,
                 ProjectCreatedAt = projectCreatedAt,
                 AssignmentCount = assignmentCount,
-                CompletedCount = completedCount
+                CompletedCount = completedCount,
+                Show = show
             };
             await context.Tasks.AddAsync(newTask);
         }
@@ -155,6 +158,20 @@ public class NotionSyncService : INotionSyncService
         }
 
         return 0;
+    }
+
+    private bool ExtractShow(NotionPage page)
+    {
+        if (page.Properties == null || !page.Properties.TryGetValue("show", out var prop))
+            return false;
+
+        // show is a formula returning a boolean
+        if (prop.Formula?.Boolean != null)
+        {
+            return prop.Formula.Boolean.Value;
+        }
+
+        return false;
     }
 
     private string ExtractTitle(NotionPage page)

@@ -31,6 +31,12 @@ namespace LogicCommandCenter.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AssignmentCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("CompletedCount")
+                        .HasColumnType("integer");
+
                     b.PrimitiveCollection<List<DateTime>>("CompletionHistory")
                         .HasColumnType("timestamp with time zone[]");
 
@@ -50,6 +56,9 @@ namespace LogicCommandCenter.Api.Migrations
                     b.Property<string>("ProjectName")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<bool>("Show")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Status")
                         .IsRequired()
