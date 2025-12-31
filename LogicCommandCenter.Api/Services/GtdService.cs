@@ -117,24 +117,27 @@ public class GtdService : IGtdService
             var now = DateTime.UtcNow;
             var thirtyDaysAgo = now.AddDays(-30);
 
-            // Get all tasks with project creation dates
-            // Multiple tasks may reference the same project (same ProjectCreatedAt date)
+            // Get all tasks with project names (non-empty ProjectName means task belongs to a project)
             var tasks = await context.Tasks
-                .Where(t => t.ProjectCreatedAt.HasValue)
-                .Select(t => t.ProjectCreatedAt!.Value)
+                .Where(t => !string.IsNullOrEmpty(t.ProjectName))
+                .Select(t => new { t.ProjectName, t.ProjectCreatedAt })
                 .ToListAsync();
 
-            // Deduplicate projects by their creation date (unique projects)
-            var uniqueProjectDates = tasks
+            // Count distinct active projects by ProjectName
+            var uniqueProjects = tasks
+                .Select(t => t.ProjectName)
                 .Distinct()
                 .ToList();
 
-            // Total count of unique active projects
-            var activeProjects = uniqueProjectDates.Count;
+            var activeProjects = uniqueProjects.Count;
 
             // Count unique projects created within the last 30 days
-            var projectsCreatedLast30Days = uniqueProjectDates
-                .Count(d => d >= thirtyDaysAgo);
+            // Group by ProjectName and check if the project has a creation date in the window
+            var projectsCreatedLast30Days = tasks
+                .Where(t => t.ProjectCreatedAt.HasValue && t.ProjectCreatedAt.Value >= thirtyDaysAgo)
+                .Select(t => t.ProjectName)
+                .Distinct()
+                .Count();
 
             return new ProjectMetrics
             {
