@@ -171,6 +171,33 @@ public enum SystemStatusType
 }
 
 /// <summary>
+/// Event fired when project metrics are updated (recalculated from Notion data).
+/// Contains the latest active project count and monthly delta for UI display.
+/// </summary>
+public record ProjectMetricsUpdatedEvent : DashboardEvent
+{
+    public override string EventType => "project_metrics_updated";
+    
+    /// <summary>
+    /// Total count of unique active projects
+    /// </summary>
+    public int ActiveProjects { get; init; }
+    
+    /// <summary>
+    /// Number of unique projects created in the last 30 days
+    /// </summary>
+    public int ProjectsCreatedLast30Days { get; init; }
+    
+    /// <summary>
+    /// Display string for the monthly delta (e.g., "+5 this month")
+    /// </summary>
+    public string MonthlyDelta { get; init; } = string.Empty;
+    
+    public override string Message => 
+        $"📊 Projects: {ActiveProjects} active ({MonthlyDelta})";
+}
+
+/// <summary>
 /// Event fired when a manual sync completes (triggered by refresh button).
 /// Used by UI to reset button state and show "Updated" confirmation.
 /// </summary>

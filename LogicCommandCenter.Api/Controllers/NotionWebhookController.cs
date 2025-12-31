@@ -256,6 +256,14 @@ public class NotionWebhookController : ControllerBase
             var metrics = await _gtdService.GetProjectMetricsAsync();
             _dashboardCache.UpdateProjectMetrics(metrics);
             
+            // Broadcast ProjectMetrics update via SSE
+            await _eventChannel.PublishAsync(new ProjectMetricsUpdatedEvent
+            {
+                ActiveProjects = metrics.ActiveProjects,
+                ProjectsCreatedLast30Days = metrics.ProjectsCreatedLast30Days,
+                MonthlyDelta = metrics.MonthlyDelta
+            });
+            
             _logger.LogDebug("Refreshed Project metrics: ActiveProjects={Active}, Last30Days={Last30Days}",
                 metrics.ActiveProjects, metrics.ProjectsCreatedLast30Days);
         }
