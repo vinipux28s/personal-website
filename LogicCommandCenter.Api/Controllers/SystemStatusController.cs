@@ -185,7 +185,7 @@ public class SystemStatusController : ControllerBase
             CodeCommits = commitStats.TotalCommits,
             UptimePercentage = 99.9,
             CommitTrend = commitStats.Trend,
-            ProjectTrend = projectMetrics.Trend
+            ProjectTrend = projectMetrics.MonthlyDelta
         };
     }
 }

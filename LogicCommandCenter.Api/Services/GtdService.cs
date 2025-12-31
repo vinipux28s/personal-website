@@ -115,41 +115,37 @@ public class GtdService : IGtdService
             var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
 
             var now = DateTime.UtcNow;
-            var startOfThisMonth = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-            var startOfLastMonth = startOfThisMonth.AddMonths(-1);
+            var thirtyDaysAgo = now.AddDays(-30);
 
-            // Get all tasks with project names
+            // Get all tasks with project creation dates
+            // Multiple tasks may reference the same project (same ProjectCreatedAt date)
             var tasks = await context.Tasks
-                .Where(t => !string.IsNullOrEmpty(t.ProjectName))
-                .Select(t => new { t.ProjectName, t.LastEdited })
+                .Where(t => t.ProjectCreatedAt.HasValue)
+                .Select(t => t.ProjectCreatedAt!.Value)
                 .ToListAsync();
 
-            // Count distinct active projects (all unique project names)
-            var activeProjects = tasks
-                .Select(t => t.ProjectName)
+            // Deduplicate projects by their creation date (unique projects)
+            var uniqueProjectDates = tasks
                 .Distinct()
-                .Count();
-
-            // Projects that first appeared this month
-            var projectsByFirstSeen = tasks
-                .GroupBy(t => t.ProjectName)
-                .Select(g => new { ProjectName = g.Key, FirstSeen = g.Min(t => t.LastEdited) })
                 .ToList();
 
-            var newThisMonth = projectsByFirstSeen.Count(p => p.FirstSeen >= startOfThisMonth);
-            var newLastMonth = projectsByFirstSeen.Count(p => p.FirstSeen >= startOfLastMonth && p.FirstSeen < startOfThisMonth);
+            // Total count of unique active projects
+            var activeProjects = uniqueProjectDates.Count;
+
+            // Count unique projects created within the last 30 days
+            var projectsCreatedLast30Days = uniqueProjectDates
+                .Count(d => d >= thirtyDaysAgo);
 
             return new ProjectMetrics
             {
                 ActiveProjects = activeProjects,
-                NewThisMonth = newThisMonth,
-                NewLastMonth = newLastMonth
+                ProjectsCreatedLast30Days = projectsCreatedLast30Days
             };
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to fetch project metrics from database");
-            return new ProjectMetrics { ActiveProjects = 0, NewThisMonth = 0, NewLastMonth = 0 };
+            return new ProjectMetrics { ActiveProjects = 0, ProjectsCreatedLast30Days = 0 };
         }
     }
 

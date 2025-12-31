@@ -105,14 +105,23 @@ public record SystemMetrics
 }
 
 /// <summary>
-/// Project metrics from local database
+/// Project metrics from local database.
+/// Counts unique projects based on ProjectCreatedAt dates.
 /// </summary>
 public record ProjectMetrics
 {
+    /// <summary>
+    /// Total count of unique active projects (distinct by ProjectCreatedAt date).
+    /// </summary>
     public int ActiveProjects { get; init; }
-    public int NewThisMonth { get; init; }
-    public int NewLastMonth { get; init; }
-    public string Trend => NewThisMonth >= NewLastMonth 
-        ? $"+{NewThisMonth} this month" 
-        : $"-{NewLastMonth - NewThisMonth} vs last month";
+    
+    /// <summary>
+    /// Number of unique projects created within the last 30 days.
+    /// </summary>
+    public int ProjectsCreatedLast30Days { get; init; }
+    
+    /// <summary>
+    /// Display string for the monthly delta (e.g., "+5 this month").
+    /// </summary>
+    public string MonthlyDelta => $"+{ProjectsCreatedLast30Days} this month";
 }
