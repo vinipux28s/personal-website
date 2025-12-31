@@ -32,16 +32,8 @@ public class TodoTask
     public int AssignmentCount { get; set; }
 
     /// <summary>
-    /// Number of times this task was completed in the last 30 days (from Site_Completed_Count).
+    /// Number of times this task was completed in the last 14 days (from Site_Completed_Count).
     /// Supports habit/recurring tasks.
     /// </summary>
     public int CompletedCount { get; set; }
-
-    /// <summary>
-    /// Whether this task should be shown/tracked (from show formula property).
-    /// </summary>
-    public bool Show { get; set; }
-
-    [Obsolete("Use AssignmentCount and CompletedCount instead")]
-    public List<DateTime>? CompletionHistory { get; set; } = new();
 }
