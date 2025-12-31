@@ -91,7 +91,10 @@ public class NotionWebhookController : ControllerBase
             // 6. Update GTD metrics in cache
             await RefreshGtdMetricsAsync();
             
-            // 7. Update sync timestamp
+            // 7. Update Project metrics in cache
+            await RefreshProjectMetricsAsync();
+            
+            // 8. Update sync timestamp
             _dashboardCache.UpdateSyncTimestamp("notion");
             
             return Ok(new { 
@@ -126,6 +129,7 @@ public class NotionWebhookController : ControllerBase
         try
         {
             await RefreshGtdMetricsAsync();
+            await RefreshProjectMetricsAsync();
             _dashboardCache.UpdateSyncTimestamp("notion");
             
             await _eventChannel.PublishAsync(new SystemStatusEvent
@@ -137,12 +141,13 @@ public class NotionWebhookController : ControllerBase
             
             return Ok(new { 
                 message = "Refreshed",
-                metrics = _dashboardCache.GtdMetrics
+                gtdMetrics = _dashboardCache.GtdMetrics,
+                projectMetrics = _dashboardCache.ProjectMetrics
             });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error refreshing GTD metrics");
+            _logger.LogError(ex, "Error refreshing metrics");
             return StatusCode(500, "Internal server error");
         }
     }
@@ -238,6 +243,25 @@ public class NotionWebhookController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to refresh GTD metrics");
+        }
+    }
+
+    /// <summary>
+    /// Refresh Project metrics from the database and update cache.
+    /// </summary>
+    private async Task RefreshProjectMetricsAsync()
+    {
+        try
+        {
+            var metrics = await _gtdService.GetProjectMetricsAsync();
+            _dashboardCache.UpdateProjectMetrics(metrics);
+            
+            _logger.LogDebug("Refreshed Project metrics: ActiveProjects={Active}, Last30Days={Last30Days}",
+                metrics.ActiveProjects, metrics.ProjectsCreatedLast30Days);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to refresh Project metrics");
         }
     }
 
