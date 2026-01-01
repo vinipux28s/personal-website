@@ -946,7 +946,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                   data-section="feedback"
                   className={`transition-all duration-500 rounded-lg ${
                     feedbackGlowing 
-                      ? 'shadow-[0_0_30px_rgba(0,112,243,0.6)] ring-2 ring-[#0070f3]/50' 
+                      ? 'shadow-[0_0_30px_rgba(0,112,243,0.6)] ring-2 ring-[#0070f3]/50 p-3 -m-3' 
                       : ''
                   }`}
                 >
