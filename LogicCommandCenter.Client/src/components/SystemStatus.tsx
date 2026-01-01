@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 import { 
@@ -366,7 +366,7 @@ function FeedbackSection() {
   );
 }
 
-export function SystemStatus() {
+export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, ref) => {
   // SignalR hook with change detection (sonner toasts handled internally)
   const { status, gtdVelocity, githubDashboard, isConnected, loading, error, lastSynced } = useSystemStatus();
   
@@ -374,6 +374,11 @@ export function SystemStatus() {
   const [highlightedSection, setHighlightedSection] = useState<'gym' | 'github' | 'gtd' | null>(null);
   const [highlightedElement, setHighlightedElement] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
+  // Expose toggleSidebar to parent via ref
+  useImperativeHandle(ref, () => ({
+    toggleSidebar: () => setIsOpen(prev => !prev),
+  }));
 
   // Navigate to section and highlight specific element
   const navigateToSection = useCallback((section: 'gym' | 'github' | 'gtd', targetElement?: string) => {
@@ -934,4 +939,6 @@ export function SystemStatus() {
       </AnimatePresence>
     </>
   );
-}
+});
+
+SystemStatus.displayName = 'SystemStatus';
