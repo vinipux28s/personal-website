@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, createContext, useContext } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  MessageSquare, Send, 
-  ChevronDown, ChevronUp, Reply, Check, CheckCircle, Circle, 
+  MessageSquare,
+  ChevronDown, ChevronUp, Check, CheckCircle, Circle, 
   Bug, Lightbulb, HelpCircle, Sparkles, MapPin, Globe, Shield,
-  MoreHorizontal, Bold, Italic, Code, Link as LinkIcon, Eye, Edit3, User, Folder
+  MoreHorizontal, Bold, Italic, Code, Link as LinkIcon
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useGuestbookHub } from '../api/guestbookHub';
@@ -68,15 +68,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     </AdminContext.Provider>
   );
 }
-
-const AVAILABLE_EMOJIS = [
-  { emoji: '👍', label: 'thumbs up' },
-  { emoji: '❤️', label: 'heart' },
-  { emoji: '🎉', label: 'party' },
-  { emoji: '⚡', label: 'zap' },
-  { emoji: '😄', label: 'smile' },
-  { emoji: '⭐', label: 'star' },
-];
 
 const LABEL_ICONS: Record<CommentLabel, React.ReactNode> = {
   feedback: <MessageSquare className="h-3 w-3" />,
@@ -612,60 +603,79 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
         )}
       </AnimatePresence>
 
-      {/* Comments/Issues List */}
-      <div className="space-y-4">
-        <AnimatePresence mode="popLayout">
-          {displayedComments.map((comment) => (
-            <CommentCard
-              key={comment.id}
-              comment={comment}
-              isAdmin={isAdmin}
-              authorName={authorName}
-              onReact={handleAddReaction}
-              onUpdateStatus={handleUpdateStatus}
-              onReply={(parentId) => {
-                setReplyingTo(parentId);
-                setShowForm(false);
-              }}
-              replyingTo={replyingTo}
-              onSubmitReply={(e, parentId) => handleSubmitComment(e, parentId)}
-              replyContent={content}
-              setReplyContent={setContent}
-              isSubmitting={isSubmitting}
-              onCancelReply={() => setReplyingTo(null)}
-              formatDate={formatDate}
-              getReactionCount={getReactionCount}
-            />
-          ))}
-        </AnimatePresence>
+      {/* Comments/Issues List - GitHub Style */}
+      <div className="rounded-lg border border-[#30363d] bg-[#0d1117]">
+        {/* Header */}
+        <div className="flex items-center gap-3 border-b border-[#30363d] px-4 py-3">
+          <div className="flex items-center gap-2">
+            <Circle className="h-4 w-4 text-white" />
+            <span className="text-sm font-semibold text-white">
+              {comments.filter(c => c.status === 'open').length} Open
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <CheckCircle className="h-4 w-4 text-gray-500" />
+            <span className="text-sm text-gray-500">
+              {comments.filter(c => c.status === 'closed' || c.status === 'resolved').length} Closed
+            </span>
+          </div>
+        </div>
 
-        {comments.length === 0 && (
-          <div className="rounded-xl border border-dashed border-white/10 bg-white/5 p-8 text-center">
+        {comments.length === 0 ? (
+          <div className="p-8 text-center">
             <MessageSquare className="mx-auto mb-2 h-8 w-8 text-gray-600" />
             <p className="text-sm text-gray-500">No issues yet. Be the first to share feedback!</p>
+          </div>
+        ) : (
+          <div>
+            <AnimatePresence mode="popLayout">
+              {displayedComments.map((comment, index) => (
+                <CommentCard
+                  key={comment.id}
+                  comment={comment}
+                  isAdmin={isAdmin}
+                  authorName={authorName}
+                  onReact={handleAddReaction}
+                  onUpdateStatus={handleUpdateStatus}
+                  onReply={(parentId) => {
+                    setReplyingTo(parentId);
+                    setShowForm(false);
+                  }}
+                  replyingTo={replyingTo}
+                  onSubmitReply={(e, parentId) => handleSubmitComment(e, parentId)}
+                  replyContent={content}
+                  setReplyContent={setContent}
+                  isSubmitting={isSubmitting}
+                  onCancelReply={() => setReplyingTo(null)}
+                  formatDate={formatDate}
+                  getReactionCount={getReactionCount}
+                  isLast={index === displayedComments.length - 1}
+                />
+              ))}
+            </AnimatePresence>
           </div>
         )}
 
         {/* Load More Button */}
         {hasMoreComments && (
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => setShowAllComments(!showAllComments)}
-            className="w-full flex items-center justify-center gap-2 rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-gray-400 transition-colors hover:bg-white/10 hover:text-white"
-          >
-            {showAllComments ? (
-              <>
-                <ChevronUp className="h-4 w-4" />
-                Show Less
-              </>
-            ) : (
-              <>
-                <ChevronDown className="h-4 w-4" />
-                Load More ({comments.length - maxInitialComments} more)
-              </>
-            )}
-          </motion.button>
+          <div className="border-t border-[#30363d] px-4 py-3">
+            <button
+              onClick={() => setShowAllComments(!showAllComments)}
+              className="w-full rounded-md border border-[#30363d] bg-[#21262d] px-4 py-2 text-sm text-gray-300 transition-colors hover:bg-[#30363d] hover:text-white flex items-center justify-center gap-2"
+            >
+              {showAllComments ? (
+                <>
+                  <ChevronUp className="h-4 w-4" />
+                  Show Less
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="h-4 w-4" />
+                  Load {comments.length - maxInitialComments} More
+                </>
+              )}
+            </button>
+          </div>
         )}
       </div>
     </div>
@@ -688,6 +698,7 @@ interface CommentCardProps {
   formatDate: (date: string) => string;
   getReactionCount: (comment: Comment, emoji: string) => number;
   depth?: number;
+  isLast?: boolean;
 }
 
 function CommentCard({
@@ -706,202 +717,306 @@ function CommentCard({
   formatDate,
   getReactionCount,
   depth = 0,
+  isLast = false,
 }: CommentCardProps) {
   const [showStatusMenu, setShowStatusMenu] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const labelConfig = LABEL_CONFIG[comment.label as CommentLabel] || LABEL_CONFIG.feedback;
   const statusConfig = STATUS_CONFIG[comment.status as CommentStatus] || STATUS_CONFIG.open;
+  const isOpen = comment.status === 'open' || comment.status === 'in-progress';
 
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      className={`rounded-xl border border-white/10 bg-white/5 ${depth > 0 ? 'ml-6 mt-3' : ''}`}
-    >
-      <div className="p-4">
-        {/* Header */}
-        <div className="mb-2 flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Label Badge */}
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs ${labelConfig.bgColor} ${labelConfig.color} border`}>
-              {LABEL_ICONS[comment.label as CommentLabel]}
-              <span className="capitalize">{comment.label}</span>
-            </span>
-            
-            {/* Status Badge */}
-            <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs ${statusConfig.bgColor} ${statusConfig.color}`}>
-              {comment.status === 'open' && <Circle className="h-2.5 w-2.5" />}
-              {comment.status === 'in-progress' && <MoreHorizontal className="h-2.5 w-2.5" />}
-              {(comment.status === 'resolved' || comment.status === 'closed') && <CheckCircle className="h-2.5 w-2.5" />}
-              {statusConfig.label}
-            </span>
-
-            <span className="text-sm font-medium text-white">{comment.authorName}</span>
-            <span className="text-xs text-gray-500">• {formatDate(comment.createdAt)}</span>
+  if (depth > 0) {
+    // Nested reply - keep original styling
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        className="ml-6 mt-3 rounded-xl border border-white/10 bg-white/5"
+      >
+        <div className="p-4">
+          {/* Existing nested comment styling */}
+          <div className="mb-2 flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs ${labelConfig.bgColor} ${labelConfig.color} border`}>
+                {LABEL_ICONS[comment.label as CommentLabel]}
+                <span className="capitalize">{comment.label}</span>
+              </span>
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs ${statusConfig.bgColor} ${statusConfig.color}`}>
+                {comment.status === 'open' && <Circle className="h-2.5 w-2.5" />}
+                {comment.status === 'in-progress' && <MoreHorizontal className="h-2.5 w-2.5" />}
+                {(comment.status === 'resolved' || comment.status === 'closed') && <CheckCircle className="h-2.5 w-2.5" />}
+                {statusConfig.label}
+              </span>
+              <span className="text-sm font-medium text-white">{comment.authorName}</span>
+              <span className="text-xs text-gray-500">• {formatDate(comment.createdAt)}</span>
+            </div>
           </div>
-
-          {/* Admin Controls */}
-          {isAdmin && (
-            <div className="relative">
-              <button
-                onClick={() => setShowStatusMenu(!showStatusMenu)}
-                className="p-1 rounded hover:bg-white/10 text-gray-400 hover:text-white"
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </button>
-              
-              <AnimatePresence>
-                {showStatusMenu && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    className="absolute right-0 top-full mt-1 z-20 w-40 rounded-lg border border-white/10 bg-[#1a1a24] shadow-xl overflow-hidden"
-                  >
-                    {(Object.keys(STATUS_CONFIG) as CommentStatus[]).map((status) => (
-                      <button
-                        key={status}
-                        onClick={() => {
-                          onUpdateStatus(comment.id, status);
-                          setShowStatusMenu(false);
-                        }}
-                        className={`w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-white/10 transition-colors ${
-                          comment.status === status ? STATUS_CONFIG[status].color : 'text-gray-400'
-                        }`}
-                      >
-                        {comment.status === status && <Check className="h-3 w-3" />}
-                        {STATUS_CONFIG[status].label}
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+          {isAdmin && (comment.ipAddress || comment.location) && (
+            <div className="mb-2 flex items-center gap-3 text-xs text-gray-500">
+              {comment.location && (
+                <span className="flex items-center gap-1">
+                  <MapPin className="h-3 w-3" />
+                  {comment.location}
+                </span>
+              )}
+              {comment.ipAddress && (
+                <span className="flex items-center gap-1">
+                  <Globe className="h-3 w-3" />
+                  {comment.ipAddress}
+                </span>
+              )}
             </div>
           )}
-        </div>
-
-        {/* Admin Info */}
-        {isAdmin && (comment.ipAddress || comment.location) && (
-          <div className="mb-2 flex items-center gap-3 text-xs text-gray-500">
-            {comment.location && (
-              <span className="flex items-center gap-1">
-                <MapPin className="h-3 w-3" />
-                {comment.location}
-              </span>
-            )}
-            {comment.ipAddress && (
-              <span className="flex items-center gap-1">
-                <Globe className="h-3 w-3" />
-                {comment.ipAddress}
-              </span>
+          <p className="whitespace-pre-wrap text-sm text-gray-300 break-words">{comment.content}</p>
+          <div className="mt-3 flex items-center gap-4">
+            <button
+              onClick={() => onReply(comment.id)}
+              className="flex items-center gap-1 text-xs text-gray-400 hover:text-white"
+            >
+              <MessageSquare className="h-3 w-3" />
+              Reply
+            </button>
+            {comment.reactions && comment.reactions.length > 0 && (
+              <div className="flex items-center gap-2">
+                {['👍', '❤️', '🎉', '🚀'].map(emoji => {
+                  const count = getReactionCount(comment, emoji);
+                  if (count === 0) return null;
+                  return (
+                    <button
+                      key={emoji}
+                      onClick={() => onReact(comment.id, emoji)}
+                      className="flex items-center gap-1 rounded px-2 py-0.5 text-xs bg-white/5 hover:bg-white/10"
+                    >
+                      {emoji} {count}
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </div>
-        )}
-
-        {/* Content */}
-        <div className="prose prose-invert prose-sm mb-3 max-w-none text-gray-300">
-          {comment.content}
         </div>
+      </motion.div>
+    );
+  }
 
-        {/* Actions */}
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Reactions */}
-          {AVAILABLE_EMOJIS.map(({ emoji, label }) => {
-            const count = getReactionCount(comment, emoji);
-            return (
-              <motion.button
-                key={emoji}
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => onReact(comment.id, emoji)}
-                className={`flex items-center gap-1 rounded-full border px-2 py-1 text-xs transition-colors ${
-                  count > 0
-                    ? 'border-[#0070f3]/50 bg-[#0070f3]/10 text-[#0070f3]'
-                    : 'border-white/10 bg-white/5 text-gray-500 hover:border-white/20 hover:bg-white/10'
-                }`}
-                title={label}
-              >
-                <span>{emoji}</span>
-                {count > 0 && <span className="font-medium">{count}</span>}
-              </motion.button>
-            );
-          })}
-
-          {/* Reply Button */}
-          <button
-            onClick={() => onReply(comment.id)}
-            className="flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-2 py-1 text-xs text-gray-500 hover:border-white/20 hover:bg-white/10 hover:text-white transition-colors"
-          >
-            <Reply className="h-3 w-3" />
-            Reply
-          </button>
-        </div>
-
-        {/* Reply Form */}
-        <AnimatePresence>
-          {replyingTo === comment.id && (
-            <motion.form
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              onSubmit={(e) => onSubmitReply(e, comment.id)}
-              className="mt-3 pt-3 border-t border-white/10"
-            >
-              <textarea
-                placeholder="Write a reply..."
-                value={replyContent}
-                onChange={(e) => setReplyContent(e.target.value)}
-                rows={2}
-                className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-[#0070f3]/50 focus:outline-none resize-none mb-2"
-                required
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={onCancelReply}
-                  className="px-3 py-1.5 text-xs text-gray-400 hover:text-white"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="flex items-center gap-1 rounded-lg bg-[#0070f3] px-3 py-1.5 text-xs text-white hover:bg-[#0060d3] disabled:opacity-50"
-                >
-                  <Send className="h-3 w-3" />
-                  {isSubmitting ? 'Posting...' : 'Reply'}
-                </button>
-              </div>
-            </motion.form>
+  // GitHub-style issue list item
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className={`group ${!isLast ? 'border-b border-[#30363d]' : ''}`}
+    >
+      <div className="flex gap-3 px-4 py-3 hover:bg-[#161b22] transition-colors">
+        {/* Status Icon */}
+        <div className="flex-shrink-0 pt-1">
+          {isOpen ? (
+            <Circle className="h-4 w-4 text-[#3fb950]" />
+          ) : (
+            <CheckCircle className="h-4 w-4 text-[#8957e5]" />
           )}
-        </AnimatePresence>
-      </div>
-
-      {/* Nested Replies */}
-      {comment.replies && comment.replies.length > 0 && (
-        <div className="border-t border-white/5 px-4 pb-4">
-          {comment.replies.map((reply) => (
-            <CommentCard
-              key={reply.id}
-              comment={reply}
-              isAdmin={isAdmin}
-              authorName={authorName}
-              onReact={onReact}
-              onUpdateStatus={onUpdateStatus}
-              onReply={onReply}
-              replyingTo={replyingTo}
-              onSubmitReply={onSubmitReply}
-              replyContent={replyContent}
-              setReplyContent={setReplyContent}
-              isSubmitting={isSubmitting}
-              onCancelReply={onCancelReply}
-              formatDate={formatDate}
-              getReactionCount={getReactionCount}
-              depth={depth + 1}
-            />
-          ))}
         </div>
-      )}
+
+        {/* Issue Content */}
+        <div className="flex-1 min-w-0">
+          {/* Title and Labels */}
+          <div className="flex items-start gap-2 mb-1">
+            <button
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="text-sm font-semibold text-white hover:text-[#58a6ff] text-left flex-1"
+            >
+              {comment.content.split('\n')[0].slice(0, 100) || 'Untitled Issue'}
+            </button>
+            
+            {/* Labels */}
+            <div className="flex items-center gap-1 flex-shrink-0">
+              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs ${labelConfig.bgColor} ${labelConfig.color} border border-transparent`}>
+                {LABEL_ICONS[comment.label as CommentLabel]}
+                <span className="capitalize">{comment.label}</span>
+              </span>
+            </div>
+          </div>
+
+          {/* Metadata */}
+          <div className="flex items-center gap-2 text-xs text-gray-500 flex-wrap">
+            <span>
+              #{comment.id} opened {formatDate(comment.createdAt)} by {comment.authorName}
+            </span>
+            
+            {/* Reaction Summary */}
+            {comment.reactions && comment.reactions.length > 0 && (
+              <>
+                <span>•</span>
+                <div className="flex items-center gap-1">
+                  {['👍', '❤️', '🎉', '🚀'].map(emoji => {
+                    const count = getReactionCount(comment, emoji);
+                    if (count === 0) return null;
+                    return (
+                      <button
+                        key={emoji}
+                        onClick={() => onReact(comment.id, emoji)}
+                        className="flex items-center gap-0.5 hover:text-white"
+                      >
+                        {emoji} {count}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
+            )}
+
+            {/* Admin Info - Inline */}
+            {isAdmin && (comment.ipAddress || comment.location) && (
+              <>
+                <span>•</span>
+                {comment.location && (
+                  <span className="flex items-center gap-1">
+                    <MapPin className="h-3 w-3" />
+                    {comment.location}
+                  </span>
+                )}
+                {comment.ipAddress && (
+                  <span className="flex items-center gap-1">
+                    <Globe className="h-3 w-3" />
+                    {comment.ipAddress}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Expanded Content */}
+          <AnimatePresence>
+            {isExpanded && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                className="mt-3"
+              >
+                <div className="rounded-md border border-[#30363d] bg-[#0d1117] p-3">
+                  <p className="whitespace-pre-wrap text-sm text-gray-300 break-words">
+                    {comment.content.split('\n').slice(1).join('\n') || comment.content}
+                  </p>
+                </div>
+                
+                {/* Actions */}
+                <div className="mt-3 flex items-center gap-4">
+                  <button
+                    onClick={() => onReply(comment.id)}
+                    className="flex items-center gap-1 text-xs text-gray-400 hover:text-white"
+                  >
+                    <MessageSquare className="h-3 w-3" />
+                    Reply
+                  </button>
+                  
+                  {isAdmin && (
+                    <div className="relative">
+                      <button
+                        onClick={() => setShowStatusMenu(!showStatusMenu)}
+                        className="flex items-center gap-1 text-xs text-gray-400 hover:text-white"
+                      >
+                        <MoreHorizontal className="h-3 w-3" />
+                        Change Status
+                      </button>
+                      
+                      <AnimatePresence>
+                        {showStatusMenu && (
+                          <motion.div
+                            initial={{ opacity: 0, scale: 0.95 }}
+                            animate={{ opacity: 1, scale: 1 }}
+                            exit={{ opacity: 0, scale: 0.95 }}
+                            className="absolute left-0 top-full mt-1 z-20 w-40 rounded-lg border border-[#30363d] bg-[#161b22] shadow-xl overflow-hidden"
+                          >
+                            {(Object.keys(STATUS_CONFIG) as CommentStatus[]).map((status) => (
+                              <button
+                                key={status}
+                                onClick={() => {
+                                  onUpdateStatus(comment.id, status);
+                                  setShowStatusMenu(false);
+                                }}
+                                className={`w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-[#21262d] transition-colors ${
+                                  comment.status === status ? STATUS_CONFIG[status].color : 'text-gray-400'
+                                }`}
+                              >
+                                {comment.status === status && <Check className="h-3 w-3" />}
+                                {STATUS_CONFIG[status].label}
+                              </button>
+                            ))}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  )}
+                </div>
+
+                {/* Reply Form */}
+                {replyingTo === comment.id && (
+                  <motion.form
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: 'auto' }}
+                    exit={{ opacity: 0, height: 0 }}
+                    onSubmit={(e) => onSubmitReply(e, comment.id)}
+                    className="mt-3"
+                  >
+                    <textarea
+                      value={replyContent}
+                      onChange={(e) => setReplyContent(e.target.value)}
+                      placeholder="Write a reply..."
+                      className="w-full rounded-md border border-[#30363d] bg-[#0d1117] px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-[#58a6ff] focus:outline-none resize-none"
+                      rows={3}
+                      required
+                    />
+                    <div className="mt-2 flex gap-2">
+                      <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="rounded-md bg-[#238636] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2ea043] disabled:opacity-50"
+                      >
+                        {isSubmitting ? 'Replying...' : 'Reply'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onCancelReply}
+                        className="rounded-md border border-[#30363d] bg-transparent px-3 py-1.5 text-xs text-gray-300 hover:bg-[#21262d]"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </motion.form>
+                )}
+
+                {/* Nested Replies */}
+                {comment.replies && comment.replies.length > 0 && (
+                  <div className="mt-3 space-y-3">
+                    {comment.replies.map((reply) => (
+                      <CommentCard
+                        key={reply.id}
+                        comment={reply}
+                        isAdmin={isAdmin}
+                        authorName={authorName}
+                        onReact={onReact}
+                        onUpdateStatus={onUpdateStatus}
+                        onReply={onReply}
+                        replyingTo={replyingTo}
+                        onSubmitReply={onSubmitReply}
+                        replyContent={replyContent}
+                        setReplyContent={setReplyContent}
+                        isSubmitting={isSubmitting}
+                        onCancelReply={onCancelReply}
+                        formatDate={formatDate}
+                        getReactionCount={getReactionCount}
+                        depth={depth + 1}
+                      />
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
     </motion.div>
   );
 }
