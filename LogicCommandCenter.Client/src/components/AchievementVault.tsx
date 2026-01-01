@@ -126,13 +126,18 @@ export function AchievementVault() {
           viewport={{ once: true }}
           className="mb-6"
         >
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 mb-4 backdrop-blur-sm">
-            <Target className="h-4 w-4 text-[#0070f3]" />
-            <span className="text-sm text-gray-400 font-mono">achievement.ledger</span>
+          <div className="flex items-center gap-3 mb-1">
+            <h3 className="text-white" style={{ fontSize: '2rem', fontWeight: 600 }}>
+              Complete Archive
+            </h3>
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 backdrop-blur-sm">
+              <Target className="h-4 w-4 text-[#0070f3]" />
+              <span className="text-sm text-gray-400 font-mono">achievement.ledger</span>
+            </div>
           </div>
-          <h3 className="text-white" style={{ fontSize: '2rem', fontWeight: 600 }}>
-            Complete Archive
-          </h3>
+          <p className="text-gray-500 max-w-2xl text-sm">
+            A comprehensive record of academic excellence, technical achievements, and competitive successes
+          </p>
         </motion.div>
 
         {/* Search and Filter Controls */}
