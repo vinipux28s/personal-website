@@ -132,8 +132,7 @@ public class DashboardCache : IDashboardCache
     public void UpdateProjectMetrics(ProjectMetrics metrics)
     {
         _cache[KeyProjectMetrics] = metrics;
-        _logger.LogDebug("Updated ProjectMetrics cache: ActiveProjects={Active}, Last30Days={Last30Days}", 
-            metrics.ActiveProjects, metrics.ProjectsCreatedLast30Days);
+        _logger.LogDebug("Updated ProjectMetrics cache: ActiveProjects={Active}", metrics.ActiveProjects);
     }
     
     public IReadOnlyList<DashboardEvent> RecentEvents

@@ -328,7 +328,7 @@ export function useSystemStatus(): UseSystemStatusResult {
     });
 
     // Project metrics update
-    connection.on('ReceiveProjectMetrics', (metrics: { activeProjects: number; projectsCreatedLast30Days: number; monthlyDelta: string }) => {
+    connection.on('ReceiveProjectMetrics', (metrics: { activeProjects: number }) => {
       console.log('Received Project metrics update:', metrics);
       
       const prevProjects = prevActiveProjectsRef.current;
@@ -346,8 +346,7 @@ export function useSystemStatus(): UseSystemStatusResult {
         ...prev, 
         system: {
           ...prev.system,
-          activeProjects: metrics.activeProjects,
-          projectTrend: metrics.monthlyDelta
+          activeProjects: metrics.activeProjects
         },
         timestamp: new Date().toISOString() 
       } : prev);

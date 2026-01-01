@@ -277,8 +277,7 @@ public class NotionWebhookController : ControllerBase
             // Broadcast ProjectMetrics update via SignalR
             await _hubContext.Clients.All.SendAsync("ReceiveProjectMetrics", metrics);
             
-            _logger.LogDebug("Refreshed Project metrics: ActiveProjects={Active}, Last30Days={Last30Days}",
-                metrics.ActiveProjects, metrics.ProjectsCreatedLast30Days);
+            _logger.LogDebug("Refreshed Project metrics: ActiveProjects={Active}", metrics.ActiveProjects);
         }
         catch (Exception ex)
         {

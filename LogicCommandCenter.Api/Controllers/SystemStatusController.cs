@@ -41,9 +41,9 @@ public class SystemStatusController : ControllerBase
         var gymStatus = _dashboardCache.GymStatus;
         var githubData = _dashboardCache.GitHubData;
         
-        // GTD metrics come from local database (cheap)
+        // GTD metrics from cache, fallback to DB if cache is empty
         var gtdMetrics = _dashboardCache.GtdMetrics ?? await _gtdService.GetGtdMetricsAsync();
-        var projectMetrics = await _gtdService.GetProjectMetricsAsync();
+        var projectMetrics = _dashboardCache.ProjectMetrics ?? new ProjectMetrics { ActiveProjects = 0 };
 
         var response = new SystemStatusResponse
         {
@@ -184,8 +184,7 @@ public class SystemStatusController : ControllerBase
             ActiveProjects = projectMetrics.ActiveProjects,
             CodeCommits = commitStats.TotalCommits,
             UptimePercentage = 99.9,
-            CommitTrend = commitStats.Trend,
-            ProjectTrend = projectMetrics.MonthlyDelta
+            CommitTrend = commitStats.Trend
         };
     }
 }

@@ -454,7 +454,6 @@ export function SystemStatus() {
     activeProjects: status?.system?.activeProjects ?? 0,
     codeCommits: githubDashboard?.commitStats?.totalCommits ?? status?.system?.codeCommits ?? 0,
     commitTrend: githubDashboard?.commitStats?.trend ?? status?.system?.commitTrend ?? '+0%',
-    projectTrend: status?.system?.projectTrend ?? '+0 this month',
   };
 
   const codingStreak = githubDashboard?.codingStreak ?? { currentStreak: 0, longestStreak: 0, recentContributions: [] };
@@ -700,7 +699,6 @@ export function SystemStatus() {
                               </div>
                               <div className="flex items-baseline gap-2">
                                 <span className="text-xl font-bold text-white">{system.activeProjects}</span>
-                                <span className="text-xs text-emerald-400 font-medium">{system.projectTrend}</span>
                               </div>
                             </div>
                           </Tooltip>

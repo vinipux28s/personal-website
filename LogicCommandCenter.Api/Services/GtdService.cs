@@ -95,41 +95,19 @@ public class GtdService : IGtdService
             using var scope = _scopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
 
-            var now = DateTime.UtcNow;
-            var thirtyDaysAgo = now.AddDays(-30);
-
-            // Get all tasks with project names (non-empty ProjectName means task belongs to a project)
-            var tasks = await context.Tasks
-                .Where(t => !string.IsNullOrEmpty(t.ProjectName))
-                .Select(t => new { t.ProjectName, t.ProjectCreatedAt })
-                .ToListAsync();
-
             // Count distinct active projects by ProjectName
-            var uniqueProjects = tasks
+            var activeProjects = await context.Tasks
+                .Where(t => !string.IsNullOrEmpty(t.ProjectName))
                 .Select(t => t.ProjectName)
                 .Distinct()
-                .ToList();
+                .CountAsync();
 
-            var activeProjects = uniqueProjects.Count;
-
-            // Count unique projects created within the last 30 days
-            // Group by ProjectName and check if the project has a creation date in the window
-            var projectsCreatedLast30Days = tasks
-                .Where(t => t.ProjectCreatedAt.HasValue && t.ProjectCreatedAt.Value >= thirtyDaysAgo)
-                .Select(t => t.ProjectName)
-                .Distinct()
-                .Count();
-
-            return new ProjectMetrics
-            {
-                ActiveProjects = activeProjects,
-                ProjectsCreatedLast30Days = projectsCreatedLast30Days
-            };
+            return new ProjectMetrics { ActiveProjects = activeProjects };
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to fetch project metrics from database");
-            return new ProjectMetrics { ActiveProjects = 0, ProjectsCreatedLast30Days = 0 };
+            return new ProjectMetrics { ActiveProjects = 0 };
         }
     }
 
