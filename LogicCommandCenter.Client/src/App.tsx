@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
-import { Github, Linkedin, Mail, Code2, Layers, Sparkles, Download } from 'lucide-react';
+import { Github, Linkedin, Mail, Code2, Layers, Sparkles, Download, MessageSquare, Calendar, Clock } from 'lucide-react';
 import { Toaster } from 'sonner';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { ParticleMesh } from './components/ParticleMesh';
 import { AchievementVault } from './components/AchievementVault';
 import { ProjectsSection } from './components/ProjectSlider';
@@ -9,8 +9,10 @@ import { LogicStream } from './components/LogicStream';
 import { SystemStatus } from './components/SystemStatus';
 import { InteractiveMap } from './components/InteractiveMap';
 import { ContactModal } from './components/ContactModal';
+import { QuickContactModal } from './components/QuickContactModal';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
+import { NAVIGATE_TO_SECTION_EVENT } from './hooks/useSystemStatus';
 
 // Tech stack with real icons
 const techStack = [
@@ -24,11 +26,28 @@ const techStack = [
 
 export default function App() {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
+  const [isQuickContactOpen, setIsQuickContactOpen] = useState(false);
+  const systemStatusRef = useRef<{ toggleSidebar: () => void }>(null);
+
+  const handleShareFeedback = () => {
+    // Open system status sidebar
+    systemStatusRef.current?.toggleSidebar();
+    
+    // Wait for sidebar animation, then navigate to feedback section
+    setTimeout(() => {
+      window.dispatchEvent(new CustomEvent(NAVIGATE_TO_SECTION_EVENT, {
+        detail: { section: 'feedback' }
+      }));
+    }, 300);
+  };
 
   return (
     <div className="h-screen overflow-y-scroll snap-y snap-mandatory bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
       {/* Contact Modal */}
       <ContactModal isOpen={isContactModalOpen} onClose={() => setIsContactModalOpen(false)} />
+      
+      {/* Quick Contact Modal */}
+      <QuickContactModal isOpen={isQuickContactOpen} onClose={() => setIsQuickContactOpen(false)} />
       
       {/* Toast notifications - always visible regardless of panel state */}
       <Toaster 
@@ -46,7 +65,7 @@ export default function App() {
       />
       
       {/* System Status Sidebar */}
-      <SystemStatus />
+      <SystemStatus ref={systemStatusRef} />
 
       {/* Hero Section - Compact Bento Grid */}
       <section className="relative h-screen flex items-center justify-center overflow-hidden border-b border-white/5 snap-start snap-always">
@@ -312,34 +331,112 @@ export default function App() {
       {/* Footer */}
       <footer id="contact" className="border-t border-white/5 h-screen flex items-center snap-start snap-always">
         <div className="container mx-auto px-6 max-w-6xl w-full">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-[#0070f3] to-[#00c3ff] flex items-center justify-center">
-                <span className="text-white font-bold text-base">O</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+            {/* Left - Branding & Status */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2.5">
+                <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-[#0070f3] to-[#00c3ff] flex items-center justify-center">
+                  <span className="text-white font-bold text-base">O</span>
+                </div>
+                <div>
+                  <span className="text-white font-medium text-sm">Oleksandr Vinichenko</span>
+                  <p className="text-[10px] text-gray-500">Engineering with precision</p>
+                </div>
               </div>
-              <div>
-                <span className="text-white font-medium text-sm">Oleksandr Vinichenko</span>
-                <p className="text-[10px] text-gray-500">Engineering with precision</p>
+              
+              {/* Availability Badge */}
+              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5">
+                <motion.div
+                  animate={{ scale: [1, 1.2, 1] }}
+                  transition={{ duration: 2, repeat: Infinity }}
+                  className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.5)]"
+                />
+                <span className="text-emerald-400 text-xs font-medium">Available for opportunities</span>
+              </div>
+              
+              {/* Response Time */}
+              <div className="flex items-center gap-2 text-xs text-gray-500">
+                <Clock className="h-3 w-3" />
+                <span>Responds within 24 hours</span>
               </div>
             </div>
-            <p className="text-xs text-gray-500 text-center">
-              © {new Date().getFullYear()} All rights reserved.
-            </p>
-            <div className="flex items-center justify-end gap-3">
-              {[
-                { Icon: Github, href: 'https://github.com/vinipux28' },
-                { Icon: Linkedin, href: '#' },
-                { Icon: Mail, href: 'mailto:oleksandr.vinichenko@example.com' },
-              ].map(({ Icon, href }, index) => (
+
+            {/* Center - Quick Actions */}
+            <div className="flex flex-col gap-3 items-center">
+              <p className="text-xs text-gray-500 text-center mb-2">
+                © {new Date().getFullYear()} All rights reserved.
+              </p>
+              
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => setIsQuickContactOpen(true)}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#0070f3] px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-[#0060d3] hover:shadow-[0_0_30px_rgba(0,112,243,0.3)]"
+              >
+                <Mail className="h-4 w-4" />
+                Quick Contact
+              </motion.button>
+
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={handleShareFeedback}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 py-2.5 text-sm font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
+              >
+                <MessageSquare className="h-4 w-4" />
+                Share Feedback
+              </motion.button>
+
+              <div className="flex gap-2 w-full">
                 <motion.a
-                  key={index}
-                  whileHover={{ scale: 1.1, y: -2 }}
-                  href={href}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-500 transition-all hover:border-[#0070f3]/50 hover:bg-[#0070f3]/10 hover:text-[#0070f3]"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  href="https://calendly.com/oleksandr-vinichenko"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-purple-400/50 hover:bg-purple-400/10"
                 >
-                  <Icon className="h-4 w-4" />
+                  <Calendar className="h-3.5 w-3.5" />
+                  Schedule Meeting
                 </motion.a>
-              ))}
+
+                <motion.a
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  href="/cv.pdf"
+                  download
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download CV
+                </motion.a>
+              </div>
+            </div>
+
+            {/* Right - Social Links */}
+            <div className="flex flex-col items-end gap-4">
+              <div className="flex items-center gap-3">
+                {[
+                  { Icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub' },
+                  { Icon: Linkedin, href: '#', label: 'LinkedIn' },
+                  { Icon: Mail, href: 'mailto:oleksandr.vinichenko@example.com', label: 'Email' },
+                ].map(({ Icon, href, label }, index) => (
+                  <motion.a
+                    key={index}
+                    whileHover={{ scale: 1.1, y: -2 }}
+                    href={href}
+                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-500 transition-all hover:border-[#0070f3]/50 hover:bg-[#0070f3]/10 hover:text-[#0070f3]"
+                    title={label}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </motion.a>
+                ))}
+              </div>
+              
+              <div className="text-right">
+                <p className="text-xs text-gray-600 mb-1">Based in Burgas, Bulgaria</p>
+                <p className="text-xs text-gray-600">UTC+2 (EET)</p>
+              </div>
             </div>
           </div>
         </div>
