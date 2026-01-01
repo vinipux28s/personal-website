@@ -2,6 +2,34 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowUpRight, Zap, Database, Brain, X, ChevronLeft, ChevronRight, Play, ExternalLink, Github } from 'lucide-react';
 
+// Hook to get responsive card dimensions
+function useCardDimensions() {
+  const [dimensions, setDimensions] = useState({
+    cardWidth: 350,
+    gap: 24,
+    total: 374
+  });
+
+  useEffect(() => {
+    const updateDimensions = () => {
+      const width = window.innerWidth;
+      if (width < 640) {
+        setDimensions({ cardWidth: 280, gap: 16, total: 296 });
+      } else if (width < 768) {
+        setDimensions({ cardWidth: 320, gap: 20, total: 340 });
+      } else {
+        setDimensions({ cardWidth: 350, gap: 24, total: 374 });
+      }
+    };
+
+    updateDimensions();
+    window.addEventListener('resize', updateDimensions);
+    return () => window.removeEventListener('resize', updateDimensions);
+  }, []);
+
+  return dimensions;
+}
+
 interface ProjectMedia {
   type: 'image' | 'video';
   url: string;
@@ -165,7 +193,7 @@ function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onCli
       viewport={{ once: true }}
       whileHover={{ y: -8 }}
       transition={{ duration: 0.3 }}
-      className="group relative cursor-pointer"
+      className="group relative cursor-pointer w-[280px] sm:w-[320px] md:w-[350px] shrink-0"
       onClick={onClick}
     >
       <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]">
@@ -425,6 +453,7 @@ export function ProjectsSection() {
   const selectedProject = projectsData.find(p => p.id === projectId);
   const [currentIndex, setCurrentIndex] = useState(1); // Start at 1 for infinite loop
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const { cardWidth, total } = useCardDimensions();
 
   // Create infinite loop by duplicating first and last items
   const infiniteProjects = [
@@ -522,13 +551,16 @@ export function ProjectsSection() {
         </div>
 
         {/* Carousel container */}
-        <div className="relative overflow-hidden px-4 py-8">
+        <div className="relative overflow-hidden px-2 sm:px-4 py-6 sm:py-8">
           <motion.div
-            className="flex gap-6"
+            className="flex gap-3 sm:gap-4 md:gap-6"
             animate={{ 
-              x: `calc(50% - ${(currentIndex * 374)}px - 175px)` 
+              x: `calc(50% - ${(currentIndex * total)}px - ${cardWidth / 2}px)` 
             }}
             transition={isTransitioning ? { type: "spring", stiffness: 300, damping: 30 } : { duration: 0 }}
+            style={{
+              willChange: 'transform'
+            }}
           >
             {infiniteProjects.map((project, idx) => {
               // Calculate project number (1-based)
