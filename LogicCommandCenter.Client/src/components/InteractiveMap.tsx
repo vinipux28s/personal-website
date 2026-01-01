@@ -11,7 +11,7 @@ const LOCATION = {
 
 export function InteractiveMap() {
   return (
-    <div className="relative w-full h-full min-h-[180px] rounded-2xl overflow-hidden bg-[#0a0a12]">
+    <div className="relative w-full h-full min-h-[160px] rounded-xl overflow-hidden bg-[#0a0a12]">
       {/* Map background with grid pattern */}
       <div className="absolute inset-0 opacity-30">
         <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
