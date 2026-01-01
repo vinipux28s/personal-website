@@ -55,28 +55,3 @@ export interface AchievementsResponse {
   totalCount: number;
   featuredCount: number;
 }
-
-// Logic Stream node types
-export interface LogicNode {
-  id: number;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  connections: number[];
-  label?: string;
-  type: 'Default' | 'Project' | 'Skill' | 'Achievement' | 'Connection';
-}
-
-export interface NodeUpdateMessage {
-  action: 'add' | 'update' | 'remove';
-  node: LogicNode;
-  timestamp: string;
-}
-
-export interface ConnectionMessage {
-  connectionId: string;
-  action: 'connected' | 'disconnected';
-  activeConnections: number;
-  timestamp: string;
-}
