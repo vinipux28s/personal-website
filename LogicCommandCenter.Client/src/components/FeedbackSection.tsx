@@ -4,7 +4,7 @@ import {
   MessageSquare,
   ChevronDown, ChevronUp, Check, CheckCircle, Circle, 
   Bug, Lightbulb, HelpCircle, Sparkles, MapPin, Globe, Shield,
-  MoreHorizontal, Bold, Italic, Code, Link as LinkIcon
+  MoreHorizontal, Bold, Italic, Code, Link as LinkIcon, Folder
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useGuestbookHub } from '../api/guestbookHub';
@@ -163,13 +163,22 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
       return;
     }
 
+    // For new issues, require title
+    if (!parentId && !title.trim()) {
+      toast.error('Please add a title for your issue');
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
+      // Combine title and content for storage (since backend doesn't have separate title field yet)
+      const fullContent = parentId ? content.trim() : `${title.trim()}\n\n${content.trim()}`;
+      
       const request: CreateCommentRequest = {
         authorName: authorName.trim(),
         authorEmail: authorEmail.trim() || undefined,
-        content: content.trim(),
+        content: fullContent,
         label,
         parentId,
       };
@@ -186,6 +195,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
       toast.success(parentId ? 'Reply posted! 🎉' : 'Issue created! 🎉');
       setContent('');
+      setTitle('');
       setShowForm(false);
       setReplyingTo(null);
     } catch (error) {
@@ -834,7 +844,12 @@ function CommentCard({
               onClick={() => setIsExpanded(!isExpanded)}
               className="text-sm font-semibold text-white hover:text-[#58a6ff] text-left flex-1"
             >
-              {comment.content.split('\n')[0].slice(0, 100) || 'Untitled Issue'}
+              {(() => {
+                const lines = comment.content.split('\n');
+                const titleLine = lines[0] || 'Untitled Issue';
+                // Remove "Title: " prefix if present, or just use first line
+                return titleLine.replace(/^Title:\s*/i, '').slice(0, 100);
+              })()}
             </button>
             
             {/* Labels */}
@@ -905,9 +920,24 @@ function CommentCard({
               >
                 <div className="rounded-md border border-[#30363d] bg-[#0d1117] p-3">
                   <p className="whitespace-pre-wrap text-sm text-gray-300 break-words">
-                    {comment.content.split('\n').slice(1).join('\n') || comment.content}
+                    {(() => {
+                      const lines = comment.content.split('\n');
+                      // Skip first line (title) and any empty lines
+                      const descriptionLines = lines.slice(1).filter(line => line.trim());
+                      return descriptionLines.join('\n') || 'No description provided.';
+                    })()}
                   </p>
                 </div>
+                
+                {/* Project Badge - shown if project metadata exists */}
+                {selectedProject && (
+                  <div className="mt-3 flex items-center gap-2">
+                    <Folder className="h-3 w-3 text-gray-500" />
+                    <span className="text-xs text-gray-400">
+                      Project: <span className="text-gray-300">{PROJECTS.find(p => p.id === selectedProject)?.name || selectedProject}</span>
+                    </span>
+                  </div>
+                )}
                 
                 {/* Actions */}
                 <div className="mt-3 flex items-center gap-4">
