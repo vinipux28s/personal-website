@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { MapPin } from 'lucide-react';
+import { MapPin, Navigation } from 'lucide-react';
 
 // Burgas, Bulgaria coordinates
 const LOCATION = {
@@ -9,60 +9,56 @@ const LOCATION = {
   country: 'Bulgaria',
 };
 
+// Pre-calculated tile coordinates for zoom level 12
+const TILE_X = 2396;
+const TILE_Y = 1469;
+
 export function InteractiveMap() {
   return (
-    <div className="relative w-full h-full min-h-[160px] rounded-xl overflow-hidden bg-[#0a0a12]">
-      {/* Map background with grid pattern */}
-      <div className="absolute inset-0 opacity-30">
-        <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-          <defs>
-            <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e3a5f" strokeWidth="0.5"/>
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#grid)" />
-        </svg>
+    <div className="relative w-full h-full min-h-[160px] rounded-xl overflow-hidden bg-[#1a1a2e]">
+      {/* Real map tiles from CartoDB Dark */}
+      <div className="absolute inset-0">
+        <div className="absolute inset-0 grid grid-cols-3 grid-rows-2 scale-150">
+          {/* Load multiple tiles to cover the area */}
+          {[-1, 0, 1].map((dx) =>
+            [-1, 0].map((dy) => (
+              <img
+                key={`${dx}-${dy}`}
+                src={`https://cartodb-basemaps-a.global.ssl.fastly.net/dark_all/12/${TILE_X + dx}/${TILE_Y + dy}.png`}
+                alt=""
+                className="w-full h-full object-cover opacity-70"
+                loading="lazy"
+              />
+            ))
+          )}
+        </div>
       </div>
 
-      {/* Simplified map visualization */}
-      <div className="absolute inset-0 flex items-center justify-center">
-        {/* Europe outline approximation */}
-        <svg 
-          viewBox="0 0 200 150" 
-          className="w-full h-full opacity-20"
-          fill="none"
-          stroke="#0070f3"
-          strokeWidth="0.5"
-        >
-          {/* Simplified Europe coastline */}
-          <path d="M50,20 Q60,15 80,20 L100,15 Q120,10 140,20 L150,30 Q160,40 155,60 L160,80 Q165,100 150,110 L130,115 Q110,120 90,115 L70,120 Q50,125 40,110 L35,90 Q30,70 35,50 L40,30 Q45,25 50,20" />
-          {/* Black Sea */}
-          <ellipse cx="145" cy="70" rx="20" ry="15" className="fill-[#0070f3]/10" />
-        </svg>
-      </div>
+      {/* Blue tint overlay */}
+      <div className="absolute inset-0 bg-[#0070f3]/10 mix-blend-overlay" />
 
       {/* Animated rings around location */}
       <div className="absolute inset-0 flex items-center justify-center">
-        <div className="relative" style={{ transform: 'translate(30%, -10%)' }}>
+        <div className="relative">
           {/* Pulsing rings */}
           {[1, 2, 3].map((ring) => (
             <motion.div
               key={ring}
-              className="absolute rounded-full border border-[#0070f3]/30"
+              className="absolute rounded-full border border-[#0070f3]/40"
               style={{
-                width: `${ring * 40}px`,
-                height: `${ring * 40}px`,
-                left: `${-ring * 20}px`,
-                top: `${-ring * 20}px`,
+                width: `${ring * 30}px`,
+                height: `${ring * 30}px`,
+                left: `${-ring * 15}px`,
+                top: `${-ring * 15}px`,
               }}
               animate={{
-                scale: [1, 1.2, 1],
-                opacity: [0.3, 0.1, 0.3],
+                scale: [1, 1.3, 1],
+                opacity: [0.4, 0.1, 0.4],
               }}
               transition={{
-                duration: 2,
+                duration: 2.5,
                 repeat: Infinity,
-                delay: ring * 0.3,
+                delay: ring * 0.2,
               }}
             />
           ))}
@@ -70,34 +66,31 @@ export function InteractiveMap() {
           {/* Location pin */}
           <motion.div
             className="relative z-10"
-            animate={{ y: [0, -5, 0] }}
+            animate={{ y: [0, -4, 0] }}
             transition={{ duration: 2, repeat: Infinity }}
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0070f3] shadow-[0_0_20px_rgba(0,112,243,0.5)]">
-              <MapPin className="h-5 w-5 text-white" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0070f3] shadow-[0_0_25px_rgba(0,112,243,0.6)] border-2 border-white/20">
+              <MapPin className="h-4 w-4 text-white" />
             </div>
-            {/* Pin shadow */}
-            <motion.div
-              className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-6 h-2 bg-black/30 rounded-full blur-sm"
-              animate={{ scale: [1, 0.8, 1] }}
-              transition={{ duration: 2, repeat: Infinity }}
-            />
           </motion.div>
         </div>
       </div>
 
-      {/* Location label */}
-      <div className="absolute bottom-3 left-3 right-3">
-        <div className="flex items-center justify-between">
+      {/* Bottom info bar with better contrast */}
+      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#0a0a12] via-[#0a0a12]/95 to-transparent pt-8 pb-3 px-4">
+        <div className="flex items-end justify-between">
           <div>
-            <p className="text-white font-medium text-sm">{LOCATION.city}, {LOCATION.country}</p>
-            <p className="text-gray-500 text-xs">
+            <div className="flex items-center gap-1.5 mb-0.5">
+              <Navigation className="h-3 w-3 text-[#0070f3]" />
+              <p className="text-white font-medium text-sm">{LOCATION.city}, {LOCATION.country}</p>
+            </div>
+            <p className="text-gray-400 text-xs font-mono">
               {LOCATION.lat.toFixed(2)}°N, {LOCATION.lng.toFixed(2)}°E
             </p>
           </div>
           <div className="text-right">
-            <p className="text-xs text-gray-500">Local time</p>
-            <p className="text-white text-sm font-mono">
+            <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-0.5">Local time</p>
+            <p className="text-white text-sm font-mono tabular-nums">
               {new Date().toLocaleTimeString('en-US', { 
                 hour: '2-digit', 
                 minute: '2-digit', 
@@ -108,8 +101,8 @@ export function InteractiveMap() {
         </div>
       </div>
 
-      {/* Subtle gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0f] via-transparent to-transparent pointer-events-none" />
+      {/* Top fade */}
+      <div className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-[#0a0a12]/50 to-transparent pointer-events-none" />
     </div>
   );
 }
