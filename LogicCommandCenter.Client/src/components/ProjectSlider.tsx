@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
+import ClassNames from 'embla-carousel-class-names';
 import { ArrowUpRight, Zap, Database, Brain, X, ChevronLeft, ChevronRight, Play, ExternalLink, Github } from 'lucide-react';
 
 // Hook to get responsive card dimensions
@@ -455,12 +456,15 @@ export function ProjectsSection() {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const autoplayTimerRef = useRef<NodeJS.Timeout | null>(null);
   
-  const [emblaRef, emblaApi] = useEmblaCarousel({ 
-    loop: true, 
-    align: 'center',
-    skipSnaps: false,
-    startIndex: 0
-  });
+  const [emblaRef, emblaApi] = useEmblaCarousel(
+    { 
+      loop: true, 
+      align: 'center',
+      skipSnaps: false,
+      startIndex: 0
+    },
+    [ClassNames()]
+  );
 
   // Open modal if URL has project param on mount
   useEffect(() => {
@@ -501,7 +505,6 @@ export function ProjectsSection() {
 
   const onSelect = useCallback(() => {
     if (!emblaApi) return;
-    // Get the selected snap index
     const snapIndex = emblaApi.selectedScrollSnap();
     setSelectedIndex(snapIndex);
   }, [emblaApi]);
@@ -510,11 +513,9 @@ export function ProjectsSection() {
     if (!emblaApi) return;
     onSelect();
     emblaApi.on('select', onSelect);
-    emblaApi.on('reInit', onSelect);
     
     return () => {
       emblaApi.off('select', onSelect);
-      emblaApi.off('reInit', onSelect);
     };
   }, [emblaApi, onSelect]);
 
@@ -565,7 +566,10 @@ export function ProjectsSection() {
         <div className="relative overflow-hidden" ref={emblaRef}>
           <div className="flex gap-3 sm:gap-4 md:gap-6 px-2 sm:px-4 py-6 sm:py-8">
             {projectsData.map((project, idx) => (
-              <div key={project.id} className="relative flex-[0_0_auto]">
+              <div 
+                key={project.id} 
+                className="embla__slide relative flex-[0_0_auto] transition-all duration-300 ease-out"
+              >
                 <div className="absolute -top-3 -left-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-[#0070f3] text-white text-sm font-bold shadow-lg">
                   {idx + 1}
                 </div>
