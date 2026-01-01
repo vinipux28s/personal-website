@@ -19,22 +19,39 @@ interface LightningBolt {
   pathData: string;
 }
 
-// Generate electric arc path with random spikes
+// Generate electric arc path with random spikes and detours
 function generateElectricArc(startX: number, startY: number, endX: number, endY: number): string {
-  const segments = 15;
-  const amplitude = 30; // Max deviation from straight line
+  const segments = 20;
+  const amplitude = 50; // Max deviation from straight line
   let path = `M ${startX} ${startY}`;
+  
+  // Add initial detour
+  const initialDetourX = (Math.random() - 0.5) * 60;
+  const initialDetourY = (Math.random() - 0.5) * 60;
   
   for (let i = 1; i <= segments; i++) {
     const t = i / segments;
-    const x = startX + (endX - startX) * t;
-    const y = startY + (endY - startY) * t;
+    const baseX = startX + (endX - startX) * t;
+    const baseY = startY + (endY - startY) * t;
+    
+    // Add major detours at 1/3 and 2/3 points
+    let detourFactorX = 0;
+    let detourFactorY = 0;
+    
+    if (t > 0.25 && t < 0.4) {
+      detourFactorX = Math.sin((t - 0.25) * Math.PI * 6.67) * initialDetourX;
+      detourFactorY = Math.sin((t - 0.25) * Math.PI * 6.67) * initialDetourY;
+    } else if (t > 0.6 && t < 0.75) {
+      detourFactorX = Math.sin((t - 0.6) * Math.PI * 6.67) * -initialDetourX * 0.7;
+      detourFactorY = Math.sin((t - 0.6) * Math.PI * 6.67) * -initialDetourY * 0.7;
+    }
     
     // Add random spikes
-    const offsetX = (Math.random() - 0.5) * amplitude * (1 - Math.abs(t - 0.5) * 2);
-    const offsetY = (Math.random() - 0.5) * amplitude * (1 - Math.abs(t - 0.5) * 2);
+    const spikeAmplitude = amplitude * (1 - Math.abs(t - 0.5) * 1.5);
+    const offsetX = (Math.random() - 0.5) * spikeAmplitude + detourFactorX;
+    const offsetY = (Math.random() - 0.5) * spikeAmplitude + detourFactorY;
     
-    path += ` L ${x + offsetX} ${y + offsetY}`;
+    path += ` L ${baseX + offsetX} ${baseY + offsetY}`;
   }
   
   path += ` L ${endX} ${endY}`;
@@ -204,8 +221,9 @@ export function GlowingParticles({ particles, lightningBolts }: { particles: Glo
             <stop offset="100%" stopColor="#e879f9" stopOpacity="1" />
           </linearGradient>
           <filter id="glow">
-            <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+            <feGaussianBlur stdDeviation="6" result="coloredBlur"/>
             <feMerge>
+              <feMergeNode in="coloredBlur"/>
               <feMergeNode in="coloredBlur"/>
               <feMergeNode in="SourceGraphic"/>
             </feMerge>
@@ -219,32 +237,33 @@ export function GlowingParticles({ particles, lightningBolts }: { particles: Glo
           {particles.map((particle) => (
             <motion.div
               key={particle.id}
+              className="absolute w-4 h-4 rounded-full bg-gradient-to-br from-purple-400 via-purple-500 to-fuchsia-500 shadow-[0_0_30px_rgba(168,85,247,1),0_0_60px_rgba(192,132,252,1),0_0_90px_rgba(232,121,249,0.6)] pointer-events-none"
               initial={{ 
-                x: particle.x - 4, 
-                y: particle.y - 4, 
+                x: particle.x - 8, 
+                y: particle.y - 8, 
                 opacity: 1, 
                 scale: 1 
               }}
               animate={particle.isSnapping ? {
                 // Snapping behavior: stick, stretch, snap
                 x: [
-                  particle.x - 4,
+                  particle.x - 8,
                   particle.x + (particle.targetX - particle.x) * 0.3,
                   particle.x + (particle.targetX - particle.x) * 0.7,
-                  particle.targetX - 4
+                  particle.targetX - 8
                 ],
                 y: [
-                  particle.y - 4,
+                  particle.y - 8,
                   particle.y + (particle.targetY - particle.y) * 0.3,
                   particle.y + (particle.targetY - particle.y) * 0.7,
-                  particle.targetY - 4
+                  particle.targetY - 8
                 ],
                 opacity: [1, 1, 0.8, 0],
                 scale: [1, 1.5, 2.5, 0.5],
               } : {
                 // Smooth flow
-                x: particle.targetX - 4,
-                y: particle.targetY - 4,
+                x: particle.targetX - 8,
+                y: particle.targetY - 8,
                 opacity: [1, 1, 0.6, 0],
                 scale: [1, 2, 1.5, 0.5]
               }}
@@ -321,32 +340,44 @@ export function GlowWrapper({
               times: [0, 0.2, 0.5, 0.7, 1],
               ease: [0.4, 0, 0.2, 1]
             }}
-            className="absolute inset-0 rounded-lg ring-2 ring-purple-500 pointer-events-none shadow-[0_0_40px_rgba(168,85,247,1)]"
+            className="absolute inset-0 rounded-lg ring-2 ring-purple-500 pointer-events-none shadow-[0_0_60px_rgba(168,85,247,1),0_0_100px_rgba(192,132,252,0.8)]"
           />
-          {/* Electric sparks around edges */}
-          {[...Array(8)].map((_, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, scale: 0 }}
-              animate={{ 
-                opacity: [0, 1, 0],
-                scale: [0, 1.5, 0],
-                rotate: [0, 180, 360]
-              }}
-              transition={{
-                duration: 0.6,
-                delay: i * 0.1,
-                repeat: 1,
-                ease: 'easeOut'
-              }}
-              className="absolute w-2 h-2 bg-gradient-to-br from-purple-400 to-fuchsia-500 rounded-full shadow-[0_0_10px_rgba(168,85,247,1)]"
-              style={{
-                left: `${Math.cos((i * Math.PI) / 4) * 50 + 50}%`,
-                top: `${Math.sin((i * Math.PI) / 4) * 50 + 50}%`,
-                transform: 'translate(-50%, -50%)'
-              }}
-            />
-          ))}
+          {/* Abstract angular lightning elements around edges */}
+          {[...Array(6)].map((_, i) => {
+            const angle = (i * Math.PI * 2) / 6;
+            const startX = Math.cos(angle) * 40 + 50;
+            const startY = Math.sin(angle) * 40 + 50;
+            const endX = Math.cos(angle) * 60 + 50;
+            const endY = Math.sin(angle) * 60 + 50;
+            const midX = (startX + endX) / 2 + (Math.random() - 0.5) * 20;
+            const midY = (startY + endY) / 2 + (Math.random() - 0.5) * 20;
+            
+            return (
+              <motion.svg
+                key={i}
+                initial={{ opacity: 0 }}
+                animate={{ 
+                  opacity: [0, 1, 0.8, 0],
+                }}
+                transition={{
+                  duration: 0.5,
+                  delay: i * 0.08,
+                  repeat: 1,
+                  ease: 'easeOut'
+                }}
+                className="absolute inset-0 pointer-events-none"
+                style={{ width: '100%', height: '100%' }}
+              >
+                <polyline
+                  points={`${startX}%,${startY}% ${midX}%,${midY}% ${endX}%,${endY}%`}
+                  fill="none"
+                  stroke="url(#purpleGradient)"
+                  strokeWidth="1.5"
+                  className="drop-shadow-[0_0_8px_rgba(168,85,247,1)]"
+                />
+              </motion.svg>
+            );
+          })}
         </>
       )}
       {isPrevious && (
