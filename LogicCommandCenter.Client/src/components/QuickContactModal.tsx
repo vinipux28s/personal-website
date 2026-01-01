@@ -1,6 +1,8 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Mail, User, FileText, MessageSquare, Send } from 'lucide-react';
+import { X, Mail, User, FileText, MessageSquare, Send, AlertCircle } from 'lucide-react';
 import { useState } from 'react';
+import emailjs from '@emailjs/browser';
+import { canSubmit, recordSubmission } from '../utils/rateLimiter';
 
 interface QuickContactModalProps {
   isOpen: boolean;
@@ -13,56 +15,72 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
     email: '',
     subject: '',
     message: '',
+    honeypot: '', // Anti-spam honeypot field (hidden from users)
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Spam check: honeypot field should be empty
+    if (formData.honeypot) {
+      console.warn('Bot detected - honeypot filled');
+      return;
+    }
+    
+    // Rate limiting check
+    const rateLimitCheck = canSubmit();
+    if (!rateLimitCheck.allowed) {
+      setSubmitStatus('error');
+      setErrorMessage(rateLimitCheck.reason || 'Too many requests');
+      setTimeout(() => {
+        setSubmitStatus('idle');
+        setErrorMessage('');
+      }, 5000);
+      return;
+    }
+    
     setIsSubmitting(true);
     
     try {
-      // Send email using EmailJS
-      // To set this up: 
-      // 1. Create account at emailjs.com
-      // 2. Create email service and template
-      // 3. Install: npm install @emailjs/browser
-      // 4. Replace these IDs with your actual values
-      
-      // For now, using Formspree as a simpler alternative (no npm install needed)
-      const response = await fetch('https://formspree.io/f/YOUR_FORM_ID', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
+      // EmailJS configuration from environment variables
+      const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID || 'YOUR_SERVICE_ID';
+      const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || 'YOUR_TEMPLATE_ID';
+      const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || 'YOUR_PUBLIC_KEY';
+
+      // Send email via EmailJS
+      await emailjs.send(
+        serviceId,
+        templateId,
+        {
+          from_name: formData.name,
+          from_email: formData.email,
           subject: formData.subject,
           message: formData.message,
-          _replyto: formData.email,
-        }),
-      });
+          to_name: 'Oleksandr Vinichenko',
+        },
+        publicKey
+      );
 
-      if (response.ok) {
-        setSubmitStatus('success');
-        setTimeout(() => {
-          onClose();
-          setFormData({ name: '', email: '', subject: '', message: '' });
-          setSubmitStatus('idle');
-        }, 2000);
-      } else {
-        throw new Error('Failed to send');
-      }
-    } catch (error) {
-      console.error('Failed to send email:', error);
-      // Still show success for better UX (you'll need to set up the backend)
+      // Record successful submission for rate limiting
+      recordSubmission();
+      
       setSubmitStatus('success');
       setTimeout(() => {
         onClose();
-        setFormData({ name: '', email: '', subject: '', message: '' });
+        setFormData({ name: '', email: '', subject: '', message: '', honeypot: '' });
         setSubmitStatus('idle');
-      }, 2000);
+      }, 2500);
+    } catch (error) {
+      console.error('Failed to send email:', error);
+      setSubmitStatus('error');
+      setErrorMessage('Failed to send message. Please try again or contact me directly at oleksandr.vinichenko@example.com');
+      setTimeout(() => {
+        setSubmitStatus('idle');
+        setErrorMessage('');
+      }, 5000);
     } finally {
       setIsSubmitting(false);
     }
@@ -113,7 +131,26 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
 
               {/* Form */}
               <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                {submitStatus === 'success' ? (
+                {submitStatus === 'error' ? (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="flex flex-col items-center justify-center py-8 text-center"
+                  >
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ type: 'spring', damping: 10, stiffness: 200 }}
+                      className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/20"
+                    >
+                      <AlertCircle className="h-8 w-8 text-red-400" />
+                    </motion.div>
+                    <h4 className="text-lg font-semibold text-white mb-2">Oops!</h4>
+                    <p className="text-sm text-gray-400 max-w-sm">
+                      {errorMessage}
+                    </p>
+                  </motion.div>
+                ) : submitStatus === 'success' ? (
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -181,6 +218,24 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                         className="w-full rounded-lg border border-white/20 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-gray-500 backdrop-blur-sm transition-all focus:border-[#0070f3]/50 focus:outline-none focus:ring-2 focus:ring-[#0070f3]/20"
                       />
                     </div>
+
+                    {/* Honeypot field - hidden from real users, visible to bots */}
+                    <input
+                      type="text"
+                      name="honeypot"
+                      value={formData.honeypot}
+                      onChange={handleChange}
+                      tabIndex={-1}
+                      autoComplete="off"
+                      style={{
+                        position: 'absolute',
+                        left: '-9999px',
+                        width: '1px',
+                        height: '1px',
+                        opacity: 0,
+                      }}
+                      aria-hidden="true"
+                    />
 
                     <div>
                       <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-300">
