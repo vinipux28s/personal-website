@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Github, Linkedin, Mail, Code2, Layers, Sparkles } from 'lucide-react';
+import { Github, Linkedin, Mail, Code2, Layers, Sparkles, Download } from 'lucide-react';
 import { Toaster } from 'sonner';
 import { useState } from 'react';
 import { ParticleMesh } from './components/ParticleMesh';
@@ -163,6 +163,18 @@ export default function App() {
                   <span className="text-emerald-400 text-xs font-medium">Available for work</span>
                 </div>
                 <p className="text-lg font-semibold text-white mb-3">Let's build something great</p>
+                
+                {/* Download CV Button */}
+                <motion.a
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  href="/cv.pdf"
+                  download
+                  className="flex items-center justify-center gap-2 w-full rounded-lg bg-emerald-500/20 border border-emerald-400/30 px-4 py-2 mb-3 text-sm font-medium text-emerald-400 transition-all hover:bg-emerald-500/30 hover:border-emerald-400/50"
+                >
+                  <Download className="h-4 w-4" />
+                  Download CV
+                </motion.a>
                 
                 {/* Social Links Inline */}
                 <div className="flex gap-2">
