@@ -1,0 +1,38 @@
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Environment files (secrets)
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+logs/
+
+# Documentation
+*.md
+docs/
+
+# Node modules (client has its own)
+node_modules/
+
+# Build outputs
+**/bin/
+**/obj/
+**/dist/
+**/out/
+
+# Docker
+docker-compose*.yml
+Dockerfile*
+.dockerignore
