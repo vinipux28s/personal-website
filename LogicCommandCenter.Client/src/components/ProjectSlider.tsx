@@ -168,10 +168,10 @@ function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onCli
       className="group relative cursor-pointer"
       onClick={onClick}
     >
-      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-8 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]">
+      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]">
         {/* Preview image if available */}
         {project.media && project.media.length > 0 && (
-          <div className="mb-6 -mx-2 -mt-2 h-40 overflow-hidden rounded-lg bg-white/5">
+          <div className="mb-4 -mx-2 -mt-2 h-32 overflow-hidden rounded-lg bg-white/5">
             <div className="h-full w-full bg-gradient-to-br from-[#0070f3]/20 to-[#00c3ff]/10 flex items-center justify-center">
               <span className="text-gray-500 text-sm">Preview</span>
             </div>
@@ -183,9 +183,9 @@ function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onCli
         
         {/* Content */}
         <div className="relative z-10">
-          <div className="flex items-start justify-between mb-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#0070f3]/10 ring-1 ring-[#0070f3]/20">
-              <Icon className="h-6 w-6 text-[#0070f3]" />
+          <div className="flex items-start justify-between mb-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0070f3]/10 ring-1 ring-[#0070f3]/20">
+              <Icon className="h-5 w-5 text-[#0070f3]" />
             </div>
             <motion.div
               whileHover={{ scale: 1.1, rotate: 45 }}
@@ -195,27 +195,27 @@ function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onCli
             </motion.div>
           </div>
 
-          <h3 className="mb-3 text-white">{project.title}</h3>
-          <p className="mb-6 text-gray-400 leading-relaxed line-clamp-2">
+          <h3 className="mb-2 text-white text-lg">{project.title}</h3>
+          <p className="mb-4 text-gray-400 leading-relaxed line-clamp-2 text-sm">
             {project.description}
           </p>
 
-          <div className="space-y-2 mb-6">
-            {project.features.slice(0, 3).map((feature, index) => (
+          <div className="space-y-1.5 mb-4">
+            {project.features.slice(0, 2).map((feature, index) => (
               <div key={index} className="flex items-center gap-2 text-gray-500">
                 <div className="h-1 w-1 rounded-full bg-[#0070f3]" />
-                <span className="text-sm">{feature}</span>
+                <span className="text-xs">{feature}</span>
               </div>
             ))}
-            {project.features.length > 3 && (
-              <span className="text-xs text-gray-600">+{project.features.length - 3} more</span>
+            {project.features.length > 2 && (
+              <span className="text-xs text-gray-600">+{project.features.length - 2} more</span>
             )}
           </div>
 
           {project.metrics && (
-            <div className="rounded-lg border border-white/5 bg-white/[0.02] px-4 py-3">
+            <div className="rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2">
               <div className="text-xs text-gray-500 mb-1">Performance</div>
-              <div className="text-[#0070f3]">{project.metrics}</div>
+              <div className="text-[#0070f3] text-sm">{project.metrics}</div>
             </div>
           )}
         </div>
@@ -522,12 +522,13 @@ export function ProjectsSection() {
         </div>
 
         {/* Carousel container */}
-        <div className="relative overflow-hidden">
+        <div className="relative overflow-hidden px-4 py-8">
           <motion.div
             className="flex gap-6"
-            animate={{ x: -currentIndex * (100 / 3) + '%' }}
+            animate={{ 
+              x: `calc(50% - ${(currentIndex * 374)}px - 175px)` 
+            }}
             transition={isTransitioning ? { type: "spring", stiffness: 300, damping: 30 } : { duration: 0 }}
-            style={{ width: `${infiniteProjects.length * (100 / 3)}%` }}
           >
             {infiniteProjects.map((project, idx) => {
               // Calculate project number (1-based)
@@ -535,11 +536,20 @@ export function ProjectsSection() {
               if (idx === 0) projectNumber = projectsData.length;
               else if (idx === infiniteProjects.length - 1) projectNumber = 1;
               
+              // Determine if this is the center card
+              const isCenter = idx === currentIndex;
+              const distance = Math.abs(idx - currentIndex);
+              
               return (
-                <div
+                <motion.div
                   key={`${project.id}-${idx}`}
                   className="flex-shrink-0"
-                  style={{ width: `${100 / infiniteProjects.length}%` }}
+                  style={{ width: '350px' }}
+                  animate={{
+                    scale: isCenter ? 1.05 : 0.92,
+                    opacity: distance > 1 ? 0.3 : isCenter ? 1 : 0.7,
+                  }}
+                  transition={{ duration: 0.3 }}
                 >
                   <div className="relative">
                     <div className="absolute -top-3 -left-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-[#0070f3] text-white text-sm font-bold shadow-lg">
@@ -550,7 +560,7 @@ export function ProjectsSection() {
                       onClick={() => setProjectId(project.id)}
                     />
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </motion.div>
