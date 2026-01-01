@@ -207,8 +207,8 @@ export default function App() {
                 <div className="flex gap-1.5">
                   {[
                     { icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub' },
-                    { icon: Linkedin, href: '#', label: 'LinkedIn' },
-                    { icon: Mail, href: 'mailto:oleksandr.vinichenko@example.com', label: 'Email' },
+                    { icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: 'LinkedIn' },
+                    { icon: Mail, href: 'mailto:viniwell2807@gmail.com', label: 'Email' },
                   ].map((social) => (
                     <motion.a
                       key={social.label}
@@ -426,8 +426,8 @@ export default function App() {
               <div className="flex items-center gap-3">
                 {[
                   { Icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub' },
-                  { Icon: Linkedin, href: '#', label: 'LinkedIn' },
-                  { Icon: Mail, href: 'mailto:oleksandr.vinichenko@example.com', label: 'Email' },
+                  { Icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: 'LinkedIn' },
+                  { Icon: Mail, href: 'mailto:viniwell2807@gmail.com', label: 'Email' },
                 ].map(({ Icon, href, label }, index) => (
                   <motion.a
                     key={index}
