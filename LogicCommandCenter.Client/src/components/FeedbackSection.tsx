@@ -92,6 +92,7 @@ interface FeedbackSectionProps {
 
 export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps) {
   const { isAdmin } = useAdmin();
+  const [title, setTitle] = useState('');
   const [authorName, setAuthorName] = useState('');
   const [authorEmail, setAuthorEmail] = useState('');
   const [content, setContent] = useState('');
@@ -318,95 +319,86 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             onSubmit={(e) => handleSubmitComment(e)}
-            className="mb-6 overflow-hidden rounded-xl border border-white/10 bg-white/5"
+            className="mb-6 overflow-hidden"
           >
-            <div className="space-y-4 p-4">
-              {/* Author Info */}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <input
-                  type="text"
-                  placeholder="Your name *"
-                  value={authorName}
-                  onChange={(e) => setAuthorName(e.target.value)}
-                  className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-[#0070f3]/50 focus:outline-none"
-                  required
-                />
-                <input
-                  type="email"
-                  placeholder="Email (optional)"
-                  value={authorEmail}
-                  onChange={(e) => setAuthorEmail(e.target.value)}
-                  className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-[#0070f3]/50 focus:outline-none"
-                />
-              </div>
+            {/* GitHub-like Layout: Main + Sidebar */}
+            <div className="grid grid-cols-1 lg:grid-cols-[1fr_240px] gap-4">
+              {/* Main Content Area */}
+              <div className="space-y-4">
+                {/* Author Info */}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    placeholder="Your name *"
+                    value={authorName}
+                    onChange={(e) => setAuthorName(e.target.value)}
+                    className="rounded-lg border border-white/10 bg-[#0d1117] px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-[#0070f3]/50 focus:outline-none"
+                    required
+                  />
+                  <input
+                    type="email"
+                    placeholder="Email (optional)"
+                    value={authorEmail}
+                    onChange={(e) => setAuthorEmail(e.target.value)}
+                    className="rounded-lg border border-white/10 bg-[#0d1117] px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-[#0070f3]/50 focus:outline-none"
+                  />
+                </div>
 
-              {/* GitHub-like Sidebar Layout */}
-              <div className="grid grid-cols-1 lg:grid-cols-[1fr_220px] gap-4">
-                {/* Main Content Area */}
-                <div className="space-y-3">
-                  {/* Label Selection */}
-                  <div>
-                    <label className="block text-xs font-medium text-gray-400 mb-2">Label</label>
-                    <div className="flex flex-wrap gap-2">
-                      {(Object.keys(LABEL_CONFIG) as CommentLabel[]).map((l) => (
-                        <button
-                          key={l}
-                          type="button"
-                          onClick={() => setLabel(l)}
-                          className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-all ${
-                            label === l 
-                              ? `${LABEL_CONFIG[l].bgColor} ${LABEL_CONFIG[l].color} border-current` 
-                              : 'bg-white/5 text-gray-400 border-white/10 hover:border-white/20'
-                          }`}
-                        >
-                          {LABEL_ICONS[l]}
-                          <span className="capitalize">{l}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                {/* Title Field */}
+                <div>
+                  <label className="block text-sm font-semibold text-white mb-2">
+                    Add a title <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Title"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="w-full rounded-lg border border-white/10 bg-[#0d1117] px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-[#0070f3]/50 focus:outline-none"
+                    required
+                  />
+                </div>
 
-                  {/* Description with Toolbar */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <label className="block text-xs font-medium text-gray-400">Description</label>
-                      <div className="flex gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setShowPreview(false)}
-                          className={`px-3 py-1 text-xs rounded-md transition-colors ${
-                            !showPreview 
-                              ? 'bg-white/10 text-white' 
-                              : 'text-gray-400 hover:text-white'
-                          }`}
-                        >
-                          <Edit3 className="h-3 w-3 inline mr-1" />
-                          Write
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setShowPreview(true)}
-                          className={`px-3 py-1 text-xs rounded-md transition-colors ${
-                            showPreview 
-                              ? 'bg-white/10 text-white' 
-                              : 'text-gray-400 hover:text-white'
-                          }`}
-                        >
-                          <Eye className="h-3 w-3 inline mr-1" />
-                          Preview
-                        </button>
-                      </div>
+                {/* Description with Toolbar */}
+                <div>
+                  <label className="block text-sm font-semibold text-white mb-2">Add a description</label>
+                  
+                  {/* Write/Preview Tabs */}
+                  <div className="border border-white/10 rounded-lg overflow-hidden bg-[#0d1117]">
+                    <div className="flex items-center border-b border-white/10 bg-[#161b22]">
+                      <button
+                        type="button"
+                        onClick={() => setShowPreview(false)}
+                        className={`px-4 py-2 text-sm transition-colors border-b-2 ${
+                          !showPreview 
+                            ? 'border-[#fd8c73] text-white' 
+                            : 'border-transparent text-gray-400 hover:text-white'
+                        }`}
+                      >
+                        Write
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowPreview(true)}
+                        className={`px-4 py-2 text-sm transition-colors border-b-2 ${
+                          showPreview 
+                            ? 'border-[#fd8c73] text-white' 
+                            : 'border-transparent text-gray-400 hover:text-white'
+                        }`}
+                      >
+                        Preview
+                      </button>
                     </div>
 
                     {!showPreview ? (
                       <>
                         {/* Formatting Toolbar */}
-                        <div className="flex items-center gap-1 p-2 border border-white/10 border-b-0 rounded-t-lg bg-white/5">
+                        <div className="flex items-center gap-0.5 p-2 border-b border-white/10 bg-[#0d1117]">
                           <button
                             type="button"
                             onClick={handleBold}
                             className="p-1.5 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
-                            title="Bold (Ctrl+B)"
+                            title="Bold"
                           >
                             <Bold className="h-4 w-4" />
                           </button>
@@ -414,7 +406,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                             type="button"
                             onClick={handleItalic}
                             className="p-1.5 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
-                            title="Italic (Ctrl+I)"
+                            title="Italic"
                           >
                             <Italic className="h-4 w-4" />
                           </button>
@@ -437,17 +429,17 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                         </div>
                         <textarea
                           ref={textareaRef}
-                          placeholder={`Describe your ${label}... (Markdown supported)`}
+                          placeholder="Type your description here..."
                           value={content}
                           onChange={(e) => setContent(e.target.value)}
-                          rows={6}
+                          rows={8}
                           maxLength={2000}
-                          className="w-full rounded-b-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-[#0070f3]/50 focus:outline-none resize-none"
+                          className="w-full bg-[#0d1117] px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none resize-none"
                           required
                         />
                       </>
                     ) : (
-                      <div className="min-h-[180px] rounded-lg border border-white/10 bg-white/5 p-3">
+                      <div className="min-h-[200px] p-3">
                         {content ? (
                           <div className="prose prose-invert prose-sm max-w-none text-gray-300">
                             {content.split('\n').map((line, i) => (
@@ -478,85 +470,130 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                         )}
                       </div>
                     )}
-                    <div className="mt-1 text-xs text-gray-500">{content.length}/2000 characters</div>
-                  </div>
-                </div>
-
-                {/* Sidebar */}
-                <div className="space-y-4">
-                  {/* Assignees */}
-                  <div>
-                    <label className="block text-xs font-medium text-gray-400 mb-2 flex items-center gap-1">
-                      <User className="h-3 w-3" />
-                      Assignees
-                    </label>
-                    <div className="space-y-1">
-                      {ASSIGNEES.map((assignee) => (
-                        <label
-                          key={assignee}
-                          className="flex items-center gap-2 p-2 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 cursor-pointer transition-colors"
-                        >
-                          <input
-                            type="radio"
-                            name="assignee"
-                            value={assignee}
-                            checked={selectedAssignee === assignee}
-                            onChange={(e) => setSelectedAssignee(e.target.value)}
-                            className="text-[#0070f3] focus:ring-[#0070f3]"
-                          />
-                          <span className="text-sm text-gray-300">{assignee}</span>
-                        </label>
-                      ))}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedAssignee('')}
-                        className="text-xs text-gray-500 hover:text-gray-400 transition-colors"
-                      >
-                        Clear selection
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Project */}
-                  <div>
-                    <label className="block text-xs font-medium text-gray-400 mb-2 flex items-center gap-1">
-                      <Folder className="h-3 w-3" />
-                      Project
-                    </label>
-                    <select
-                      value={selectedProject}
-                      onChange={(e) => setSelectedProject(e.target.value)}
-                      className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-[#0070f3]/50 focus:outline-none"
-                    >
-                      {PROJECTS.map((project) => (
-                        <option key={project.id} value={project.id} className="bg-[#1a1a24]">
-                          {project.name}
-                        </option>
-                      ))}
-                    </select>
                   </div>
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
+              {/* Right Sidebar */}
+              <div className="space-y-6">
+                {/* Assignees */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <label className="text-xs font-semibold text-gray-400">Assignees</label>
+                    <button type="button" className="text-gray-500 hover:text-gray-400">
+                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
+                      </svg>
+                    </button>
+                  </div>
+                  <div className="text-xs text-gray-500 mb-2">
+                    No one — <button type="button" onClick={() => setSelectedAssignee(ASSIGNEES[0])} className="text-[#0070f3] hover:underline">assign yourself</button>
+                  </div>
+                  {selectedAssignee && (
+                    <div className="flex items-center gap-2 p-2 rounded-lg bg-white/5">
+                      <div className="h-6 w-6 rounded-full bg-[#0070f3] flex items-center justify-center text-white text-xs font-semibold">
+                        {selectedAssignee.charAt(0)}
+                      </div>
+                      <span className="text-sm text-gray-300">{selectedAssignee}</span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedAssignee('')}
+                        className="ml-auto text-gray-500 hover:text-gray-400"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Labels */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <label className="text-xs font-semibold text-gray-400">Labels</label>
+                    <button type="button" className="text-gray-500 hover:text-gray-400">
+                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
+                      </svg>
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {(Object.keys(LABEL_CONFIG) as CommentLabel[]).map((l) => (
+                      <button
+                        key={l}
+                        type="button"
+                        onClick={() => setLabel(l)}
+                        className={`flex items-center gap-1.5 px-2 py-1 text-xs rounded-full border transition-all ${
+                          label === l 
+                            ? `${LABEL_CONFIG[l].bgColor} ${LABEL_CONFIG[l].color} border-current` 
+                            : 'bg-white/5 text-gray-400 border-white/10 hover:border-white/20'
+                        }`}
+                      >
+                        {LABEL_ICONS[l]}
+                        <span className="capitalize">{l}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Projects */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <label className="text-xs font-semibold text-gray-400">Projects</label>
+                    <button type="button" className="text-gray-500 hover:text-gray-400">
+                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
+                      </svg>
+                    </button>
+                  </div>
+                  <select
+                    value={selectedProject}
+                    onChange={(e) => setSelectedProject(e.target.value)}
+                    className="w-full rounded-lg border border-white/10 bg-[#0d1117] px-3 py-2 text-xs text-white focus:border-[#0070f3]/50 focus:outline-none"
+                  >
+                    {PROJECTS.map((project) => (
+                      <option key={project.id} value={project.id} className="bg-[#0d1117]">
+                        {project.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Milestone */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <label className="text-xs font-semibold text-gray-400">Milestone</label>
+                    <button type="button" className="text-gray-500 hover:text-gray-400">
+                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
+                      </svg>
+                    </button>
+                  </div>
+                  <div className="text-xs text-gray-500">No milestone</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center justify-between gap-2 mt-4">
+              <div className="text-xs text-gray-500">{content.length}/2000 characters</div>
+              <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     setShowForm(false);
                     setShowPreview(false);
+                    setTitle('');
                   }}
-                  className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-gray-400 transition-colors hover:bg-white/10"
+                  className="rounded-lg border border-white/10 bg-[#21262d] px-4 py-2 text-sm text-gray-300 transition-colors hover:bg-[#30363d]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex items-center gap-2 rounded-lg bg-[#0070f3] px-4 py-2 text-sm text-white transition-colors hover:bg-[#0060d3] disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-lg bg-[#238636] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2ea043] disabled:opacity-50"
                 >
-                  <Send className="h-4 w-4" />
-                  {isSubmitting ? 'Creating...' : 'Create Issue'}
+                  {isSubmitting ? 'Creating...' : 'Create'}
                 </button>
               </div>
             </div>
