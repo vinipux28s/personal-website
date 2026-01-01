@@ -257,11 +257,18 @@ function ActivityItem({ activity }: { activity: RecentActivity }) {
 }
 
 // Feedback button component
-function FeedbackSection() {
+function FeedbackSection({ forceOpen = false }: { forceOpen?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [type, setType] = useState<'feedback' | 'bug' | 'suggestion'>('feedback');
   const [submitted, setSubmitted] = useState(false);
+
+  // Allow external control to open the feedback widget
+  useEffect(() => {
+    if (forceOpen && !isOpen) {
+      setIsOpen(true);
+    }
+  }, [forceOpen]);
 
   const placeholders = {
     feedback: "Tell me what you think! Did you love it? Hate it? Feel meh about it? I can handle the truth... probably 😅",
@@ -374,6 +381,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
   const [highlightedSection, setHighlightedSection] = useState<'gym' | 'github' | 'gtd' | null>(null);
   const [highlightedElement, setHighlightedElement] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [forceFeedbackOpen, setForceFeedbackOpen] = useState(false);
 
   // Expose toggleSidebar to parent via ref
   useImperativeHandle(ref, () => ({
@@ -381,9 +389,24 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
   }));
 
   // Navigate to section and highlight specific element
-  const navigateToSection = useCallback((section: 'gym' | 'github' | 'gtd', targetElement?: string) => {
+  const navigateToSection = useCallback((section: 'gym' | 'github' | 'gtd' | 'feedback', targetElement?: string) => {
     // Open the panel if not open
     setIsOpen(true);
+    
+    // Special handling for feedback section
+    if (section === 'feedback') {
+      setForceFeedbackOpen(true);
+      setTimeout(() => setForceFeedbackOpen(false), 100);
+      
+      // Scroll to feedback section at the bottom
+      setTimeout(() => {
+        const feedbackElement = document.querySelector('[data-section="feedback"]');
+        if (feedbackElement) {
+          feedbackElement.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }
+      }, 300);
+      return;
+    }
     
     // Wait for panel to open, then scroll and highlight
     setTimeout(() => {
@@ -911,7 +934,9 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                 </section>
 
                 {/* Feedback Section */}
-                <FeedbackSection />
+                <div data-section="feedback">
+                  <FeedbackSection forceOpen={forceFeedbackOpen} />
+                </div>
               </div>
 
               {/* Footer */}

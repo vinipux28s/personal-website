@@ -30,15 +30,23 @@ export default function App() {
   const systemStatusRef = useRef<{ toggleSidebar: () => void }>(null);
 
   const handleShareFeedback = () => {
-    // Open system status sidebar
-    systemStatusRef.current?.toggleSidebar();
+    // First, scroll to the bottom of the page (contact section)
+    const contactSection = document.getElementById('contact');
+    if (contactSection) {
+      contactSection.scrollIntoView({ behavior: 'smooth' });
+    }
     
-    // Wait for sidebar animation, then navigate to feedback section
+    // Wait for scroll animation, then open sidebar and toggle feedback
     setTimeout(() => {
-      window.dispatchEvent(new CustomEvent(NAVIGATE_TO_SECTION_EVENT, {
-        detail: { section: 'feedback' }
-      }));
-    }, 300);
+      systemStatusRef.current?.toggleSidebar();
+      
+      // Wait for sidebar to open, then navigate to feedback section to toggle it
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent(NAVIGATE_TO_SECTION_EVENT, {
+          detail: { section: 'feedback' }
+        }));
+      }, 300);
+    }, 500);
   };
 
   return (
@@ -391,7 +399,7 @@ export default function App() {
                 <motion.a
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  href="https://calendly.com/oleksandr-vinichenko"
+                  href="https://calendly.com/oleksandr-vinichenko?text=Let%27s%20turn%20your%20ideas%20into%20reality%21%20%F0%9F%9A%80%20Pick%20a%20time%20that%20works%20for%20you%2C%20and%20I%27ll%20bring%20the%20coffee%20%28virtually%29.%20Can%27t%20wait%20to%20collaborate%21"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-purple-400/50 hover:bg-purple-400/10"

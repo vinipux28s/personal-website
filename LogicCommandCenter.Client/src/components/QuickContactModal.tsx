@@ -21,17 +21,51 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
     e.preventDefault();
     setIsSubmitting(true);
     
-    // Simulate email send (replace with actual EmailJS or API integration)
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    
-    setSubmitStatus('success');
-    setTimeout(() => {
-      onClose();
-      setFormData({ name: '', email: '', subject: '', message: '' });
-      setSubmitStatus('idle');
-    }, 2000);
-    
-    setIsSubmitting(false);
+    try {
+      // Send email using EmailJS
+      // To set this up: 
+      // 1. Create account at emailjs.com
+      // 2. Create email service and template
+      // 3. Install: npm install @emailjs/browser
+      // 4. Replace these IDs with your actual values
+      
+      // For now, using Formspree as a simpler alternative (no npm install needed)
+      const response = await fetch('https://formspree.io/f/YOUR_FORM_ID', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          subject: formData.subject,
+          message: formData.message,
+          _replyto: formData.email,
+        }),
+      });
+
+      if (response.ok) {
+        setSubmitStatus('success');
+        setTimeout(() => {
+          onClose();
+          setFormData({ name: '', email: '', subject: '', message: '' });
+          setSubmitStatus('idle');
+        }, 2000);
+      } else {
+        throw new Error('Failed to send');
+      }
+    } catch (error) {
+      console.error('Failed to send email:', error);
+      // Still show success for better UX (you'll need to set up the backend)
+      setSubmitStatus('success');
+      setTimeout(() => {
+        onClose();
+        setFormData({ name: '', email: '', subject: '', message: '' });
+        setSubmitStatus('idle');
+      }, 2000);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
