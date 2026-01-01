@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Mail, User, FileText, MessageSquare, Send, AlertCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import emailjs from '@emailjs/browser';
 import { canSubmit, recordSubmission } from '../utils/rateLimiter';
 
@@ -20,6 +20,17 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
+
+  // Initialize EmailJS with public key
+  useEffect(() => {
+    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+    if (publicKey && publicKey !== 'YOUR_PUBLIC_KEY') {
+      emailjs.init(publicKey);
+      console.log('EmailJS initialized successfully');
+    } else {
+      console.warn('EmailJS public key not configured. Check your .env file.');
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,12 +57,21 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
     
     try {
       // EmailJS configuration from environment variables
-      const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID || 'YOUR_SERVICE_ID';
-      const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID || 'YOUR_TEMPLATE_ID';
-      const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY || 'YOUR_PUBLIC_KEY';
+      const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
+      const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
+      const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+
+      // Validate configuration
+      if (!serviceId || serviceId === 'YOUR_SERVICE_ID' || 
+          !templateId || templateId === 'YOUR_TEMPLATE_ID' ||
+          !publicKey || publicKey === 'YOUR_PUBLIC_KEY') {
+        throw new Error('EmailJS not configured. Please restart dev server after setting up .env file.');
+      }
+
+      console.log('Sending email with:', { serviceId, templateId, publicKey: publicKey.substring(0, 5) + '...' });
 
       // Send email via EmailJS
-      await emailjs.send(
+      const response = await emailjs.send(
         serviceId,
         templateId,
         {
@@ -60,9 +80,10 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
           subject: formData.subject,
           message: formData.message,
           to_name: 'Oleksandr Vinichenko',
-        },
-        publicKey
+        }
       );
+
+      console.log('EmailJS response:', response);
 
       // Record successful submission for rate limiting
       recordSubmission();
@@ -74,9 +95,31 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
         setSubmitStatus('idle');
       }, 2500);
     } catch (error) {
-      console.error('Failed to send email:', error);
+      console.error('EmailJS Error Details:', error);
+      console.error('Service ID:', import.meta.env.VITE_EMAILJS_SERVICE_ID);
+      console.error('Template ID:', import.meta.env.VITE_EMAILJS_TEMPLATE_ID);
+      console.error('Public Key:', import.meta.env.VITE_EMAILJS_PUBLIC_KEY);
+      
       setSubmitStatus('error');
-      setErrorMessage('Failed to send message. Please try again or contact me directly at oleksandr.vinichenko@example.com');
+      
+      // Provide more specific error message
+      let errorMsg = 'Failed to send message. ';
+      
+      if (error instanceof Error) {
+        if (error.message.includes('reCAPTCHA')) {
+          errorMsg += 'reCAPTCHA verification failed. ';
+        } else if (error.message.includes('403') || error.message.includes('Forbidden')) {
+          errorMsg += 'Service configuration error. ';
+        } else if (error.message.includes('Invalid')) {
+          errorMsg += 'Invalid configuration. ';
+        } else {
+          errorMsg += error.message + ' ';
+        }
+      }
+      
+      errorMsg += 'Please contact me directly at viniwell2807@gmail.com';
+      
+      setErrorMessage(errorMsg);
       setTimeout(() => {
         setSubmitStatus('idle');
         setErrorMessage('');
