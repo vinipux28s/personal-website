@@ -26,7 +26,7 @@ export default function App() {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
+    <div className="h-screen overflow-y-scroll snap-y snap-mandatory bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
       {/* Contact Modal */}
       <ContactModal isOpen={isContactModalOpen} onClose={() => setIsContactModalOpen(false)} />
       
@@ -49,7 +49,7 @@ export default function App() {
       <SystemStatus />
 
       {/* Hero Section - Compact Bento Grid */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden border-b border-white/5">
+      <section className="relative h-screen flex items-center justify-center overflow-hidden border-b border-white/5 snap-start snap-always">
         <ParticleMesh />
         
         <div className="relative z-10 container mx-auto px-6 max-w-6xl py-8">
@@ -284,8 +284,8 @@ export default function App() {
       </section>
 
       {/* Projects Section */}
-      <section id="projects" className="relative py-20 border-b border-white/5">
-        <div className="container mx-auto px-6 max-w-6xl">
+      <section id="projects" className="relative h-screen flex items-center border-b border-white/5 snap-start snap-always">
+        <div className="container mx-auto px-6 max-w-6xl w-full">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
@@ -309,22 +309,22 @@ export default function App() {
       </section>
 
       {/* Achievement Vault Section */}
-      <section className="relative py-20 border-b border-white/5">
-        <div className="container mx-auto px-6 max-w-6xl">
+      <section className="relative h-screen flex items-center border-b border-white/5 snap-start snap-always overflow-y-auto">
+        <div className="container mx-auto px-6 max-w-6xl w-full py-12">
           <AchievementVault />
         </div>
       </section>
 
       {/* Logic Stream Section */}
-      <section className="relative py-20 border-b border-white/5">
-        <div className="container mx-auto px-6 max-w-6xl">
+      <section className="relative h-screen flex items-center border-b border-white/5 snap-start snap-always">
+        <div className="container mx-auto px-6 max-w-6xl w-full">
           <LogicStream />
         </div>
       </section>
 
       {/* Footer */}
-      <footer id="contact" className="border-t border-white/5 py-12">
-        <div className="container mx-auto px-6 max-w-6xl">
+      <footer id="contact" className="border-t border-white/5 h-screen flex items-center snap-start snap-always">
+        <div className="container mx-auto px-6 max-w-6xl w-full">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
             <div className="flex items-center gap-2.5">
               <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-[#0070f3] to-[#00c3ff] flex items-center justify-center">
