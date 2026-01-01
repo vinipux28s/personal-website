@@ -210,7 +210,7 @@ function MediaViewer({ media, currentIndex, onIndexChange }: {
 
   return (
     <div className="relative">
-      <div className="aspect-video bg-black/50 rounded-lg overflow-hidden">
+      <div className="relative aspect-video bg-black/50 rounded-lg overflow-hidden">
         {current.type === 'image' ? (
           <div className="h-full w-full bg-gradient-to-br from-[#0070f3]/20 to-[#00c3ff]/10 flex items-center justify-center">
             <span className="text-gray-400">{current.caption || 'Project screenshot'}</span>
@@ -220,35 +220,38 @@ function MediaViewer({ media, currentIndex, onIndexChange }: {
             <Play className="h-16 w-16 text-[#0070f3]" />
           </div>
         )}
+
+        {/* Arrow buttons positioned within the media container */}
+        {media.length > 1 && (
+          <>
+            <button
+              onClick={() => onIndexChange((currentIndex - 1 + media.length) % media.length)}
+              className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center justify-center p-3 rounded-full bg-black/50 text-white hover:bg-black/70 transition-all z-10"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              onClick={() => onIndexChange((currentIndex + 1) % media.length)}
+              className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center justify-center p-3 rounded-full bg-black/50 text-white hover:bg-black/70 transition-all z-10"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </>
+        )}
       </div>
 
       {media.length > 1 && (
-        <>
-          <button
-            onClick={() => onIndexChange((currentIndex - 1 + media.length) % media.length)}
-            className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 text-white hover:bg-black/70"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <button
-            onClick={() => onIndexChange((currentIndex + 1) % media.length)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 text-white hover:bg-black/70"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
-
-          <div className="flex justify-center gap-2 mt-4">
-            {media.map((_, idx) => (
-              <button
-                key={idx}
-                onClick={() => onIndexChange(idx)}
-                className={`h-2 w-2 rounded-full transition-colors ${
-                  idx === currentIndex ? 'bg-[#0070f3]' : 'bg-white/20'
-                }`}
-              />
-            ))}
-          </div>
-        </>
+        <div className="flex justify-center gap-2 mt-4">
+          {media.map((_, idx) => (
+            <button
+              key={idx}
+              onClick={() => onIndexChange(idx)}
+              className={`h-2 w-2 rounded-full transition-colors ${
+                idx === currentIndex ? 'bg-[#0070f3]' : 'bg-white/20'
+              }`}
+            />
+          ))}
+        </div>
       )}
 
       {current.caption && (
