@@ -52,23 +52,23 @@ export default function App() {
       <section className="relative min-h-screen flex items-center justify-center overflow-hidden border-b border-white/5">
         <ParticleMesh />
         
-        <div className="relative z-10 container mx-auto px-6 max-w-6xl py-12">
+        <div className="relative z-10 container mx-auto px-6 max-w-6xl py-8">
           {/* Main Bento Grid - More Compact */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5">
             
             {/* Main Hero Card with Profile - Spans 8 columns */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
-              className="lg:col-span-8 rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-6 backdrop-blur-xl relative overflow-hidden"
+              className="lg:col-span-8 rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-5 backdrop-blur-xl relative overflow-hidden"
             >
               <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#0070f3]/20 rounded-full blur-3xl" />
               
-              <div className="relative flex flex-col md:flex-row gap-6">
+              <div className="relative flex flex-col md:flex-row gap-5">
                 {/* Profile Image - Inline */}
                 <div className="shrink-0">
-                  <div className="relative w-24 h-24 md:w-28 md:h-28 rounded-2xl overflow-hidden bg-gradient-to-br from-[#0070f3] to-purple-500 border border-white/10">
+                  <div className="relative w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden bg-gradient-to-br from-[#0070f3] to-purple-500 border border-white/10">
                     <img
                       src="/profile.jpg"
                       alt="Oleksandr Vinichenko"
@@ -90,7 +90,7 @@ export default function App() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 }}
-                    className="text-3xl md:text-4xl lg:text-5xl font-semibold mb-3 leading-tight"
+                    className="text-2xl md:text-3xl lg:text-4xl font-semibold mb-2 leading-tight"
                   >
                     Hey, I'm Oleksandr{' '}
                     <motion.span
@@ -106,7 +106,7 @@ export default function App() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.3 }}
-                    className="text-base md:text-lg text-gray-400 mb-4 leading-relaxed"
+                    className="text-sm md:text-base text-gray-400 mb-3 leading-relaxed"
                   >
                     Creative software developer specializing in{' '}
                     <span className="text-[#0070f3] font-medium">.NET</span> &{' '}
@@ -125,16 +125,16 @@ export default function App() {
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       href="#projects"
-                      className="inline-flex items-center gap-2 rounded-lg bg-[#0070f3] px-5 py-2.5 text-sm font-medium transition-all hover:bg-[#0060d3] hover:shadow-[0_0_30px_rgba(0,112,243,0.3)]"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0070f3] px-4 py-2 text-xs font-medium transition-all hover:bg-[#0060d3] hover:shadow-[0_0_30px_rgba(0,112,243,0.3)]"
                     >
-                      <Code2 className="h-4 w-4" />
+                      <Code2 className="h-3.5 w-3.5" />
                       View Projects
                     </motion.a>
                     <motion.button
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       onClick={() => setIsContactModalOpen(true)}
-                      className="inline-flex items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-5 py-2.5 text-sm font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
                     >
                       <Mail className="h-4 w-4" />
                       Get in Touch
@@ -149,20 +149,20 @@ export default function App() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
-              className="lg:col-span-4 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 to-emerald-500/5 p-5 backdrop-blur-xl relative overflow-hidden"
+              className="lg:col-span-4 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 to-emerald-500/5 p-4 backdrop-blur-xl relative overflow-hidden"
             >
               <div className="absolute -bottom-12 -right-12 w-32 h-32 bg-emerald-500/20 rounded-full blur-2xl" />
               
               <div className="relative">
-                <div className="flex items-center gap-2 mb-2">
+                <div className="flex items-center gap-1.5 mb-2">
                   <motion.div
                     animate={{ scale: [1, 1.2, 1] }}
                     transition={{ duration: 2, repeat: Infinity }}
-                    className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.5)]"
+                    className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.5)]"
                   />
-                  <span className="text-emerald-400 text-xs font-medium">Available for work</span>
+                  <span className="text-emerald-400 text-[10px] font-medium uppercase tracking-wider">Available for work</span>
                 </div>
-                <p className="text-lg font-semibold text-white mb-3">Let's build something great</p>
+                <p className="text-base font-semibold text-white mb-2.5">Let's build something great</p>
                 
                 {/* Download CV Button */}
                 <motion.a
@@ -170,14 +170,14 @@ export default function App() {
                   whileTap={{ scale: 0.98 }}
                   href="/cv.pdf"
                   download
-                  className="flex items-center justify-center gap-2 w-full rounded-lg bg-emerald-500/20 border border-emerald-400/30 px-4 py-2 mb-3 text-sm font-medium text-emerald-400 transition-all hover:bg-emerald-500/30 hover:border-emerald-400/50"
+                  className="flex items-center justify-center gap-1.5 w-full rounded-lg bg-emerald-500/20 border border-emerald-400/30 px-3 py-1.5 mb-2.5 text-xs font-medium text-emerald-400 transition-all hover:bg-emerald-500/30 hover:border-emerald-400/50"
                 >
-                  <Download className="h-4 w-4" />
+                  <Download className="h-3.5 w-3.5" />
                   Download CV
                 </motion.a>
                 
                 {/* Social Links Inline */}
-                <div className="flex gap-2">
+                <div className="flex gap-1.5">
                   {[
                     { icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub' },
                     { icon: Linkedin, href: '#', label: 'LinkedIn' },
@@ -187,10 +187,10 @@ export default function App() {
                       key={social.label}
                       whileHover={{ scale: 1.1 }}
                       href={social.href}
-                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 transition-all hover:border-emerald-400/50 hover:bg-emerald-400/10 hover:text-emerald-400"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 transition-all hover:border-emerald-400/50 hover:bg-emerald-400/10 hover:text-emerald-400"
                       title={social.label}
                     >
-                      <social.icon className="h-4 w-4" />
+                      <social.icon className="h-3.5 w-3.5" />
                     </motion.a>
                   ))}
                 </div>
@@ -202,7 +202,7 @@ export default function App() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
-              className="lg:col-span-5 min-h-[220px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent backdrop-blur-xl overflow-hidden"
+              className="lg:col-span-5 min-h-[180px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent backdrop-blur-xl overflow-hidden"
             >
               <InteractiveMap />
             </motion.div>
@@ -212,27 +212,27 @@ export default function App() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.25 }}
-              className="lg:col-span-7 min-h-[220px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent p-5 backdrop-blur-xl"
+              className="lg:col-span-7 min-h-[180px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent p-4 backdrop-blur-xl"
             >
               {/* Tech Stack */}
-              <div className="flex items-center gap-2 mb-3">
-                <Sparkles className="h-4 w-4 text-[#0070f3]" />
-                <span className="text-xs text-gray-400 uppercase tracking-wider">Tech Stack</span>
+              <div className="flex items-center gap-1.5 mb-2.5">
+                <Sparkles className="h-3.5 w-3.5 text-[#0070f3]" />
+                <span className="text-[10px] text-gray-400 uppercase tracking-wider">Tech Stack</span>
               </div>
-              <div className="flex flex-wrap gap-2 mb-4">
+              <div className="flex flex-wrap gap-1.5 mb-3">
                 {techStack.map((tech, index) => (
                   <motion.div
                     key={tech.name}
                     initial={{ opacity: 0, scale: 0.8 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    whileHover={{ y: -6, scale: 1.08 }}
+                    whileHover={{ y: -4, scale: 1.05 }}
                     transition={{ 
                       delay: index === 0 ? 0.3 : 0.3 + index * 0.03,
                       duration: 0.2,
                       type: "spring",
                       stiffness: 300
                     }}
-                    className="group flex items-center gap-2.5 rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-base cursor-pointer"
+                    className="group flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm cursor-pointer"
                   >
                     <span 
                       className="grayscale group-hover:grayscale-0 transition-all duration-200"
@@ -246,19 +246,19 @@ export default function App() {
               </div>
 
               {/* Highlights Row */}
-              <div className="flex gap-3 pt-3 border-t border-white/5">
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20">
-                  <span className="text-lg">🏅</span>
+              <div className="flex gap-2 pt-2.5 border-t border-white/5">
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                  <span className="text-base">🏅</span>
                   <div>
-                    <p className="text-[10px] text-amber-400/80 uppercase tracking-wider">Physics Olympiad</p>
-                    <p className="text-xs text-white font-medium">Medalist</p>
+                    <p className="text-[9px] text-amber-400/80 uppercase tracking-wider">Physics Olympiad</p>
+                    <p className="text-[11px] text-white font-medium">Medalist</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-purple-500/10 border border-purple-500/20">
-                  <span className="text-lg">🚀</span>
+                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-purple-500/10 border border-purple-500/20">
+                  <span className="text-base">🚀</span>
                   <div>
-                    <p className="text-[10px] text-purple-400/80 uppercase tracking-wider">Currently</p>
-                    <p className="text-xs text-white font-medium">Co-founder @ Synthi</p>
+                    <p className="text-[9px] text-purple-400/80 uppercase tracking-wider">Currently</p>
+                    <p className="text-[11px] text-white font-medium">Co-founder @ Synthi</p>
                   </div>
                 </div>
               </div>
@@ -270,13 +270,13 @@ export default function App() {
           <motion.div
             animate={{ y: [0, 10, 0] }}
             transition={{ duration: 2, repeat: Infinity }}
-            className="flex justify-center mt-16"
+            className="flex justify-center mt-12"
           >
-            <div className="h-12 w-6 rounded-full border border-white/20 p-1">
+            <div className="h-10 w-5 rounded-full border border-white/20 p-1">
               <motion.div
-                animate={{ y: [0, 16, 0] }}
+                animate={{ y: [0, 12, 0] }}
                 transition={{ duration: 2, repeat: Infinity }}
-                className="h-2 w-2 mx-auto rounded-full bg-[#0070f3]"
+                className="h-1.5 w-1.5 mx-auto rounded-full bg-[#0070f3]"
               />
             </div>
           </motion.div>
@@ -284,22 +284,22 @@ export default function App() {
       </section>
 
       {/* Projects Section */}
-      <section id="projects" className="relative py-32 border-b border-white/5">
+      <section id="projects" className="relative py-20 border-b border-white/5">
         <div className="container mx-auto px-6 max-w-6xl">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="mb-16"
+            className="mb-12"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 mb-6 backdrop-blur-sm">
-              <Layers className="h-4 w-4 text-[#0070f3]" />
-              <span className="text-sm text-gray-400">Recent Projects</span>
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 mb-4 backdrop-blur-sm">
+              <Layers className="h-3.5 w-3.5 text-[#0070f3]" />
+              <span className="text-xs text-gray-400">Recent Projects</span>
             </div>
-            <h2 className="mb-4 text-white text-3xl md:text-4xl font-semibold">
+            <h2 className="mb-3 text-white text-2xl md:text-3xl font-semibold">
               Featured Work
             </h2>
-            <p className="text-gray-500 max-w-2xl text-lg">
+            <p className="text-gray-500 max-w-2xl text-base">
               Building the future of collaborative development and AI-native infrastructure
             </p>
           </motion.div>
@@ -309,36 +309,36 @@ export default function App() {
       </section>
 
       {/* Achievement Vault Section */}
-      <section className="relative py-32 border-b border-white/5">
+      <section className="relative py-20 border-b border-white/5">
         <div className="container mx-auto px-6 max-w-6xl">
           <AchievementVault />
         </div>
       </section>
 
       {/* Logic Stream Section */}
-      <section className="relative py-32 border-b border-white/5">
+      <section className="relative py-20 border-b border-white/5">
         <div className="container mx-auto px-6 max-w-6xl">
           <LogicStream />
         </div>
       </section>
 
       {/* Footer */}
-      <footer id="contact" className="border-t border-white/5 py-16">
+      <footer id="contact" className="border-t border-white/5 py-12">
         <div className="container mx-auto px-6 max-w-6xl">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#0070f3] to-[#00c3ff] flex items-center justify-center">
-                <span className="text-white font-bold text-lg">O</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-[#0070f3] to-[#00c3ff] flex items-center justify-center">
+                <span className="text-white font-bold text-base">O</span>
               </div>
               <div>
-                <span className="text-white font-medium">Oleksandr Vinichenko</span>
-                <p className="text-xs text-gray-500">Engineering with precision</p>
+                <span className="text-white font-medium text-sm">Oleksandr Vinichenko</span>
+                <p className="text-[10px] text-gray-500">Engineering with precision</p>
               </div>
             </div>
-            <p className="text-sm text-gray-500 text-center">
+            <p className="text-xs text-gray-500 text-center">
               © {new Date().getFullYear()} All rights reserved.
             </p>
-            <div className="flex items-center justify-end gap-4">
+            <div className="flex items-center justify-end gap-3">
               {[
                 { Icon: Github, href: 'https://github.com/vinipux28' },
                 { Icon: Linkedin, href: '#' },
@@ -348,9 +348,9 @@ export default function App() {
                   key={index}
                   whileHover={{ scale: 1.1, y: -2 }}
                   href={href}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-500 transition-all hover:border-[#0070f3]/50 hover:bg-[#0070f3]/10 hover:text-[#0070f3]"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-500 transition-all hover:border-[#0070f3]/50 hover:bg-[#0070f3]/10 hover:text-[#0070f3]"
                 >
-                  <Icon className="h-5 w-5" />
+                  <Icon className="h-4 w-4" />
                 </motion.a>
               ))}
             </div>

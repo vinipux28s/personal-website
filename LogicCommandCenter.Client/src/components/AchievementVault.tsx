@@ -267,7 +267,7 @@ export function AchievementVault() {
           viewport={{ once: true }}
           className="overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] backdrop-blur-xl"
         >
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-h-[400px] overflow-y-auto scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent hover:scrollbar-thumb-white/20">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-white/5">
