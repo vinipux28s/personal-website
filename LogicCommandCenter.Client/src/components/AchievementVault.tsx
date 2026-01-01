@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Trophy, Award, Code, Search, Medal, Target, Zap } from 'lucide-react';
+import { Award, Code, Search, Medal, Target } from 'lucide-react';
 
 interface Achievement {
   id: number;
@@ -108,10 +108,7 @@ export function AchievementVault() {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [hoveredAchievement, setHoveredAchievement] = useState<number | null>(null);
 
-  const featuredAchievements = achievements.filter((a) => a.featured);
-  const regularAchievements = achievements.filter((a) => !a.featured);
-
-  const filteredAchievements = regularAchievements.filter((achievement) => {
+  const filteredAchievements = achievements.filter((achievement) => {
     const matchesSearch = achievement.title.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesCategory = selectedCategory === 'All' || achievement.category === selectedCategory;
     return matchesSearch && matchesCategory;
@@ -121,91 +118,6 @@ export function AchievementVault() {
 
   return (
     <div className="space-y-12">
-      {/* Featured Achievements - Bento Grid */}
-      <div>
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="mb-8"
-        >
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 mb-4 backdrop-blur-sm">
-            <Trophy className="h-4 w-4 text-[#0070f3]" />
-            <span className="text-sm text-gray-400">Hall of Excellence</span>
-          </div>
-          <h2 className="text-white" style={{ fontSize: '2.5rem', fontWeight: 600 }}>
-            Top Achievements
-          </h2>
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 auto-rows-[minmax(180px,auto)]">
-          {featuredAchievements.map((achievement, index) => {
-            const Icon = categoryIcons[achievement.category];
-            const color = categoryColors[achievement.category];
-            const isPrimary = index === 0;
-
-            return (
-              <motion.div
-                key={achievement.id}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-                whileHover={{ y: -8 }}
-                className={`group relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)] ${
-                  isPrimary ? 'md:col-span-2 md:row-span-2' : 'md:col-span-2 md:row-span-1'
-                }`}
-              >
-                <div className="relative z-10 h-full flex flex-col">
-                  <div className="mb-4 flex items-start justify-between">
-                    <div
-                      className="flex h-12 w-12 items-center justify-center rounded-lg"
-                      style={{
-                        backgroundColor: `${color}15`,
-                        border: `1px solid ${color}30`,
-                      }}
-                    >
-                      <Icon className="h-6 w-6" style={{ color }} />
-                    </div>
-                    <span className="text-xs text-gray-500 font-mono">{achievement.year}</span>
-                  </div>
-
-                  <h3 className={`mb-3 text-white leading-snug ${isPrimary ? 'text-2xl' : 'text-lg'}`}>
-                    {achievement.title}
-                  </h3>
-
-                  {achievement.context && (
-                    <p className="mb-4 text-sm text-gray-400 leading-relaxed flex-grow">
-                      {achievement.context}
-                    </p>
-                  )}
-
-                  {achievement.impact && (
-                    <div
-                      className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs w-fit"
-                      style={{
-                        backgroundColor: `${color}10`,
-                        border: `1px solid ${color}30`,
-                        color: color,
-                      }}
-                    >
-                      <Zap className="h-3 w-3" />
-                      {achievement.impact}
-                    </div>
-                  )}
-                </div>
-
-                {/* Glow effect */}
-                <div
-                  className="absolute -bottom-20 -right-20 h-40 w-40 rounded-full blur-[80px] opacity-0 transition-opacity group-hover:opacity-100"
-                  style={{ backgroundColor: `${color}30` }}
-                />
-              </motion.div>
-            );
-          })}
-        </div>
-      </div>
-
       {/* The Ledger */}
       <div>
         <motion.div
