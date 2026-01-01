@@ -85,24 +85,22 @@ public class NotionWebhookController : ControllerBase
                 _logger.LogInformation("📋 Publishing NotionTaskEvent: {Action} - {Title}", 
                     taskInfo.Action, taskInfo.Title);
                 
-                await _eventChannel.PublishAsync(new NotionTaskEvent
+                var taskEvent = new NotionTaskEvent
                 {
                     TaskId = page.Id ?? "",
                     TaskTitle = taskInfo.Title,
                     Status = taskInfo.Status,
                     ProjectName = taskInfo.ProjectName,
                     Action = taskInfo.Action
-                });
+                };
+                
+                await _eventChannel.PublishAsync(taskEvent);
+                
+                // Broadcast task event via SignalR
+                await _hubContext.Clients.All.SendAsync("ReceiveTaskEvent", taskEvent);
                 
                 // 5. Add to dashboard cache
-                _dashboardCache.AddEvent(new NotionTaskEvent
-                {
-                    TaskId = page.Id ?? "",
-                    TaskTitle = taskInfo.Title,
-                    Status = taskInfo.Status,
-                    ProjectName = taskInfo.ProjectName,
-                    Action = taskInfo.Action
-                });
+                _dashboardCache.AddEvent(taskEvent);
             }
             
             // 6. Update GTD metrics in cache

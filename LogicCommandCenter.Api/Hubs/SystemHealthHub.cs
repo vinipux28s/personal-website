@@ -24,4 +24,9 @@ public class SystemHealthHub : Hub
     {
         await Clients.All.SendAsync("ReceiveProjectMetrics", metrics);
     }
+    
+    public async Task SendTaskEvent(NotionTaskEvent taskEvent)
+    {
+        await Clients.All.SendAsync("ReceiveTaskEvent", taskEvent);
+    }
 }

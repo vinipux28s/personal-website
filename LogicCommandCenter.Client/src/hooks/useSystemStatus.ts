@@ -291,10 +291,13 @@ export function useSystemStatus(): UseSystemStatusResult {
       const newCompleted = metrics.tasksCompleted;
       
       if (!isInitialLoadRef.current) {
-        // Show velocity change toast
-        if (prevVelocity !== null && Math.abs(prevVelocity - newVelocity) > 0.01) {
+        // Show velocity change toast (only if rounded diff is non-zero)
+        if (prevVelocity !== null) {
           const diff = newVelocity - prevVelocity;
-          showChangeToast('gtd', `${newVelocity.toFixed(1)} tasks/day (${diff > 0 ? '+' : ''}${diff.toFixed(1)})`, 'gtd-velocity');
+          const roundedDiff = Math.round(diff * 10) / 10; // Round to 1 decimal
+          if (roundedDiff !== 0) {
+            showChangeToast('gtd', `${newVelocity.toFixed(1)} tasks/day (${roundedDiff > 0 ? '+' : ''}${roundedDiff.toFixed(1)})`, 'gtd-velocity');
+          }
         }
         
         // Show tasks completed change toast
@@ -349,6 +352,29 @@ export function useSystemStatus(): UseSystemStatusResult {
         timestamp: new Date().toISOString() 
       } : prev);
       setLastSynced(new Date());
+    });
+
+    // Task event (created, completed, etc.)
+    connection.on('ReceiveTaskEvent', (event: { taskTitle: string; action: number; projectName?: string }) => {
+      console.log('Received task event:', event);
+      
+      if (!isInitialLoadRef.current) {
+        // action: 0 = Created, 1 = Updated, 2 = Completed, 3 = Deleted
+        const actionLabels: Record<number, { icon: string; label: string }> = {
+          0: { icon: '📋', label: 'New task' },
+          1: { icon: '🔄', label: 'Updated' },
+          2: { icon: '✅', label: 'Completed' },
+          3: { icon: '🗑️', label: 'Deleted' },
+        };
+        
+        const actionInfo = actionLabels[event.action] ?? { icon: '📋', label: 'Task' };
+        const projectSuffix = event.projectName ? ` (${event.projectName})` : '';
+        
+        // Only show toast for Created and Completed actions
+        if (event.action === 0 || event.action === 2) {
+          showChangeToast('gtd', `${actionInfo.icon} ${actionInfo.label}: ${event.taskTitle}${projectSuffix}`, 'gtd-completed');
+        }
+      }
     });
 
     const startConnection = async () => {
