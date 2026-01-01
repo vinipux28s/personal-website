@@ -22,7 +22,7 @@ export function PeerReviewGuestbook() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showForm, setShowForm] = useState(false);
 
-  const { comments, setComments, activeConnections, isConnected, connect } = useGuestbookHub({
+  const { comments, setComments, activeConnections, isConnected } = useGuestbookHub({
     autoConnect: true,
   });
 
@@ -245,7 +245,7 @@ export function PeerReviewGuestbook() {
                 {comment.content}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {AVAILABLE_EMOJIS.map(({ emoji, label, Icon }) => {
+                {AVAILABLE_EMOJIS.map(({ emoji, label }) => {
                   const count = getReactionCount(comment, emoji);
                   return (
                     <motion.button
