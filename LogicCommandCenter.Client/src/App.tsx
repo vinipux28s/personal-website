@@ -213,12 +213,17 @@ export default function App() {
                     key={tech.name}
                     initial={{ opacity: 0, scale: 0.8 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    whileHover={{ y: -4, scale: 1.05 }}
-                    transition={{ delay: 0.3 + index * 0.03 }}
-                    className="group flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm cursor-pointer"
+                    whileHover={{ y: -6, scale: 1.08 }}
+                    transition={{ 
+                      delay: index === 0 ? 0.3 : 0.3 + index * 0.03,
+                      duration: 0.2,
+                      type: "spring",
+                      stiffness: 300
+                    }}
+                    className="group flex items-center gap-2.5 rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 text-base cursor-pointer"
                   >
                     <span 
-                      className="grayscale group-hover:grayscale-0 transition-all duration-300"
+                      className="grayscale group-hover:grayscale-0 transition-all duration-200"
                       style={{ color: tech.color }}
                     >
                       {tech.icon}
