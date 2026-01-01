@@ -171,6 +171,22 @@ public enum SystemStatusType
 }
 
 /// <summary>
+/// Event fired when project metrics are updated.
+/// </summary>
+public record ProjectMetricsUpdatedEvent : DashboardEvent
+{
+    public override string EventType => "project_metrics_updated";
+    
+    /// <summary>
+    /// Total count of unique active projects
+    /// </summary>
+    public int ActiveProjects { get; init; }
+    
+    public override string Message => 
+        $"📊 Projects: {ActiveProjects} active";
+}
+
+/// <summary>
 /// Event fired when a manual sync completes (triggered by refresh button).
 /// Used by UI to reset button state and show "Updated" confirmation.
 /// </summary>

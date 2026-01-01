@@ -48,6 +48,19 @@ public class NotionSyncStartupService : IHostedService
 
                     var syncService = scope.ServiceProvider.GetRequiredService<INotionSyncService>();
                     await syncService.SyncAllTasksAsync();
+                    
+                    // Populate metrics cache after sync
+                    var gtdService = scope.ServiceProvider.GetRequiredService<IGtdService>();
+                    var dashboardCache = scope.ServiceProvider.GetRequiredService<IDashboardCache>();
+                    
+                    var gtdMetrics = await gtdService.GetGtdMetricsAsync();
+                    dashboardCache.UpdateGtdMetrics(gtdMetrics);
+                    
+                    var projectMetrics = await gtdService.GetProjectMetricsAsync();
+                    dashboardCache.UpdateProjectMetrics(projectMetrics);
+                    
+                    _logger.LogInformation("Populated metrics cache: GTD={Completed}/{Total}, Projects={Active}",
+                        gtdMetrics.TasksCompleted, gtdMetrics.TotalTasks, projectMetrics.ActiveProjects);
                 }
             }
             catch (Exception ex)

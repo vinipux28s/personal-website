@@ -4,14 +4,47 @@ namespace LogicCommandCenter.Api.Models;
 
 public class NotionWebhookPayload
 {
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+    
+    [JsonPropertyName("timestamp")]
+    public DateTime Timestamp { get; set; }
+    
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+    
+    [JsonPropertyName("entity")]
+    public NotionWebhookEntity? Entity { get; set; }
+    
     [JsonPropertyName("data")]
-    public NotionData? Data { get; set; }
+    public NotionWebhookData? Data { get; set; }
 }
 
-public class NotionData
+public class NotionWebhookEntity
 {
     [JsonPropertyName("id")]
     public string? Id { get; set; }
+    
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+}
+
+public class NotionWebhookData
+{
+    [JsonPropertyName("parent")]
+    public NotionWebhookParent? Parent { get; set; }
+}
+
+public class NotionWebhookParent
+{
+    [JsonPropertyName("id")]
+    public string? Id { get; set; }
+    
+    [JsonPropertyName("type")]
+    public string? Type { get; set; }
+    
+    [JsonPropertyName("database_id")]
+    public string? DatabaseId { get; set; }
 }
 
 public class NotionQueryResponse
@@ -93,6 +126,9 @@ public class NotionFormula
 
     [JsonPropertyName("boolean")]
     public bool? Boolean { get; set; }
+
+    [JsonPropertyName("number")]
+    public double? Number { get; set; }
 }
 
 public class NotionStatus

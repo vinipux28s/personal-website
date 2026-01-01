@@ -106,3 +106,51 @@ html, body, * {
 .section-highlight {
   animation: section-highlight 2s ease-out;
 }
+
+/* ==================== Sonner Toast Custom Styles ==================== */
+/* Using unstyled mode for full control */
+
+.toast-custom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: #1a1a2e;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+  min-width: 300px;
+  z-index: 99999;
+}
+
+.toast-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  margin: 0;
+}
+
+.toast-description {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.7);
+  margin: 4px 0 0 0;
+}
+
+.toast-action {
+  margin-left: auto;
+  padding: 6px 12px;
+  background: rgba(0, 112, 243, 0.2);
+  color: #0070f3;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.toast-action:hover {
+  background: rgba(0, 112, 243, 0.35);
+}

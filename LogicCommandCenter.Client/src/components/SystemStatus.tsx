@@ -454,7 +454,6 @@ export function SystemStatus() {
     activeProjects: status?.system?.activeProjects ?? 0,
     codeCommits: githubDashboard?.commitStats?.totalCommits ?? status?.system?.codeCommits ?? 0,
     commitTrend: githubDashboard?.commitStats?.trend ?? status?.system?.commitTrend ?? '+0%',
-    projectTrend: status?.system?.projectTrend ?? '+0 this month',
   };
 
   const codingStreak = githubDashboard?.codingStreak ?? { currentStreak: 0, longestStreak: 0, recentContributions: [] };
@@ -692,86 +691,93 @@ export function SystemStatus() {
                         
                         {/* Top Row: Quick Stats */}
                         <div className="grid grid-cols-2 gap-4">
-                          <div className="p-3 rounded-lg bg-white/5 border border-white/5">
-                            <div className="flex items-center gap-2 mb-1 text-gray-400">
-                              <Layers className="h-3.5 w-3.5" />
-                              <span className="text-[10px] uppercase font-medium">Active Projects</span>
+                          <Tooltip content="Me trying to juggle all my projects at once 🤹">
+                            <div className="p-3 rounded-lg bg-white/5 border border-white/5 cursor-help">
+                              <div className="flex items-center gap-2 mb-1 text-gray-400">
+                                <Layers className="h-3.5 w-3.5" />
+                                <span className="text-[10px] uppercase font-medium">Active Projects</span>
+                              </div>
+                              <div className="flex items-baseline gap-2">
+                                <span className="text-xl font-bold text-white">{system.activeProjects}</span>
+                              </div>
                             </div>
-                            <div className="flex items-baseline gap-2">
-                              <span className="text-xl font-bold text-white">{system.activeProjects}</span>
-                              <span className="text-xs text-emerald-400 font-medium">{system.projectTrend}</span>
-                            </div>
-                          </div>
+                          </Tooltip>
 
-                          <div 
-                            id="gtd-velocity"
-                            className={`p-3 rounded-lg bg-white/5 border transition-all duration-500 ${
-                              highlightedElement === 'gtd-velocity' 
-                                ? 'border-yellow-400 bg-yellow-400/10 ring-2 ring-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.5)]' 
-                                : 'border-white/5'
-                            }`}
-                          >
-                             <div className="flex items-center gap-2 mb-1 text-gray-400">
-                              <Zap className="h-3.5 w-3.5 text-yellow-400" />
-                              <span className="text-[10px] uppercase font-medium">Daily Velocity</span>
+                          <Tooltip content="How fast I crush tasks. Coffee helps ☕">
+                            <div 
+                              id="gtd-velocity"
+                              className={`p-3 rounded-lg bg-white/5 border transition-all duration-500 cursor-help ${
+                                highlightedElement === 'gtd-velocity' 
+                                  ? 'border-yellow-400 bg-yellow-400/10 ring-2 ring-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.5)]' 
+                                  : 'border-white/5'
+                              }`}
+                            >
+                               <div className="flex items-center gap-2 mb-1 text-gray-400">
+                                <Zap className="h-3.5 w-3.5 text-yellow-400" />
+                                <span className="text-[10px] uppercase font-medium">Daily Velocity</span>
+                              </div>
+                               <div className="flex items-baseline gap-2">
+                                <span className="text-xl font-bold text-white">{gtd.averageVelocity.toFixed(1)}</span>
+                                <span className="text-xs text-gray-500">tasks/day</span>
+                              </div>
                             </div>
-                             <div className="flex items-baseline gap-2">
-                              <span className="text-xl font-bold text-white">{gtd.averageVelocity.toFixed(1)}</span>
-                              <span className="text-xs text-gray-500">tasks/day</span>
-                            </div>
-                          </div>
+                          </Tooltip>
                         </div>
 
                         {/* Bottom Row: The Big Circle & Detail Stats */}
                         <div className="flex items-center gap-6 pt-2">
                           {/* Circular Progress (Fixed Alignment) */}
-                          <div className="relative flex-shrink-0">
-                            <svg className="w-24 h-24 -rotate-90 transform">
-                              <circle
-                                cx="48" cy="48" r="38"
-                                stroke="rgba(255,255,255,0.05)" strokeWidth="6" fill="none"
-                              />
-                              <motion.circle
-                                cx="48" cy="48" r="38"
-                                stroke="url(#progressGradient)" strokeWidth="6" fill="none"
-                                strokeDasharray={2 * Math.PI * 38}
-                                strokeDashoffset={2 * Math.PI * 38} // Initial
-                                animate={{ strokeDashoffset: 2 * Math.PI * 38 - (gtd.velocityPercentage / 100) * 2 * Math.PI * 38 }}
-                                transition={{ duration: 1.5, ease: "easeOut" }}
-                                strokeLinecap="round"
-                              />
-                              <defs>
-                                <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                                  <stop offset="0%" stopColor="#10b981" />
-                                  <stop offset="100%" stopColor="#34d399" />
-                                </linearGradient>
-                              </defs>
-                            </svg>
-                            <div className="absolute inset-0 flex flex-col items-center justify-center">
-                              <span className="text-2xl font-bold text-white tracking-tight">{Math.round(gtd.velocityPercentage)}%</span>
-                              <span className="text-[10px] text-gray-500 font-medium uppercase mt-0.5">Done</span>
+                          <Tooltip content="My productivity guilt meter. Must... reach... 100% 😅">
+                            <div className="relative flex-shrink-0 cursor-help">
+                              <svg className="w-24 h-24 -rotate-90 transform">
+                                <circle
+                                  cx="48" cy="48" r="38"
+                                  stroke="rgba(255,255,255,0.05)" strokeWidth="6" fill="none"
+                                />
+                                <motion.circle
+                                  cx="48" cy="48" r="38"
+                                  stroke="url(#progressGradient)" strokeWidth="6" fill="none"
+                                  strokeDasharray={2 * Math.PI * 38}
+                                  strokeDashoffset={2 * Math.PI * 38} // Initial
+                                  animate={{ strokeDashoffset: 2 * Math.PI * 38 - (gtd.velocityPercentage / 100) * 2 * Math.PI * 38 }}
+                                  transition={{ duration: 1.5, ease: "easeOut" }}
+                                  strokeLinecap="round"
+                                />
+                                <defs>
+                                  <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" stopColor="#10b981" />
+                                    <stop offset="100%" stopColor="#34d399" />
+                                  </linearGradient>
+                                </defs>
+                              </svg>
+                              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                <span className="text-2xl font-bold text-white tracking-tight">{Math.round(gtd.velocityPercentage)}%</span>
+                                <span className="text-[10px] text-gray-500 font-medium uppercase mt-0.5">Done</span>
+                              </div>
                             </div>
-                          </div>
+                          </Tooltip>
 
                           {/* Task List Details */}
                           <div className="flex-1 space-y-3">
-                            <div>
-                               <div className="flex justify-between items-end mb-1">
-                                  <span className="text-xs text-gray-400 font-medium">Task Completion</span>
-                                  <span className="text-sm font-bold text-white">
-                                    {gtd.tasksCompleted} <span className="text-gray-600 text-xs font-normal">/ {gtd.totalTasks}</span>
-                                  </span>
-                               </div>
-                               {/* Linear Progress Bar */}
-                               <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                                 <motion.div 
-                                    className="h-full bg-emerald-500"
-                                    initial={{ width: 0 }}
-                                    animate={{ width: `${gtd.velocityPercentage}%` }}
-                                    transition={{ duration: 1, delay: 0.2 }}
-                                 />
-                               </div>
-                            </div>
+                            <Tooltip content="Tasks I actually finished vs tasks I said I would do 👀" className="block w-full">
+                              <div className="cursor-help">
+                                 <div className="flex justify-between items-end mb-1">
+                                    <span className="text-xs text-gray-400 font-medium">Task Completion</span>
+                                    <span className="text-sm font-bold text-white">
+                                      {gtd.tasksCompleted} <span className="text-gray-600 text-xs font-normal">/ {gtd.totalTasks}</span>
+                                    </span>
+                                 </div>
+                                 {/* Linear Progress Bar */}
+                                 <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                                   <motion.div 
+                                      className="h-full bg-emerald-500"
+                                      initial={{ width: 0 }}
+                                      animate={{ width: `${gtd.velocityPercentage}%` }}
+                                      transition={{ duration: 1, delay: 0.2 }}
+                                   />
+                                 </div>
+                              </div>
+                            </Tooltip>
                             
                             <div className="text-xs text-gray-500 leading-relaxed">
                               You are currently <span className="text-emerald-400 font-medium">on track</span> to clear your weekly queue. Keep pushing!

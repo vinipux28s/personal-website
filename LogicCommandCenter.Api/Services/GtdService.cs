@@ -37,31 +37,26 @@ public class GtdService : IGtdService
             using var scope = _scopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
 
-            var fourteenDaysAgo = DateTime.UtcNow.AddDays(-14);
+            // Get tasks that are relevant (assigned OR completed in the last 2 weeks)
+            var tasks = await context.Tasks
+                .Where(t => t.AssignmentCount > 0 || t.CompletedCount > 0)
+                .ToListAsync();
 
-            // Get all tasks from local database
-            var tasks = await context.Tasks.ToListAsync();
+            // Total assignments = sum of all assignment counts
+            // If a task was completed but has 0 assignments, count it as at least 1 assignment
+            var totalAssignments = tasks.Sum(t => 
+                t.AssignmentCount > 0 ? t.AssignmentCount : t.CompletedCount);
 
-            // Total tasks = all tasks in db (active or with completion history)
-            var totalTasks = tasks.Count;
+            // Total completions = sum of all completed counts (how many times tasks were completed)
+            var totalCompletions = tasks.Sum(t => t.CompletedCount);
 
-            // Count completed tasks in last 14 days from CompletionHistory
-            var completedInPeriod = 0;
-            foreach (var task in tasks)
-            {
-                if (task.CompletionHistory != null)
-                {
-                    completedInPeriod += task.CompletionHistory.Count(d => d >= fourteenDaysAgo);
-                }
-            }
-
-            // Velocity = tasks completed per day over 14 days
-            var velocity = completedInPeriod / 14.0;
+            // Velocity = tasks completed per day over 2 weeks (since counts are for 14 days)
+            var velocity = totalCompletions / 14.0;
 
             return new GtdMetrics
             {
-                TasksCompleted = completedInPeriod,
-                TotalTasks = totalTasks,
+                TasksCompleted = totalCompletions,
+                TotalTasks = totalAssignments,
                 AverageVelocity = Math.Round(velocity, 1),
                 SyncStatus = "Active",
                 LastSync = DateTime.UtcNow
@@ -81,24 +76,10 @@ public class GtdService : IGtdService
             using var scope = _scopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
 
-            var fourteenDaysAgo = DateTime.UtcNow.AddDays(-14);
+            // Sum all completed counts (already represents 30-day window from Notion)
+            var totalCompletions = await context.Tasks.SumAsync(t => t.CompletedCount);
 
-            // Fetch tasks with completion history
-            var tasksWithHistory = await context.Tasks
-                .Where(t => t.CompletionHistory != null)
-                .Select(t => t.CompletionHistory)
-                .ToListAsync();
-
-            var completedInPeriod = 0;
-            foreach (var history in tasksWithHistory)
-            {
-                if (history != null)
-                {
-                    completedInPeriod += history.Count(d => d >= fourteenDaysAgo);
-                }
-            }
-
-            return Math.Round(completedInPeriod / 14.0, 1);
+            return Math.Round(totalCompletions / 30.0, 1);
         }
         catch (Exception ex)
         {
@@ -114,42 +95,19 @@ public class GtdService : IGtdService
             using var scope = _scopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
 
-            var now = DateTime.UtcNow;
-            var startOfThisMonth = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-            var startOfLastMonth = startOfThisMonth.AddMonths(-1);
-
-            // Get all tasks with project names
-            var tasks = await context.Tasks
+            // Count distinct active projects by ProjectName
+            var activeProjects = await context.Tasks
                 .Where(t => !string.IsNullOrEmpty(t.ProjectName))
-                .Select(t => new { t.ProjectName, t.LastEdited })
-                .ToListAsync();
-
-            // Count distinct active projects (all unique project names)
-            var activeProjects = tasks
                 .Select(t => t.ProjectName)
                 .Distinct()
-                .Count();
+                .CountAsync();
 
-            // Projects that first appeared this month
-            var projectsByFirstSeen = tasks
-                .GroupBy(t => t.ProjectName)
-                .Select(g => new { ProjectName = g.Key, FirstSeen = g.Min(t => t.LastEdited) })
-                .ToList();
-
-            var newThisMonth = projectsByFirstSeen.Count(p => p.FirstSeen >= startOfThisMonth);
-            var newLastMonth = projectsByFirstSeen.Count(p => p.FirstSeen >= startOfLastMonth && p.FirstSeen < startOfThisMonth);
-
-            return new ProjectMetrics
-            {
-                ActiveProjects = activeProjects,
-                NewThisMonth = newThisMonth,
-                NewLastMonth = newLastMonth
-            };
+            return new ProjectMetrics { ActiveProjects = activeProjects };
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to fetch project metrics from database");
-            return new ProjectMetrics { ActiveProjects = 0, NewThisMonth = 0, NewLastMonth = 0 };
+            return new ProjectMetrics { ActiveProjects = 0 };
         }
     }
 

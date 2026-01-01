@@ -105,14 +105,12 @@ public record SystemMetrics
 }
 
 /// <summary>
-/// Project metrics from local database
+/// Project metrics from local database.
 /// </summary>
 public record ProjectMetrics
 {
+    /// <summary>
+    /// Total count of unique active projects.
+    /// </summary>
     public int ActiveProjects { get; init; }
-    public int NewThisMonth { get; init; }
-    public int NewLastMonth { get; init; }
-    public string Trend => NewThisMonth >= NewLastMonth 
-        ? $"+{NewThisMonth} this month" 
-        : $"-{NewLastMonth - NewThisMonth} vs last month";
 }

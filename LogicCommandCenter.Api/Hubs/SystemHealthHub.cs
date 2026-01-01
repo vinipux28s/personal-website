@@ -14,4 +14,19 @@ public class SystemHealthHub : Hub
     {
         await Clients.All.SendAsync("ReceiveGtdVelocity", velocity);
     }
+    
+    public async Task SendGtdMetrics(GtdMetrics metrics)
+    {
+        await Clients.All.SendAsync("ReceiveGtdMetrics", metrics);
+    }
+    
+    public async Task SendProjectMetrics(ProjectMetrics metrics)
+    {
+        await Clients.All.SendAsync("ReceiveProjectMetrics", metrics);
+    }
+    
+    public async Task SendTaskEvent(NotionTaskEvent taskEvent)
+    {
+        await Clients.All.SendAsync("ReceiveTaskEvent", taskEvent);
+    }
 }

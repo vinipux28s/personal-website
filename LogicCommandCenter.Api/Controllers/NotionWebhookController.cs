@@ -19,6 +19,7 @@ public class NotionWebhookController : ControllerBase
     private readonly IEventChannel _eventChannel;
     private readonly IDashboardCache _dashboardCache;
     private readonly IGtdService _gtdService;
+    private readonly IHubContext<SystemHealthHub> _hubContext;
     private readonly ILogger<NotionWebhookController> _logger;
 
     public NotionWebhookController(
@@ -27,6 +28,7 @@ public class NotionWebhookController : ControllerBase
         IEventChannel eventChannel,
         IDashboardCache dashboardCache,
         IGtdService gtdService,
+        IHubContext<SystemHealthHub> hubContext,
         ILogger<NotionWebhookController> logger)
     {
         _notionService = notionService;
@@ -34,9 +36,13 @@ public class NotionWebhookController : ControllerBase
         _eventChannel = eventChannel;
         _dashboardCache = dashboardCache;
         _gtdService = gtdService;
+        _hubContext = hubContext;
         _logger = logger;
     }
 
+    // Next Actions database ID - only process webhooks from this database
+    private const string NextActionsDatabaseId = "26d4cb0e-9b80-8071-989e-fdd0cd738fe9";
+    
     /// <summary>
     /// Receive Notion webhook for page updates.
     /// Processes the update, syncs to database, updates cache, and publishes event.
@@ -44,17 +50,28 @@ public class NotionWebhookController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> ReceiveWebhook([FromBody] NotionWebhookPayload payload)
     {
-        if (payload?.Data == null || string.IsNullOrEmpty(payload.Data.Id))
+        if (payload?.Entity == null || string.IsNullOrEmpty(payload.Entity.Id))
         {
             return BadRequest("Invalid payload");
         }
 
-        _logger.LogInformation("📋 Received Notion webhook for page {PageId}", payload.Data.Id);
+        var pageId = payload.Entity.Id;
+        var parentId = payload.Data?.Parent?.Id;
+        
+        _logger.LogInformation("📋 Received Notion webhook for page {PageId}, type: {Type}, parent: {ParentId}", 
+            pageId, payload.Type, parentId ?? "unknown");
+        
+        // Only process webhooks from Next Actions database
+        if (parentId != NextActionsDatabaseId)
+        {
+            _logger.LogDebug("📋 Ignoring webhook - not from Next Actions database");
+            return Ok(new { message = "Ignored", reason = "Not from Next Actions database" });
+        }
 
         try
         {
             // 1. Fetch full page properties
-            var page = await _notionService.GetPageAsync(payload.Data.Id);
+            var page = await _notionService.GetPageAsync(pageId);
             
             // 2. Sync to local database
             await _notionSyncService.SyncPageAsync(page);
@@ -68,30 +85,31 @@ public class NotionWebhookController : ControllerBase
                 _logger.LogInformation("📋 Publishing NotionTaskEvent: {Action} - {Title}", 
                     taskInfo.Action, taskInfo.Title);
                 
-                await _eventChannel.PublishAsync(new NotionTaskEvent
+                var taskEvent = new NotionTaskEvent
                 {
                     TaskId = page.Id ?? "",
                     TaskTitle = taskInfo.Title,
                     Status = taskInfo.Status,
                     ProjectName = taskInfo.ProjectName,
                     Action = taskInfo.Action
-                });
+                };
+                
+                await _eventChannel.PublishAsync(taskEvent);
+                
+                // Broadcast task event via SignalR
+                await _hubContext.Clients.All.SendAsync("ReceiveTaskEvent", taskEvent);
                 
                 // 5. Add to dashboard cache
-                _dashboardCache.AddEvent(new NotionTaskEvent
-                {
-                    TaskId = page.Id ?? "",
-                    TaskTitle = taskInfo.Title,
-                    Status = taskInfo.Status,
-                    ProjectName = taskInfo.ProjectName,
-                    Action = taskInfo.Action
-                });
+                _dashboardCache.AddEvent(taskEvent);
             }
             
             // 6. Update GTD metrics in cache
             await RefreshGtdMetricsAsync();
             
-            // 7. Update sync timestamp
+            // 7. Update Project metrics in cache
+            await RefreshProjectMetricsAsync();
+            
+            // 8. Update sync timestamp
             _dashboardCache.UpdateSyncTimestamp("notion");
             
             return Ok(new { 
@@ -126,6 +144,7 @@ public class NotionWebhookController : ControllerBase
         try
         {
             await RefreshGtdMetricsAsync();
+            await RefreshProjectMetricsAsync();
             _dashboardCache.UpdateSyncTimestamp("notion");
             
             await _eventChannel.PublishAsync(new SystemStatusEvent
@@ -137,12 +156,13 @@ public class NotionWebhookController : ControllerBase
             
             return Ok(new { 
                 message = "Refreshed",
-                metrics = _dashboardCache.GtdMetrics
+                gtdMetrics = _dashboardCache.GtdMetrics,
+                projectMetrics = _dashboardCache.ProjectMetrics
             });
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error refreshing GTD metrics");
+            _logger.LogError(ex, "Error refreshing metrics");
             return StatusCode(500, "Internal server error");
         }
     }
@@ -232,12 +252,36 @@ public class NotionWebhookController : ControllerBase
             var metrics = await _gtdService.GetGtdMetricsAsync();
             _dashboardCache.UpdateGtdMetrics(metrics);
             
-            _logger.LogDebug("Refreshed GTD metrics: TasksToday={TasksToday}, InProgress={InProgress}",
-                metrics.TasksDueToday, metrics.InProgressCount);
+            // Broadcast full GTD metrics via SignalR (includes velocity, completed, total)
+            await _hubContext.Clients.All.SendAsync("ReceiveGtdMetrics", metrics);
+            
+            _logger.LogDebug("Refreshed GTD metrics: TasksToday={TasksToday}, InProgress={InProgress}, Velocity={Velocity}",
+                metrics.TasksDueToday, metrics.InProgressCount, metrics.AverageVelocity);
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to refresh GTD metrics");
+        }
+    }
+
+    /// <summary>
+    /// Refresh Project metrics from the database and update cache.
+    /// </summary>
+    private async Task RefreshProjectMetricsAsync()
+    {
+        try
+        {
+            var metrics = await _gtdService.GetProjectMetricsAsync();
+            _dashboardCache.UpdateProjectMetrics(metrics);
+            
+            // Broadcast ProjectMetrics update via SignalR
+            await _hubContext.Clients.All.SendAsync("ReceiveProjectMetrics", metrics);
+            
+            _logger.LogDebug("Refreshed Project metrics: ActiveProjects={Active}", metrics.ActiveProjects);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to refresh Project metrics");
         }
     }
 
