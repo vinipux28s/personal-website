@@ -4,44 +4,41 @@ updates:
   - package-ecosystem: "nuget"
     directory: "/LogicCommandCenter.Api"
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
+      interval: "monthly"
+    open-pull-requests-limit: 3
     groups:
-      dotnet-minor:
+      dotnet-all:
         patterns:
           - "*"
-        update-types:
-          - "minor"
-          - "patch"
 
   # npm dependencies
   - package-ecosystem: "npm"
     directory: "/LogicCommandCenter.Client"
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
+      interval: "monthly"
+    open-pull-requests-limit: 3
     groups:
-      npm-minor:
+      npm-all:
         patterns:
           - "*"
-        update-types:
-          - "minor"
-          - "patch"
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 5
+      interval: "monthly"
+    groups:
+      actions-all:
+        patterns:
+          - "*"
 
   # Docker
   - package-ecosystem: "docker"
     directory: "/LogicCommandCenter.Api"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
 
   - package-ecosystem: "docker"
     directory: "/LogicCommandCenter.Client"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
