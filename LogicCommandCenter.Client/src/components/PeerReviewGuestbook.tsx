@@ -43,6 +43,38 @@ export function PeerReviewGuestbook() {
     loadComments();
   }, [setComments]);
 
+  // Show toast notifications for reactions on user's comments
+  useEffect(() => {
+    // Listen for reaction events from SignalR
+    const checkForUserReactions = () => {
+      comments.forEach((comment) => {
+        // Check if this comment belongs to the current user (by name or email)
+        const isUserComment = 
+          comment.authorName === authorName || 
+          (authorEmail && comment.authorEmail === authorEmail);
+
+        if (isUserComment && comment.reactions.length > 0) {
+          // Get the most recent reaction
+          const latestReaction = comment.reactions[comment.reactions.length - 1];
+          const timeSinceReaction = Date.now() - new Date(latestReaction.createdAt).getTime();
+          
+          // Show toast only for recent reactions (within last 5 seconds) to avoid spam on page load
+          if (timeSinceReaction < 5000) {
+            const reactorName = latestReaction.reactorName || 'Someone';
+            toast.success(
+              `${reactorName} reacted ${latestReaction.emoji} to your comment`,
+              {
+                duration: 4000,
+              }
+            );
+          }
+        }
+      });
+    };
+
+    checkForUserReactions();
+  }, [comments, authorName, authorEmail]);
+
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
 

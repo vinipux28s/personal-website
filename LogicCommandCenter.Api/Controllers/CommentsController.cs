@@ -138,7 +138,7 @@ public class CommentsController : ControllerBase
 
         _logger.LogInformation("New reaction added to comment {CommentId}: {Emoji}", commentId, request.Emoji);
 
-        // Broadcast to all connected clients via SignalR
+        // Broadcast to all connected clients via SignalR (toast notifications handled on frontend)
         await _hubContext.Clients.All.SendAsync("ReactionAdded", new ReactionMessage
         {
             Action = "add",
@@ -146,14 +146,6 @@ public class CommentsController : ControllerBase
             Reaction = reaction,
             Timestamp = DateTime.UtcNow
         });
-
-        // If the comment has an email and someone reacted, we could send a notification here
-        if (!string.IsNullOrEmpty(comment.AuthorEmail))
-        {
-            _logger.LogInformation("Notification should be sent to {Email} for reaction on comment {CommentId}",
-                comment.AuthorEmail, commentId);
-            // TODO: Implement email notification service
-        }
 
         return Ok(reaction);
     }
