@@ -188,7 +188,7 @@ export default function App() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
-              className="lg:col-span-5 rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent backdrop-blur-xl overflow-hidden"
+              className="lg:col-span-5 min-h-[220px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent backdrop-blur-xl overflow-hidden"
             >
               <InteractiveMap />
             </motion.div>
@@ -198,7 +198,7 @@ export default function App() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.25 }}
-              className="lg:col-span-7 rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent p-5 backdrop-blur-xl"
+              className="lg:col-span-7 min-h-[220px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent p-5 backdrop-blur-xl"
             >
               {/* Tech Stack */}
               <div className="flex items-center gap-2 mb-3">
