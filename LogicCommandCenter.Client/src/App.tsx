@@ -66,17 +66,17 @@ export default function App() {
               <div className="relative flex flex-col md:flex-row gap-6">
                 {/* Profile Image - Inline */}
                 <div className="shrink-0">
-                  <div className="w-24 h-24 md:w-28 md:h-28 rounded-2xl overflow-hidden bg-gradient-to-br from-[#0070f3]/20 to-purple-500/20 border border-white/10">
+                  <div className="relative w-24 h-24 md:w-28 md:h-28 rounded-2xl overflow-hidden bg-gradient-to-br from-[#0070f3] to-purple-500 border border-white/10">
                     <img
                       src="/profile.jpg"
                       alt="Oleksandr Vinichenko"
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover relative z-10"
                       onError={(e) => {
                         e.currentTarget.style.display = 'none';
-                        e.currentTarget.nextElementSibling?.classList.remove('hidden');
                       }}
                     />
-                    <div className="hidden absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#0070f3] to-purple-500">
+                    {/* Fallback with initials - always rendered behind image */}
+                    <div className="absolute inset-0 flex items-center justify-center">
                       <span className="text-3xl font-bold text-white/90">OV</span>
                     </div>
                   </div>
