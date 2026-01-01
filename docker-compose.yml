@@ -1,0 +1,83 @@
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:16-alpine
+    container_name: lcc-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-LogicCommandCenterDb}
+      POSTGRES_USER: ${POSTGRES_USER:-lcc_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Database password required}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lcc_user} -d ${POSTGRES_DB:-LogicCommandCenterDb}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - lcc-network
+
+  # .NET API Backend
+  api:
+    build:
+      context: ./LogicCommandCenter.Api
+      dockerfile: Dockerfile
+    container_name: lcc-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__DefaultConnection=Host=db;Database=${POSTGRES_DB:-LogicCommandCenterDb};Username=${POSTGRES_USER:-lcc_user};Password=${POSTGRES_PASSWORD}
+      - Hevy__AuthToken=${HEVY_AUTH_TOKEN}
+      - Hevy__BaseUrl=https://api.hevyapp.com
+      - Notion__ApiToken=${NOTION_API_TOKEN}
+      - Notion__TaskDatabaseId=${NOTION_TASK_DATABASE_ID}
+      - GitHub__Accounts__0__Username=${GITHUB_USERNAME_1}
+      - GitHub__Accounts__0__Token=${GITHUB_TOKEN_1}
+      - GitHub__Accounts__1__Username=${GITHUB_USERNAME_2}
+      - GitHub__Accounts__1__Token=${GITHUB_TOKEN_2}
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/systemstatus/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - lcc-network
+
+  # React Frontend
+  client:
+    build:
+      context: ./LogicCommandCenter.Client
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+    container_name: lcc-client
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - lcc-network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  lcc-network:
+    driver: bridge
