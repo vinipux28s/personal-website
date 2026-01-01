@@ -360,19 +360,10 @@ export function useSystemStatus(): UseSystemStatusResult {
       
       if (!isInitialLoadRef.current) {
         // action: 0 = Created, 1 = Updated, 2 = Completed, 3 = Deleted
-        const actionLabels: Record<number, { icon: string; label: string }> = {
-          0: { icon: '📋', label: 'New task' },
-          1: { icon: '🔄', label: 'Updated' },
-          2: { icon: '✅', label: 'Completed' },
-          3: { icon: '🗑️', label: 'Deleted' },
-        };
-        
-        const actionInfo = actionLabels[event.action] ?? { icon: '📋', label: 'Task' };
-        const projectSuffix = event.projectName ? ` (${event.projectName})` : '';
-        
-        // Only show toast for Created and Completed actions
-        if (event.action === 0 || event.action === 2) {
-          showChangeToast('gtd', `${actionInfo.icon} ${actionInfo.label}: ${event.taskTitle}${projectSuffix}`, 'gtd-completed');
+        if (event.action === 0) {
+          showChangeToast('gtd', 'New task created', 'gtd-completed');
+        } else if (event.action === 2) {
+          showChangeToast('gtd', 'Task completed', 'gtd-completed');
         }
       }
     });
