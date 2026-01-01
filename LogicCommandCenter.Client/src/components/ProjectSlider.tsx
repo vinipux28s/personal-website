@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import useEmblaCarousel from 'embla-carousel-react';
 import { ArrowUpRight, Zap, Database, Brain, X, ChevronLeft, ChevronRight, Play, ExternalLink, Github } from 'lucide-react';
 
 // Hook to get responsive card dimensions
@@ -451,16 +452,15 @@ function ProjectDetailModal({ project, onClose }: { project: ProjectData; onClos
 export function ProjectsSection() {
   const { projectId, setProjectId } = useProjectQueryParam();
   const selectedProject = projectsData.find(p => p.id === projectId);
-  const [currentIndex, setCurrentIndex] = useState(1); // Start at 1 for infinite loop
-  const [isTransitioning, setIsTransitioning] = useState(false);
-  const { cardWidth, total } = useCardDimensions();
-
-  // Create infinite loop by duplicating first and last items
-  const infiniteProjects = [
-    projectsData[projectsData.length - 1], // Last item at the start
-    ...projectsData,
-    projectsData[0], // First item at the end
-  ];
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const autoplayTimerRef = useRef<NodeJS.Timeout | null>(null);
+  
+  const [emblaRef, emblaApi] = useEmblaCarousel({ 
+    loop: true, 
+    align: 'center',
+    skipSnaps: false,
+    startIndex: 0
+  });
 
   // Open modal if URL has project param on mount
   useEffect(() => {
@@ -469,54 +469,65 @@ export function ProjectsSection() {
     }
   }, [projectId, selectedProject, setProjectId]);
 
-  const nextProject = () => {
-    if (isTransitioning) return;
-    setIsTransitioning(true);
-    setCurrentIndex((prev) => prev + 1);
-  };
+  const resetAutoplay = useCallback(() => {
+    if (autoplayTimerRef.current) {
+      clearInterval(autoplayTimerRef.current);
+    }
+    autoplayTimerRef.current = setInterval(() => {
+      if (emblaApi) emblaApi.scrollNext();
+    }, 5000);
+  }, [emblaApi]);
 
-  const prevProject = () => {
-    if (isTransitioning) return;
-    setIsTransitioning(true);
-    setCurrentIndex((prev) => prev - 1);
-  };
+  const scrollPrev = useCallback(() => {
+    if (emblaApi) {
+      emblaApi.scrollPrev();
+      resetAutoplay();
+    }
+  }, [emblaApi, resetAutoplay]);
 
-  const goToProject = (idx: number) => {
-    if (isTransitioning) return;
-    setIsTransitioning(true);
-    setCurrentIndex(idx + 1); // +1 because of the prepended item
-  };
+  const scrollNext = useCallback(() => {
+    if (emblaApi) {
+      emblaApi.scrollNext();
+      resetAutoplay();
+    }
+  }, [emblaApi, resetAutoplay]);
 
-  // Handle infinite loop transitions
+  const scrollTo = useCallback((index: number) => {
+    if (emblaApi) {
+      emblaApi.scrollTo(index);
+      resetAutoplay();
+    }
+  }, [emblaApi, resetAutoplay]);
+
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return;
+    // Get the selected snap index
+    const snapIndex = emblaApi.selectedScrollSnap();
+    setSelectedIndex(snapIndex);
+  }, [emblaApi]);
+
   useEffect(() => {
-    if (!isTransitioning) return;
-
-    const timer = setTimeout(() => {
-      setIsTransitioning(false);
-      
-      // Jump to real position after animation
-      if (currentIndex === 0) {
-        setCurrentIndex(projectsData.length);
-      } else if (currentIndex === infiniteProjects.length - 1) {
-        setCurrentIndex(1);
-      }
-    }, 400);
-
-    return () => clearTimeout(timer);
-  }, [currentIndex, isTransitioning, infiniteProjects.length]);
+    if (!emblaApi) return;
+    onSelect();
+    emblaApi.on('select', onSelect);
+    emblaApi.on('reInit', onSelect);
+    
+    return () => {
+      emblaApi.off('select', onSelect);
+      emblaApi.off('reInit', onSelect);
+    };
+  }, [emblaApi, onSelect]);
 
   // Auto-advance carousel every 5 seconds
   useEffect(() => {
-    const timer = setInterval(nextProject, 5000);
-    return () => clearInterval(timer);
-  }, [isTransitioning]);
-
-  // Get actual project index for indicators
-  const getActualIndex = () => {
-    if (currentIndex === 0) return projectsData.length - 1;
-    if (currentIndex === infiniteProjects.length - 1) return 0;
-    return currentIndex - 1;
-  };
+    if (!emblaApi) return;
+    resetAutoplay();
+    return () => {
+      if (autoplayTimerRef.current) {
+        clearInterval(autoplayTimerRef.current);
+      }
+    };
+  }, [emblaApi, resetAutoplay]);
 
   return (
     <>
@@ -527,22 +538,22 @@ export function ProjectsSection() {
             {projectsData.map((_, idx) => (
               <button
                 key={idx}
-                onClick={() => goToProject(idx)}
+                onClick={() => scrollTo(idx)}
                 className={`h-2 rounded-full transition-all ${
-                  idx === getActualIndex() ? 'w-8 bg-[#0070f3]' : 'w-2 bg-white/20'
+                  idx === selectedIndex ? 'w-8 bg-[#0070f3]' : 'w-2 bg-white/20'
                 }`}
               />
             ))}
           </div>
           <div className="flex gap-2">
             <button
-              onClick={prevProject}
+              onClick={scrollPrev}
               className="p-2 rounded-lg bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white transition-all"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
             <button
-              onClick={nextProject}
+              onClick={scrollNext}
               className="p-2 rounded-lg bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white transition-all"
             >
               <ChevronRight className="h-5 w-5" />
@@ -551,51 +562,20 @@ export function ProjectsSection() {
         </div>
 
         {/* Carousel container */}
-        <div className="relative overflow-hidden px-2 sm:px-4 py-6 sm:py-8">
-          <motion.div
-            className="flex gap-3 sm:gap-4 md:gap-6"
-            animate={{ 
-              x: `calc(50% - ${(currentIndex * total)}px - ${cardWidth / 2}px)` 
-            }}
-            transition={isTransitioning ? { type: "spring", stiffness: 300, damping: 30 } : { duration: 0 }}
-            style={{
-              willChange: 'transform'
-            }}
-          >
-            {infiniteProjects.map((project, idx) => {
-              // Calculate project number (1-based)
-              let projectNumber = idx;
-              if (idx === 0) projectNumber = projectsData.length;
-              else if (idx === infiniteProjects.length - 1) projectNumber = 1;
-              
-              // Determine if this is the center card
-              const isCenter = idx === currentIndex;
-              const distance = Math.abs(idx - currentIndex);
-              
-              return (
-                <motion.div
-                  key={`${project.id}-${idx}`}
-                  className="flex-shrink-0"
-                  style={{ width: '350px' }}
-                  animate={{
-                    scale: isCenter ? 1.05 : 0.92,
-                    opacity: distance > 1 ? 0.3 : isCenter ? 1 : 0.7,
-                  }}
-                  transition={{ duration: 0.3 }}
-                >
-                  <div className="relative">
-                    <div className="absolute -top-3 -left-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-[#0070f3] text-white text-sm font-bold shadow-lg">
-                      {projectNumber}
-                    </div>
-                    <ProjectCardEnhanced
-                      project={project}
-                      onClick={() => setProjectId(project.id)}
-                    />
-                  </div>
-                </motion.div>
-              );
-            })}
-          </motion.div>
+        <div className="relative overflow-hidden" ref={emblaRef}>
+          <div className="flex gap-3 sm:gap-4 md:gap-6 px-2 sm:px-4 py-6 sm:py-8">
+            {projectsData.map((project, idx) => (
+              <div key={project.id} className="relative flex-[0_0_auto]">
+                <div className="absolute -top-3 -left-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-[#0070f3] text-white text-sm font-bold shadow-lg">
+                  {idx + 1}
+                </div>
+                <ProjectCardEnhanced
+                  project={project}
+                  onClick={() => setProjectId(project.id)}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 

@@ -76,10 +76,10 @@ export default function App() {
       <SystemStatus ref={systemStatusRef} />
 
       {/* Hero Section - Compact Bento Grid */}
-      <section className="relative min-h-screen h-screen flex items-center justify-center overflow-hidden border-b border-white/5 snap-start snap-always">
+      <section className="relative min-h-screen flex items-center justify-center overflow-hidden border-b border-white/5 snap-start snap-always py-12 sm:py-16 md:py-8">
         <ParticleMesh />
         
-        <div className="relative z-10 container mx-auto px-4 md:px-6 max-w-6xl py-6 md:py-8">
+        <div className="relative z-10 container mx-auto px-4 md:px-6 max-w-6xl w-full">
           {/* Main Bento Grid - More Compact */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 md:gap-2.5">
             
@@ -298,7 +298,7 @@ export default function App() {
       </section>
 
       {/* Projects Section */}
-      <section id="projects" className="relative min-h-screen h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden">
+      <section id="projects" className="relative min-h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden py-12 sm:py-16 md:py-8">
         <div className="container mx-auto px-6 max-w-6xl w-full">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -325,21 +325,21 @@ export default function App() {
       </section>
 
       {/* Achievement Vault Section */}
-      <section className="relative min-h-screen h-screen flex items-center border-b border-white/5 snap-start snap-always">
-        <div className="container mx-auto px-6 max-w-6xl w-full py-12">
+      <section className="relative min-h-screen flex items-center border-b border-white/5 snap-start snap-always py-12 sm:py-16 md:py-8">
+        <div className="container mx-auto px-6 max-w-6xl w-full">
           <AchievementVault />
         </div>
       </section>
 
       {/* Logic Stream Section */}
-      <section className="relative min-h-screen h-screen flex items-center border-b border-white/5 snap-start snap-always">
+      <section className="relative min-h-screen flex items-center border-b border-white/5 snap-start snap-always py-12 sm:py-16 md:py-8">
         <div className="container mx-auto px-6 max-w-6xl w-full">
           <LogicStream />
         </div>
       </section>
 
       {/* Footer */}
-      <footer id="contact" className="border-t border-white/5 min-h-screen h-screen flex items-center snap-start snap-always py-8">
+      <footer id="contact" className="border-t border-white/5 min-h-screen flex items-center snap-start snap-always py-12 sm:py-16 md:py-8">
         <div className="container mx-auto px-4 md:px-6 max-w-6xl w-full">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 items-start">
             {/* Left - Branding & Status */}
