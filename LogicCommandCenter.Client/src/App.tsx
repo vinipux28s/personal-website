@@ -109,8 +109,9 @@ export default function App() {
                     Hey, I'm Oleksandr{' '}
                     <motion.span
                       animate={{ rotate: [0, 14, -8, 14, -4, 10, 0] }}
-                      transition={{ duration: 2.5, repeat: Infinity, repeatDelay: 1 }}
-                      className="inline-block origin-bottom-right"
+                      transition={{ duration: 2.5, repeat: Infinity, repeatDelay: 1, ease: "easeInOut" }}
+                      className="inline-block"
+                      style={{ transformOrigin: '70% 70%' }}
                     >
                       👋
                     </motion.span>
