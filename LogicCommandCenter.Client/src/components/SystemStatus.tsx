@@ -382,6 +382,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
   const [highlightedElement, setHighlightedElement] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [forceFeedbackOpen, setForceFeedbackOpen] = useState(false);
+  const [feedbackGlowing, setFeedbackGlowing] = useState(false);
 
   // Expose toggleSidebar to parent via ref
   useImperativeHandle(ref, () => ({
@@ -398,11 +399,18 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
       setForceFeedbackOpen(true);
       setTimeout(() => setForceFeedbackOpen(false), 100);
       
-      // Scroll to feedback section at the bottom
+      // Scroll to feedback section to show both button and input
       setTimeout(() => {
         const feedbackElement = document.querySelector('[data-section="feedback"]');
         if (feedbackElement) {
-          feedbackElement.scrollIntoView({ behavior: 'smooth', block: 'end' });
+          // Scroll to show the entire feedback section (button + expanded content)
+          feedbackElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          
+          // Add glowing effect after scroll completes
+          setTimeout(() => {
+            setFeedbackGlowing(true);
+            setTimeout(() => setFeedbackGlowing(false), 2500);
+          }, 800);
         }
       }, 300);
       return;
@@ -934,7 +942,14 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                 </section>
 
                 {/* Feedback Section */}
-                <div data-section="feedback">
+                <div 
+                  data-section="feedback"
+                  className={`transition-all duration-500 rounded-lg ${
+                    feedbackGlowing 
+                      ? 'shadow-[0_0_30px_rgba(0,112,243,0.6)] ring-2 ring-[#0070f3]/50' 
+                      : ''
+                  }`}
+                >
                   <FeedbackSection forceOpen={forceFeedbackOpen} />
                 </div>
               </div>
