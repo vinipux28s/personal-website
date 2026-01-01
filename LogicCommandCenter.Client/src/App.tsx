@@ -30,13 +30,13 @@ export default function App() {
   const [isQuickContactOpen, setIsQuickContactOpen] = useState(false);
   const systemStatusRef = useRef<{ toggleSidebar: () => void }>(null);
   
-  const { isGlowing, currentElementIndex, contactElementIds, particles, scrollToContactAndGlow } = useContactGlow();
+  const { isGlowing, currentElementIndex, contactElementIds, particles, lightningBolts, scrollToContactAndGlow } = useContactGlow();
 
   return (
     <AdminProvider>
     <div className="h-screen overflow-y-scroll snap-y snap-mandatory bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif', scrollbarGutter: 'stable' }}>
       {/* Glowing particles for contact animation */}
-      <GlowingParticles particles={particles} />
+      <GlowingParticles particles={particles} lightningBolts={lightningBolts} />
       
       {/* Contact Modal */}
       <ContactModal isOpen={isContactModalOpen} onClose={() => setIsContactModalOpen(false)} />
