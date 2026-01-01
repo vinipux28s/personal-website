@@ -277,13 +277,15 @@ export default function App() {
             viewport={{ once: true }}
             className="mb-6"
           >
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 mb-2 backdrop-blur-sm">
-              <Layers className="h-3.5 w-3.5 text-[#0070f3]" />
-              <span className="text-xs text-gray-400">Recent Projects</span>
+            <div className="flex items-center gap-3 mb-2">
+              <h2 className="text-white text-2xl md:text-3xl font-semibold">
+                Featured Work
+              </h2>
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur-sm">
+                <Layers className="h-3.5 w-3.5 text-[#0070f3]" />
+                <span className="text-xs text-gray-400">Recent Projects</span>
+              </div>
             </div>
-            <h2 className="mb-2 text-white text-2xl md:text-3xl font-semibold">
-              Featured Work
-            </h2>
             <p className="text-gray-500 max-w-2xl text-sm">
               Building the future of collaborative development and AI-native infrastructure
             </p>
