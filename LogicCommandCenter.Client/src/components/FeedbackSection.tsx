@@ -94,7 +94,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [selectedAssignee, setSelectedAssignee] = useState<string>('');
-  const [selectedProject, setSelectedProject] = useState<string>('personal-website');
+  const [selectedProject, setSelectedProject] = useState<string>('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
 
@@ -102,8 +102,14 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     autoConnect: true,
   });
 
-  const ASSIGNEES = ['Oleksandr Vinichenko'];
-  const PROJECTS = [{ id: 'personal-website', name: 'Personal Website' }];
+  const ASSIGNEES = [{ 
+    name: 'Oleksandr Vinichenko', 
+    avatar: 'https://avatars.githubusercontent.com/u/48658029?v=4'
+  }];
+  const PROJECTS = [
+    { id: '', name: 'Select project (optional)' },
+    { id: 'personal-website', name: 'Personal Website' }
+  ];
 
   // Markdown formatting helpers
   const insertMarkdown = (prefix: string, suffix: string = '') => {
@@ -478,13 +484,15 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                     </button>
                   </div>
                   <div className="text-xs text-gray-500 mb-2">
-                    No one — <button type="button" onClick={() => setSelectedAssignee(ASSIGNEES[0])} className="text-[#0070f3] hover:underline">assign yourself</button>
+                    No one — <button type="button" onClick={() => setSelectedAssignee(ASSIGNEES[0].name)} className="text-[#0070f3] hover:underline">Assign Oleksandr</button>
                   </div>
                   {selectedAssignee && (
                     <div className="flex items-center gap-2 p-2 rounded-lg bg-white/5">
-                      <div className="h-6 w-6 rounded-full bg-[#0070f3] flex items-center justify-center text-white text-xs font-semibold">
-                        {selectedAssignee.charAt(0)}
-                      </div>
+                      <img 
+                        src={ASSIGNEES[0].avatar} 
+                        alt={selectedAssignee}
+                        className="h-6 w-6 rounded-full"
+                      />
                       <span className="text-sm text-gray-300">{selectedAssignee}</span>
                       <button
                         type="button"
