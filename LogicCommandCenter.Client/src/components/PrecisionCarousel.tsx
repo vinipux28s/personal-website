@@ -26,7 +26,7 @@ export function PrecisionCarousel() {
   return (
     <span className="inline-flex items-baseline gap-1">
       <span>Engineering with</span>
-      <span className="relative inline-block w-[90px] h-[1.2em] overflow-hidden align-baseline">
+      <span className="relative inline-block w-[90px] h-[1em] align-baseline" style={{ verticalAlign: 'baseline' }}>
         <AnimatePresence mode="wait">
           <motion.span
             key={currentIndex}
@@ -37,7 +37,7 @@ export function PrecisionCarousel() {
               duration: 0.4, 
               ease: [0.4, 0, 0.2, 1],
             }}
-            className="absolute left-0 top-0 text-[#0070f3] font-medium"
+            className="absolute left-0 bottom-0 text-[#0070f3] font-medium leading-none"
           >
             {VALUES[currentIndex]}
           </motion.span>
