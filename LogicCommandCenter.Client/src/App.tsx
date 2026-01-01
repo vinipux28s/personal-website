@@ -331,13 +331,6 @@ export default function App() {
         </div>
       </section>
 
-      {/* Logic Stream Section */}
-      <section className="relative min-h-screen flex items-center border-b border-white/5 snap-start snap-always py-12 sm:py-16 md:py-8">
-        <div className="container mx-auto px-6 max-w-6xl w-full">
-          <LogicStream />
-        </div>
-      </section>
-
       {/* Footer */}
       <footer id="contact" className="border-t border-white/5 min-h-screen flex items-center snap-start snap-always py-12 sm:py-16 md:py-8">
         <div className="container mx-auto px-4 md:px-6 max-w-6xl w-full">
