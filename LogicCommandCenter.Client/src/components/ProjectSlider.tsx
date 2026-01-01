@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
-import ClassNames from 'embla-carousel-class-names';
 import { ArrowUpRight, Zap, Database, Brain, X, ChevronLeft, ChevronRight, Play, ExternalLink, Github } from 'lucide-react';
 
 // Hook to get responsive card dimensions
@@ -195,7 +194,7 @@ function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onCli
       viewport={{ once: true }}
       whileHover={{ y: -8 }}
       transition={{ duration: 0.3 }}
-      className="group relative cursor-pointer w-[280px] sm:w-[320px] md:w-[350px] shrink-0"
+      className="group relative cursor-pointer w-full shrink-0"
       onClick={onClick}
     >
       <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]">
@@ -455,16 +454,14 @@ export function ProjectsSection() {
   const selectedProject = projectsData.find(p => p.id === projectId);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const autoplayTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const autoplayDirectionRef = useRef<'forward' | 'backward'>('forward');
   
-  const [emblaRef, emblaApi] = useEmblaCarousel(
-    { 
-      loop: true, 
-      align: 'center',
-      skipSnaps: false,
-      startIndex: 0
-    },
-    [ClassNames()]
-  );
+  const [emblaRef, emblaApi] = useEmblaCarousel({ 
+    loop: false, 
+    align: 'center',
+    skipSnaps: false,
+    startIndex: 0
+  });
 
   // Open modal if URL has project param on mount
   useEffect(() => {
@@ -478,7 +475,27 @@ export function ProjectsSection() {
       clearInterval(autoplayTimerRef.current);
     }
     autoplayTimerRef.current = setInterval(() => {
-      if (emblaApi) emblaApi.scrollNext();
+      if (!emblaApi) return;
+      
+      const direction = autoplayDirectionRef.current;
+      
+      if (direction === 'forward') {
+        if (emblaApi.canScrollNext()) {
+          emblaApi.scrollNext();
+        } else {
+          // Reached end, reverse direction
+          autoplayDirectionRef.current = 'backward';
+          emblaApi.scrollPrev();
+        }
+      } else {
+        if (emblaApi.canScrollPrev()) {
+          emblaApi.scrollPrev();
+        } else {
+          // Reached start, reverse direction
+          autoplayDirectionRef.current = 'forward';
+          emblaApi.scrollNext();
+        }
+      }
     }, 5000);
   }, [emblaApi]);
 
@@ -507,6 +524,16 @@ export function ProjectsSection() {
     if (!emblaApi) return;
     const snapIndex = emblaApi.selectedScrollSnap();
     setSelectedIndex(snapIndex);
+    
+    // Manually add/remove is-snapped class
+    const slides = emblaApi.slideNodes();
+    slides.forEach((slide, index) => {
+      if (index === snapIndex) {
+        slide.classList.add('is-snapped');
+      } else {
+        slide.classList.remove('is-snapped');
+      }
+    });
   }, [emblaApi]);
 
   useEffect(() => {
@@ -567,12 +594,9 @@ export function ProjectsSection() {
           <div className="flex gap-3 sm:gap-4 md:gap-6 px-2 sm:px-4 py-6 sm:py-8">
             {projectsData.map((project, idx) => (
               <div 
-                key={project.id} 
+                key={project.id}
                 className="embla__slide relative flex-[0_0_auto] transition-all duration-300 ease-out"
               >
-                <div className="absolute -top-3 -left-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-[#0070f3] text-white text-sm font-bold shadow-lg">
-                  {idx + 1}
-                </div>
                 <ProjectCardEnhanced
                   project={project}
                   onClick={() => setProjectId(project.id)}

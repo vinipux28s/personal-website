@@ -299,7 +299,7 @@ export default function App() {
 
       {/* Projects Section */}
       <section id="projects" className="relative min-h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden py-12 sm:py-16 md:py-8">
-        <div className="container mx-auto px-6 max-w-6xl w-full">
+        <div className="container mx-auto px-6 max-w-5xl w-full">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
