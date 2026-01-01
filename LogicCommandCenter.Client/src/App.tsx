@@ -214,6 +214,8 @@ export default function App() {
                       key={social.label}
                       whileHover={{ scale: 1.1 }}
                       href={social.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 transition-all hover:border-emerald-400/50 hover:bg-emerald-400/10 hover:text-emerald-400"
                       title={social.label}
                     >
@@ -433,6 +435,8 @@ export default function App() {
                     key={index}
                     whileHover={{ scale: 1.1, y: -2 }}
                     href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-500 transition-all hover:border-[#0070f3]/50 hover:bg-[#0070f3]/10 hover:text-[#0070f3]"
                     title={label}
                   >
