@@ -26,5 +26,12 @@ public class LogicCommandCenterContext : DbContext
             .WithMany(c => c.Reactions)
             .HasForeignKey(r => r.CommentId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // Configure Comment self-referencing relationship for replies
+        modelBuilder.Entity<Comment>()
+            .HasOne(c => c.Parent)
+            .WithMany(c => c.Replies)
+            .HasForeignKey(c => c.ParentId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

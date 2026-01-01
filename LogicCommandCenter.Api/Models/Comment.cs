@@ -1,7 +1,7 @@
 namespace LogicCommandCenter.Api.Models;
 
 /// <summary>
-/// Represents a comment in the peer review guestbook
+/// Represents a comment/issue in the feedback system
 /// </summary>
 public class Comment
 {
@@ -26,6 +26,46 @@ public class Comment
     /// When the comment was created
     /// </summary>
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    
+    /// <summary>
+    /// Issue label/type (bug, suggestion, feedback, question, feature)
+    /// </summary>
+    public string Label { get; set; } = "feedback";
+    
+    /// <summary>
+    /// Issue status (open, in-progress, resolved, closed)
+    /// </summary>
+    public string Status { get; set; } = "open";
+    
+    /// <summary>
+    /// Parent comment ID for threaded replies (null for top-level comments)
+    /// </summary>
+    public int? ParentId { get; set; }
+    
+    /// <summary>
+    /// Parent comment for navigation
+    /// </summary>
+    public Comment? Parent { get; set; }
+    
+    /// <summary>
+    /// Child comments/replies
+    /// </summary>
+    public List<Comment> Replies { get; set; } = new();
+    
+    /// <summary>
+    /// IP address of the commenter (for admin purposes)
+    /// </summary>
+    public string? IpAddress { get; set; }
+    
+    /// <summary>
+    /// Approximate location based on IP (for admin purposes)
+    /// </summary>
+    public string? Location { get; set; }
+    
+    /// <summary>
+    /// User agent string (for admin purposes)
+    /// </summary>
+    public string? UserAgent { get; set; }
     
     /// <summary>
     /// Collection of reactions to this comment
