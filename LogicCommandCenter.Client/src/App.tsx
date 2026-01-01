@@ -269,7 +269,7 @@ export default function App() {
       </section>
 
       {/* Projects Section */}
-      <section id="projects" className="relative h-screen flex items-center border-b border-white/5 snap-start snap-always">
+      <section id="projects" className="relative h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden">
         <div className="container mx-auto px-6 max-w-6xl w-full">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
