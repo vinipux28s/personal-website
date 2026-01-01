@@ -62,7 +62,7 @@ export function StatusBar({ label, status, percentage }: { label: string; status
         />
       </div>
       <div className="flex items-center justify-between text-xs">
-        <span className="text-gray-500">Daily consistency</span>
+        <span className="text-gray-500">Progress</span>
         <span className="text-[#0070f3]">{percentage}%</span>
       </div>
     </div>

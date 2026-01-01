@@ -7,12 +7,13 @@ import { AchievementVault } from './components/AchievementVault';
 import { ProjectsSection } from './components/ProjectSlider';
 import { SystemStatus } from './components/SystemStatus';
 import { InteractiveMap } from './components/InteractiveMap';
-import { PeerReviewGuestbook } from './components/PeerReviewGuestbook';
+import { FeedbackSection, AdminProvider } from './components/FeedbackSection';
+import { PrecisionCarousel } from './components/PrecisionCarousel';
 import { ContactModal } from './components/ContactModal';
 import { QuickContactModal } from './components/QuickContactModal';
+import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContactGlow';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
-import { NAVIGATE_TO_SECTION_EVENT } from './hooks/useSystemStatus';
 
 // Tech stack with real icons
 const techStack = [
@@ -27,30 +28,29 @@ const techStack = [
 export default function App() {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isQuickContactOpen, setIsQuickContactOpen] = useState(false);
+  const [feedbackGlowing, setFeedbackGlowing] = useState(false);
   const systemStatusRef = useRef<{ toggleSidebar: () => void }>(null);
+  
+  const { isGlowing, currentElementIndex, contactElementIds, particles, scrollToContactAndGlow } = useContactGlow();
 
   const handleShareFeedback = () => {
-    // First, scroll to the bottom of the page (contact section)
-    const contactSection = document.getElementById('contact');
-    if (contactSection) {
-      contactSection.scrollIntoView({ behavior: 'smooth' });
-    }
-    
-    // Wait for scroll animation, then open sidebar and toggle feedback
-    setTimeout(() => {
-      systemStatusRef.current?.toggleSidebar();
-      
-      // Wait for sidebar to open, then navigate to feedback section to toggle it
+    // Scroll to feedback section in footer with glow effect
+    const feedbackSection = document.getElementById('feedback-section');
+    if (feedbackSection) {
+      feedbackSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
       setTimeout(() => {
-        window.dispatchEvent(new CustomEvent(NAVIGATE_TO_SECTION_EVENT, {
-          detail: { section: 'feedback' }
-        }));
-      }, 300);
-    }, 500);
+        setFeedbackGlowing(true);
+        setTimeout(() => setFeedbackGlowing(false), 2500);
+      }, 800);
+    }
   };
 
   return (
+    <AdminProvider>
     <div className="h-screen overflow-y-scroll snap-y snap-mandatory bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif', scrollbarGutter: 'stable' }}>
+      {/* Glowing particles for contact animation */}
+      <GlowingParticles particles={particles} />
+      
       {/* Contact Modal */}
       <ContactModal isOpen={isContactModalOpen} onClose={() => setIsContactModalOpen(false)} />
       
@@ -160,7 +160,7 @@ export default function App() {
                     <motion.button
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
-                      onClick={() => setIsContactModalOpen(true)}
+                      onClick={scrollToContactAndGlow}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
                     >
                       <Mail className="h-4 w-4" />
@@ -332,12 +332,12 @@ export default function App() {
       </section>
 
       {/* Footer */}
-      <footer id="contact" className="border-t border-white/5 min-h-screen flex items-center snap-start snap-always py-12 sm:py-16 md:py-8">
-        <div className="container mx-auto px-4 md:px-6 max-w-6xl w-full space-y-12">
+      <footer id="contact" className="border-t border-white/5 min-h-screen flex flex-col justify-between snap-start snap-always py-12 sm:py-16 md:py-8">
+        <div className="container mx-auto px-4 md:px-6 max-w-6xl w-full flex-1 flex flex-col justify-between">
           
-          {/* Guestbook Section */}
-          <div className="w-full">
-            <PeerReviewGuestbook />
+          {/* Feedback Section */}
+          <div className="w-full mb-8">
+            <FeedbackSection maxInitialComments={3} glowing={feedbackGlowing} />
           </div>
 
           {/* Contact Grid */}
@@ -350,7 +350,7 @@ export default function App() {
                 </div>
                 <div>
                   <span className="text-white font-medium text-sm">Oleksandr Vinichenko</span>
-                  <p className="text-[10px] text-gray-500">Engineering with precision</p>
+                  <p className="text-[10px] text-gray-500"><PrecisionCarousel /></p>
                 </div>
               </div>
               
@@ -377,6 +377,12 @@ export default function App() {
                 © {new Date().getFullYear()} All rights reserved.
               </p>
               
+              <GlowWrapper 
+                id="contact-quick" 
+                isGlowing={isGlowing} 
+                currentElementIndex={currentElementIndex} 
+                contactElementIds={contactElementIds}
+              >
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
@@ -386,7 +392,14 @@ export default function App() {
                 <Mail className="h-4 w-4" />
                 Quick Contact
               </motion.button>
+              </GlowWrapper>
 
+              <GlowWrapper 
+                id="contact-share-feedback" 
+                isGlowing={isGlowing} 
+                currentElementIndex={currentElementIndex} 
+                contactElementIds={contactElementIds}
+              >
               <motion.button
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
@@ -396,30 +409,47 @@ export default function App() {
                 <MessageSquare className="h-4 w-4" />
                 Share Feedback
               </motion.button>
+              </GlowWrapper>
 
               <div className="flex gap-2 w-full">
+                <GlowWrapper 
+                  id="contact-schedule" 
+                  isGlowing={isGlowing} 
+                  currentElementIndex={currentElementIndex} 
+                  contactElementIds={contactElementIds}
+                  className="flex-1"
+                >
                 <motion.a
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   href="https://calendly.com/oleksandr-vinichenko?text=Let%27s%20turn%20your%20ideas%20into%20reality%21%20%F0%9F%9A%80%20Pick%20a%20time%20that%20works%20for%20you%2C%20and%20I%27ll%20bring%20the%20coffee%20%28virtually%29.%20Can%27t%20wait%20to%20collaborate%21"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-purple-400/50 hover:bg-purple-400/10"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-purple-400/50 hover:bg-purple-400/10"
                 >
                   <Calendar className="h-3.5 w-3.5" />
                   Schedule Meeting
                 </motion.a>
+                </GlowWrapper>
 
+                <GlowWrapper 
+                  id="contact-cv" 
+                  isGlowing={isGlowing} 
+                  currentElementIndex={currentElementIndex} 
+                  contactElementIds={contactElementIds}
+                  className="flex-1"
+                >
                 <motion.a
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   href="/cv.pdf"
                   download
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
                 >
                   <Download className="h-3.5 w-3.5" />
                   Download CV
                 </motion.a>
+                </GlowWrapper>
               </div>
             </div>
 
@@ -427,12 +457,18 @@ export default function App() {
             <div className="flex flex-col items-start md:items-end gap-4">
               <div className="flex items-center gap-3">
                 {[
-                  { Icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub' },
-                  { Icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: 'LinkedIn' },
-                  { Icon: Mail, href: 'mailto:viniwell2807@gmail.com', label: 'Email' },
-                ].map(({ Icon, href, label }, index) => (
+                  { Icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub', id: 'contact-github' },
+                  { Icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: 'LinkedIn', id: 'contact-linkedin' },
+                  { Icon: Mail, href: 'mailto:viniwell2807@gmail.com', label: 'Email', id: 'contact-email' },
+                ].map(({ Icon, href, label, id }) => (
+                  <GlowWrapper 
+                    key={id}
+                    id={id}
+                    isGlowing={isGlowing} 
+                    currentElementIndex={currentElementIndex} 
+                    contactElementIds={contactElementIds}
+                  >
                   <motion.a
-                    key={index}
                     whileHover={{ scale: 1.1, y: -2 }}
                     href={href}
                     target="_blank"
@@ -442,6 +478,7 @@ export default function App() {
                   >
                     <Icon className="h-4 w-4" />
                   </motion.a>
+                  </GlowWrapper>
                 ))}
               </div>
               
@@ -454,5 +491,6 @@ export default function App() {
         </div>
       </footer>
     </div>
+    </AdminProvider>
   );
 }
