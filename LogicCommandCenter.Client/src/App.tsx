@@ -1,11 +1,14 @@
 import { motion } from 'motion/react';
-import { Github, Linkedin, Mail, Code2, Layers, MapPin, Sparkles, ExternalLink } from 'lucide-react';
+import { Github, Linkedin, Mail, Code2, Layers, Sparkles, ExternalLink } from 'lucide-react';
 import { Toaster } from 'sonner';
+import { useState } from 'react';
 import { ParticleMesh } from './components/ParticleMesh';
 import { AchievementVault } from './components/AchievementVault';
 import { ProjectsSection } from './components/ProjectSlider';
 import { LogicStream } from './components/LogicStream';
 import { SystemStatus } from './components/SystemStatus';
+import { InteractiveMap } from './components/InteractiveMap';
+import { ContactModal } from './components/ContactModal';
 
 // Tech stack icons as simple components
 const techStack = [
@@ -18,8 +21,13 @@ const techStack = [
 ];
 
 export default function App() {
+  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
+
   return (
     <div className="min-h-screen bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
+      {/* Contact Modal */}
+      <ContactModal isOpen={isContactModalOpen} onClose={() => setIsContactModalOpen(false)} />
+      
       {/* Toast notifications - always visible regardless of panel state */}
       <Toaster 
         position="bottom-right" 
@@ -102,15 +110,15 @@ export default function App() {
                     <Code2 className="h-4 w-4" />
                     View Projects
                   </motion.a>
-                  <motion.a
+                  <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    href="#contact"
+                    onClick={() => setIsContactModalOpen(true)}
                     className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-6 py-3 font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
                   >
                     <Mail className="h-4 w-4" />
                     Get in Touch
-                  </motion.a>
+                  </motion.button>
                 </motion.div>
               </div>
             </motion.div>
@@ -143,32 +151,50 @@ export default function App() {
               </div>
             </motion.a>
 
-            {/* Location Card */}
+            {/* Profile Picture Card - Spans 4 columns */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.2 }}
-              className="lg:col-span-4 rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent p-6 backdrop-blur-xl"
+              className="lg:col-span-4 rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent p-4 backdrop-blur-xl relative overflow-hidden"
             >
-              <div className="flex items-center gap-3 mb-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0070f3]/10 border border-[#0070f3]/30">
-                  <MapPin className="h-5 w-5 text-[#0070f3]" />
+              <div className="absolute -top-16 -left-16 w-32 h-32 bg-[#0070f3]/10 rounded-full blur-2xl" />
+              <div className="relative aspect-square rounded-2xl overflow-hidden bg-gradient-to-br from-[#0070f3]/20 to-purple-500/20">
+                {/* Profile Image */}
+                <img
+                  src="/profile.jpg"
+                  alt="Oleksandr Vinichenko"
+                  className="w-full h-full object-cover"
+                  onError={(e) => {
+                    // Fallback to initials if image not found
+                    e.currentTarget.style.display = 'none';
+                    e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                  }}
+                />
+                {/* Fallback with initials */}
+                <div className="hidden absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#0070f3] to-purple-500">
+                  <span className="text-5xl font-bold text-white/90">OV</span>
                 </div>
-                <div>
-                  <p className="text-xs text-gray-500">Currently in</p>
-                  <p className="text-white font-medium">Burgas, Bulgaria</p>
-                </div>
+                {/* Subtle overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0f]/60 via-transparent to-transparent" />
               </div>
-              <p className="text-sm text-gray-500">
-                {new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Sofia' })} EET
-              </p>
+            </motion.div>
+
+            {/* Interactive Map Card - Spans 8 columns */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.3 }}
+              className="lg:col-span-8 rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent backdrop-blur-xl overflow-hidden"
+            >
+              <InteractiveMap />
             </motion.div>
 
             {/* Tech Stack Card - Spans 8 columns */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.3 }}
+              transition={{ duration: 0.6, delay: 0.35 }}
               className="lg:col-span-8 rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent p-6 backdrop-blur-xl"
             >
               <div className="flex items-center gap-2 mb-4">
