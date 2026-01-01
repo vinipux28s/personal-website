@@ -35,6 +35,33 @@ const iconMap = {
 // Sample project data - can be moved to API/config later
 export const projectsData: ProjectData[] = [
   {
+    id: 'personal-website',
+    title: 'Personal Portfolio',
+    description: 'Modern portfolio website with real-time features, interactive map, and SignalR collaborative visualization.',
+    longDescription: 'A cutting-edge personal portfolio showcasing full-stack development skills with emphasis on real-time collaboration, interactive UI components, and attention to detail. Features a bento grid layout inspired by modern design trends, real-time SignalR integration, and comprehensive project showcases.',
+    features: [
+      'Interactive Leaflet map with precise geolocation',
+      'SignalR real-time collaborative node visualization',
+      'Bento grid hero with animated tech stack',
+      'Contact modal with multiple channels',
+      'System status sidebar with live metrics',
+      'CV download functionality',
+      'Glassmorphism & particle effects',
+      'Docker containerization',
+    ],
+    icon: 'zap',
+    metrics: 'Real-time updates • Sub-100ms latency',
+    techStack: ['React', 'TypeScript', 'Vite', '.NET 8', 'SignalR', 'PostgreSQL', 'Leaflet', 'Framer Motion', 'TailwindCSS', 'Docker'],
+    media: [
+      { type: 'image', url: '/projects/portfolio-hero.png', caption: 'Bento grid hero section' },
+      { type: 'image', url: '/projects/portfolio-map.png', caption: 'Interactive location map' },
+    ],
+    links: {
+      github: 'https://github.com/vinipux28/personal-website',
+      live: window.location.origin,
+    },
+  },
+  {
     id: 'synthi',
     title: 'Synthi',
     description: 'An AI-Native collaborative IDE featuring real-time code synchronization and cloud scalability metrics.',
@@ -396,6 +423,7 @@ function ProjectDetailModal({ project, onClose }: { project: ProjectData; onClos
 export function ProjectsSection() {
   const { projectId, setProjectId } = useProjectQueryParam();
   const selectedProject = projectsData.find(p => p.id === projectId);
+  const [currentIndex, setCurrentIndex] = useState(0);
 
   // Open modal if URL has project param on mount
   useEffect(() => {
@@ -404,16 +432,74 @@ export function ProjectsSection() {
     }
   }, [projectId, selectedProject, setProjectId]);
 
+  const nextProject = () => {
+    setCurrentIndex((prev) => (prev + 1) % projectsData.length);
+  };
+
+  const prevProject = () => {
+    setCurrentIndex((prev) => (prev - 1 + projectsData.length) % projectsData.length);
+  };
+
+  // Auto-advance carousel every 5 seconds
+  useEffect(() => {
+    const timer = setInterval(nextProject, 5000);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
     <>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {projectsData.map((project) => (
-          <ProjectCardEnhanced
-            key={project.id}
-            project={project}
-            onClick={() => setProjectId(project.id)}
-          />
-        ))}
+      <div className="relative">
+        {/* Carousel navigation */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex gap-2">
+            {projectsData.map((_, idx) => (
+              <button
+                key={idx}
+                onClick={() => setCurrentIndex(idx)}
+                className={`h-2 rounded-full transition-all ${
+                  idx === currentIndex ? 'w-8 bg-[#0070f3]' : 'w-2 bg-white/20'
+                }`}
+              />
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={prevProject}
+              className="p-2 rounded-lg bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white transition-all"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              onClick={nextProject}
+              className="p-2 rounded-lg bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white transition-all"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Carousel container */}
+        <div className="relative overflow-hidden">
+          <motion.div
+            className="flex gap-6"
+            animate={{ x: -currentIndex * (100 / 3) + '%' }}
+            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            style={{ width: `${projectsData.length * (100 / 3)}%` }}
+          >
+            {projectsData.map((project, idx) => (
+              <div
+                key={project.id}
+                className="flex-shrink-0"
+                style={{ width: `${100 / projectsData.length}%` }}
+              >
+                <ProjectCardEnhanced
+                  project={project}
+                  onClick={() => setProjectId(project.id)}
+                />
+              </div>
+            ))}
+          </motion.div>
+        </div>
       </div>
 
       <AnimatePresence>
