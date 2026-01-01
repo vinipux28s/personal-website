@@ -101,6 +101,9 @@ builder.Services.AddHttpClient<IGitHubService, GitHubService>(client =>
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 
+// Register generic HttpClient for IP geolocation
+builder.Services.AddHttpClient();
+
 // Register services
 builder.Services.AddScoped<IGymService, GymService>();
 builder.Services.AddScoped<IGtdService, GtdService>();
