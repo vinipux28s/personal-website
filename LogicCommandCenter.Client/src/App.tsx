@@ -63,26 +63,26 @@ export default function App() {
       <SystemStatus ref={systemStatusRef} />
 
       {/* Hero Section - Compact Bento Grid */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden border-b border-white/5 snap-start snap-always py-12 sm:py-16 md:py-8">
+      <section className="relative min-h-screen flex items-center justify-center overflow-hidden border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
         <ParticleMesh />
         
-        <div className="relative z-10 container mx-auto px-4 md:px-6 max-w-6xl w-full">
+        <div className="relative z-10 container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
           {/* Main Bento Grid - More Compact */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 md:gap-2.5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-4">
             
             {/* Main Hero Card with Profile - Spans 8 columns */}
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
-              className="lg:col-span-8 rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-4 md:p-5 backdrop-blur-xl relative overflow-hidden"
+              className="lg:col-span-8 rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-6 md:p-8 backdrop-blur-xl relative overflow-hidden"
             >
               <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#0070f3]/20 rounded-full blur-3xl" />
               
-              <div className="relative flex flex-col md:flex-row gap-5">
+              <div className="relative flex flex-col md:flex-row gap-6">
                 {/* Profile Image - Inline */}
                 <div className="shrink-0">
-                  <div className="relative w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden bg-gradient-to-br from-[#0070f3] to-purple-500 border border-white/10">
+                  <div className="relative w-24 h-24 md:w-28 md:h-28 rounded-2xl overflow-hidden bg-gradient-to-br from-[#0070f3] to-purple-500 border-2 border-white/10 shadow-xl">
                     <img
                       src="/profile.jpg"
                       alt="Oleksandr Vinichenko"
@@ -104,7 +104,7 @@ export default function App() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 }}
-                    className="text-2xl md:text-3xl lg:text-4xl font-semibold mb-2 leading-tight"
+                    className="text-3xl md:text-4xl lg:text-5xl font-bold mb-3 leading-tight bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent"
                   >
                     Hey, I'm Oleksandr{' '}
                     <motion.span
@@ -120,11 +120,11 @@ export default function App() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.3 }}
-                    className="text-sm md:text-base text-gray-400 mb-3 leading-relaxed"
+                    className="text-base md:text-lg text-gray-400 mb-4 leading-relaxed"
                   >
                     Creative software developer specializing in{' '}
-                    <span className="text-[#0070f3] font-medium">.NET</span> &{' '}
-                    <span className="text-[#61DAFB] font-medium">React</span>, 
+                    <span className="text-[#0070f3] font-semibold">.NET</span> &{' '}
+                    <span className="text-[#61DAFB] font-semibold">React</span>, 
                     building scalable AI-native infrastructure.
                   </motion.p>
 
@@ -133,7 +133,7 @@ export default function App() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4 }}
-                    className="flex flex-wrap gap-2"
+                    className="flex flex-wrap gap-3"
                   >
                     <motion.a
                       whileHover={{ scale: 1.02 }}
@@ -285,24 +285,24 @@ export default function App() {
       </section>
 
       {/* Projects Section */}
-      <section id="projects" className="relative min-h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden py-12 sm:py-16 md:py-8">
-        <div className="container mx-auto px-6 max-w-5xl w-full">
+      <section id="projects" className="relative min-h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden py-16 sm:py-20 md:py-12">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="mb-3"
+            className="mb-12"
           >
-            <div className="flex items-center gap-3 mb-1">
-              <h2 className="text-white text-2xl md:text-3xl font-semibold">
+            <div className="flex items-center gap-4 mb-3">
+              <h2 className="text-white text-3xl md:text-4xl font-bold">
                 Featured Work
               </h2>
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 backdrop-blur-sm">
-                <Layers className="h-3.5 w-3.5 text-[#0070f3]" />
-                <span className="text-xs text-gray-400">Recent Projects</span>
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
+                <Layers className="h-4 w-4 text-[#0070f3]" />
+                <span className="text-xs text-gray-400 font-medium">Recent Projects</span>
               </div>
             </div>
-            <p className="text-gray-500 max-w-2xl text-sm">
+            <p className="text-gray-400 max-w-2xl text-base">
               Building the future of collaborative development and AI-native infrastructure
             </p>
           </motion.div>
@@ -312,41 +312,41 @@ export default function App() {
       </section>
 
       {/* Achievement Vault Section */}
-      <section className="relative min-h-screen flex items-center border-b border-white/5 snap-start snap-always py-12 sm:py-16 md:py-8">
-        <div className="container mx-auto px-6 max-w-6xl w-full">
+      <section className="relative min-h-screen flex items-center border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
           <AchievementVault />
         </div>
       </section>
 
       {/* Footer */}
-      <footer id="contact" className="border-t border-white/5 min-h-screen flex flex-col justify-between snap-start snap-always py-12 sm:py-16 md:py-8">
-        <div className="container mx-auto px-4 md:px-6 max-w-6xl w-full flex-1 flex flex-col justify-between">
+      <footer id="contact" className="border-t border-white/5 min-h-screen flex flex-col justify-between snap-start snap-always py-16 sm:py-20 md:py-12">
+        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full flex-1 flex flex-col justify-between">
           
           {/* Feedback Section */}
-          <div className="w-full mb-8">
+          <div className="w-full mb-12">
             <FeedbackSection maxInitialComments={3} />
           </div>
 
           {/* Contact Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 items-start pt-8 border-t border-white/5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 items-start pt-12 border-t border-white/5">
             {/* Left - Branding & Status */}
-            <div className="space-y-4">
-              <div className="flex items-center gap-2.5">
-                <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-[#0070f3] to-[#00c3ff] flex items-center justify-center">
-                  <span className="text-white font-bold text-base">O</span>
+            <div className="space-y-6">
+              <div className="flex items-center gap-3">
+                <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-[#0070f3] to-[#00c3ff] flex items-center justify-center shadow-lg">
+                  <span className="text-white font-bold text-lg">O</span>
                 </div>
                 <div>
-                  <span className="text-white font-medium text-sm">Oleksandr Vinichenko</span>
-                  <p className="text-[10px] text-gray-500"><PrecisionCarousel /></p>
+                  <span className="text-white font-semibold text-base">Oleksandr Vinichenko</span>
+                  <p className="text-xs text-gray-500"><PrecisionCarousel /></p>
                 </div>
               </div>
               
               {/* Availability Badge */}
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5">
+              <div className="inline-flex items-center gap-2.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2">
                 <motion.div
                   animate={{ scale: [1, 1.2, 1] }}
                   transition={{ duration: 2, repeat: Infinity }}
-                  className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.5)]"
+                  className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
                 />
                 <span className="text-emerald-400 text-xs font-medium">Available for opportunities</span>
               </div>
@@ -359,9 +359,10 @@ export default function App() {
             </div>
 
             {/* Center - Quick Actions */}
-            <div className="flex flex-col gap-3 items-center">
-              <p className="text-xs text-gray-500 text-center mb-2">
-                © {new Date().getFullYear()} All rights reserved.
+            <div className="flex flex-col gap-4">
+              <h3 className="text-sm font-semibold text-white mb-1">Get In Touch</h3>
+              <p className="text-xs text-gray-500 mb-3">
+                Let's build something amazing together
               </p>
               
               <GlowWrapper 
@@ -374,14 +375,14 @@ export default function App() {
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => setIsQuickContactOpen(true)}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#0070f3] px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-[#0060d3] hover:shadow-[0_0_30px_rgba(0,112,243,0.3)]"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#0070f3] px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-[#0060d3] hover:shadow-[0_0_30px_rgba(0,112,243,0.4)] shadow-lg"
               >
                 <Mail className="h-4 w-4" />
                 Quick Contact
               </motion.button>
               </GlowWrapper>
 
-              <div className="flex gap-2 w-full">
+              <div className="grid grid-cols-2 gap-3">
                 <GlowWrapper 
                   id="contact-schedule" 
                   isGlowing={isGlowing} 
@@ -424,8 +425,14 @@ export default function App() {
             </div>
 
             {/* Right - Social Links */}
-            <div className="flex flex-col items-start md:items-end gap-4">
-              <div className="flex items-center gap-3">
+            <div className="flex flex-col items-start md:items-end gap-6">
+              <div>
+                <h3 className="text-sm font-semibold text-white mb-3">Connect</h3>
+                <p className="text-xs text-gray-500 mb-4 md:text-right">
+                  Find me on these platforms
+                </p>
+              </div>
+              <div className="flex items-center gap-4">
                 {[
                   { Icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub', id: 'contact-github' },
                   { Icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: 'LinkedIn', id: 'contact-linkedin' },
@@ -452,11 +459,18 @@ export default function App() {
                 ))}
               </div>
               
-              <div className="text-left md:text-right">
-                <p className="text-xs text-gray-600 mb-1">Based in Burgas, Bulgaria</p>
+              <div className="text-left md:text-right space-y-1">
+                <p className="text-xs text-gray-600">Based in Burgas, Bulgaria</p>
                 <p className="text-xs text-gray-600">UTC+2 (EET)</p>
               </div>
             </div>
+          </div>
+
+          {/* Bottom Copyright */}
+          <div className="mt-12 pt-6 border-t border-white/5">
+            <p className="text-center text-xs text-gray-600">
+              © {new Date().getFullYear()} Oleksandr Vinichenko. All rights reserved.
+            </p>
           </div>
         </div>
       </footer>
