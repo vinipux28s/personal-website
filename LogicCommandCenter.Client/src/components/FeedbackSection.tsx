@@ -88,10 +88,9 @@ const LABEL_ICONS: Record<CommentLabel, React.ReactNode> = {
 
 interface FeedbackSectionProps {
   maxInitialComments?: number;
-  glowing?: boolean;
 }
 
-export function FeedbackSection({ maxInitialComments = 3, glowing = false }: FeedbackSectionProps) {
+export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps) {
   const { isAdmin } = useAdmin();
   const [authorName, setAuthorName] = useState('');
   const [authorEmail, setAuthorEmail] = useState('');
@@ -276,11 +275,7 @@ export function FeedbackSection({ maxInitialComments = 3, glowing = false }: Fee
     <div 
       ref={sectionRef}
       id="feedback-section"
-      className={`w-full transition-all duration-700 rounded-2xl p-6 ${
-        glowing 
-          ? 'ring-2 ring-[#0070f3] shadow-[0_0_40px_rgba(0,112,243,0.4)]' 
-          : ''
-      }`}
+      className="w-full rounded-2xl p-6"
     >
       {/* Header */}
       <div className="mb-4 flex items-center justify-between">

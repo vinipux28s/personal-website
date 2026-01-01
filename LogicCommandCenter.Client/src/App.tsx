@@ -28,22 +28,9 @@ const techStack = [
 export default function App() {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isQuickContactOpen, setIsQuickContactOpen] = useState(false);
-  const [feedbackGlowing, setFeedbackGlowing] = useState(false);
   const systemStatusRef = useRef<{ toggleSidebar: () => void }>(null);
   
   const { isGlowing, currentElementIndex, contactElementIds, particles, scrollToContactAndGlow } = useContactGlow();
-
-  const handleShareFeedback = () => {
-    // Scroll to feedback section in footer with glow effect
-    const feedbackSection = document.getElementById('feedback-section');
-    if (feedbackSection) {
-      feedbackSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      setTimeout(() => {
-        setFeedbackGlowing(true);
-        setTimeout(() => setFeedbackGlowing(false), 2500);
-      }, 800);
-    }
-  };
 
   return (
     <AdminProvider>
@@ -337,7 +324,7 @@ export default function App() {
           
           {/* Feedback Section */}
           <div className="w-full mb-8">
-            <FeedbackSection maxInitialComments={3} glowing={feedbackGlowing} />
+            <FeedbackSection maxInitialComments={3} />
           </div>
 
           {/* Contact Grid */}
@@ -391,23 +378,6 @@ export default function App() {
               >
                 <Mail className="h-4 w-4" />
                 Quick Contact
-              </motion.button>
-              </GlowWrapper>
-
-              <GlowWrapper 
-                id="contact-share-feedback" 
-                isGlowing={isGlowing} 
-                currentElementIndex={currentElementIndex} 
-                contactElementIds={contactElementIds}
-              >
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={handleShareFeedback}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/5 px-4 py-2.5 text-sm font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
-              >
-                <MessageSquare className="h-4 w-4" />
-                Share Feedback
               </motion.button>
               </GlowWrapper>
 
