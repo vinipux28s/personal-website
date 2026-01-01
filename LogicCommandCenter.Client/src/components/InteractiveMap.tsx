@@ -1,25 +1,53 @@
 import { motion } from 'motion/react';
-import { MapPin, Navigation } from 'lucide-react';
+import { Navigation } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 
-// Burgas, Bulgaria coordinates
+// Meden Rudnik, Burgas, Bulgaria coordinates
 const LOCATION = {
-  lat: 42.5048,
-  lng: 27.4626,
+  lat: 42.4642834,
+  lng: 27.4077246,
   city: 'Burgas',
   country: 'Bulgaria',
 };
 
-// Convert lat/lng to tile coordinates for OSM
-function latLngToTile(lat: number, lng: number, zoom: number) {
-  const x = Math.floor((lng + 180) / 360 * Math.pow(2, zoom));
-  const y = Math.floor((1 - Math.log(Math.tan(lat * Math.PI / 180) + 1 / Math.cos(lat * Math.PI / 180)) / Math.PI) / 2 * Math.pow(2, zoom));
-  return { x, y };
+// Custom marker icon
+const customIcon = L.divIcon({
+  className: 'custom-marker',
+  html: `
+    <div class="marker-container">
+      <div class="marker-pulse"></div>
+      <div class="marker-pulse delay-1"></div>
+      <div class="marker-pulse delay-2"></div>
+      <div class="marker-dot"></div>
+    </div>
+  `,
+  iconSize: [60, 60],
+  iconAnchor: [30, 30],
+});
+
+// Component to animate map on load
+function MapAnimator() {
+  const map = useMap();
+  
+  useEffect(() => {
+    // Slight delay for smooth animation feel
+    setTimeout(() => {
+      map.setView([LOCATION.lat, LOCATION.lng], 12, {
+        animate: true,
+        duration: 1,
+      });
+    }, 300);
+  }, [map]);
+  
+  return null;
 }
 
 export function InteractiveMap() {
   const [currentTime, setCurrentTime] = useState(new Date());
-  const [tilesLoaded, setTilesLoaded] = useState(0);
+  const [isMapReady, setIsMapReady] = useState(false);
 
   // Update time every second
   useEffect(() => {
@@ -36,125 +64,109 @@ export function InteractiveMap() {
     timeZone: 'Europe/Sofia' 
   });
 
-  // Generate tile grid for the map area
-  const zoom = 12;
-  const centerTile = latLngToTile(LOCATION.lat, LOCATION.lng, zoom);
-  
-  // Create a 3x3 grid of tiles centered on location
-  const tiles = [];
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      tiles.push({
-        x: centerTile.x + dx,
-        y: centerTile.y + dy,
-        dx,
-        dy,
-      });
-    }
-  }
-
   return (
     <div className="relative w-full h-full min-h-[160px] rounded-xl overflow-hidden bg-[#0d1117]">
-      {/* OpenStreetMap tiles with dark filter */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div 
-          className="absolute"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 256px)',
-            gridTemplateRows: 'repeat(3, 256px)',
-            left: '50%',
-            top: '50%',
-            transform: 'translate(-50%, -50%)',
-            filter: 'invert(1) hue-rotate(180deg) brightness(0.95) contrast(1.1)',
-          }}
-        >
-          {tiles.map((tile) => (
-            <img
-              key={`${tile.x}-${tile.y}`}
-              src={`https://tile.openstreetmap.org/${zoom}/${tile.x}/${tile.y}.png`}
-              alt=""
-              className="w-64 h-64 block"
-              onLoad={() => setTilesLoaded(prev => prev + 1)}
-              crossOrigin="anonymous"
-            />
-          ))}
-        </div>
-      </div>
+      {/* Custom marker styles */}
+      <style>{`
+        .custom-marker {
+          background: transparent !important;
+          border: none !important;
+        }
+        .marker-container {
+          position: relative;
+          width: 60px;
+          height: 60px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .marker-dot {
+          width: 16px;
+          height: 16px;
+          background: #0070f3;
+          border-radius: 50%;
+          border: 3px solid rgba(255, 255, 255, 0.9);
+          box-shadow: 0 0 20px rgba(0, 112, 243, 0.8), 0 0 40px rgba(0, 112, 243, 0.4);
+          z-index: 10;
+          position: relative;
+        }
+        .marker-pulse {
+          position: absolute;
+          width: 16px;
+          height: 16px;
+          background: rgba(0, 112, 243, 0.4);
+          border-radius: 50%;
+          animation: pulse 2s ease-out infinite;
+        }
+        .marker-pulse.delay-1 {
+          animation-delay: 0.5s;
+        }
+        .marker-pulse.delay-2 {
+          animation-delay: 1s;
+        }
+        @keyframes pulse {
+          0% {
+            transform: scale(1);
+            opacity: 0.6;
+          }
+          100% {
+            transform: scale(4);
+            opacity: 0;
+          }
+        }
+        .leaflet-container {
+          background: #0d1117 !important;
+          font-family: inherit;
+        }
+        .leaflet-control-zoom {
+          border: none !important;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3) !important;
+        }
+        .leaflet-control-zoom a {
+          background: rgba(13, 17, 23, 0.9) !important;
+          color: #fff !important;
+          border: 1px solid rgba(255, 255, 255, 0.1) !important;
+          backdrop-filter: blur(8px);
+        }
+        .leaflet-control-zoom a:hover {
+          background: rgba(0, 112, 243, 0.8) !important;
+        }
+        .leaflet-control-attribution {
+          display: none !important;
+        }
+        .leaflet-tile {
+          filter: brightness(0.6) contrast(1.2) saturate(0.3) hue-rotate(180deg) invert(1);
+        }
+      `}</style>
+
+      {/* Leaflet Map */}
+      <MapContainer
+        center={[LOCATION.lat, LOCATION.lng]}
+        zoom={11}
+        className="w-full h-full"
+        zoomControl={true}
+        scrollWheelZoom={true}
+        dragging={true}
+        doubleClickZoom={true}
+        whenReady={() => setIsMapReady(true)}
+      >
+        <TileLayer
+          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        />
+        <Marker position={[LOCATION.lat, LOCATION.lng]} icon={customIcon} />
+        <MapAnimator />
+      </MapContainer>
+
+      {/* Gradient overlays for aesthetics */}
+      <div className="absolute inset-0 pointer-events-none bg-gradient-to-t from-[#0a0a12] via-transparent to-[#0a0a12]/30" />
+      <div className="absolute inset-0 pointer-events-none bg-gradient-to-r from-[#0a0a12]/20 via-transparent to-[#0a0a12]/20" />
       
-      {/* Dark blue overlay */}
-      <div className="absolute inset-0 bg-[#0a1020]/30 mix-blend-multiply" />
-
-      {/* Fallback stylized map background - shows if tiles don't load */}
-      {tilesLoaded < 9 && (
-        <div className="absolute inset-0 opacity-40">
-          <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <pattern id="mapGrid" width="30" height="30" patternUnits="userSpaceOnUse">
-                <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#1e3a5f" strokeWidth="0.5"/>
-              </pattern>
-              <pattern id="streets" width="60" height="60" patternUnits="userSpaceOnUse">
-                <line x1="0" y1="30" x2="60" y2="30" stroke="#1e3a5f" strokeWidth="1"/>
-                <line x1="30" y1="0" x2="30" y2="60" stroke="#1e3a5f" strokeWidth="1"/>
-                <line x1="0" y1="0" x2="60" y2="60" stroke="#162d4a" strokeWidth="0.5"/>
-              </pattern>
-            </defs>
-            <rect width="100%" height="100%" fill="url(#mapGrid)" />
-            <rect width="100%" height="100%" fill="url(#streets)" />
-            {/* Coastline suggestion */}
-            <path 
-              d="M0,120 Q80,100 150,130 Q220,150 300,120 Q380,90 450,110 L450,200 L0,200 Z" 
-              fill="#0a1628" 
-              opacity="0.5"
-            />
-          </svg>
-        </div>
-      )}
-
-      {/* Blue tint overlay */}
-      <div className="absolute inset-0 bg-gradient-to-br from-[#0070f3]/5 to-[#0070f3]/10" />
-
-      {/* Animated rings around location */}
-      <div className="absolute inset-0 flex items-center justify-center">
-        <div className="relative">
-          {/* Pulsing rings */}
-          {[1, 2, 3].map((ring) => (
-            <motion.div
-              key={ring}
-              className="absolute rounded-full border border-[#0070f3]/50"
-              style={{
-                width: `${ring * 28}px`,
-                height: `${ring * 28}px`,
-                left: `${-ring * 14}px`,
-                top: `${-ring * 14}px`,
-              }}
-              animate={{
-                scale: [1, 1.4, 1],
-                opacity: [0.5, 0.15, 0.5],
-              }}
-              transition={{
-                duration: 2,
-                repeat: Infinity,
-                delay: ring * 0.25,
-              }}
-            />
-          ))}
-          
-          {/* Location pin */}
-          <motion.div
-            className="relative z-10"
-            animate={{ y: [0, -3, 0] }}
-            transition={{ duration: 1.5, repeat: Infinity }}
-          >
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0070f3] shadow-[0_0_20px_rgba(0,112,243,0.7)] border-2 border-white/30">
-              <MapPin className="h-4 w-4 text-white" />
-            </div>
-          </motion.div>
-        </div>
-      </div>
+      {/* Blue accent glow */}
+      <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(0,112,243,0.08)_0%,transparent_70%)]" />
 
       {/* Bottom info bar */}
-      <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-[#0a0a12] via-[#0a0a12]/90 to-transparent pt-10 pb-3 px-4">
+      <div className="absolute bottom-0 left-0 right-0 z-[1000] bg-gradient-to-t from-[#0a0a12] via-[#0a0a12]/95 to-transparent pt-12 pb-3 px-4 pointer-events-none">
         <div className="flex items-end justify-between">
           <div>
             <div className="flex items-center gap-1.5 mb-0.5">
@@ -174,8 +186,16 @@ export function InteractiveMap() {
         </div>
       </div>
 
-      {/* Top fade */}
-      <div className="absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-[#0a0a12]/40 to-transparent pointer-events-none" />
+      {/* Loading state */}
+      {!isMapReady && (
+        <div className="absolute inset-0 flex items-center justify-center bg-[#0d1117]">
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+            className="w-8 h-8 border-2 border-[#0070f3] border-t-transparent rounded-full"
+          />
+        </div>
+      )}
     </div>
   );
 }
