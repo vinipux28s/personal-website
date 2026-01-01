@@ -40,6 +40,9 @@ public class NotionWebhookController : ControllerBase
         _logger = logger;
     }
 
+    // Next Actions database ID - only process webhooks from this database
+    private const string NextActionsDatabaseId = "26d4cb0e-9b80-8071-989e-fdd0cd738fe9";
+    
     /// <summary>
     /// Receive Notion webhook for page updates.
     /// Processes the update, syncs to database, updates cache, and publishes event.
@@ -53,7 +56,17 @@ public class NotionWebhookController : ControllerBase
         }
 
         var pageId = payload.Entity.Id;
-        _logger.LogInformation("📋 Received Notion webhook for page {PageId}, type: {Type}", pageId, payload.Type);
+        var parentId = payload.Data?.Parent?.Id;
+        
+        _logger.LogInformation("📋 Received Notion webhook for page {PageId}, type: {Type}, parent: {ParentId}", 
+            pageId, payload.Type, parentId ?? "unknown");
+        
+        // Only process webhooks from Next Actions database
+        if (parentId != NextActionsDatabaseId)
+        {
+            _logger.LogDebug("📋 Ignoring webhook - not from Next Actions database");
+            return Ok(new { message = "Ignored", reason = "Not from Next Actions database" });
+        }
 
         try
         {
@@ -241,8 +254,8 @@ public class NotionWebhookController : ControllerBase
             var metrics = await _gtdService.GetGtdMetricsAsync();
             _dashboardCache.UpdateGtdMetrics(metrics);
             
-            // Broadcast velocity update via SignalR
-            await _hubContext.Clients.All.SendAsync("ReceiveGtdVelocity", metrics.AverageVelocity);
+            // Broadcast full GTD metrics via SignalR (includes velocity, completed, total)
+            await _hubContext.Clients.All.SendAsync("ReceiveGtdMetrics", metrics);
             
             _logger.LogDebug("Refreshed GTD metrics: TasksToday={TasksToday}, InProgress={InProgress}, Velocity={Velocity}",
                 metrics.TasksDueToday, metrics.InProgressCount, metrics.AverageVelocity);
@@ -263,13 +276,8 @@ public class NotionWebhookController : ControllerBase
             var metrics = await _gtdService.GetProjectMetricsAsync();
             _dashboardCache.UpdateProjectMetrics(metrics);
             
-            // Broadcast ProjectMetrics update via SSE
-            await _eventChannel.PublishAsync(new ProjectMetricsUpdatedEvent
-            {
-                ActiveProjects = metrics.ActiveProjects,
-                ProjectsCreatedLast30Days = metrics.ProjectsCreatedLast30Days,
-                MonthlyDelta = metrics.MonthlyDelta
-            });
+            // Broadcast ProjectMetrics update via SignalR
+            await _hubContext.Clients.All.SendAsync("ReceiveProjectMetrics", metrics);
             
             _logger.LogDebug("Refreshed Project metrics: ActiveProjects={Active}, Last30Days={Last30Days}",
                 metrics.ActiveProjects, metrics.ProjectsCreatedLast30Days);

@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { Github, Linkedin, Mail, Code2, Layers } from 'lucide-react';
+import { Toaster } from 'sonner';
 import { ParticleMesh } from './components/ParticleMesh';
 import { MetadataStrip } from './components/MetadataStrip';
 import { AchievementVault } from './components/AchievementVault';
@@ -10,6 +11,21 @@ import { SystemStatus } from './components/SystemStatus';
 export default function App() {
   return (
     <div className="min-h-screen bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
+      {/* Toast notifications - always visible regardless of panel state */}
+      <Toaster 
+        position="bottom-right" 
+        theme="dark"
+        toastOptions={{
+          unstyled: true,
+          classNames: {
+            toast: 'toast-custom',
+            title: 'toast-title',
+            description: 'toast-description',
+            actionButton: 'toast-action',
+          },
+        }}
+      />
+      
       {/* System Status Sidebar */}
       <SystemStatus />
 

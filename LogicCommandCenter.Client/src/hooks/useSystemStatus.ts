@@ -133,6 +133,8 @@ export function useSystemStatus(): UseSystemStatusResult {
   const prevGymRef = useRef<GymStatus | null>(null);
   const prevGitHubRef = useRef<GitHubDashboard | null>(null);
   const prevGtdVelocityRef = useRef<number | null>(null);
+  const prevGtdCompletedRef = useRef<number | null>(null);
+  const prevActiveProjectsRef = useRef<number | null>(null);
   const isInitialLoadRef = useRef(true);
 
   useEffect(() => {
@@ -159,6 +161,8 @@ export function useSystemStatus(): UseSystemStatusResult {
         prevGymRef.current = statusData?.gym ?? null;
         prevGitHubRef.current = githubData;
         prevGtdVelocityRef.current = statusData?.gtd?.averageVelocity ?? null;
+        prevGtdCompletedRef.current = statusData?.gtd?.tasksCompleted ?? null;
+        prevActiveProjectsRef.current = statusData?.system?.activeProjects ?? null;
         
         setLoading(false);
         setError(null);
@@ -277,19 +281,74 @@ export function useSystemStatus(): UseSystemStatusResult {
       setLastSynced(new Date());
     });
 
-    // GTD velocity with REAL change detection
-    connection.on('ReceiveGtdVelocity', (velocity: number) => {
-      console.log('Received GTD velocity update:', velocity);
+    // Full GTD metrics update (includes completed, total, velocity)
+    connection.on('ReceiveGtdMetrics', (metrics: GtdMetrics) => {
+      console.log('Received GTD metrics update:', metrics);
       
-      const prev = prevGtdVelocityRef.current;
+      const prevVelocity = prevGtdVelocityRef.current;
+      const prevCompleted = prevGtdCompletedRef.current;
+      const newVelocity = metrics.averageVelocity;
+      const newCompleted = metrics.tasksCompleted;
       
-      if (!isInitialLoadRef.current && prev !== null && Math.abs(prev - velocity) > 0.01) {
-        const diff = velocity - prev;
-        showChangeToast('gtd', `${velocity.toFixed(1)} tasks/day (${diff > 0 ? '+' : ''}${diff.toFixed(1)})`, 'gtd-velocity');
+      if (!isInitialLoadRef.current) {
+        // Show velocity change toast
+        if (prevVelocity !== null && Math.abs(prevVelocity - newVelocity) > 0.01) {
+          const diff = newVelocity - prevVelocity;
+          showChangeToast('gtd', `${newVelocity.toFixed(1)} tasks/day (${diff > 0 ? '+' : ''}${diff.toFixed(1)})`, 'gtd-velocity');
+        }
+        
+        // Show tasks completed change toast
+        if (prevCompleted !== null && prevCompleted !== newCompleted) {
+          const diff = newCompleted - prevCompleted;
+          showChangeToast('gtd', `${newCompleted} completed (${diff > 0 ? '+' : ''}${diff})`, 'gtd-completed');
+        }
       }
       
+      prevGtdVelocityRef.current = newVelocity;
+      prevGtdCompletedRef.current = newCompleted;
+      setGtdVelocity(newVelocity);
+      
+      // Update full status with new GTD metrics
+      setStatus(prev => prev ? { 
+        ...prev, 
+        gtd: metrics, 
+        timestamp: new Date().toISOString() 
+      } : prev);
+      setLastSynced(new Date());
+    });
+
+    // GTD velocity only (legacy - no toast, just update state)
+    connection.on('ReceiveGtdVelocity', (velocity: number) => {
+      console.log('Received GTD velocity update (legacy):', velocity);
       prevGtdVelocityRef.current = velocity;
       setGtdVelocity(velocity);
+    });
+
+    // Project metrics update
+    connection.on('ReceiveProjectMetrics', (metrics: { activeProjects: number; projectsCreatedLast30Days: number; monthlyDelta: string }) => {
+      console.log('Received Project metrics update:', metrics);
+      
+      const prevProjects = prevActiveProjectsRef.current;
+      const newProjects = metrics.activeProjects;
+      
+      if (!isInitialLoadRef.current && prevProjects !== null && prevProjects !== newProjects) {
+        const diff = newProjects - prevProjects;
+        showChangeToast('gtd', `${newProjects} active projects (${diff > 0 ? '+' : ''}${diff})`, 'system-projects');
+      }
+      
+      prevActiveProjectsRef.current = newProjects;
+      
+      // Update system section with new project count
+      setStatus(prev => prev ? { 
+        ...prev, 
+        system: {
+          ...prev.system,
+          activeProjects: metrics.activeProjects,
+          projectTrend: metrics.monthlyDelta
+        },
+        timestamp: new Date().toISOString() 
+      } : prev);
+      setLastSynced(new Date());
     });
 
     const startConnection = async () => {

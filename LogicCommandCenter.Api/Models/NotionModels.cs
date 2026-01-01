@@ -42,6 +42,9 @@ public class NotionWebhookParent
     
     [JsonPropertyName("type")]
     public string? Type { get; set; }
+    
+    [JsonPropertyName("database_id")]
+    public string? DatabaseId { get; set; }
 }
 
 public class NotionQueryResponse
