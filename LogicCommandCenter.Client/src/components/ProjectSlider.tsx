@@ -493,7 +493,7 @@ export function ProjectsSection() {
     <>
       <div className="relative">
         {/* Carousel navigation */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-3">
           <div className="flex gap-2">
             {projectsData.map((_, idx) => (
               <button
