@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 import { 
@@ -257,11 +257,18 @@ function ActivityItem({ activity }: { activity: RecentActivity }) {
 }
 
 // Feedback button component
-function FeedbackSection() {
+function FeedbackSection({ forceOpen = false }: { forceOpen?: boolean }) {
   const [isOpen, setIsOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [type, setType] = useState<'feedback' | 'bug' | 'suggestion'>('feedback');
   const [submitted, setSubmitted] = useState(false);
+
+  // Allow external control to open the feedback widget
+  useEffect(() => {
+    if (forceOpen && !isOpen) {
+      setIsOpen(true);
+    }
+  }, [forceOpen]);
 
   const placeholders = {
     feedback: "Tell me what you think! Did you love it? Hate it? Feel meh about it? I can handle the truth... probably 😅",
@@ -366,7 +373,7 @@ function FeedbackSection() {
   );
 }
 
-export function SystemStatus() {
+export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, ref) => {
   // SignalR hook with change detection (sonner toasts handled internally)
   const { status, gtdVelocity, githubDashboard, isConnected, loading, error, lastSynced } = useSystemStatus();
   
@@ -374,11 +381,40 @@ export function SystemStatus() {
   const [highlightedSection, setHighlightedSection] = useState<'gym' | 'github' | 'gtd' | null>(null);
   const [highlightedElement, setHighlightedElement] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [forceFeedbackOpen, setForceFeedbackOpen] = useState(false);
+  const [feedbackGlowing, setFeedbackGlowing] = useState(false);
+
+  // Expose toggleSidebar to parent via ref
+  useImperativeHandle(ref, () => ({
+    toggleSidebar: () => setIsOpen(prev => !prev),
+  }));
 
   // Navigate to section and highlight specific element
-  const navigateToSection = useCallback((section: 'gym' | 'github' | 'gtd', targetElement?: string) => {
+  const navigateToSection = useCallback((section: 'gym' | 'github' | 'gtd' | 'feedback', targetElement?: string) => {
     // Open the panel if not open
     setIsOpen(true);
+    
+    // Special handling for feedback section
+    if (section === 'feedback') {
+      setForceFeedbackOpen(true);
+      setTimeout(() => setForceFeedbackOpen(false), 100);
+      
+      // Scroll to feedback section to show both button and input
+      setTimeout(() => {
+        const feedbackElement = document.querySelector('[data-section="feedback"]');
+        if (feedbackElement) {
+          // Scroll to show the entire feedback section (button + expanded content)
+          feedbackElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          
+          // Add glowing effect after scroll completes
+          setTimeout(() => {
+            setFeedbackGlowing(true);
+            setTimeout(() => setFeedbackGlowing(false), 2500);
+          }, 800);
+        }
+      }, 300);
+      return;
+    }
     
     // Wait for panel to open, then scroll and highlight
     setTimeout(() => {
@@ -780,7 +816,7 @@ export function SystemStatus() {
                             </Tooltip>
                             
                             <div className="text-xs text-gray-500 leading-relaxed">
-                              You are currently <span className="text-emerald-400 font-medium">on track</span> to clear your weekly queue. Keep pushing!
+                              Currently <span className="text-emerald-400 font-medium">on track</span> to clear the weekly queue. Keep pushing!
                             </div>
                           </div>
                         </div>
@@ -906,7 +942,16 @@ export function SystemStatus() {
                 </section>
 
                 {/* Feedback Section */}
-                <FeedbackSection />
+                <div 
+                  data-section="feedback"
+                  className={`transition-all duration-500 rounded-lg ${
+                    feedbackGlowing 
+                      ? 'shadow-[0_0_30px_rgba(0,112,243,0.6)] ring-2 ring-[#0070f3]/50 p-3 -m-3' 
+                      : ''
+                  }`}
+                >
+                  <FeedbackSection forceOpen={forceFeedbackOpen} />
+                </div>
               </div>
 
               {/* Footer */}
@@ -934,4 +979,6 @@ export function SystemStatus() {
       </AnimatePresence>
     </>
   );
-}
+});
+
+SystemStatus.displayName = 'SystemStatus';

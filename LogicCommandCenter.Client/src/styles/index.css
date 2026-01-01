@@ -154,3 +154,32 @@ html, body, * {
 .toast-action:hover {
   background: rgba(0, 112, 243, 0.35);
 }
+
+/* ==================== Embla Carousel Class Names ==================== */
+/* Styles for slides based on their position */
+
+.embla__slide {
+  flex: 0 0 auto;
+  width: 280px;
+  transform: scale(0.85);
+  opacity: 0.5;
+  visibility: visible;
+  transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+}
+
+@media (min-width: 640px) {
+  .embla__slide {
+    width: 320px;
+  }
+}
+
+@media (min-width: 768px) {
+  .embla__slide {
+    width: 350px;
+  }
+}
+
+.embla__slide.is-snapped {
+  transform: scale(1);
+  opacity: 1;
+}

@@ -1,6 +1,35 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import useEmblaCarousel from 'embla-carousel-react';
 import { ArrowUpRight, Zap, Database, Brain, X, ChevronLeft, ChevronRight, Play, ExternalLink, Github } from 'lucide-react';
+
+// Hook to get responsive card dimensions
+function useCardDimensions() {
+  const [dimensions, setDimensions] = useState({
+    cardWidth: 350,
+    gap: 24,
+    total: 374
+  });
+
+  useEffect(() => {
+    const updateDimensions = () => {
+      const width = window.innerWidth;
+      if (width < 640) {
+        setDimensions({ cardWidth: 280, gap: 16, total: 296 });
+      } else if (width < 768) {
+        setDimensions({ cardWidth: 320, gap: 20, total: 340 });
+      } else {
+        setDimensions({ cardWidth: 350, gap: 24, total: 374 });
+      }
+    };
+
+    updateDimensions();
+    window.addEventListener('resize', updateDimensions);
+    return () => window.removeEventListener('resize', updateDimensions);
+  }, []);
+
+  return dimensions;
+}
 
 interface ProjectMedia {
   type: 'image' | 'video';
@@ -34,6 +63,33 @@ const iconMap = {
 
 // Sample project data - can be moved to API/config later
 export const projectsData: ProjectData[] = [
+  {
+    id: 'personal-website',
+    title: 'Personal Portfolio',
+    description: 'Modern portfolio website with real-time features, interactive map, and SignalR collaborative visualization.',
+    longDescription: 'A cutting-edge personal portfolio showcasing full-stack development skills with emphasis on real-time collaboration, interactive UI components, and attention to detail. Features a bento grid layout inspired by modern design trends, real-time SignalR integration, and comprehensive project showcases.',
+    features: [
+      'Interactive Leaflet map with precise geolocation',
+      'SignalR real-time collaborative node visualization',
+      'Bento grid hero with animated tech stack',
+      'Contact modal with multiple channels',
+      'System status sidebar with live metrics',
+      'CV download functionality',
+      'Glassmorphism & particle effects',
+      'Docker containerization',
+    ],
+    icon: 'zap',
+    metrics: 'Real-time updates • Sub-100ms latency',
+    techStack: ['React', 'TypeScript', 'Vite', '.NET 8', 'SignalR', 'PostgreSQL', 'Leaflet', 'Framer Motion', 'TailwindCSS', 'Docker'],
+    media: [
+      { type: 'image', url: '/projects/portfolio-hero.png', caption: 'Bento grid hero section' },
+      { type: 'image', url: '/projects/portfolio-map.png', caption: 'Interactive location map' },
+    ],
+    links: {
+      github: 'https://github.com/vinipux28/personal-website',
+      live: window.location.origin,
+    },
+  },
   {
     id: 'synthi',
     title: 'Synthi',
@@ -138,13 +194,13 @@ function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onCli
       viewport={{ once: true }}
       whileHover={{ y: -8 }}
       transition={{ duration: 0.3 }}
-      className="group relative cursor-pointer"
+      className="group relative cursor-pointer w-full shrink-0"
       onClick={onClick}
     >
-      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-8 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]">
+      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]">
         {/* Preview image if available */}
         {project.media && project.media.length > 0 && (
-          <div className="mb-6 -mx-2 -mt-2 h-40 overflow-hidden rounded-lg bg-white/5">
+          <div className="mb-4 -mx-2 -mt-2 h-32 overflow-hidden rounded-lg bg-white/5">
             <div className="h-full w-full bg-gradient-to-br from-[#0070f3]/20 to-[#00c3ff]/10 flex items-center justify-center">
               <span className="text-gray-500 text-sm">Preview</span>
             </div>
@@ -156,9 +212,9 @@ function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onCli
         
         {/* Content */}
         <div className="relative z-10">
-          <div className="flex items-start justify-between mb-6">
-            <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-[#0070f3]/10 ring-1 ring-[#0070f3]/20">
-              <Icon className="h-6 w-6 text-[#0070f3]" />
+          <div className="flex items-start justify-between mb-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0070f3]/10 ring-1 ring-[#0070f3]/20">
+              <Icon className="h-5 w-5 text-[#0070f3]" />
             </div>
             <motion.div
               whileHover={{ scale: 1.1, rotate: 45 }}
@@ -168,27 +224,27 @@ function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onCli
             </motion.div>
           </div>
 
-          <h3 className="mb-3 text-white">{project.title}</h3>
-          <p className="mb-6 text-gray-400 leading-relaxed line-clamp-2">
+          <h3 className="mb-2 text-white text-lg">{project.title}</h3>
+          <p className="mb-4 text-gray-400 leading-relaxed line-clamp-2 text-sm">
             {project.description}
           </p>
 
-          <div className="space-y-2 mb-6">
-            {project.features.slice(0, 3).map((feature, index) => (
+          <div className="space-y-1.5 mb-4">
+            {project.features.slice(0, 2).map((feature, index) => (
               <div key={index} className="flex items-center gap-2 text-gray-500">
                 <div className="h-1 w-1 rounded-full bg-[#0070f3]" />
-                <span className="text-sm">{feature}</span>
+                <span className="text-xs">{feature}</span>
               </div>
             ))}
-            {project.features.length > 3 && (
-              <span className="text-xs text-gray-600">+{project.features.length - 3} more</span>
+            {project.features.length > 2 && (
+              <span className="text-xs text-gray-600">+{project.features.length - 2} more</span>
             )}
           </div>
 
           {project.metrics && (
-            <div className="rounded-lg border border-white/5 bg-white/[0.02] px-4 py-3">
+            <div className="rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2">
               <div className="text-xs text-gray-500 mb-1">Performance</div>
-              <div className="text-[#0070f3]">{project.metrics}</div>
+              <div className="text-[#0070f3] text-sm">{project.metrics}</div>
             </div>
           )}
         </div>
@@ -210,7 +266,7 @@ function MediaViewer({ media, currentIndex, onIndexChange }: {
 
   return (
     <div className="relative">
-      <div className="aspect-video bg-black/50 rounded-lg overflow-hidden">
+      <div className="relative aspect-video bg-black/50 rounded-lg overflow-hidden">
         {current.type === 'image' ? (
           <div className="h-full w-full bg-gradient-to-br from-[#0070f3]/20 to-[#00c3ff]/10 flex items-center justify-center">
             <span className="text-gray-400">{current.caption || 'Project screenshot'}</span>
@@ -220,35 +276,38 @@ function MediaViewer({ media, currentIndex, onIndexChange }: {
             <Play className="h-16 w-16 text-[#0070f3]" />
           </div>
         )}
+
+        {/* Arrow buttons positioned within the media container */}
+        {media.length > 1 && (
+          <>
+            <button
+              onClick={() => onIndexChange((currentIndex - 1 + media.length) % media.length)}
+              className="absolute left-4 top-1/2 -translate-y-1/2 flex items-center justify-center p-3 rounded-full bg-black/50 text-white hover:bg-black/70 transition-all z-10"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              onClick={() => onIndexChange((currentIndex + 1) % media.length)}
+              className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center justify-center p-3 rounded-full bg-black/50 text-white hover:bg-black/70 transition-all z-10"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </>
+        )}
       </div>
 
       {media.length > 1 && (
-        <>
-          <button
-            onClick={() => onIndexChange((currentIndex - 1 + media.length) % media.length)}
-            className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 text-white hover:bg-black/70"
-          >
-            <ChevronLeft className="h-5 w-5" />
-          </button>
-          <button
-            onClick={() => onIndexChange((currentIndex + 1) % media.length)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/50 text-white hover:bg-black/70"
-          >
-            <ChevronRight className="h-5 w-5" />
-          </button>
-
-          <div className="flex justify-center gap-2 mt-4">
-            {media.map((_, idx) => (
-              <button
-                key={idx}
-                onClick={() => onIndexChange(idx)}
-                className={`h-2 w-2 rounded-full transition-colors ${
-                  idx === currentIndex ? 'bg-[#0070f3]' : 'bg-white/20'
-                }`}
-              />
-            ))}
-          </div>
-        </>
+        <div className="flex justify-center gap-2 mt-4">
+          {media.map((_, idx) => (
+            <button
+              key={idx}
+              onClick={() => onIndexChange(idx)}
+              className={`h-2 w-2 rounded-full transition-colors ${
+                idx === currentIndex ? 'bg-[#0070f3]' : 'bg-white/20'
+              }`}
+            />
+          ))}
+        </div>
       )}
 
       {current.caption && (
@@ -393,6 +452,16 @@ function ProjectDetailModal({ project, onClose }: { project: ProjectData; onClos
 export function ProjectsSection() {
   const { projectId, setProjectId } = useProjectQueryParam();
   const selectedProject = projectsData.find(p => p.id === projectId);
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const autoplayTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const autoplayDirectionRef = useRef<'forward' | 'backward'>('forward');
+  
+  const [emblaRef, emblaApi] = useEmblaCarousel({ 
+    loop: false, 
+    align: 'center',
+    skipSnaps: false,
+    startIndex: 0
+  });
 
   // Open modal if URL has project param on mount
   useEffect(() => {
@@ -401,16 +470,141 @@ export function ProjectsSection() {
     }
   }, [projectId, selectedProject, setProjectId]);
 
+  const resetAutoplay = useCallback(() => {
+    if (autoplayTimerRef.current) {
+      clearInterval(autoplayTimerRef.current);
+    }
+    autoplayTimerRef.current = setInterval(() => {
+      if (!emblaApi) return;
+      
+      const direction = autoplayDirectionRef.current;
+      
+      if (direction === 'forward') {
+        if (emblaApi.canScrollNext()) {
+          emblaApi.scrollNext();
+        } else {
+          // Reached end, reverse direction
+          autoplayDirectionRef.current = 'backward';
+          emblaApi.scrollPrev();
+        }
+      } else {
+        if (emblaApi.canScrollPrev()) {
+          emblaApi.scrollPrev();
+        } else {
+          // Reached start, reverse direction
+          autoplayDirectionRef.current = 'forward';
+          emblaApi.scrollNext();
+        }
+      }
+    }, 5000);
+  }, [emblaApi]);
+
+  const scrollPrev = useCallback(() => {
+    if (emblaApi) {
+      emblaApi.scrollPrev();
+      resetAutoplay();
+    }
+  }, [emblaApi, resetAutoplay]);
+
+  const scrollNext = useCallback(() => {
+    if (emblaApi) {
+      emblaApi.scrollNext();
+      resetAutoplay();
+    }
+  }, [emblaApi, resetAutoplay]);
+
+  const scrollTo = useCallback((index: number) => {
+    if (emblaApi) {
+      emblaApi.scrollTo(index);
+      resetAutoplay();
+    }
+  }, [emblaApi, resetAutoplay]);
+
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return;
+    const snapIndex = emblaApi.selectedScrollSnap();
+    setSelectedIndex(snapIndex);
+    
+    // Manually add/remove is-snapped class
+    const slides = emblaApi.slideNodes();
+    slides.forEach((slide, index) => {
+      if (index === snapIndex) {
+        slide.classList.add('is-snapped');
+      } else {
+        slide.classList.remove('is-snapped');
+      }
+    });
+  }, [emblaApi]);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    onSelect();
+    emblaApi.on('select', onSelect);
+    
+    return () => {
+      emblaApi.off('select', onSelect);
+    };
+  }, [emblaApi, onSelect]);
+
+  // Auto-advance carousel every 5 seconds
+  useEffect(() => {
+    if (!emblaApi) return;
+    resetAutoplay();
+    return () => {
+      if (autoplayTimerRef.current) {
+        clearInterval(autoplayTimerRef.current);
+      }
+    };
+  }, [emblaApi, resetAutoplay]);
+
   return (
     <>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {projectsData.map((project) => (
-          <ProjectCardEnhanced
-            key={project.id}
-            project={project}
-            onClick={() => setProjectId(project.id)}
-          />
-        ))}
+      <div className="relative">
+        {/* Carousel navigation */}
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex gap-2">
+            {projectsData.map((_, idx) => (
+              <button
+                key={idx}
+                onClick={() => scrollTo(idx)}
+                className={`h-2 rounded-full transition-all ${
+                  idx === selectedIndex ? 'w-8 bg-[#0070f3]' : 'w-2 bg-white/20'
+                }`}
+              />
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={scrollPrev}
+              className="p-2 rounded-lg bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white transition-all"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+            <button
+              onClick={scrollNext}
+              className="p-2 rounded-lg bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white transition-all"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Carousel container */}
+        <div className="relative overflow-hidden" ref={emblaRef}>
+          <div className="flex gap-3 sm:gap-4 md:gap-6 px-2 sm:px-4 py-6 sm:py-8">
+            {projectsData.map((project, idx) => (
+              <div 
+                key={project.id}
+                className="embla__slide relative flex-[0_0_auto] transition-all duration-300 ease-out"
+              >
+                <ProjectCardEnhanced
+                  project={project}
+                  onClick={() => setProjectId(project.id)}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       <AnimatePresence>
