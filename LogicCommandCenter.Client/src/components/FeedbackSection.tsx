@@ -4,7 +4,7 @@ import {
   MessageSquare, Send, 
   ChevronDown, ChevronUp, Reply, Check, CheckCircle, Circle, 
   Bug, Lightbulb, HelpCircle, Sparkles, MapPin, Globe, Shield,
-  MoreHorizontal
+  MoreHorizontal, Bold, Italic, Code, Link as LinkIcon, Eye, Edit3, User, Folder
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useGuestbookHub } from '../api/guestbookHub';
@@ -101,11 +101,45 @@ export function FeedbackSection({ maxInitialComments = 3, glowing = false }: Fee
   const [showForm, setShowForm] = useState(false);
   const [showAllComments, setShowAllComments] = useState(false);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
+  const [selectedAssignee, setSelectedAssignee] = useState<string>('');
+  const [selectedProject, setSelectedProject] = useState<string>('personal-website');
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
 
   const { comments, setComments, activeConnections, isConnected } = useGuestbookHub({
     autoConnect: true,
   });
+
+  const ASSIGNEES = ['Oleksandr Vinichenko'];
+  const PROJECTS = [{ id: 'personal-website', name: 'Personal Website' }];
+
+  // Markdown formatting helpers
+  const insertMarkdown = (prefix: string, suffix: string = '') => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = content.substring(start, end);
+    const beforeText = content.substring(0, start);
+    const afterText = content.substring(end);
+
+    const newText = beforeText + prefix + selectedText + suffix + afterText;
+    setContent(newText);
+
+    // Set cursor position after the inserted markdown
+    setTimeout(() => {
+      textarea.focus();
+      const newCursorPos = start + prefix.length + selectedText.length;
+      textarea.setSelectionRange(newCursorPos, newCursorPos);
+    }, 0);
+  };
+
+  const handleBold = () => insertMarkdown('**', '**');
+  const handleItalic = () => insertMarkdown('*', '*');
+  const handleCode = () => insertMarkdown('`', '`');
+  const handleLink = () => insertMarkdown('[', '](url)');
 
   // Load initial comments
   useEffect(() => {
@@ -291,26 +325,8 @@ export function FeedbackSection({ maxInitialComments = 3, glowing = false }: Fee
             onSubmit={(e) => handleSubmitComment(e)}
             className="mb-6 overflow-hidden rounded-xl border border-white/10 bg-white/5"
           >
-            <div className="space-y-3 p-4">
-              {/* Label Selection */}
-              <div className="flex flex-wrap gap-2">
-                {(Object.keys(LABEL_CONFIG) as CommentLabel[]).map((l) => (
-                  <button
-                    key={l}
-                    type="button"
-                    onClick={() => setLabel(l)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-all ${
-                      label === l 
-                        ? `${LABEL_CONFIG[l].bgColor} ${LABEL_CONFIG[l].color} border-current` 
-                        : 'bg-white/5 text-gray-400 border-white/10 hover:border-white/20'
-                    }`}
-                  >
-                    {LABEL_ICONS[l]}
-                    <span className="capitalize">{l}</span>
-                  </button>
-                ))}
-              </div>
-
+            <div className="space-y-4 p-4">
+              {/* Author Info */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <input
                   type="text"
@@ -328,34 +344,225 @@ export function FeedbackSection({ maxInitialComments = 3, glowing = false }: Fee
                   className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-[#0070f3]/50 focus:outline-none"
                 />
               </div>
-              <textarea
-                placeholder={`Describe your ${label}... (Markdown supported)`}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                rows={4}
-                maxLength={2000}
-                className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-[#0070f3]/50 focus:outline-none resize-none"
-                required
-              />
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-gray-500">{content.length}/2000</span>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowForm(false)}
-                    className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-gray-400 transition-colors hover:bg-white/10"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="flex items-center gap-2 rounded-lg bg-[#0070f3] px-4 py-2 text-sm text-white transition-colors hover:bg-[#0060d3] disabled:opacity-50"
-                  >
-                    <Send className="h-4 w-4" />
-                    {isSubmitting ? 'Creating...' : 'Create Issue'}
-                  </button>
+
+              {/* GitHub-like Sidebar Layout */}
+              <div className="grid grid-cols-1 lg:grid-cols-[1fr_220px] gap-4">
+                {/* Main Content Area */}
+                <div className="space-y-3">
+                  {/* Label Selection */}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-400 mb-2">Label</label>
+                    <div className="flex flex-wrap gap-2">
+                      {(Object.keys(LABEL_CONFIG) as CommentLabel[]).map((l) => (
+                        <button
+                          key={l}
+                          type="button"
+                          onClick={() => setLabel(l)}
+                          className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg border transition-all ${
+                            label === l 
+                              ? `${LABEL_CONFIG[l].bgColor} ${LABEL_CONFIG[l].color} border-current` 
+                              : 'bg-white/5 text-gray-400 border-white/10 hover:border-white/20'
+                          }`}
+                        >
+                          {LABEL_ICONS[l]}
+                          <span className="capitalize">{l}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Description with Toolbar */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <label className="block text-xs font-medium text-gray-400">Description</label>
+                      <div className="flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setShowPreview(false)}
+                          className={`px-3 py-1 text-xs rounded-md transition-colors ${
+                            !showPreview 
+                              ? 'bg-white/10 text-white' 
+                              : 'text-gray-400 hover:text-white'
+                          }`}
+                        >
+                          <Edit3 className="h-3 w-3 inline mr-1" />
+                          Write
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowPreview(true)}
+                          className={`px-3 py-1 text-xs rounded-md transition-colors ${
+                            showPreview 
+                              ? 'bg-white/10 text-white' 
+                              : 'text-gray-400 hover:text-white'
+                          }`}
+                        >
+                          <Eye className="h-3 w-3 inline mr-1" />
+                          Preview
+                        </button>
+                      </div>
+                    </div>
+
+                    {!showPreview ? (
+                      <>
+                        {/* Formatting Toolbar */}
+                        <div className="flex items-center gap-1 p-2 border border-white/10 border-b-0 rounded-t-lg bg-white/5">
+                          <button
+                            type="button"
+                            onClick={handleBold}
+                            className="p-1.5 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                            title="Bold (Ctrl+B)"
+                          >
+                            <Bold className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleItalic}
+                            className="p-1.5 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                            title="Italic (Ctrl+I)"
+                          >
+                            <Italic className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleCode}
+                            className="p-1.5 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                            title="Code"
+                          >
+                            <Code className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleLink}
+                            className="p-1.5 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                            title="Link"
+                          >
+                            <LinkIcon className="h-4 w-4" />
+                          </button>
+                        </div>
+                        <textarea
+                          ref={textareaRef}
+                          placeholder={`Describe your ${label}... (Markdown supported)`}
+                          value={content}
+                          onChange={(e) => setContent(e.target.value)}
+                          rows={6}
+                          maxLength={2000}
+                          className="w-full rounded-b-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-[#0070f3]/50 focus:outline-none resize-none"
+                          required
+                        />
+                      </>
+                    ) : (
+                      <div className="min-h-[180px] rounded-lg border border-white/10 bg-white/5 p-3">
+                        {content ? (
+                          <div className="prose prose-invert prose-sm max-w-none text-gray-300">
+                            {content.split('\n').map((line, i) => (
+                              <p key={i} className="mb-2 last:mb-0">
+                                {line.split(/(\*\*.*?\*\*|\*.*?\*|`.*?`|\[.*?\]\(.*?\))/).map((part, j) => {
+                                  if (part.startsWith('**') && part.endsWith('**')) {
+                                    return <strong key={j}>{part.slice(2, -2)}</strong>;
+                                  }
+                                  if (part.startsWith('*') && part.endsWith('*') && !part.startsWith('**')) {
+                                    return <em key={j}>{part.slice(1, -1)}</em>;
+                                  }
+                                  if (part.startsWith('`') && part.endsWith('`')) {
+                                    return <code key={j} className="bg-white/10 px-1 py-0.5 rounded text-xs">{part.slice(1, -1)}</code>;
+                                  }
+                                  if (part.match(/\[.*?\]\(.*?\)/)) {
+                                    const match = part.match(/\[(.*?)\]\((.*?)\)/);
+                                    if (match) {
+                                      return <a key={j} href={match[2]} className="text-[#0070f3] hover:underline">{match[1]}</a>;
+                                    }
+                                  }
+                                  return <span key={j}>{part}</span>;
+                                })}
+                              </p>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-sm text-gray-500 italic">Nothing to preview</p>
+                        )}
+                      </div>
+                    )}
+                    <div className="mt-1 text-xs text-gray-500">{content.length}/2000 characters</div>
+                  </div>
                 </div>
+
+                {/* Sidebar */}
+                <div className="space-y-4">
+                  {/* Assignees */}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-400 mb-2 flex items-center gap-1">
+                      <User className="h-3 w-3" />
+                      Assignees
+                    </label>
+                    <div className="space-y-1">
+                      {ASSIGNEES.map((assignee) => (
+                        <label
+                          key={assignee}
+                          className="flex items-center gap-2 p-2 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 cursor-pointer transition-colors"
+                        >
+                          <input
+                            type="radio"
+                            name="assignee"
+                            value={assignee}
+                            checked={selectedAssignee === assignee}
+                            onChange={(e) => setSelectedAssignee(e.target.value)}
+                            className="text-[#0070f3] focus:ring-[#0070f3]"
+                          />
+                          <span className="text-sm text-gray-300">{assignee}</span>
+                        </label>
+                      ))}
+                      <button
+                        type="button"
+                        onClick={() => setSelectedAssignee('')}
+                        className="text-xs text-gray-500 hover:text-gray-400 transition-colors"
+                      >
+                        Clear selection
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Project */}
+                  <div>
+                    <label className="block text-xs font-medium text-gray-400 mb-2 flex items-center gap-1">
+                      <Folder className="h-3 w-3" />
+                      Project
+                    </label>
+                    <select
+                      value={selectedProject}
+                      onChange={(e) => setSelectedProject(e.target.value)}
+                      className="w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white focus:border-[#0070f3]/50 focus:outline-none"
+                    >
+                      {PROJECTS.map((project) => (
+                        <option key={project.id} value={project.id} className="bg-[#1a1a24]">
+                          {project.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowForm(false);
+                    setShowPreview(false);
+                  }}
+                  className="rounded-lg border border-white/10 bg-white/5 px-4 py-2 text-sm text-gray-400 transition-colors hover:bg-white/10"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="flex items-center gap-2 rounded-lg bg-[#0070f3] px-4 py-2 text-sm text-white transition-colors hover:bg-[#0060d3] disabled:opacity-50"
+                >
+                  <Send className="h-4 w-4" />
+                  {isSubmitting ? 'Creating...' : 'Create Issue'}
+                </button>
               </div>
             </div>
           </motion.form>
