@@ -308,16 +308,15 @@ export function LogicStream() {
           onMouseLeave={() => setIsInteractive(false)}
         />
       </div>
-      {isInteractive && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mt-3 text-center text-xs text-gray-500"
-        >
-          Hover to interact • Click to spawn collaborative nodes
-          {isConnected && ' • Synced with other viewers'}
-        </motion.div>
-      )}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: isInteractive ? 1 : 0 }}
+        transition={{ duration: 0.2 }}
+        className="mt-3 text-center text-xs text-gray-500 h-5"
+      >
+        Hover to interact • Click to spawn collaborative nodes
+        {isConnected && ' • Synced with other viewers'}
+      </motion.div>
     </div>
   );
 }
