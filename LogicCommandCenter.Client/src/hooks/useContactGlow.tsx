@@ -57,9 +57,9 @@ export function useContactGlow() {
           const currentRect = currentEl.getBoundingClientRect();
           const nextRect = nextEl.getBoundingClientRect();
           
-          // Create multiple particles
+          // Create more particles for better effect
           const newParticles: GlowingParticle[] = [];
-          for (let i = 0; i < 5; i++) {
+          for (let i = 0; i < 12; i++) {
             newParticles.push({
               id: particleIdRef.current++,
               x: currentRect.left + currentRect.width / 2,
@@ -68,17 +68,17 @@ export function useContactGlow() {
               targetY: nextRect.top + nextRect.height / 2,
             });
           }
-          setParticles(prev => [...prev.slice(-10), ...newParticles]);
+          setParticles(prev => [...prev.slice(-20), ...newParticles]);
           
-          // Remove particles after animation
+          // Remove particles after animation (increased duration)
           setTimeout(() => {
             setParticles(prev => prev.filter(p => !newParticles.find(np => np.id === p.id)));
-          }, 800);
+          }, 1200);
         }
       }
 
       index++;
-      animationRef.current = window.setTimeout(animateNext, 600);
+      animationRef.current = window.setTimeout(animateNext, 900);
     };
 
     animateNext();
@@ -121,24 +121,24 @@ export function GlowingParticles({ particles }: { particles: GlowingParticle[] }
           <motion.div
             key={particle.id}
             initial={{ 
-              x: particle.x - 4, 
-              y: particle.y - 4, 
+              x: particle.x - 6, 
+              y: particle.y - 6, 
               opacity: 1, 
               scale: 1 
             }}
             animate={{ 
-              x: particle.targetX - 4, 
-              y: particle.targetY - 4, 
-              opacity: [1, 1, 0],
-              scale: [1, 1.5, 0.5]
+              x: particle.targetX - 6, 
+              y: particle.targetY - 6, 
+              opacity: [1, 1, 0.8, 0],
+              scale: [1, 2, 1.5, 0.5]
             }}
             exit={{ opacity: 0 }}
             transition={{ 
-              duration: 0.8, 
+              duration: 1.2, 
               ease: [0.4, 0, 0.2, 1],
-              delay: Math.random() * 0.2
+              delay: Math.random() * 0.3
             }}
-            className="absolute w-2 h-2 rounded-full bg-[#0070f3] shadow-[0_0_15px_rgba(0,112,243,0.8)]"
+            className="absolute w-3 h-3 rounded-full bg-gradient-to-br from-[#0070f3] via-[#00a3ff] to-[#0070f3] shadow-[0_0_25px_rgba(0,112,243,1),0_0_40px_rgba(0,163,255,0.6)]"
           />
         ))}
       </AnimatePresence>
@@ -173,18 +173,22 @@ export function GlowWrapper({
       className={`relative ${className}`}
       animate={{
         boxShadow: shouldGlow 
-          ? '0 0 30px rgba(0,112,243,0.6), 0 0 60px rgba(0,112,243,0.3)'
+          ? '0 0 40px rgba(0,112,243,0.9), 0 0 80px rgba(0,112,243,0.5), 0 0 120px rgba(0,163,255,0.3)'
           : '0 0 0px rgba(0,112,243,0)',
       }}
-      transition={{ duration: 0.3 }}
+      transition={{ duration: 0.4 }}
     >
       {children}
       {shouldGlow && (
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ 
+            opacity: [0, 1, 0.8, 1],
+            scale: [0.95, 1.02, 1]
+          }}
           exit={{ opacity: 0 }}
-          className="absolute inset-0 rounded-lg ring-2 ring-[#0070f3] pointer-events-none"
+          transition={{ duration: 0.5 }}
+          className="absolute inset-0 rounded-lg ring-2 ring-[#0070f3] pointer-events-none shadow-[0_0_30px_rgba(0,112,243,0.8)]"
         />
       )}
     </motion.div>
