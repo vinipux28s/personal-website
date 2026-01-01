@@ -265,21 +265,6 @@ export default function App() {
             </motion.div>
 
           </div>
-
-          {/* Scroll Indicator */}
-          <motion.div
-            animate={{ y: [0, 10, 0] }}
-            transition={{ duration: 2, repeat: Infinity }}
-            className="flex justify-center mt-12"
-          >
-            <div className="h-10 w-5 rounded-full border border-white/20 p-1">
-              <motion.div
-                animate={{ y: [0, 12, 0] }}
-                transition={{ duration: 2, repeat: Infinity }}
-                className="h-1.5 w-1.5 mx-auto rounded-full bg-[#0070f3]"
-              />
-            </div>
-          </motion.div>
         </div>
       </section>
 
@@ -290,16 +275,16 @@ export default function App() {
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="mb-12"
+            className="mb-6"
           >
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 mb-4 backdrop-blur-sm">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 mb-2 backdrop-blur-sm">
               <Layers className="h-3.5 w-3.5 text-[#0070f3]" />
               <span className="text-xs text-gray-400">Recent Projects</span>
             </div>
-            <h2 className="mb-3 text-white text-2xl md:text-3xl font-semibold">
+            <h2 className="mb-2 text-white text-2xl md:text-3xl font-semibold">
               Featured Work
             </h2>
-            <p className="text-gray-500 max-w-2xl text-base">
+            <p className="text-gray-500 max-w-2xl text-sm">
               Building the future of collaborative development and AI-native infrastructure
             </p>
           </motion.div>
