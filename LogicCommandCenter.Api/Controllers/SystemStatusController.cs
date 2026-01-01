@@ -6,23 +6,20 @@ namespace LogicCommandCenter.Api.Controllers;
 
 /// <summary>
 /// Controller for system health and status endpoints.
-/// Returns cached data from background workers - does NOT trigger API calls.
+/// Returns cached data from background workers - does NOT trigger API calls or DB queries.
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
 public class SystemStatusController : ControllerBase
 {
     private readonly IDashboardCache _dashboardCache;
-    private readonly IGtdService _gtdService;
     private readonly ILogger<SystemStatusController> _logger;
 
     public SystemStatusController(
         IDashboardCache dashboardCache,
-        IGtdService gtdService,
         ILogger<SystemStatusController> logger)
     {
         _dashboardCache = dashboardCache;
-        _gtdService = gtdService;
         _logger = logger;
     }
 
@@ -33,17 +30,15 @@ public class SystemStatusController : ControllerBase
     /// </summary>
     [HttpGet]
     [ProducesResponseType<SystemStatusResponse>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<SystemStatusResponse>> GetSystemStatus()
+    public ActionResult<SystemStatusResponse> GetSystemStatus()
     {
         _logger.LogDebug("Returning cached system status at {Time}", DateTime.UtcNow);
 
-        // Get cached data - no external API calls
+        // Get cached data - no external API calls or DB queries
         var gymStatus = _dashboardCache.GymStatus;
         var githubData = _dashboardCache.GitHubData;
-        
-        // GTD metrics from cache, fallback to DB if cache is empty
-        var gtdMetrics = _dashboardCache.GtdMetrics ?? await _gtdService.GetGtdMetricsAsync();
-        var projectMetrics = _dashboardCache.ProjectMetrics ?? new ProjectMetrics { ActiveProjects = 0 };
+        var gtdMetrics = _dashboardCache.GtdMetrics ?? new GtdMetrics();
+        var projectMetrics = _dashboardCache.ProjectMetrics ?? new ProjectMetrics();
 
         var response = new SystemStatusResponse
         {
@@ -63,13 +58,13 @@ public class SystemStatusController : ControllerBase
 
     /// <summary>
     /// GET /api/system-status/gtd
-    /// Returns GTD task velocity metrics from local database
+    /// Returns GTD task velocity metrics from cache
     /// </summary>
     [HttpGet("gtd")]
     [ProducesResponseType<GtdMetrics>(StatusCodes.Status200OK)]
-    public async Task<ActionResult<GtdMetrics>> GetGtdMetrics()
+    public ActionResult<GtdMetrics> GetGtdMetrics()
     {
-        var metrics = _dashboardCache.GtdMetrics ?? await _gtdService.GetGtdMetricsAsync();
+        var metrics = _dashboardCache.GtdMetrics ?? new GtdMetrics();
         return Ok(metrics);
     }
 
