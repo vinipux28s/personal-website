@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using LogicCommandCenter.Api.Models;
 
 namespace LogicCommandCenter.Api.Data;
 
@@ -10,11 +11,20 @@ public class LogicCommandCenterContext : DbContext
     }
 
     public DbSet<TodoTask> Tasks { get; set; }
+    public DbSet<Comment> Comments { get; set; }
+    public DbSet<Reaction> Reactions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<TodoTask>()
             .HasIndex(t => t.NotionId)
             .IsUnique();
+
+        // Configure Comment-Reaction relationship
+        modelBuilder.Entity<Reaction>()
+            .HasOne(r => r.Comment)
+            .WithMany(c => c.Reactions)
+            .HasForeignKey(r => r.CommentId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -139,7 +139,7 @@ app.UseHttpsRedirection();
 app.MapControllers();
 
 // Map SignalR hub
-app.MapHub<LogicHub>("/hubs/logic");
+app.MapHub<GuestbookHub>("/hubs/guestbook");
 app.MapHub<SystemHealthHub>("/hubs/systemhealth");
 
 // Health check endpoint at root
@@ -153,9 +153,10 @@ app.MapGet("/", () => Results.Ok(new
     {
         SystemStatus = "/api/systemstatus",
         Achievements = "/api/achievements",
+        Comments = "/api/comments",
         Notifications = "/api/notifications/stream",
         NotificationsSnapshot = "/api/notifications/snapshot",
-        SignalR = "/hubs/logic",
+        GuestbookHub = "/hubs/guestbook",
         SystemHealthHub = "/hubs/systemhealth"
     }
 }));
