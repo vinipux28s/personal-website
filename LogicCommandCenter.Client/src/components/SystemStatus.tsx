@@ -780,7 +780,7 @@ export function SystemStatus() {
                             </Tooltip>
                             
                             <div className="text-xs text-gray-500 leading-relaxed">
-                              You are currently <span className="text-emerald-400 font-medium">on track</span> to clear your weekly queue. Keep pushing!
+                              Currently <span className="text-emerald-400 font-medium">on track</span> to clear the weekly queue. Keep pushing!
                             </div>
                           </div>
                         </div>
