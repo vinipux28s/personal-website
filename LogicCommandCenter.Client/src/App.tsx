@@ -5,9 +5,9 @@ import { useState, useRef } from 'react';
 import { ParticleMesh } from './components/ParticleMesh';
 import { AchievementVault } from './components/AchievementVault';
 import { ProjectsSection } from './components/ProjectSlider';
-import { LogicStream } from './components/LogicStream';
 import { SystemStatus } from './components/SystemStatus';
 import { InteractiveMap } from './components/InteractiveMap';
+import { PeerReviewGuestbook } from './components/PeerReviewGuestbook';
 import { ContactModal } from './components/ContactModal';
 import { QuickContactModal } from './components/QuickContactModal';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker } from 'react-icons/si';
@@ -333,8 +333,15 @@ export default function App() {
 
       {/* Footer */}
       <footer id="contact" className="border-t border-white/5 min-h-screen flex items-center snap-start snap-always py-12 sm:py-16 md:py-8">
-        <div className="container mx-auto px-4 md:px-6 max-w-6xl w-full">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 items-start">
+        <div className="container mx-auto px-4 md:px-6 max-w-6xl w-full space-y-12">
+          
+          {/* Guestbook Section */}
+          <div className="w-full">
+            <PeerReviewGuestbook />
+          </div>
+
+          {/* Contact Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8 items-start pt-8 border-t border-white/5">
             {/* Left - Branding & Status */}
             <div className="space-y-4">
               <div className="flex items-center gap-2.5">
