@@ -9,15 +9,17 @@ import { LogicStream } from './components/LogicStream';
 import { SystemStatus } from './components/SystemStatus';
 import { InteractiveMap } from './components/InteractiveMap';
 import { ContactModal } from './components/ContactModal';
+import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker } from 'react-icons/si';
+import { VscAzure } from 'react-icons/vsc';
 
-// Tech stack icons as simple components
+// Tech stack with real icons
 const techStack = [
-  { name: '.NET', icon: '⚡', color: '#512BD4' },
-  { name: 'React', icon: '⚛️', color: '#61DAFB' },
-  { name: 'TypeScript', icon: '📘', color: '#3178C6' },
-  { name: 'PostgreSQL', icon: '🐘', color: '#336791' },
-  { name: 'Docker', icon: '🐳', color: '#2496ED' },
-  { name: 'Azure', icon: '☁️', color: '#0078D4' },
+  { name: '.NET', icon: <SiDotnet className="w-4 h-4" />, color: '#512BD4' },
+  { name: 'React', icon: <SiReact className="w-4 h-4" />, color: '#61DAFB' },
+  { name: 'TypeScript', icon: <SiTypescript className="w-4 h-4" />, color: '#3178C6' },
+  { name: 'PostgreSQL', icon: <SiPostgresql className="w-4 h-4" />, color: '#336791' },
+  { name: 'Docker', icon: <SiDocker className="w-4 h-4" />, color: '#2496ED' },
+  { name: 'Azure', icon: <VscAzure className="w-4 h-4" />, color: '#0078D4' },
 ];
 
 export default function App() {
@@ -212,9 +214,9 @@ export default function App() {
                     initial={{ opacity: 0, scale: 0.8 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{ delay: 0.3 + index * 0.03 }}
-                    className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs"
+                    className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm"
                   >
-                    <span>{tech.icon}</span>
+                    <span style={{ color: tech.color }}>{tech.icon}</span>
                     <span className="font-medium text-white">{tech.name}</span>
                   </motion.div>
                 ))}
