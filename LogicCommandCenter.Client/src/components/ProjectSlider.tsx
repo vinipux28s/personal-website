@@ -423,7 +423,15 @@ function ProjectDetailModal({ project, onClose }: { project: ProjectData; onClos
 export function ProjectsSection() {
   const { projectId, setProjectId } = useProjectQueryParam();
   const selectedProject = projectsData.find(p => p.id === projectId);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(1); // Start at 1 for infinite loop
+  const [isTransitioning, setIsTransitioning] = useState(false);
+
+  // Create infinite loop by duplicating first and last items
+  const infiniteProjects = [
+    projectsData[projectsData.length - 1], // Last item at the start
+    ...projectsData,
+    projectsData[0], // First item at the end
+  ];
 
   // Open modal if URL has project param on mount
   useEffect(() => {
@@ -433,18 +441,53 @@ export function ProjectsSection() {
   }, [projectId, selectedProject, setProjectId]);
 
   const nextProject = () => {
-    setCurrentIndex((prev) => (prev + 1) % projectsData.length);
+    if (isTransitioning) return;
+    setIsTransitioning(true);
+    setCurrentIndex((prev) => prev + 1);
   };
 
   const prevProject = () => {
-    setCurrentIndex((prev) => (prev - 1 + projectsData.length) % projectsData.length);
+    if (isTransitioning) return;
+    setIsTransitioning(true);
+    setCurrentIndex((prev) => prev - 1);
   };
+
+  const goToProject = (idx: number) => {
+    if (isTransitioning) return;
+    setIsTransitioning(true);
+    setCurrentIndex(idx + 1); // +1 because of the prepended item
+  };
+
+  // Handle infinite loop transitions
+  useEffect(() => {
+    if (!isTransitioning) return;
+
+    const timer = setTimeout(() => {
+      setIsTransitioning(false);
+      
+      // Jump to real position after animation
+      if (currentIndex === 0) {
+        setCurrentIndex(projectsData.length);
+      } else if (currentIndex === infiniteProjects.length - 1) {
+        setCurrentIndex(1);
+      }
+    }, 400);
+
+    return () => clearTimeout(timer);
+  }, [currentIndex, isTransitioning, infiniteProjects.length]);
 
   // Auto-advance carousel every 5 seconds
   useEffect(() => {
     const timer = setInterval(nextProject, 5000);
     return () => clearInterval(timer);
-  }, []);
+  }, [isTransitioning]);
+
+  // Get actual project index for indicators
+  const getActualIndex = () => {
+    if (currentIndex === 0) return projectsData.length - 1;
+    if (currentIndex === infiniteProjects.length - 1) return 0;
+    return currentIndex - 1;
+  };
 
   return (
     <>
@@ -455,9 +498,9 @@ export function ProjectsSection() {
             {projectsData.map((_, idx) => (
               <button
                 key={idx}
-                onClick={() => setCurrentIndex(idx)}
+                onClick={() => goToProject(idx)}
                 className={`h-2 rounded-full transition-all ${
-                  idx === currentIndex ? 'w-8 bg-[#0070f3]' : 'w-2 bg-white/20'
+                  idx === getActualIndex() ? 'w-8 bg-[#0070f3]' : 'w-2 bg-white/20'
                 }`}
               />
             ))}
@@ -483,21 +526,33 @@ export function ProjectsSection() {
           <motion.div
             className="flex gap-6"
             animate={{ x: -currentIndex * (100 / 3) + '%' }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-            style={{ width: `${projectsData.length * (100 / 3)}%` }}
+            transition={isTransitioning ? { type: "spring", stiffness: 300, damping: 30 } : { duration: 0 }}
+            style={{ width: `${infiniteProjects.length * (100 / 3)}%` }}
           >
-            {projectsData.map((project, idx) => (
-              <div
-                key={project.id}
-                className="flex-shrink-0"
-                style={{ width: `${100 / projectsData.length}%` }}
-              >
-                <ProjectCardEnhanced
-                  project={project}
-                  onClick={() => setProjectId(project.id)}
-                />
-              </div>
-            ))}
+            {infiniteProjects.map((project, idx) => {
+              // Calculate project number (1-based)
+              let projectNumber = idx;
+              if (idx === 0) projectNumber = projectsData.length;
+              else if (idx === infiniteProjects.length - 1) projectNumber = 1;
+              
+              return (
+                <div
+                  key={`${project.id}-${idx}`}
+                  className="flex-shrink-0"
+                  style={{ width: `${100 / infiniteProjects.length}%` }}
+                >
+                  <div className="relative">
+                    <div className="absolute -top-3 -left-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-[#0070f3] text-white text-sm font-bold shadow-lg">
+                      {projectNumber}
+                    </div>
+                    <ProjectCardEnhanced
+                      project={project}
+                      onClick={() => setProjectId(project.id)}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </motion.div>
         </div>
       </div>
