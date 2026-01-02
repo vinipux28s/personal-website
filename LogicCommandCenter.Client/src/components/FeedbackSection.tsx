@@ -1150,29 +1150,29 @@ function CommentCard({
           {isExpanded && (
             <div className="mt-3">
               <div className="rounded-md border border-[#30363d] bg-[#161b22] p-3">
-                  <p className="whitespace-pre-wrap text-sm text-gray-300 break-words">
-                    {(() => {
-                      const lines = comment.content.split('\n');
-                      // Skip first line (title) and any empty lines after it
-                      const descriptionLines = lines.slice(1).filter(line => line.trim());
-                      const description = descriptionLines.join('\n');
-                      return description || 'No description provided.';
-                    })()}
-                  </p>
+                <p className="whitespace-pre-wrap text-sm text-gray-300 break-words">
+                  {(() => {
+                    const lines = comment.content.split('\n');
+                    // Skip first line (title) and any empty lines after it
+                    const descriptionLines = lines.slice(1).filter(line => line.trim());
+                    const description = descriptionLines.join('\n');
+                    return description || 'No description provided.';
+                  })()}
+                </p>
+              </div>
+              
+              {/* Project Badge - shown if project metadata exists */}
+              {selectedProject && (
+                <div className="mt-3 flex items-center gap-2">
+                  <Folder className="h-3 w-3 text-gray-500" />
+                  <span className="text-xs text-gray-400">
+                    Project: <span className="text-gray-300">{PROJECTS.find(p => p.id === selectedProject)?.name || selectedProject}</span>
+                  </span>
                 </div>
-                
-                {/* Project Badge - shown if project metadata exists */}
-                {selectedProject && (
-                  <div className="mt-3 flex items-center gap-2">
-                    <Folder className="h-3 w-3 text-gray-500" />
-                    <span className="text-xs text-gray-400">
-                      Project: <span className="text-gray-300">{PROJECTS.find(p => p.id === selectedProject)?.name || selectedProject}</span>
-                    </span>
-                  </div>
-                )}
-                
-                {/* Actions */}
-                <div className="mt-3 flex items-center gap-4">
+              )}
+              
+              {/* Actions */}
+              <div className="mt-3 flex items-center gap-4">
                   <button
                     onClick={() => onReply(comment.id)}
                     className="flex items-center gap-1 text-xs text-gray-400 hover:text-white"
@@ -1288,7 +1288,6 @@ function CommentCard({
                     ))}
                   </div>
                 )}
-              </div>
             </div>
           )}
         </div>
