@@ -139,8 +139,24 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const handleCode = () => insertMarkdown('`', '`');
   const handleLink = () => insertMarkdown('[', '](url)');
   const handleHeading = () => insertMarkdown('### ', '');
-  const handleOrderedList = () => insertMarkdown('1. ', '');
-  const handleUnorderedList = () => insertMarkdown('- ', '');
+  const handleOrderedList = () => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const text = textarea.value;
+    const beforeCursor = text.substring(0, start);
+    const lineStart = beforeCursor.lastIndexOf('\n') + 1;
+    const currentLine = text.substring(lineStart, start);
+    
+    // Check if we're continuing a list
+    const match = currentLine.match(/^(\d+)\.\s/);
+    const nextNum = match ? parseInt(match[1]) + 1 : 1;
+    
+    insertMarkdown(`${nextNum}. `, '');
+  };
+  const handleUnorderedList = () => insertMarkdown('* ', '');
 
   // Load initial comments
   useEffect(() => {
@@ -478,28 +494,61 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                       <div className="min-h-[200px] p-3">
                         {content ? (
                           <div className="prose prose-invert prose-sm max-w-none text-gray-300">
-                            {content.split('\n').map((line, i) => (
-                              <p key={i} className="mb-2 last:mb-0">
-                                {line.split(/(\*\*.*?\*\*|\*.*?\*|`.*?`|\[.*?\]\(.*?\))/).map((part, j) => {
-                                  if (part.startsWith('**') && part.endsWith('**')) {
-                                    return <strong key={j}>{part.slice(2, -2)}</strong>;
-                                  }
-                                  if (part.startsWith('*') && part.endsWith('*') && !part.startsWith('**')) {
-                                    return <em key={j}>{part.slice(1, -1)}</em>;
-                                  }
-                                  if (part.startsWith('`') && part.endsWith('`')) {
-                                    return <code key={j} className="bg-white/10 px-1 py-0.5 rounded text-xs">{part.slice(1, -1)}</code>;
-                                  }
-                                  if (part.match(/\[.*?\]\(.*?\)/)) {
-                                    const match = part.match(/\[(.*?)\]\((.*?)\)/);
-                                    if (match) {
-                                      return <a key={j} href={match[2]} className="text-[#0070f3] hover:underline">{match[1]}</a>;
+                            {content.split('\n').map((line, i) => {
+                              // Check for headers
+                              if (line.startsWith('### ')) {
+                                return <h3 key={i} className="text-base font-semibold text-white mt-3 mb-2">{line.slice(4)}</h3>;
+                              }
+                              if (line.startsWith('## ')) {
+                                return <h2 key={i} className="text-lg font-semibold text-white mt-3 mb-2">{line.slice(3)}</h2>;
+                              }
+                              if (line.startsWith('# ')) {
+                                return <h1 key={i} className="text-xl font-semibold text-white mt-3 mb-2">{line.slice(2)}</h1>;
+                              }
+                              
+                              // Check for lists
+                              if (line.match(/^\d+\.\s/)) {
+                                const text = line.replace(/^\d+\.\s/, '');
+                                return (
+                                  <div key={i} className="flex gap-2 mb-1">
+                                    <span className="text-gray-400">{line.match(/^\d+/)?.[0]}.</span>
+                                    <span>{text}</span>
+                                  </div>
+                                );
+                              }
+                              if (line.match(/^[*-]\s/)) {
+                                const text = line.replace(/^[*-]\s/, '');
+                                return (
+                                  <div key={i} className="flex gap-2 mb-1">
+                                    <span className="text-gray-400">•</span>
+                                    <span>{text}</span>
+                                  </div>
+                                );
+                              }
+                              
+                              return (
+                                <p key={i} className="mb-2 last:mb-0">
+                                  {line.split(/(\*\*.*?\*\*|\*.*?\*|`.*?`|\[.*?\]\(.*?\))/).map((part, j) => {
+                                    if (part.startsWith('**') && part.endsWith('**')) {
+                                      return <strong key={j}>{part.slice(2, -2)}</strong>;
                                     }
-                                  }
-                                  return <span key={j}>{part}</span>;
-                                })}
-                              </p>
-                            ))}
+                                    if (part.startsWith('*') && part.endsWith('*') && !part.startsWith('**')) {
+                                      return <em key={j}>{part.slice(1, -1)}</em>;
+                                    }
+                                    if (part.startsWith('`') && part.endsWith('`')) {
+                                      return <code key={j} className="bg-white/10 px-1 py-0.5 rounded text-xs">{part.slice(1, -1)}</code>;
+                                    }
+                                    if (part.match(/\[.*?\]\(.*?\)/)) {
+                                      const match = part.match(/\[(.*?)\]\((.*?)\)/);
+                                      if (match) {
+                                        return <a key={j} href={match[2]} className="text-[#0070f3] hover:underline">{match[1]}</a>;
+                                      }
+                                    }
+                                    return <span key={j}>{part}</span>;
+                                  })}
+                                </p>
+                              );
+                            })}
                           </div>
                         ) : (
                           <p className="text-sm text-gray-500 italic">Nothing to preview</p>
