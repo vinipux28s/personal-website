@@ -33,13 +33,16 @@ function MapAnimator() {
   const map = useMap();
   
   useEffect(() => {
-    // Slight delay for smooth animation feel
+    // Start from zoomed out Europe view
+    map.setView([50.5, 15.0], 4, { animate: false });
+    
+    // Wait 3 seconds, then zoom to location
     setTimeout(() => {
-      map.setView([LOCATION.lat, LOCATION.lng], 12, {
-        animate: true,
-        duration: 1,
+      map.flyTo([LOCATION.lat, LOCATION.lng], 12, {
+        duration: 2.5,
+        easeLinearity: 0.25
       });
-    }, 300);
+    }, 3000);
   }, [map]);
   
   return null;
@@ -141,8 +144,8 @@ export function InteractiveMap() {
 
       {/* Leaflet Map */}
       <MapContainer
-        center={[LOCATION.lat, LOCATION.lng]}
-        zoom={11}
+        center={[50.5, 15.0]}
+        zoom={4}
         className="w-full h-full"
         zoomControl={true}
         scrollWheelZoom={true}
