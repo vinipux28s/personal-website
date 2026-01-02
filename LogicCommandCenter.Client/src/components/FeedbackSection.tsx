@@ -4,7 +4,8 @@ import {
   MessageSquare,
   ChevronDown, ChevronUp, Check, CheckCircle, Circle, 
   Bug, Lightbulb, HelpCircle, Sparkles, MapPin, Globe, Shield,
-  MoreHorizontal, Bold, Italic, Code, Link as LinkIcon, Folder
+  MoreHorizontal, Bold, Italic, Code, Link as LinkIcon, Folder,
+  Heading, List, ListOrdered
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useGuestbookHub } from '../api/guestbookHub';
@@ -137,6 +138,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const handleItalic = () => insertMarkdown('*', '*');
   const handleCode = () => insertMarkdown('`', '`');
   const handleLink = () => insertMarkdown('[', '](url)');
+  const handleHeading = () => insertMarkdown('### ', '');
+  const handleOrderedList = () => insertMarkdown('1. ', '');
+  const handleUnorderedList = () => insertMarkdown('- ', '');
 
   // Load initial comments
   useEffect(() => {
@@ -432,6 +436,31 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                             title="Link"
                           >
                             <LinkIcon className="h-4 w-4" />
+                          </button>
+                          <div className="w-px h-5 bg-white/10 mx-1" />
+                          <button
+                            type="button"
+                            onClick={handleHeading}
+                            className="p-1.5 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                            title="Heading"
+                          >
+                            <Heading className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleUnorderedList}
+                            className="p-1.5 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                            title="Unordered List"
+                          >
+                            <List className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={handleOrderedList}
+                            className="p-1.5 rounded hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
+                            title="Ordered List"
+                          >
+                            <ListOrdered className="h-4 w-4" />
                           </button>
                         </div>
                         <textarea
