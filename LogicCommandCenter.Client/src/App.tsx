@@ -30,7 +30,14 @@ export default function App() {
   const [isQuickContactOpen, setIsQuickContactOpen] = useState(false);
   const systemStatusRef = useRef<{ toggleSidebar: () => void }>(null);
   
-  const { isGlowing, currentElementIndex, contactElementIds, particles, lightningBolts, scrollToContactAndGlow } = useContactGlow();
+  const { isGlowing, currentElementIndex, contactElementIds, particles, lightningBolts } = useContactGlow();
+  
+  const scrollToContact = () => {
+    const contactSection = document.getElementById('contact');
+    if (contactSection) {
+      contactSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   return (
     <AdminProvider>
@@ -150,7 +157,7 @@ export default function App() {
                     <motion.button
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
-                      onClick={scrollToContactAndGlow}
+                      onClick={scrollToContact}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
                     >
                       <Mail className="h-4 w-4" />
