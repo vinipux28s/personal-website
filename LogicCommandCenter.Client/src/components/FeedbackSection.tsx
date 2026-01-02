@@ -1289,8 +1289,8 @@ function CommentCard({
                   </div>
                 )}
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </motion.div>
