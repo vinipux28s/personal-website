@@ -982,7 +982,11 @@ function CommentCard({
                   {isAdmin && (
                     <div className="relative">
                       <button
-                        onClick={() => setShowStatusMenu(!showStatusMenu)}
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShowStatusMenu(!showStatusMenu);
+                        }}
                         className="flex items-center gap-1 text-xs text-gray-400 hover:text-white"
                       >
                         <MoreHorizontal className="h-3 w-3" />
@@ -1000,11 +1004,13 @@ function CommentCard({
                             {(Object.keys(STATUS_CONFIG) as CommentStatus[]).map((status) => (
                               <button
                                 key={status}
-                                onClick={() => {
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   onUpdateStatus(comment.id, status);
                                   setShowStatusMenu(false);
                                 }}
-                                className={`w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-[#21262d] transition-colors ${
+                                className={`w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-[#21262d] transition-colors text-left ${
                                   comment.status === status ? STATUS_CONFIG[status].color : 'text-gray-400'
                                 }`}
                               >
