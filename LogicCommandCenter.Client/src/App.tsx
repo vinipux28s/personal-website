@@ -104,9 +104,11 @@ export default function App() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.2 }}
-                    className="text-3xl md:text-4xl lg:text-5xl font-bold mb-3 leading-tight bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent"
+                    className="text-3xl md:text-4xl lg:text-5xl font-bold mb-3 leading-tight"
                   >
-                    Hey, I'm Oleksandr{' '}
+                    <span className="bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
+                      Hey, I'm Oleksandr{' '}
+                    </span>
                     <motion.span
                       animate={{ rotate: [0, 14, -8, 14, -4, 10, 0] }}
                       transition={{ duration: 2.5, repeat: Infinity, repeatDelay: 1, ease: "easeInOut" }}
