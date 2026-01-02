@@ -370,10 +370,12 @@ export default function App() {
 
             {/* Center - Quick Actions */}
             <div className="flex flex-col gap-3">
-              <h3 className="text-sm font-semibold text-white">Get In Touch</h3>
-              <p className="text-xs text-gray-500">
-                Let's build something amazing together
-              </p>
+              <div>
+                <h3 className="text-sm font-semibold text-white">Get In Touch</h3>
+                <p className="text-xs text-gray-500">
+                  Let's build something amazing together
+                </p>
+              </div>
               
               <GlowWrapper 
                 id="contact-quick" 
@@ -437,7 +439,7 @@ export default function App() {
             {/* Right - Social Links */}
             <div className="flex flex-col items-start md:items-end gap-5">
               <div>
-                <h3 className="text-sm font-semibold text-white mb-2">Connect</h3>
+                <h3 className="text-sm font-semibold text-white">Connect</h3>
                 <p className="text-xs text-gray-500 md:text-right">
                   Find me on these platforms
                 </p>
