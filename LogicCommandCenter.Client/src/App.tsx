@@ -338,9 +338,9 @@ export default function App() {
           </div>
 
           {/* Contact Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 items-start pt-12 border-t border-white/5">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10 items-start pt-10 border-t border-white/5">
             {/* Left - Branding & Status */}
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div className="flex items-center gap-3">
                 <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-[#0070f3] to-[#00c3ff] flex items-center justify-center shadow-lg">
                   <span className="text-white font-bold text-lg">O</span>
@@ -369,9 +369,9 @@ export default function App() {
             </div>
 
             {/* Center - Quick Actions */}
-            <div className="flex flex-col gap-4">
-              <h3 className="text-sm font-semibold text-white mb-1">Get In Touch</h3>
-              <p className="text-xs text-gray-500 mb-3">
+            <div className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold text-white">Get In Touch</h3>
+              <p className="text-xs text-gray-500">
                 Let's build something amazing together
               </p>
               
@@ -435,14 +435,14 @@ export default function App() {
             </div>
 
             {/* Right - Social Links */}
-            <div className="flex flex-col items-start md:items-end gap-6">
+            <div className="flex flex-col items-start md:items-end gap-5">
               <div>
-                <h3 className="text-sm font-semibold text-white mb-3">Connect</h3>
-                <p className="text-xs text-gray-500 mb-4 md:text-right">
+                <h3 className="text-sm font-semibold text-white mb-2">Connect</h3>
+                <p className="text-xs text-gray-500 md:text-right">
                   Find me on these platforms
                 </p>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3">
                 {[
                   { Icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub', id: 'contact-github' },
                   { Icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: 'LinkedIn', id: 'contact-linkedin' },
@@ -477,7 +477,7 @@ export default function App() {
           </div>
 
           {/* Bottom Copyright */}
-          <div className="mt-12 pt-6 border-t border-white/5">
+          <div className="mt-10 pt-5 border-t border-white/5">
             <p className="text-center text-xs text-gray-600">
               © {new Date().getFullYear()} Oleksandr Vinichenko. All rights reserved.
             </p>
