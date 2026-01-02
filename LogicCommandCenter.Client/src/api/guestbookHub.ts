@@ -53,7 +53,13 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
       // Handle new comments
       connection.on('CommentAdded', (message: CommentMessage) => {
         console.log('New comment received:', message);
-        setComments(prev => [message.comment, ...prev]);
+        setComments(prev => {
+          // Avoid duplicates by checking if comment already exists
+          if (prev.some(c => c.id === message.comment.id)) {
+            return prev;
+          }
+          return [message.comment, ...prev];
+        });
       });
 
       // Handle new reactions
