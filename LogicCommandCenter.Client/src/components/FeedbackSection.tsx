@@ -896,25 +896,26 @@ function CommentCard({
               #{comment.id} opened {formatDate(comment.createdAt)} by {comment.authorName}
             </span>
             
-            {/* Reaction Summary */}
+            {/* Comment count */}
+            {comment.replies && comment.replies.length > 0 && (
+              <>
+                <span>•</span>
+                <span className="flex items-center gap-1">
+                  <MessageSquare className="h-3 w-3" />
+                  {comment.replies.length}
+                </span>
+              </>
+            )}
+            
+            {/* Total reaction count */}
             {comment.reactions && comment.reactions.length > 0 && (
               <>
                 <span>•</span>
-                <div className="flex items-center gap-1">
-                  {['👍', '❤️', '🎉', '🚀'].map(emoji => {
-                    const count = getReactionCount(comment, emoji);
-                    if (count === 0) return null;
-                    return (
-                      <button
-                        key={emoji}
-                        onClick={() => onReact(comment.id, emoji)}
-                        className="flex items-center gap-0.5 hover:text-white"
-                      >
-                        {emoji} {count}
-                      </button>
-                    );
-                  })}
-                </div>
+                <span className="flex items-center gap-1">
+                  {['👍', '❤️', '🎉', '🚀'].reduce((total, emoji) => {
+                    return total + getReactionCount(comment, emoji);
+                  }, 0)} reactions
+                </span>
               </>
             )}
 
