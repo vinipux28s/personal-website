@@ -96,6 +96,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [showPreview, setShowPreview] = useState(false);
   const [selectedAssignee, setSelectedAssignee] = useState<string>('');
   const [selectedProject, setSelectedProject] = useState<string>('');
+  const [showProjectMenu, setShowProjectMenu] = useState(false);
+  const [showLabelMenu, setShowLabelMenu] = useState(false);
+  const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
 
@@ -108,8 +111,8 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     avatar: '/profile.jpg'
   }];
   const PROJECTS = [
-    { id: '', name: 'Select project (optional)' },
-    { id: 'personal-website', name: 'Personal Website' }
+    { id: 'personal-website', name: 'Personal Website', description: 'DotLink Project' },
+    { id: 'logic-command', name: 'Logic Command Center', description: 'Recent' }
   ];
 
   // Markdown formatting helpers
@@ -594,55 +597,191 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                 </div>
 
                 {/* Labels */}
-                <div>
+                <div className="relative">
                   <div className="flex items-center justify-between mb-3">
                     <label className="text-xs font-semibold text-gray-400">Labels</label>
-                    <button type="button" className="text-gray-500 hover:text-gray-400">
+                    <button 
+                      type="button" 
+                      onClick={() => setShowLabelMenu(!showLabelMenu)}
+                      className="text-gray-500 hover:text-gray-400"
+                    >
                       <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
                         <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
                       </svg>
                     </button>
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {(Object.keys(LABEL_CONFIG) as CommentLabel[]).map((l) => (
-                      <button
-                        key={l}
-                        type="button"
-                        onClick={() => setLabel(l)}
-                        className={`flex items-center gap-1.5 px-2 py-1 text-xs rounded-full border transition-all ${
-                          label === l 
-                            ? `${LABEL_CONFIG[l].bgColor} ${LABEL_CONFIG[l].color} border-current` 
-                            : 'bg-white/5 text-gray-400 border-white/10 hover:border-white/20'
-                        }`}
+                  
+                  {/* Selected Labels Display */}
+                  {selectedLabels.length > 0 ? (
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      {selectedLabels.map((l) => (
+                        <span
+                          key={l}
+                          className={`flex items-center gap-1.5 px-2 py-1 text-xs rounded-full ${LABEL_CONFIG[l].bgColor} ${LABEL_CONFIG[l].color} border border-transparent`}
+                        >
+                          {LABEL_ICONS[l]}
+                          <span className="capitalize">{l}</span>
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-xs text-gray-500 mb-2">
+                      None yet
+                    </div>
+                  )}
+                  
+                  {/* Label Selection Modal */}
+                  <AnimatePresence>
+                    {showLabelMenu && (
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        className="absolute right-0 z-30 w-72 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-xl"
                       >
-                        {LABEL_ICONS[l]}
-                        <span className="capitalize">{l}</span>
-                      </button>
-                    ))}
-                  </div>
+                        <div className="p-2">
+                          <div className="px-2 py-1.5 text-xs font-semibold text-gray-400 border-b border-[#30363d]">
+                            Apply labels to this issue
+                          </div>
+                          <div className="mt-2">
+                            <input
+                              type="text"
+                              placeholder="Filter labels"
+                              className="w-full px-2 py-1.5 text-xs bg-[#0d1117] border border-[#30363d] rounded text-white placeholder-gray-500 focus:border-[#58a6ff] focus:outline-none"
+                            />
+                          </div>
+                          <div className="mt-2 max-h-60 overflow-y-auto">
+                            {(Object.keys(LABEL_CONFIG) as CommentLabel[]).map((l) => {
+                              const isSelected = selectedLabels.includes(l);
+                              return (
+                                <button
+                                  key={l}
+                                  type="button"
+                                  onClick={() => {
+                                    if (isSelected) {
+                                      setSelectedLabels(selectedLabels.filter(label => label !== l));
+                                      if (label === l) setLabel('feedback');
+                                    } else {
+                                      setSelectedLabels([...selectedLabels, l]);
+                                      setLabel(l);
+                                    }
+                                  }}
+                                  className="w-full flex items-center gap-2 px-2 py-2 text-xs hover:bg-[#21262d] rounded"
+                                >
+                                  <div className="w-4 h-4 flex items-center justify-center">
+                                    {isSelected && <Check className="h-3 w-3 text-white" />}
+                                  </div>
+                                  <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full ${LABEL_CONFIG[l].bgColor} ${LABEL_CONFIG[l].color} border border-transparent flex-1`}>
+                                    {LABEL_ICONS[l]}
+                                    <span className="capitalize">{l}</span>
+                                  </div>
+                                  <div className="text-gray-500">
+                                    {l === 'bug' && 'Something isn\'t working'}
+                                    {l === 'suggestion' && 'New feature or request'}
+                                    {l === 'question' && 'Further information is requested'}
+                                    {l === 'feature' && 'Enhancement to existing functionality'}
+                                    {l === 'feedback' && 'General feedback or comments'}
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
 
                 {/* Projects */}
-                <div>
+                <div className="relative">
                   <div className="flex items-center justify-between mb-3">
                     <label className="text-xs font-semibold text-gray-400">Projects</label>
-                    <button type="button" className="text-gray-500 hover:text-gray-400">
+                    <button 
+                      type="button" 
+                      onClick={() => setShowProjectMenu(!showProjectMenu)}
+                      className="text-gray-500 hover:text-gray-400"
+                    >
                       <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
                         <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
                       </svg>
                     </button>
                   </div>
-                  <select
-                    value={selectedProject}
-                    onChange={(e) => setSelectedProject(e.target.value)}
-                    className="w-full rounded-lg border border-white/10 bg-[#0d1117] px-3 py-2 text-xs text-white focus:border-[#0070f3]/50 focus:outline-none"
-                  >
-                    {PROJECTS.map((project) => (
-                      <option key={project.id} value={project.id} className="bg-[#0d1117]">
-                        {project.name}
-                      </option>
-                    ))}
-                  </select>
+                  
+                  {/* Selected Project Display */}
+                  {selectedProject ? (
+                    <div className="flex items-center gap-2 p-2 rounded-lg bg-white/5 mb-2">
+                      <Folder className="h-4 w-4 text-gray-400" />
+                      <span className="text-sm text-gray-300">
+                        {PROJECTS.find(p => p.id === selectedProject)?.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProject('')}
+                        className="ml-auto text-gray-500 hover:text-gray-400"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="text-xs text-gray-500 mb-2">
+                      None yet
+                    </div>
+                  )}
+                  
+                  {/* Project Selection Modal */}
+                  <AnimatePresence>
+                    {showProjectMenu && (
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        className="absolute right-0 z-30 w-72 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-xl"
+                      >
+                        <div className="p-2">
+                          <div className="px-2 py-1.5 text-xs font-semibold text-gray-400 border-b border-[#30363d] mb-2">
+                            Select projects
+                          </div>
+                          <input
+                            type="text"
+                            placeholder="Filter projects"
+                            className="w-full px-2 py-1.5 text-xs bg-[#0d1117] border border-[#30363d] rounded text-white placeholder-gray-500 focus:border-[#58a6ff] focus:outline-none mb-2"
+                          />
+                          <div className="text-xs text-gray-500 px-2 py-1">Recent</div>
+                          <div className="space-y-0.5">
+                            {PROJECTS.map((project) => {
+                              const isSelected = selectedProject === project.id;
+                              return (
+                                <button
+                                  key={project.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedProject(isSelected ? '' : project.id);
+                                    setShowProjectMenu(false);
+                                  }}
+                                  className="w-full flex items-center gap-2 px-2 py-2 text-xs hover:bg-[#21262d] rounded"
+                                >
+                                  <div className="w-4 h-4 flex items-center justify-center flex-shrink-0">
+                                    {isSelected && <Check className="h-3 w-3 text-white" />}
+                                  </div>
+                                  <Folder className="h-4 w-4 text-gray-400 flex-shrink-0" />
+                                  <div className="flex-1 text-left">
+                                    <div className="text-white">{project.name}</div>
+                                    <div className="text-gray-500">{project.description}</div>
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                          <div className="text-xs text-gray-500 px-2 py-2 mt-2 border-t border-[#30363d]">
+                            Organization
+                          </div>
+                          <div className="px-2 py-1 text-xs text-gray-500">
+                            No projects
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
 
                 {/* Milestone */}
