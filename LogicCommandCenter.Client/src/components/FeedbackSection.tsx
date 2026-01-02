@@ -101,6 +101,8 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
+  const projectMenuRef = useRef<HTMLDivElement>(null);
+  const labelMenuRef = useRef<HTMLDivElement>(null);
 
   const { comments, setComments, activeConnections, isConnected } = useGuestbookHub({
     autoConnect: true,
@@ -177,6 +179,21 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
     loadComments();
   }, [setComments, isAdmin]);
+
+  // Close menus when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (projectMenuRef.current && !projectMenuRef.current.contains(event.target as Node)) {
+        setShowProjectMenu(false);
+      }
+      if (labelMenuRef.current && !labelMenuRef.current.contains(event.target as Node)) {
+        setShowLabelMenu(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleSubmitComment = async (e: React.FormEvent, parentId?: number) => {
     e.preventDefault();
@@ -634,6 +651,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                   <AnimatePresence>
                     {showLabelMenu && (
                       <motion.div
+                        ref={labelMenuRef}
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.95 }}
@@ -732,6 +750,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                   <AnimatePresence>
                     {showProjectMenu && (
                       <motion.div
+                        ref={projectMenuRef}
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.95 }}
