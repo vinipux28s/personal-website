@@ -37,7 +37,7 @@ export function PrecisionCarousel() {
               duration: 0.4, 
               ease: [0.4, 0, 0.2, 1],
             }}
-            className="absolute left-0 top-0 text-[#0070f3] font-medium leading-[1.1]"
+            className="absolute left-0 top-0.5 text-[#0070f3] font-medium leading-[1.1]"
           >
             {VALUES[currentIndex]}
           </motion.span>
