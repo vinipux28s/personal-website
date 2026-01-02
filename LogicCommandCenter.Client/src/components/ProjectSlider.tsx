@@ -457,7 +457,7 @@ export function ProjectsSection() {
   const autoplayDirectionRef = useRef<'forward' | 'backward'>('forward');
   
   const [emblaRef, emblaApi] = useEmblaCarousel({ 
-    loop: false, 
+    loop: true, 
     align: 'center',
     skipSnaps: false,
     startIndex: 0
@@ -476,26 +476,7 @@ export function ProjectsSection() {
     }
     autoplayTimerRef.current = setInterval(() => {
       if (!emblaApi) return;
-      
-      const direction = autoplayDirectionRef.current;
-      
-      if (direction === 'forward') {
-        if (emblaApi.canScrollNext()) {
-          emblaApi.scrollNext();
-        } else {
-          // Reached end, reverse direction
-          autoplayDirectionRef.current = 'backward';
-          emblaApi.scrollPrev();
-        }
-      } else {
-        if (emblaApi.canScrollPrev()) {
-          emblaApi.scrollPrev();
-        } else {
-          // Reached start, reverse direction
-          autoplayDirectionRef.current = 'forward';
-          emblaApi.scrollNext();
-        }
-      }
+      emblaApi.scrollNext();
     }, 5000);
   }, [emblaApi]);
 
