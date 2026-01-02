@@ -1128,15 +1128,9 @@ function CommentCard({
           </div>
 
           {/* Expanded Content */}
-          <AnimatePresence>
-            {isExpanded && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="mt-3"
-              >
-                <div className="rounded-md border border-[#30363d] bg-[#161b22] p-3">
+          {isExpanded && (
+            <div className="mt-3">
+              <div className="rounded-md border border-[#30363d] bg-[#161b22] p-3">
                   <p className="whitespace-pre-wrap text-sm text-gray-300 break-words">
                     {(() => {
                       const lines = comment.content.split('\n');
@@ -1275,9 +1269,9 @@ function CommentCard({
                     ))}
                   </div>
                 )}
-              </motion.div>
+              </div>
             )}
-          </AnimatePresence>
+          </div>
         </div>
       </div>
     </motion.div>
