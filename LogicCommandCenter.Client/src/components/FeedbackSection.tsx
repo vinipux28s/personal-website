@@ -947,13 +947,14 @@ function CommentCard({
                 exit={{ height: 0, opacity: 0 }}
                 className="mt-3"
               >
-                <div className="rounded-md border border-[#30363d] bg-[#0d1117] p-3">
+                <div className="rounded-md border border-[#30363d] bg-[#161b22] p-3">
                   <p className="whitespace-pre-wrap text-sm text-gray-300 break-words">
                     {(() => {
                       const lines = comment.content.split('\n');
-                      // Skip first line (title) and any empty lines
+                      // Skip first line (title) and any empty lines after it
                       const descriptionLines = lines.slice(1).filter(line => line.trim());
-                      return descriptionLines.join('\n') || 'No description provided.';
+                      const description = descriptionLines.join('\n');
+                      return description || 'No description provided.';
                     })()}
                   </p>
                 </div>
