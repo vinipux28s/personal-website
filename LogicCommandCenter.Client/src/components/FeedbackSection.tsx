@@ -104,7 +104,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
   const ASSIGNEES = [{ 
     name: 'Oleksandr Vinichenko', 
-    avatar: 'https://avatars.githubusercontent.com/u/48658029?v=4'
+    avatar: '/profile.jpg'
   }];
   const PROJECTS = [
     { id: '', name: 'Select project (optional)' },
