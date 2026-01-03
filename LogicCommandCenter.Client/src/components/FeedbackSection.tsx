@@ -904,6 +904,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                   formatDate={formatDate}
                   getReactionCount={getReactionCount}
                   isLast={index === displayedComments.length - 1}
+                  selectedProject={selectedProject}
                 />
               ))}
             </AnimatePresence>
@@ -953,6 +954,7 @@ interface CommentCardProps {
   getReactionCount: (comment: Comment, emoji: string) => number;
   depth?: number;
   isLast?: boolean;
+  selectedProject?: string;
 }
 
 function CommentCard({
@@ -968,6 +970,7 @@ function CommentCard({
   setReplyContent,
   isSubmitting,
   onCancelReply,
+  selectedProject,
   formatDate,
   getReactionCount,
   depth = 0,
@@ -1284,6 +1287,7 @@ function CommentCard({
                         formatDate={formatDate}
                         getReactionCount={getReactionCount}
                         depth={depth + 1}
+                        selectedProject={selectedProject}
                       />
                     ))}
                   </div>

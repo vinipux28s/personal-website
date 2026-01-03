@@ -453,11 +453,13 @@ export function ProjectsSection() {
   const { projectId, setProjectId } = useProjectQueryParam();
   const selectedProject = projectsData.find(p => p.id === projectId);
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
   const autoplayTimerRef = useRef<NodeJS.Timeout | null>(null);
   const autoplayDirectionRef = useRef<'forward' | 'backward'>('forward');
   
   const [emblaRef, emblaApi] = useEmblaCarousel({ 
-    loop: true, 
+    loop: false, 
     align: 'center',
     skipSnaps: false,
     startIndex: 0
@@ -476,7 +478,26 @@ export function ProjectsSection() {
     }
     autoplayTimerRef.current = setInterval(() => {
       if (!emblaApi) return;
-      emblaApi.scrollNext();
+      
+      const direction = autoplayDirectionRef.current;
+      
+      if (direction === 'forward') {
+        if (emblaApi.canScrollNext()) {
+          emblaApi.scrollNext();
+        } else {
+          // Reached end, reverse direction
+          autoplayDirectionRef.current = 'backward';
+          emblaApi.scrollPrev();
+        }
+      } else {
+        if (emblaApi.canScrollPrev()) {
+          emblaApi.scrollPrev();
+        } else {
+          // Reached start, reverse direction
+          autoplayDirectionRef.current = 'forward';
+          emblaApi.scrollNext();
+        }
+      }
     }, 5000);
   }, [emblaApi]);
 
@@ -505,6 +526,8 @@ export function ProjectsSection() {
     if (!emblaApi) return;
     const snapIndex = emblaApi.selectedScrollSnap();
     setSelectedIndex(snapIndex);
+    setCanScrollPrev(emblaApi.canScrollPrev());
+    setCanScrollNext(emblaApi.canScrollNext());
     
     // Manually add/remove is-snapped class
     const slides = emblaApi.slideNodes();
@@ -557,13 +580,15 @@ export function ProjectsSection() {
           <div className="flex gap-2">
             <button
               onClick={scrollPrev}
-              className="p-2 rounded-lg bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white transition-all"
+              disabled={!canScrollPrev}
+              className="p-2 rounded-lg bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white/5 disabled:hover:text-gray-400"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
             <button
               onClick={scrollNext}
-              className="p-2 rounded-lg bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white transition-all"
+              disabled={!canScrollNext}
+              className="p-2 rounded-lg bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-white/5 disabled:hover:text-gray-400"
             >
               <ChevronRight className="h-5 w-5" />
             </button>

@@ -145,15 +145,18 @@ export default function App() {
                     transition={{ delay: 0.4 }}
                     className="flex flex-wrap gap-3"
                   >
-                    <motion.a
+                    <motion.button
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
-                      href="#projects"
+                      onClick={() => {
+                        const projectsSection = document.getElementById('projects');
+                        if (projectsSection) projectsSection.scrollIntoView({ behavior: 'smooth' });
+                      }}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-[#0070f3] px-4 py-2 text-xs font-medium transition-all hover:bg-[#0060d3] hover:shadow-[0_0_30px_rgba(0,112,243,0.3)]"
                     >
                       <Code2 className="h-3.5 w-3.5" />
                       View Projects
-                    </motion.a>
+                    </motion.button>
                     <motion.button
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
@@ -295,15 +298,15 @@ export default function App() {
       </section>
 
       {/* Projects Section */}
-      <section id="projects" className="relative min-h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden py-16 sm:py-20 md:py-12">
+      <section id="projects" className="relative min-h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden py-12 sm:py-16 md:py-10">
         <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="mb-12"
+            className="mb-8"
           >
-            <div className="flex items-center gap-4 mb-3">
+            <div className="flex items-center gap-4 mb-2">
               <h2 className="text-white text-3xl md:text-4xl font-bold">
                 Featured Work
               </h2>
