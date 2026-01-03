@@ -180,13 +180,9 @@ html, body, * {
 }
 
 .embla__slide {
-  opacity: 0.5;
-  transform: scale(0.9);
-  transition: all 0.3s ease;
+  /* Styles handled by Framer Motion in component */
 }
 
 .embla__slide.is-snapped {
-  transform: scale(1.05);
-  opacity: 1;
-  z-index: 10;
+  /* Styles handled by Framer Motion in component */
 }

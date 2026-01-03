@@ -184,7 +184,7 @@ function useProjectQueryParam() {
 }
 
 // Project Card Component
-function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onClick: () => void }) {
+function ProjectCardEnhanced({ project, onClick, isActive }: { project: ProjectData; onClick: () => void; isActive: boolean }) {
   const Icon = iconMap[project.icon];
 
   return (
@@ -192,7 +192,12 @@ function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onCli
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      whileHover={{ y: -8 }}
+      animate={{ 
+        scale: isActive ? 1.05 : 0.9,
+        opacity: isActive ? 1 : 0.5,
+        zIndex: isActive ? 10 : 1,
+        y: 0
+      }}
       transition={{ duration: 0.3 }}
       className="embla__slide group relative cursor-pointer w-[350px] shrink-0"
       onClick={onClick}
@@ -461,6 +466,7 @@ export function ProjectsSection() {
   const [emblaRef, emblaApi] = useEmblaCarousel({ 
     loop: false, 
     align: 'center',
+    containScroll: false,
     skipSnaps: false,
     startIndex: 0
   });
@@ -472,6 +478,14 @@ export function ProjectsSection() {
     }
   }, [projectId, selectedProject, setProjectId]);
 
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return;
+    const snapIndex = emblaApi.selectedScrollSnap();
+    setSelectedIndex(snapIndex);
+    setCanScrollPrev(emblaApi.canScrollPrev());
+    setCanScrollNext(emblaApi.canScrollNext());
+  }, [emblaApi]);
+
   const resetAutoplay = useCallback(() => {
     if (autoplayTimerRef.current) {
       clearInterval(autoplayTimerRef.current);
@@ -479,25 +493,22 @@ export function ProjectsSection() {
     autoplayTimerRef.current = setInterval(() => {
       if (!emblaApi) return;
       
-      const direction = autoplayDirectionRef.current;
       const currentIndex = emblaApi.selectedScrollSnap();
-      const slideCount = emblaApi.scrollSnapList().length;
+      const slides = emblaApi.scrollSnapList();
+      const lastIndex = slides.length - 1;
+      const direction = autoplayDirectionRef.current;
       
       if (direction === 'forward') {
-        if (currentIndex < slideCount - 1) {
-          // Can still go forward
+        if (currentIndex < lastIndex) {
           emblaApi.scrollNext();
         } else {
-          // Reached the last slide, reverse direction
           autoplayDirectionRef.current = 'backward';
           emblaApi.scrollPrev();
         }
       } else {
         if (currentIndex > 0) {
-          // Can still go backward
           emblaApi.scrollPrev();
         } else {
-          // Reached the first slide, reverse direction
           autoplayDirectionRef.current = 'forward';
           emblaApi.scrollNext();
         }
@@ -526,31 +537,15 @@ export function ProjectsSection() {
     }
   }, [emblaApi, resetAutoplay]);
 
-  const onSelect = useCallback(() => {
-    if (!emblaApi) return;
-    const snapIndex = emblaApi.selectedScrollSnap();
-    setSelectedIndex(snapIndex);
-    setCanScrollPrev(emblaApi.canScrollPrev());
-    setCanScrollNext(emblaApi.canScrollNext());
-    
-    // Manually add/remove is-snapped class
-    const slides = emblaApi.slideNodes();
-    slides.forEach((slide, index) => {
-      if (index === snapIndex) {
-        slide.classList.add('is-snapped');
-      } else {
-        slide.classList.remove('is-snapped');
-      }
-    });
-  }, [emblaApi]);
-
   useEffect(() => {
     if (!emblaApi) return;
     onSelect();
     emblaApi.on('select', onSelect);
+    emblaApi.on('reInit', onSelect);
     
     return () => {
       emblaApi.off('select', onSelect);
+      emblaApi.off('reInit', onSelect);
     };
   }, [emblaApi, onSelect]);
 
@@ -607,6 +602,7 @@ export function ProjectsSection() {
                 key={project.id}
                 project={project}
                 onClick={() => setProjectId(project.id)}
+                isActive={idx === selectedIndex}
               />
             ))}
           </div>
