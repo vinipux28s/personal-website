@@ -194,7 +194,7 @@ function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onCli
       viewport={{ once: true }}
       whileHover={{ y: -8 }}
       transition={{ duration: 0.3 }}
-      className="group relative cursor-pointer w-[350px] shrink-0"
+      className="embla__slide group relative cursor-pointer w-[350px] shrink-0"
       onClick={onClick}
     >
       <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]">
@@ -460,7 +460,7 @@ export function ProjectsSection() {
   
   const [emblaRef, emblaApi] = useEmblaCarousel({ 
     loop: false, 
-    align: 'start',
+    align: 'center',
     skipSnaps: false,
     startIndex: 0
   });

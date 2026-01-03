@@ -179,7 +179,14 @@ html, body, * {
   }
 }
 
+.embla__slide {
+  opacity: 0.5;
+  transform: scale(0.9);
+  transition: all 0.3s ease;
+}
+
 .embla__slide.is-snapped {
-  transform: scale(1);
+  transform: scale(1.05);
   opacity: 1;
+  z-index: 10;
 }
