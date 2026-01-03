@@ -670,7 +670,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.95 }}
-                        className="fixed right-4 z-50 w-72 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-2xl"
+                        className="absolute right-0 z-50 w-72 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-2xl"
                         style={{ maxHeight: '400px', overflowY: 'auto' }}
                       >
                         <div className="p-2">
@@ -776,7 +776,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.95 }}
-                        className="fixed right-4 z-50 w-72 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-2xl"
+                        className="absolute right-0 z-50 w-72 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-2xl"
                         style={{ maxHeight: '400px', overflowY: 'auto' }}
                       >
                         <div className="p-2">
@@ -1083,7 +1083,6 @@ function CommentCard({
   // GitHub-style issue list item
   return (
     <motion.div
-      layout
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
@@ -1177,9 +1176,9 @@ function CommentCard({
           {/* Expanded Content */}
           {isExpanded && (
             <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
+              initial={{ opacity: 0, maxHeight: 0 }}
+              animate={{ opacity: 1, maxHeight: '1000px' }}
+              exit={{ opacity: 0, maxHeight: 0 }}
               transition={{ duration: 0.3, ease: 'easeInOut' }}
               className="mt-3 overflow-hidden"
             >

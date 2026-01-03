@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace LogicCommandCenter.Api.Models;
 
 /// <summary>
@@ -43,8 +45,9 @@ public class Comment
     public int? ParentId { get; set; }
     
     /// <summary>
-    /// Parent comment for navigation
+    /// Parent comment for navigation (excluded from serialization to prevent cycles)
     /// </summary>
+    [JsonIgnore]
     public Comment? Parent { get; set; }
     
     /// <summary>
@@ -84,6 +87,11 @@ public class Reaction
     /// The comment this reaction belongs to
     /// </summary>
     public int CommentId { get; set; }
+    
+    /// <summary>
+    /// Navigation property to the parent comment (excluded from serialization to prevent cycles)
+    /// </summary>
+    [JsonIgnore]
     public Comment Comment { get; set; } = null!;
     
     /// <summary>
