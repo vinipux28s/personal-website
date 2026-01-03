@@ -197,7 +197,7 @@ function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onCli
       className="group relative cursor-pointer w-[350px] shrink-0"
       onClick={onClick}
     >
-      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]"
+      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]">
         {/* Preview image if available */}
         {project.media && project.media.length > 0 && (
           <div className="mb-4 -mx-2 -mt-2 h-32 overflow-hidden rounded-lg bg-white/5">

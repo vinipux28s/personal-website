@@ -250,7 +250,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     try {
       const request: AddReactionRequest = {
         emoji,
-        reactorName: authorName.trim() || undefined,
+        reactorName: authorName.trim() || 'Anonymous',
       };
 
       const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}/reactions`, {
@@ -260,9 +260,18 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Failed to add reaction');
+        const errorText = await response.text();
+        let errorMessage = 'Failed to add reaction';
+        try {
+          const error = JSON.parse(errorText);
+          errorMessage = error.message || errorMessage;
+        } catch {
+          errorMessage = errorText || errorMessage;
+        }
+        throw new Error(errorMessage);
       }
+      
+      toast.success('Reaction added! 👍');
     } catch (error: any) {
       console.error('Failed to add reaction:', error);
       toast.error(error.message || 'Failed to add reaction');
@@ -616,7 +625,13 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                 {/* Labels */}
                 <div className="relative">
                   <div className="flex items-center justify-between mb-3">
-                    <label className="text-xs font-semibold text-gray-400">Labels</label>
+                    <button
+                      type="button"
+                      onClick={() => setShowLabelMenu(!showLabelMenu)}
+                      className="text-xs font-semibold text-gray-400 hover:text-gray-300 transition-colors"
+                    >
+                      Labels
+                    </button>
                     <button 
                       type="button" 
                       onClick={() => setShowLabelMenu(!showLabelMenu)}
@@ -655,7 +670,8 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.95 }}
-                        className="absolute right-0 z-30 w-72 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-xl"
+                        className="fixed right-4 z-50 w-72 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-2xl"
+                        style={{ maxHeight: '400px', overflowY: 'auto' }}
                       >
                         <div className="p-2">
                           <div className="px-2 py-1.5 text-xs font-semibold text-gray-400 border-b border-[#30363d]">
@@ -713,7 +729,13 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                 {/* Projects */}
                 <div className="relative">
                   <div className="flex items-center justify-between mb-3">
-                    <label className="text-xs font-semibold text-gray-400">Projects</label>
+                    <button
+                      type="button"
+                      onClick={() => setShowProjectMenu(!showProjectMenu)}
+                      className="text-xs font-semibold text-gray-400 hover:text-gray-300 transition-colors"
+                    >
+                      Projects
+                    </button>
                     <button 
                       type="button" 
                       onClick={() => setShowProjectMenu(!showProjectMenu)}
@@ -754,7 +776,8 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.95 }}
-                        className="absolute right-0 z-30 w-72 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-xl"
+                        className="fixed right-4 z-50 w-72 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-2xl"
+                        style={{ maxHeight: '400px', overflowY: 'auto' }}
                       >
                         <div className="p-2">
                           <div className="px-2 py-1.5 text-xs font-semibold text-gray-400 border-b border-[#30363d] mb-2">
@@ -1326,7 +1349,14 @@ function CommentCard({
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
                     exit={{ opacity: 0, height: 0 }}
-                    onSubmit={(e) => onSubmitReply(e, comment.id)}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!replyContent.trim()) {
+                        toast.error('Please write a reply');
+                        return;
+                      }
+                      onSubmitReply(e, comment.id);
+                    }}
                     className="mt-3"
                   >
                     <textarea
@@ -1335,7 +1365,6 @@ function CommentCard({
                       placeholder="Write a reply..."
                       className="w-full rounded-md border border-[#30363d] bg-[#0d1117] px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-[#58a6ff] focus:outline-none resize-none"
                       rows={3}
-                      required
                     />
                     <div className="mt-2 flex gap-2">
                       <button
