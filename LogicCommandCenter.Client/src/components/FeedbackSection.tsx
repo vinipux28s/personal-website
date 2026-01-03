@@ -882,7 +882,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
           </div>
         ) : (
           <div>
-            <AnimatePresence mode="popLayout">
+            <AnimatePresence mode="sync" initial={false}>
               {displayedComments.map((comment, index) => (
                 <CommentCard
                   key={comment.id}
@@ -1060,9 +1060,11 @@ function CommentCard({
   // GitHub-style issue list item
   return (
     <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+      layout
+      initial={{ opacity: 0, y: -20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.95 }}
+      transition={{ duration: 0.3, ease: 'easeOut' }}
       className={`group ${!isLast ? 'border-b border-[#30363d]' : ''}`}
     >
       <div className="flex gap-3 px-4 py-3 hover:bg-[#161b22] transition-colors">
@@ -1151,17 +1153,105 @@ function CommentCard({
 
           {/* Expanded Content */}
           {isExpanded && (
-            <div className="mt-3">
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.3, ease: 'easeInOut' }}
+              className="mt-3 overflow-hidden"
+            >
               <div className="rounded-md border border-[#30363d] bg-[#161b22] p-3">
-                <p className="whitespace-pre-wrap text-sm text-gray-300 break-words">
+                <div className="whitespace-pre-wrap text-sm text-gray-300 break-words markdown-content">
                   {(() => {
                     const lines = comment.content.split('\n');
                     // Skip first line (title) and any empty lines after it
                     const descriptionLines = lines.slice(1).filter(line => line.trim());
                     const description = descriptionLines.join('\n');
-                    return description || 'No description provided.';
+                    
+                    if (!description) return <span className="text-gray-500">No description provided.</span>;
+                    
+                    // Parse markdown
+                    return description.split('\n').map((line, i) => {
+                      // Headers
+                      if (line.startsWith('### ')) {
+                        return <h3 key={i} className="text-base font-semibold text-white mt-3 mb-2">{line.slice(4)}</h3>;
+                      }
+                      if (line.startsWith('## ')) {
+                        return <h2 key={i} className="text-lg font-semibold text-white mt-3 mb-2">{line.slice(3)}</h2>;
+                      }
+                      if (line.startsWith('# ')) {
+                        return <h1 key={i} className="text-xl font-semibold text-white mt-3 mb-2">{line.slice(2)}</h1>;
+                      }
+                      
+                      // Lists
+                      if (line.match(/^\d+\.\s/)) {
+                        const text = line.replace(/^\d+\.\s/, '');
+                        return (
+                          <div key={i} className="flex gap-2 mb-1">
+                            <span className="text-gray-400">{line.match(/^\d+/)?.[0]}.</span>
+                            <span>{text}</span>
+                          </div>
+                        );
+                      }
+                      if (line.match(/^[*-]\s/)) {
+                        const text = line.replace(/^[*-]\s/, '');
+                        return (
+                          <div key={i} className="flex gap-2 mb-1">
+                            <span className="text-gray-400">•</span>
+                            <span>{text}</span>
+                          </div>
+                        );
+                      }
+                      
+                      // Regular text with inline formatting
+                      return (
+                        <p key={i} className="mb-2 last:mb-0">
+                          {line.split(/(\*\*.*?\*\*|\*.*?\*|`.*?`|\[.*?\]\(.*?\))/).map((part, j) => {
+                            if (part.startsWith('**') && part.endsWith('**')) {
+                              return <strong key={j}>{part.slice(2, -2)}</strong>;
+                            }
+                            if (part.startsWith('*') && part.endsWith('*') && !part.startsWith('**')) {
+                              return <em key={j}>{part.slice(1, -1)}</em>;
+                            }
+                            if (part.startsWith('`') && part.endsWith('`')) {
+                              return <code key={j} className="bg-white/10 px-1 py-0.5 rounded text-xs">{part.slice(1, -1)}</code>;
+                            }
+                            if (part.match(/\[.*?\]\(.*?\)/)) {
+                              const match = part.match(/\[(.*?)\]\((.*?)\)/);
+                              if (match) {
+                                return <a key={j} href={match[2]} className="text-[#58a6ff] hover:underline">{match[1]}</a>;
+                              }
+                            }
+                            return <span key={j}>{part}</span>;
+                          })}
+                        </p>
+                      );
+                    });
                   })()}
-                </p>
+                </div>
+              </div>
+              
+              {/* Reactions */}
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {['👍', '❤️', '🎉', '🚀'].map(emoji => {
+                  const count = getReactionCount(comment, emoji);
+                  return (
+                    <motion.button
+                      key={emoji}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => onReact(comment.id, emoji)}
+                      className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm transition-all ${
+                        count > 0 
+                          ? 'bg-[#238636]/20 border border-[#238636]/40 text-white' 
+                          : 'bg-white/5 border border-white/10 text-gray-400 hover:bg-white/10 hover:border-white/20'
+                      }`}
+                    >
+                      <span>{emoji}</span>
+                      {count > 0 && <span className="text-xs font-medium">{count}</span>}
+                    </motion.button>
+                  );
+                })}
               </div>
               
               {/* Project Badge - shown if project metadata exists */}
@@ -1292,7 +1382,7 @@ function CommentCard({
                     ))}
                   </div>
                 )}
-            </div>
+            </motion.div>
           )}
         </div>
       </div>

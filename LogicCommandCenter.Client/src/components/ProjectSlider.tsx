@@ -194,10 +194,10 @@ function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onCli
       viewport={{ once: true }}
       whileHover={{ y: -8 }}
       transition={{ duration: 0.3 }}
-      className="group relative cursor-pointer w-full shrink-0"
+      className="group relative cursor-pointer w-[350px] shrink-0"
       onClick={onClick}
     >
-      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]">
+      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]"
         {/* Preview image if available */}
         {project.media && project.media.length > 0 && (
           <div className="mb-4 -mx-2 -mt-2 h-32 overflow-hidden rounded-lg bg-white/5">
@@ -460,7 +460,7 @@ export function ProjectsSection() {
   
   const [emblaRef, emblaApi] = useEmblaCarousel({ 
     loop: false, 
-    align: 'center',
+    align: 'start',
     skipSnaps: false,
     startIndex: 0
   });
@@ -599,15 +599,11 @@ export function ProjectsSection() {
         <div className="relative overflow-hidden" ref={emblaRef}>
           <div className="flex gap-3 sm:gap-4 md:gap-6 px-2 sm:px-4 py-6 sm:py-8">
             {projectsData.map((project, idx) => (
-              <div 
+              <ProjectCardEnhanced
                 key={project.id}
-                className="embla__slide relative flex-[0_0_auto] transition-all duration-300 ease-out"
-              >
-                <ProjectCardEnhanced
-                  project={project}
-                  onClick={() => setProjectId(project.id)}
-                />
-              </div>
+                project={project}
+                onClick={() => setProjectId(project.id)}
+              />
             ))}
           </div>
         </div>
