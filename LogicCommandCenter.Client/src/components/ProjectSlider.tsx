@@ -480,20 +480,24 @@ export function ProjectsSection() {
       if (!emblaApi) return;
       
       const direction = autoplayDirectionRef.current;
+      const currentIndex = emblaApi.selectedScrollSnap();
+      const slideCount = emblaApi.scrollSnapList().length;
       
       if (direction === 'forward') {
-        if (emblaApi.canScrollNext()) {
+        if (currentIndex < slideCount - 1) {
+          // Can still go forward
           emblaApi.scrollNext();
         } else {
-          // Reached end, reverse direction
+          // Reached the last slide, reverse direction
           autoplayDirectionRef.current = 'backward';
           emblaApi.scrollPrev();
         }
       } else {
-        if (emblaApi.canScrollPrev()) {
+        if (currentIndex > 0) {
+          // Can still go backward
           emblaApi.scrollPrev();
         } else {
-          // Reached start, reverse direction
+          // Reached the first slide, reverse direction
           autoplayDirectionRef.current = 'forward';
           emblaApi.scrollNext();
         }
@@ -565,7 +569,7 @@ export function ProjectsSection() {
     <>
       <div className="relative">
         {/* Carousel navigation */}
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-2">
           <div className="flex gap-2">
             {projectsData.map((_, idx) => (
               <button
@@ -597,7 +601,7 @@ export function ProjectsSection() {
 
         {/* Carousel container */}
         <div className="relative overflow-hidden" ref={emblaRef}>
-          <div className="flex gap-3 sm:gap-4 md:gap-6 px-2 sm:px-4 py-6 sm:py-8">
+          <div className="flex gap-3 sm:gap-4 md:gap-6 px-2 sm:px-4 py-4">
             {projectsData.map((project, idx) => (
               <ProjectCardEnhanced
                 key={project.id}
