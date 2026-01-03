@@ -1,10 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 import { 
   Activity, X, ChevronLeft, Layers, Code2, RefreshCw, Dumbbell, Trophy, Clock, 
   Flame, Target, GitCommit, Github, CheckCircle2, XCircle, Loader2, 
-  GitPullRequest, AlertCircle, MessageSquare, Bug, Heart, ExternalLink,
+  GitPullRequest, AlertCircle, MessageSquare, ExternalLink,
   Zap
 } from 'lucide-react';
 import { StatusBar } from './DashboardWidgets';
@@ -256,117 +256,7 @@ function ActivityItem({ activity }: { activity: RecentActivity }) {
   );
 }
 
-// Feedback button component
-function FeedbackSection() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [feedback, setFeedback] = useState('');
-  const [type, setType] = useState<'feedback' | 'bug' | 'suggestion'>('feedback');
-  const [submitted, setSubmitted] = useState(false);
-
-  const placeholders = {
-    feedback: "Tell me what you think! Did you love it? Hate it? Feel meh about it? I can handle the truth... probably 😅",
-    bug: "Describe the bug... What broke? What did you click? Did you try turning it off and on again? 🐛",
-    suggestion: "Got a genius idea? Share it! Even if it's 'add more cat pictures' - I'm listening 🚀"
-  };
-
-  const handleSubmit = () => {
-    // In a real app, this would send to an API
-    console.log('Feedback submitted:', { type, feedback });
-    setSubmitted(true);
-    setTimeout(() => {
-      setSubmitted(false);
-      setIsOpen(false);
-      setFeedback('');
-    }, 2000);
-  };
-
-  return (
-    <div className="border-t border-white/10 pt-4">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs text-gray-500">Got thoughts?</span>
-        <div className="flex gap-2">
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setIsOpen(!isOpen)}
-            className="flex items-center gap-1 px-2 py-1 text-xs text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
-          >
-            <MessageSquare className="h-3 w-3" />
-            Feedback
-          </motion.button>
-          <motion.a
-            href="https://github.com/vinipux28/personal-website"
-            target="_blank"
-            rel="noopener noreferrer"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="flex items-center gap-1 px-2 py-1 text-xs text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
-          >
-            <Github className="h-3 w-3" />
-            Contribute
-          </motion.a>
-        </div>
-      </div>
-
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden"
-          >
-            {submitted ? (
-              <div className="flex items-center justify-center gap-2 py-4 text-emerald-400">
-                <Heart className="h-4 w-4" />
-                <span className="text-sm">Thanks for the feedback!</span>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="flex gap-2">
-                  {(['feedback', 'bug', 'suggestion'] as const).map((t) => (
-                    <button
-                      key={t}
-                      onClick={() => setType(t)}
-                      className={`flex items-center gap-1 px-2 py-1 text-xs rounded-lg transition-colors ${
-                        type === t 
-                          ? 'bg-[#0070f3]/20 text-[#0070f3] border border-[#0070f3]/30' 
-                          : 'bg-white/5 text-gray-400 border border-transparent hover:border-white/10'
-                      }`}
-                    >
-                      {t === 'bug' && <Bug className="h-3 w-3" />}
-                      {t === 'feedback' && <MessageSquare className="h-3 w-3" />}
-                      {t === 'suggestion' && <Target className="h-3 w-3" />}
-                      {t.charAt(0).toUpperCase() + t.slice(1)}
-                    </button>
-                  ))}
-                </div>
-                <textarea
-                  value={feedback}
-                  onChange={(e) => setFeedback(e.target.value)}
-                  placeholder={placeholders[type]}
-                  className="w-full h-24 px-3 py-2 text-xs text-white bg-white/5 border border-white/10 rounded-lg resize-none focus:outline-none focus:border-[#0070f3]/50 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/10"
-                  style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}
-                />
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={handleSubmit}
-                  disabled={!feedback.trim()}
-                  className="w-full py-2 text-xs font-medium text-white bg-[#0070f3] rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[#0070f3]/90 transition-colors"
-                >
-                  Send Feedback
-                </motion.button>
-              </div>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-export function SystemStatus() {
+export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, ref) => {
   // SignalR hook with change detection (sonner toasts handled internally)
   const { status, gtdVelocity, githubDashboard, isConnected, loading, error, lastSynced } = useSystemStatus();
   
@@ -375,10 +265,28 @@ export function SystemStatus() {
   const [highlightedElement, setHighlightedElement] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  // Expose toggleSidebar to parent via ref
+  useImperativeHandle(ref, () => ({
+    toggleSidebar: () => setIsOpen(prev => !prev),
+  }));
+
   // Navigate to section and highlight specific element
-  const navigateToSection = useCallback((section: 'gym' | 'github' | 'gtd', targetElement?: string) => {
+  const navigateToSection = useCallback((section: 'gym' | 'github' | 'gtd' | 'feedback', targetElement?: string) => {
     // Open the panel if not open
     setIsOpen(true);
+    
+    // Special handling for feedback section - navigate to footer
+    if (section === 'feedback') {
+      setIsOpen(false);
+      // Scroll to feedback section in footer
+      setTimeout(() => {
+        const feedbackElement = document.getElementById('feedback-section');
+        if (feedbackElement) {
+          feedbackElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 300);
+      return;
+    }
     
     // Wait for panel to open, then scroll and highlight
     setTimeout(() => {
@@ -780,7 +688,7 @@ export function SystemStatus() {
                             </Tooltip>
                             
                             <div className="text-xs text-gray-500 leading-relaxed">
-                              You are currently <span className="text-emerald-400 font-medium">on track</span> to clear your weekly queue. Keep pushing!
+                              Currently <span className="text-emerald-400 font-medium">on track</span> to clear the weekly queue. Keep pushing!
                             </div>
                           </div>
                         </div>
@@ -905,8 +813,46 @@ export function SystemStatus() {
                   </div>
                 </section>
 
-                {/* Feedback Section */}
-                <FeedbackSection />
+                {/* Share Feedback Button (links to footer) */}
+                <div 
+                  data-section="feedback"
+                  className="border-t border-white/10 pt-4"
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs text-gray-500">Got thoughts?</span>
+                    <div className="flex gap-2">
+                      <motion.button
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => {
+                          setIsOpen(false);
+                          // Scroll to feedback section in footer
+                          setTimeout(() => {
+                            const feedbackSection = document.getElementById('feedback-section');
+                            if (feedbackSection) {
+                              feedbackSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            }
+                          }, 300);
+                        }}
+                        className="flex items-center gap-1 px-2 py-1 text-xs text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
+                      >
+                        <MessageSquare className="h-3 w-3" />
+                        Share Feedback
+                      </motion.button>
+                      <motion.a
+                        href="https://github.com/vinipux28/personal-website"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        className="flex items-center gap-1 px-2 py-1 text-xs text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
+                      >
+                        <Github className="h-3 w-3" />
+                        Contribute
+                      </motion.a>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               {/* Footer */}
@@ -934,4 +880,6 @@ export function SystemStatus() {
       </AnimatePresence>
     </>
   );
-}
+});
+
+SystemStatus.displayName = 'SystemStatus';
