@@ -58,6 +58,11 @@ export function PeerReviewGuestbook() {
           
           // Show toast only for recent reactions (within last 5 seconds) to avoid spam on page load
           if (timeSinceReaction < 5000) {
+            // Don't show toast if the reactor is the current user
+            if (user && latestReaction.user?.id === user.id) {
+              return;
+            }
+
             const reactorName = latestReaction.reactorName || 'Someone';
             toast.success(
               `${reactorName} reacted ${latestReaction.emoji} to your comment`,
@@ -141,7 +146,7 @@ export function PeerReviewGuestbook() {
         throw new Error(error.message || 'Failed to add reaction');
       }
 
-      toast.success('Reaction added!');
+      // toast.success('Reaction added!');
     } catch (error: any) {
       console.error('Failed to add reaction:', error);
       toast.error(error.message || 'Failed to add reaction');

@@ -403,7 +403,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
         throw new Error(errorMessage);
       }
       
-      toast.success('Reaction added! 👍');
+      // toast.success('Reaction added! 👍');
     } catch (error: any) {
       console.error('Failed to add reaction:', error);
       toast.error(error.message || 'Failed to add reaction');
@@ -438,6 +438,35 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     } catch (error) {
       console.error('Failed to update status:', error);
       toast.error('Failed to update status');
+    }
+  };
+
+  const handleUpdateIssue = async (commentId: number, content: string, label: CommentLabel) => {
+    try {
+      const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}`, {
+        method: 'PUT',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ content, label }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to update issue');
+      }
+
+      const updatedComment = await response.json();
+      
+      // Update selected issue if it's the one being edited
+      if (selectedIssue && selectedIssue.id === commentId) {
+        setSelectedIssueState(updatedComment);
+      }
+
+      toast.success('Issue updated');
+    } catch (error: any) {
+      console.error('Failed to update issue:', error);
+      toast.error('Failed to update issue');
     }
   };
 
@@ -1172,6 +1201,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
             onClose={() => setSelectedIssue(null)}
             onAddComment={handleModalComment}
             onUpdateStatus={(status) => handleUpdateStatus(selectedIssue.id, status as CommentStatus)}
+            onUpdateIssue={(content, label) => handleUpdateIssue(selectedIssue.id, content, label)}
             onReact={handleAddReaction}
           />
         )}

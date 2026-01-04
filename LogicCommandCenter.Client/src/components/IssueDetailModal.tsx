@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { 
   X, MessageSquare, Bug, Lightbulb, HelpCircle, Sparkles, 
   CheckCircle, Circle, User as UserIcon, Tag, Folder,
-  Smile, ChevronDown, MoreHorizontal, Bold, Italic, Code, Link as LinkIcon, List, ListOrdered
+  Smile, ChevronDown, MoreHorizontal, Bold, Italic, Code, Link as LinkIcon, List, ListOrdered, Heading1, Heading2, Heading3, Edit2
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -35,6 +35,7 @@ interface IssueDetailModalProps {
   onAddComment: (content: string, parentId?: number) => Promise<void>;
   onReact: (commentId: number, emoji: string) => Promise<void>;
   onUpdateStatus?: (status: string) => Promise<void>;
+  onUpdateIssue?: (content: string, label: CommentLabel) => Promise<void>;
 }
 
 export function IssueDetailModal({ 
@@ -43,14 +44,46 @@ export function IssueDetailModal({
   onClose, 
   onAddComment, 
   onReact,
-  onUpdateStatus 
+  onUpdateStatus,
+  onUpdateIssue
 }: IssueDetailModalProps) {
   const { user } = useAuth();
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [editContent, setEditContent] = useState('');
+  const [editLabel, setEditLabel] = useState<CommentLabel>(issue.label);
+  const [isSaving, setIsSaving] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const editTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const lines = issue.content.split('\n');
+    const titleLine = lines[0] || '';
+    const title = titleLine.replace(/^Title:\s*/i, '');
+    const description = lines.slice(1).join('\n');
+    
+    setEditTitle(title);
+    setEditContent(description);
+    setEditLabel(issue.label);
+  }, [issue]);
+
+  const handleSaveEdit = async () => {
+    if (!onUpdateIssue) return;
+    setIsSaving(true);
+    try {
+      const fullContent = `Title: ${editTitle}\n${editContent}`;
+      await onUpdateIssue(fullContent, editLabel);
+      setIsEditing(false);
+    } catch (error) {
+      // Error handled in parent
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   // Markdown formatting helpers
   const insertMarkdown = (prefix: string, suffix: string = '') => {
@@ -80,6 +113,32 @@ export function IssueDetailModal({
   const handleLink = () => insertMarkdown('[', '](url)');
   const handleOrderedList = () => insertMarkdown('1. ');
   const handleUnorderedList = () => insertMarkdown('- ');
+  const handleHeading = (level: number) => insertMarkdown('#'.repeat(level) + ' ');
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter') {
+      const textarea = e.currentTarget;
+      const start = textarea.selectionStart;
+      const value = textarea.value;
+      const currentLineStart = value.lastIndexOf('\n', start - 1) + 1;
+      const currentLine = value.substring(currentLineStart, start);
+
+      // Check for list pattern
+      const unorderedMatch = currentLine.match(/^(\s*)[-*+]\s/);
+      const orderedMatch = currentLine.match(/^(\s*)(\d+)\.\s/);
+
+      if (unorderedMatch) {
+        e.preventDefault();
+        const indent = unorderedMatch[1];
+        insertMarkdown(`\n${indent}- `);
+      } else if (orderedMatch) {
+        e.preventDefault();
+        const indent = orderedMatch[1];
+        const num = parseInt(orderedMatch[2]);
+        insertMarkdown(`\n${indent}${num + 1}. `);
+      }
+    }
+  };
 
   // Close on escape
   useEffect(() => {
@@ -158,13 +217,78 @@ export function IssueDetailModal({
             {/* Main Timeline */}
             <div className="flex-1 space-y-6">
               {/* Original Issue Body */}
-              <CommentItem 
-                comment={issue} 
-                isOriginalPost={true} 
-                onReact={onReact}
-                currentUserId={user?.id}
-                showReplies={false}
-              />
+              {isEditing ? (
+                <div className="bg-[#0d1117] border border-[#30363d] rounded-md p-4 space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-400 mb-1">Title</label>
+                    <input 
+                      type="text" 
+                      value={editTitle} 
+                      onChange={e => setEditTitle(e.target.value)}
+                      className="w-full bg-[#0d1117] border border-[#30363d] rounded-md px-3 py-2 text-white focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff]"
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-400 mb-1">Label</label>
+                    <div className="flex gap-2 flex-wrap">
+                      {(Object.keys(LABEL_ICONS) as CommentLabel[]).map(label => (
+                        <button
+                          key={label}
+                          onClick={() => setEditLabel(label)}
+                          className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs border transition-colors ${
+                            editLabel === label 
+                              ? `${LABEL_COLORS[label].bg} ${LABEL_COLORS[label].text} ${LABEL_COLORS[label].border}`
+                              : 'bg-[#21262d] border-transparent text-gray-400 hover:bg-[#30363d]'
+                          }`}
+                        >
+                          {LABEL_ICONS[label]}
+                          <span className="capitalize">{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-400 mb-1">Description</label>
+                    <textarea
+                      ref={editTextareaRef}
+                      value={editContent}
+                      onChange={e => setEditContent(e.target.value)}
+                      className="w-full h-40 bg-[#0d1117] border border-[#30363d] rounded-md px-3 py-2 text-white focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff] font-mono text-sm"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2">
+                    <button 
+                      onClick={() => setIsEditing(false)}
+                      className="px-3 py-1.5 text-sm font-medium text-gray-400 hover:text-white transition-colors"
+                    >
+                      Cancel
+                    </button>
+                    <button 
+                      onClick={handleSaveEdit}
+                      disabled={isSaving}
+                      className="px-3 py-1.5 text-sm font-medium bg-[#238636] text-white rounded-md hover:bg-[#2ea043] transition-colors disabled:opacity-50"
+                    >
+                      {isSaving ? 'Saving...' : 'Update Issue'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <CommentItem 
+                  comment={issue} 
+                  isOriginalPost={true} 
+                  onReact={onReact}
+                  currentUserId={user?.id}
+                  showReplies={false}
+                  onEdit={
+                    (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin)) 
+                      ? () => setIsEditing(true) 
+                      : undefined
+                  }
+                />
+              )}
 
               {/* Timeline Divider */}
               <div className="relative py-2">
@@ -235,12 +359,22 @@ export function IssueDetailModal({
                           <button onClick={handleOrderedList} className="p-1 text-gray-400 hover:text-white rounded hover:bg-[#30363d]" title="Numbered List">
                             <ListOrdered className="h-3.5 w-3.5" />
                           </button>
+                          <div className="w-px h-4 bg-[#30363d] mx-1" />
+                          <button onClick={() => handleHeading(1)} className="p-1 text-gray-400 hover:text-white rounded hover:bg-[#30363d]" title="Heading 1">
+                            <Heading1 className="h-3.5 w-3.5" />
+                          </button>
+                          <button onClick={() => handleHeading(2)} className="p-1 text-gray-400 hover:text-white rounded hover:bg-[#30363d]" title="Heading 2">
+                            <Heading2 className="h-3.5 w-3.5" />
+                          </button>
+                          <button onClick={() => handleHeading(3)} className="p-1 text-gray-400 hover:text-white rounded hover:bg-[#30363d]" title="Heading 3">
+                            <Heading3 className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       )}
                     </div>
                     
                     {showPreview ? (
-                      <div className="p-4 min-h-[120px] prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[#161b22] prose-pre:border prose-pre:border-[#30363d]">
+                      <div className="p-4 min-h-[120px] prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[#161b22] prose-pre:border prose-pre:border-[#30363d] prose-ul:list-disc prose-ol:list-decimal prose-ul:pl-4 prose-ol:pl-4">
                         {newComment ? (
                           <ReactMarkdown remarkPlugins={[remarkGfm]}>{newComment}</ReactMarkdown>
                         ) : (
@@ -252,6 +386,7 @@ export function IssueDetailModal({
                         ref={textareaRef}
                         value={newComment}
                         onChange={(e) => setNewComment(e.target.value)}
+                        onKeyDown={handleKeyDown}
                         placeholder="Leave a comment"
                         className="w-full bg-[#0d1117] text-white p-4 min-h-[120px] focus:outline-none text-sm font-mono"
                       />
@@ -331,11 +466,12 @@ interface CommentItemProps {
   isOriginalPost?: boolean;
   onReact: (commentId: number, emoji: string) => Promise<void>;
   onReply?: (content: string, parentId: number) => Promise<void>;
+  onEdit?: () => void;
   currentUserId?: string;
   showReplies?: boolean;
 }
 
-function CommentItem({ comment, isOriginalPost, onReact, onReply, currentUserId, showReplies = true }: CommentItemProps) {
+function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, currentUserId, showReplies = true }: CommentItemProps) {
   const [visibleReplies, setVisibleReplies] = useState(5);
 
   // Let's handle replies-to-replies (depth > 1)
@@ -382,7 +518,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, currentUserId,
                     <Smile className="h-4 w-4" />
                   </button>
                   {/* Emoji Picker Popup */}
-                  <div className="absolute right-0 top-full mt-2 w-64 bg-[#161b22] border border-[#30363d] rounded-lg shadow-xl p-2 hidden group-hover/reactions:grid grid-cols-4 gap-1 z-50">
+                  <div className="absolute right-0 top-full mt-0.5 w-64 bg-[#161b22] border border-[#30363d] rounded-lg shadow-xl p-2 hidden group-hover/reactions:grid grid-cols-4 gap-1 z-50 before:content-[''] before:absolute before:top-[-10px] before:left-0 before:right-0 before:h-[10px] before:bg-transparent">
                     {REACTION_EMOJIS.map(emoji => (
                       <button
                         key={emoji}
@@ -403,12 +539,17 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, currentUserId,
                     <MoreHorizontal className="h-4 w-4" />
                   </button>
                 )}
+                {onEdit && (
+                  <button onClick={onEdit} className="p-1 text-gray-400 hover:text-white rounded-md hover:bg-[#30363d]" title="Edit">
+                    <Edit2 className="h-4 w-4" />
+                  </button>
+                )}
               </div>
             </div>
 
             {/* Body */}
             <div className="p-4 text-sm text-white overflow-hidden">
-              <div className="prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[#161b22] prose-pre:border prose-pre:border-[#30363d]">
+              <div className="prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[#161b22] prose-pre:border prose-pre:border-[#30363d] prose-ul:list-disc prose-ol:list-decimal prose-ul:pl-4 prose-ol:pl-4">
                 <ReactMarkdown 
                   remarkPlugins={[remarkGfm]}
                 >

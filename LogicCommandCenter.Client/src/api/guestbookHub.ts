@@ -34,11 +34,14 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
 
   const connectionRef = useRef<signalR.HubConnection | null>(null);
   const reconnectTimeoutRef = useRef<number | null>(null);
+  const connectingRef = useRef(false);
 
   const connect = useCallback(async () => {
-    if (connectionRef.current?.state === signalR.HubConnectionState.Connected) {
+    if (connectingRef.current || connectionRef.current?.state === signalR.HubConnectionState.Connected) {
       return;
     }
+
+    connectingRef.current = true;
 
     try {
       const connection = new signalR.HubConnectionBuilder()
@@ -208,8 +211,10 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
         }
       });
 
-      await connection.start();
+      // Assign to ref BEFORE starting so disconnect() can clean it up if needed
       connectionRef.current = connection;
+
+      await connection.start();
       setIsConnected(true);
       setConnectionError(null);
 
@@ -218,6 +223,7 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
       console.error('Failed to connect to GuestbookHub:', error);
       setConnectionError(error as Error);
       setIsConnected(false);
+      connectionRef.current = null;
 
       // Auto-reconnect on failure
       if (autoConnect && reconnectTimeoutRef.current === null) {
@@ -226,6 +232,8 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
           connect();
         }, reconnectInterval);
       }
+    } finally {
+      connectingRef.current = false;
     }
   }, [autoConnect, reconnectInterval]);
 
