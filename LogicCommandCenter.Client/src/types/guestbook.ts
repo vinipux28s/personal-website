@@ -3,10 +3,18 @@
 export type CommentLabel = 'feedback' | 'bug' | 'suggestion' | 'question' | 'feature';
 export type CommentStatus = 'open' | 'in-progress' | 'resolved' | 'closed';
 
+export interface User {
+  id: string;
+  name: string;
+  avatarUrl: string;
+  isAdmin: boolean;
+}
+
 export interface Comment {
   id: number;
   authorName: string;
   authorEmail?: string;
+  user?: User;
   content: string;
   createdAt: string;
   label: CommentLabel;
@@ -25,11 +33,13 @@ export interface Reaction {
   commentId: number;
   emoji: string;
   reactorName?: string;
+  user?: User;
+  userId?: string;
   createdAt: string;
 }
 
 export interface CreateCommentRequest {
-  authorName: string;
+  authorName?: string;
   authorEmail?: string;
   content: string;
   label?: CommentLabel;

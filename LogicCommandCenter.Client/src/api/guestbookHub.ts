@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import * as signalR from '@microsoft/signalr';
 import { apiConfig } from './config';
 import type { Comment, CommentMessage, ReactionMessage } from '../types/guestbook';
+import { useAuth } from '../context/AuthContext';
 
 interface UseGuestbookHubOptions {
   autoConnect?: boolean;
@@ -24,6 +25,7 @@ interface UseGuestbookHubResult {
  */
 export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestbookHubResult {
   const { autoConnect = false, reconnectInterval = 5000 } = options;
+  const { token } = useAuth();
 
   const [comments, setComments] = useState<Comment[]>([]);
   const [activeConnections, setActiveConnections] = useState(0);
@@ -43,6 +45,7 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
         .withUrl(`${apiConfig.baseUrl}/hubs/guestbook`, {
           withCredentials: true,
           transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.ServerSentEvents,
+          accessTokenFactory: () => token || '',
         })
         .withAutomaticReconnect({
           nextRetryDelayInMilliseconds: () => reconnectInterval,
@@ -67,6 +70,10 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
         console.log('New reaction received:', message);
         setComments(prev => prev.map(comment => {
           if (comment.id === message.commentId) {
+            // Avoid duplicates
+            if (comment.reactions.some(r => r.id === message.reaction.id)) {
+              return comment;
+            }
             return {
               ...comment,
               reactions: [...comment.reactions, message.reaction]
