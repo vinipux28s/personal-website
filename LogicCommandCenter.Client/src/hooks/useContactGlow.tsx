@@ -237,7 +237,6 @@ export function GlowingParticles({ particles, lightningBolts }: { particles: Glo
           {particles.map((particle) => (
             <motion.div
               key={particle.id}
-              className="absolute w-4 h-4 rounded-full bg-gradient-to-br from-purple-400 via-purple-500 to-fuchsia-500 shadow-[0_0_30px_rgba(168,85,247,1),0_0_60px_rgba(192,132,252,1),0_0_90px_rgba(232,121,249,0.6)] pointer-events-none"
               initial={{ 
                 x: particle.x - 8, 
                 y: particle.y - 8, 
