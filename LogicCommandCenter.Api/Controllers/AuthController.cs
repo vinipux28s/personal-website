@@ -118,6 +118,15 @@ public class AuthController : ControllerBase
         var user = await _context.Users.FindAsync(userId);
         if (user == null) return NotFound();
 
+        // Self-heal avatar URL for GitHub users if missing
+        if (string.IsNullOrEmpty(user.AvatarUrl) && 
+            user.Provider?.ToLower() == "github" && 
+            !string.IsNullOrEmpty(user.ProviderId))
+        {
+            user.AvatarUrl = $"https://avatars.githubusercontent.com/u/{user.ProviderId}?v=4";
+            await _context.SaveChangesAsync();
+        }
+
         return Ok(user);
     }
 

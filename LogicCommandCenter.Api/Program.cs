@@ -10,6 +10,8 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OAuth;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -62,6 +64,7 @@ builder.Services.AddAuthentication(options =>
     options.ClientId = builder.Configuration["Authentication:Google:ClientId"] ?? "mock-google-id";
     options.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"] ?? "mock-google-secret";
     options.SignInScheme = "Cookies";
+    options.ClaimActions.MapJsonKey("picture", "picture");
 })
 .AddGitHub(options =>
 {
@@ -69,6 +72,7 @@ builder.Services.AddAuthentication(options =>
     options.ClientSecret = builder.Configuration["Authentication:GitHub:ClientSecret"] ?? "mock-github-secret";
     options.SignInScheme = "Cookies";
     options.Scope.Add("user:email");
+    options.ClaimActions.MapJsonKey("urn:github:avatar_url", "avatar_url");
 });
 
 builder.Services.AddAuthorization();
