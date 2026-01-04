@@ -38,6 +38,7 @@ public class CommentsController : ControllerBase
     {
         var query = _context.Comments
             .Include(c => c.User)
+            .Include(c => c.Assignee)
             .Include(c => c.Reactions)
                 .ThenInclude(r => r.User)
             .Include(c => c.Replies)
@@ -71,6 +72,7 @@ public class CommentsController : ControllerBase
     {
         var comment = await _context.Comments
             .Include(c => c.User)
+            .Include(c => c.Assignee)
             .Include(c => c.Reactions)
                 .ThenInclude(r => r.User)
             .Include(c => c.Replies)
@@ -186,7 +188,10 @@ public class CommentsController : ControllerBase
     [Authorize]
     public async Task<ActionResult<CommentDto>> UpdateComment(int id, [FromBody] UpdateCommentRequest request)
     {
-        var comment = await _context.Comments.Include(c => c.User).FirstOrDefaultAsync(c => c.Id == id);
+        var comment = await _context.Comments
+            .Include(c => c.User)
+            .Include(c => c.Assignee)
+            .FirstOrDefaultAsync(c => c.Id == id);
         if (comment == null) return NotFound();
 
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
@@ -209,14 +214,45 @@ public class CommentsController : ControllerBase
         {
             comment.Label = request.Label;
         }
+
+        if (request.Project != null)
+        {
+            comment.Project = request.Project;
+        }
+
+        if (request.AssigneeId.HasValue)
+        {
+            // Verify assignee exists
+            var assignee = await _context.Users.FindAsync(request.AssigneeId.Value);
+            if (assignee != null)
+            {
+                comment.AssigneeId = request.AssigneeId.Value;
+            }
+        }
+        else if (request.AssigneeId == null && isAdmin) // Allow clearing assignee (maybe only admin?)
+        {
+             // For now, let's assume null in request means "don't change" unless we have a specific way to clear
+             // But if we want to clear, we might need a flag or explicit null handling.
+             // Let's assume if it's sent as null in JSON it might be ignored by default model binding if not present?
+             // Actually, nullable Guid? will be null if not present OR if explicitly null.
+             // To distinguish, we'd need a patch document or similar.
+             // For simplicity: If AssigneeId is NOT provided in JSON (null), we do nothing.
+             // If we want to clear, we might need a special value or a separate endpoint.
+             // Let's stick to "update if provided" for now.
+        }
         
         await _context.SaveChangesAsync();
+        
+        // Reload to get full object
+        await _context.Entry(comment).Reference(c => c.Assignee).LoadAsync();
 
         await _hubContext.Clients.All.SendAsync("CommentUpdated", new 
         {
             CommentId = id,
             Content = comment.Content,
             Label = comment.Label,
+            Project = comment.Project,
+            Assignee = comment.Assignee != null ? new { comment.Assignee.Id, comment.Assignee.Name, comment.Assignee.AvatarUrl } : null,
             Timestamp = DateTime.UtcNow
         });
 
@@ -437,6 +473,14 @@ public class CommentsController : ControllerBase
             CreatedAt = comment.CreatedAt,
             Label = comment.Label,
             Status = comment.Status,
+            Project = comment.Project,
+            Assignee = comment.Assignee != null ? new UserDto
+            {
+                Id = comment.Assignee.Id,
+                Name = comment.Assignee.Name,
+                AvatarUrl = comment.Assignee.AvatarUrl,
+                IsAdmin = comment.Assignee.IsAdmin
+            } : null,
             ParentId = comment.ParentId,
             IpAddress = includeAdmin ? comment.IpAddress : null,
             Location = includeAdmin ? comment.Location : null,
@@ -468,6 +512,8 @@ public class CommentDto
     public DateTime CreatedAt { get; set; }
     public string Label { get; set; } = "feedback";
     public string Status { get; set; } = "open";
+    public string? Project { get; set; }
+    public UserDto? Assignee { get; set; }
     public int? ParentId { get; set; }
     public string? IpAddress { get; set; }
     public string? Location { get; set; }
@@ -503,6 +549,8 @@ public record UpdateCommentRequest
 {
     public string Content { get; init; } = string.Empty;
     public string? Label { get; init; }
+    public string? Project { get; init; }
+    public Guid? AssigneeId { get; init; }
 }
 
 /// <summary>

@@ -48,6 +48,21 @@ public class Comment
     /// Issue status (open, in-progress, resolved, closed)
     /// </summary>
     public string Status { get; set; } = "open";
+
+    /// <summary>
+    /// The project this issue is related to
+    /// </summary>
+    public string? Project { get; set; }
+
+    /// <summary>
+    /// The user assigned to this issue
+    /// </summary>
+    public Guid? AssigneeId { get; set; }
+
+    /// <summary>
+    /// Navigation property to the assignee
+    /// </summary>
+    public User? Assignee { get; set; }
     
     /// <summary>
     /// Parent comment ID for threaded replies (null for top-level comments)

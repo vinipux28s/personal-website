@@ -441,7 +441,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     }
   };
 
-  const handleUpdateIssue = async (commentId: number, content: string, label: CommentLabel) => {
+  const handleUpdateIssue = async (commentId: number, content: string, label: CommentLabel, project?: string, assigneeId?: string) => {
     try {
       const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}`, {
         method: 'PUT',
@@ -449,7 +449,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ content, label }),
+        body: JSON.stringify({ content, label, project, assigneeId }),
       });
 
       if (!response.ok) {
@@ -1201,7 +1201,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
             onClose={() => setSelectedIssue(null)}
             onAddComment={handleModalComment}
             onUpdateStatus={(status) => handleUpdateStatus(selectedIssue.id, status as CommentStatus)}
-            onUpdateIssue={(content, label) => handleUpdateIssue(selectedIssue.id, content, label)}
+            onUpdateIssue={(content, label, project, assigneeId) => handleUpdateIssue(selectedIssue.id, content, label, project, assigneeId)}
             onReact={handleAddReaction}
           />
         )}

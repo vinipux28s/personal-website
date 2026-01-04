@@ -77,6 +77,9 @@ namespace LogicCommandCenter.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<Guid?>("AssigneeId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("AuthorEmail")
                         .HasColumnType("text");
 
@@ -104,6 +107,9 @@ namespace LogicCommandCenter.Api.Migrations
                     b.Property<int?>("ParentId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Project")
+                        .HasColumnType("text");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
@@ -115,6 +121,8 @@ namespace LogicCommandCenter.Api.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AssigneeId");
 
                     b.HasIndex("ParentId");
 
@@ -198,6 +206,10 @@ namespace LogicCommandCenter.Api.Migrations
 
             modelBuilder.Entity("LogicCommandCenter.Api.Models.Comment", b =>
                 {
+                    b.HasOne("LogicCommandCenter.Api.Models.User", "Assignee")
+                        .WithMany()
+                        .HasForeignKey("AssigneeId");
+
                     b.HasOne("LogicCommandCenter.Api.Models.Comment", "Parent")
                         .WithMany("Replies")
                         .HasForeignKey("ParentId")
@@ -206,6 +218,8 @@ namespace LogicCommandCenter.Api.Migrations
                     b.HasOne("LogicCommandCenter.Api.Models.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId");
+
+                    b.Navigation("Assignee");
 
                     b.Navigation("Parent");
 

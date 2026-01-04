@@ -19,6 +19,8 @@ export interface Comment {
   createdAt: string;
   label: CommentLabel;
   status: CommentStatus;
+  project?: string;
+  assignee?: User;
   parentId?: number;
   // Admin-only fields
   ipAddress?: string;

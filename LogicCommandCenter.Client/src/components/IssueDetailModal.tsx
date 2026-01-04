@@ -35,7 +35,7 @@ interface IssueDetailModalProps {
   onAddComment: (content: string, parentId?: number) => Promise<void>;
   onReact: (commentId: number, emoji: string) => Promise<void>;
   onUpdateStatus?: (status: string) => Promise<void>;
-  onUpdateIssue?: (content: string, label: CommentLabel) => Promise<void>;
+  onUpdateIssue?: (content: string, label: CommentLabel, project?: string, assigneeId?: string) => Promise<void>;
 }
 
 export function IssueDetailModal({ 
@@ -55,6 +55,8 @@ export function IssueDetailModal({
   const [editTitle, setEditTitle] = useState('');
   const [editContent, setEditContent] = useState('');
   const [editLabel, setEditLabel] = useState<CommentLabel>(issue.label);
+  const [editProject, setEditProject] = useState(issue.project || '');
+  const [editAssigneeId, setEditAssigneeId] = useState(issue.assignee?.id || '');
   const [isSaving, setIsSaving] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -69,6 +71,8 @@ export function IssueDetailModal({
     setEditTitle(title);
     setEditContent(description);
     setEditLabel(issue.label);
+    setEditProject(issue.project || '');
+    setEditAssigneeId(issue.assignee?.id || '');
   }, [issue]);
 
   const handleSaveEdit = async () => {
@@ -76,7 +80,7 @@ export function IssueDetailModal({
     setIsSaving(true);
     try {
       const fullContent = `Title: ${editTitle}\n${editContent}`;
-      await onUpdateIssue(fullContent, editLabel);
+      await onUpdateIssue(fullContent, editLabel, editProject, editAssigneeId || undefined);
       setIsEditing(false);
     } catch (error) {
       // Error handled in parent
@@ -247,6 +251,28 @@ export function IssueDetailModal({
                         </button>
                       ))}
                     </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-400 mb-1">Project</label>
+                    <input 
+                      type="text" 
+                      value={editProject} 
+                      onChange={e => setEditProject(e.target.value)}
+                      placeholder="Project name"
+                      className="w-full bg-[#0d1117] border border-[#30363d] rounded-md px-3 py-2 text-white focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff] text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-400 mb-1">Assignee ID (Optional)</label>
+                    <input 
+                      type="text" 
+                      value={editAssigneeId} 
+                      onChange={e => setEditAssigneeId(e.target.value)}
+                      placeholder="User ID (GUID)"
+                      className="w-full bg-[#0d1117] border border-[#30363d] rounded-md px-3 py-2 text-white focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff] text-sm font-mono"
+                    />
                   </div>
 
                   <div>
@@ -423,10 +449,20 @@ export function IssueDetailModal({
                   <span>Assignees</span>
                   <Tag className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
-                <div className="flex items-center gap-2 text-sm text-white">
-                  <img src="/profile.jpg" alt="Assignee" className="h-5 w-5 rounded-full" />
-                  <span>viniw</span>
-                </div>
+                {issue.assignee ? (
+                  <div className="flex items-center gap-2 text-sm text-white">
+                    {issue.assignee.avatarUrl ? (
+                      <img src={issue.assignee.avatarUrl} alt={issue.assignee.name} className="h-5 w-5 rounded-full" />
+                    ) : (
+                      <div className="h-5 w-5 rounded-full bg-[#21262d] flex items-center justify-center">
+                        <UserIcon className="h-3 w-3 text-gray-400" />
+                      </div>
+                    )}
+                    <span>{issue.assignee.name}</span>
+                  </div>
+                ) : (
+                  <div className="text-sm text-gray-500 italic">No one assigned</div>
+                )}
               </div>
 
               {/* Labels */}
@@ -450,7 +486,7 @@ export function IssueDetailModal({
                   <Folder className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
                 <div className="text-sm text-white">
-                  None yet
+                  {issue.project || <span className="text-gray-500 italic">None yet</span>}
                 </div>
               </div>
             </div>
