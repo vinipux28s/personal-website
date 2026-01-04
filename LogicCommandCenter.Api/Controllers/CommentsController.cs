@@ -54,7 +54,8 @@ public class CommentsController : ControllerBase
                     .ThenInclude(rr => rr.Reactions)
                         .ThenInclude(rrr => rrr.User)
             .Where(c => c.ParentId == null) // Only top-level comments
-            .OrderByDescending(c => c.CreatedAt);
+            .OrderByDescending(c => c.IsPinned)
+            .ThenByDescending(c => c.CreatedAt);
 
         var comments = limit.HasValue 
             ? await query.Take(limit.Value).ToListAsync()
@@ -124,12 +125,12 @@ public class CommentsController : ControllerBase
             return Unauthorized("User not found");
         }
 
-        // Validate label
+        // Validate labels
         var validLabels = new[] { "feedback", "bug", "suggestion", "question", "feature" };
-        var label = string.IsNullOrWhiteSpace(request.Label) ? "feedback" : request.Label.ToLower();
-        if (!validLabels.Contains(label))
+        var labels = request.Labels?.Select(l => l.ToLower()).Where(l => validLabels.Contains(l)).ToList() ?? new List<string>();
+        if (!labels.Any())
         {
-            label = "feedback";
+            labels.Add("feedback");
         }
 
         // Validate parent if provided
@@ -154,7 +155,7 @@ public class CommentsController : ControllerBase
             AuthorEmail = user.Email,
             Title = request.Title?.Trim() ?? string.Empty,
             Content = request.Content.Trim(),
-            Label = label,
+            Labels = labels,
             Status = "open",
             ParentId = request.ParentId,
             IpAddress = ipAddress,
@@ -169,7 +170,7 @@ public class CommentsController : ControllerBase
         // Reload comment to include User
         await _context.Entry(comment).Reference(c => c.User).LoadAsync();
 
-        _logger.LogInformation("New comment created: {CommentId} by {Author} [{Label}]", comment.Id, comment.AuthorName, comment.Label);
+        _logger.LogInformation("New comment created: {CommentId} by {Author} [{Labels}]", comment.Id, comment.AuthorName, string.Join(",", comment.Labels));
 
         // Broadcast to all connected clients via SignalR
         await _hubContext.Clients.All.SendAsync("CommentAdded", new CommentMessage
@@ -209,21 +210,21 @@ public class CommentsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(request.Content))
         {
             comment.Content = request.Content;
+        }
 
         if (!string.IsNullOrWhiteSpace(request.Title))
         {
             comment.Title = request.Title;
         }
-        }
         
-        if (request.Label != null) 
+        if (request.Labels != null) 
         {
-            comment.Label = request.Label;
+            comment.Labels = request.Labels;
         }
 
-        if (request.Project != null)
+        if (request.Projects != null)
         {
-            comment.Project = request.Project;
+            comment.Projects = request.Projects;
         }
 
         if (request.AssigneeId.HasValue)
@@ -256,8 +257,8 @@ public class CommentsController : ControllerBase
         {
             CommentId = id,
             Content = comment.Content,
-            Label = comment.Label,
-            Project = comment.Project,
+            Labels = comment.Labels,
+            Projects = comment.Projects,
             Assignee = comment.Assignee != null ? new { comment.Assignee.Id, comment.Assignee.Name, comment.Assignee.AvatarUrl } : null,
             Timestamp = DateTime.UtcNow
         });
@@ -300,6 +301,40 @@ public class CommentsController : ControllerBase
         {
             CommentId = id,
             Status = comment.Status,
+            Timestamp = DateTime.UtcNow
+        });
+
+        return Ok(MapToDto(comment, true));
+    }
+
+    /// <summary>
+    /// Toggle pin status (admin only)
+    /// </summary>
+    [HttpPost("{id}/pin")]
+    [Authorize]
+    public async Task<ActionResult<CommentDto>> TogglePin(int id)
+    {
+        var isAdminClaim = User.FindFirst("IsAdmin");
+        if (isAdminClaim == null || !bool.TryParse(isAdminClaim.Value, out var isAdmin) || !isAdmin)
+        {
+            return Forbid();
+        }
+
+        var comment = await _context.Comments.FindAsync(id);
+        if (comment == null)
+        {
+            return NotFound();
+        }
+
+        comment.IsPinned = !comment.IsPinned;
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Comment {CommentId} pin status updated to {IsPinned}", id, comment.IsPinned);
+
+        await _hubContext.Clients.All.SendAsync("CommentPinned", new 
+        {
+            CommentId = id,
+            IsPinned = comment.IsPinned,
             Timestamp = DateTime.UtcNow
         });
 
@@ -508,33 +543,44 @@ public class CommentsController : ControllerBase
         return new CommentDto
         {
             Id = comment.Id,
+            Title = comment.Title,
             AuthorName = comment.User?.Name ?? comment.AuthorName,
             AuthorEmail = comment.User?.Email ?? comment.AuthorEmail,
-            User = comment.User != null ? new UserDto 
-            { 
-                Id = comment.User.Id, 
-                Name = comment.User.Name, 
-                AvatarUrl = comment.User.AvatarUrl,
-                IsAdmin = comment.User.IsAdmin
-            } : null,
+            User = comment.User != null ? MapUserToDto(comment.User) : null,
             Content = comment.Content,
             CreatedAt = comment.CreatedAt,
-            Label = comment.Label,
+            Labels = comment.Labels,
+            IsPinned = comment.IsPinned,
             Status = comment.Status,
-            Project = comment.Project,
-            Assignee = comment.Assignee != null ? new UserDto
-            {
-                Id = comment.Assignee.Id,
-                Name = comment.Assignee.Name,
-                AvatarUrl = comment.Assignee.AvatarUrl,
-                IsAdmin = comment.Assignee.IsAdmin
-            } : null,
+            Projects = comment.Projects,
+            Assignee = comment.Assignee != null ? MapUserToDto(comment.Assignee) : null,
             ParentId = comment.ParentId,
             IpAddress = includeAdmin ? comment.IpAddress : null,
             Location = includeAdmin ? comment.Location : null,
             UserAgent = includeAdmin ? comment.UserAgent : null,
             Reactions = comment.Reactions,
             Replies = comment.Replies?.Select(r => MapToDto(r, includeAdmin)).ToList() ?? new()
+        };
+    }
+
+    private static UserDto MapUserToDto(User user)
+    {
+        var avatarUrl = user.AvatarUrl;
+        
+        // Fallback for GitHub users if AvatarUrl is missing but we have ProviderId
+        if (string.IsNullOrEmpty(avatarUrl) && 
+            user.Provider?.ToLower() == "github" && 
+            !string.IsNullOrEmpty(user.ProviderId))
+        {
+            avatarUrl = $"https://avatars.githubusercontent.com/u/{user.ProviderId}?v=4";
+        }
+
+        return new UserDto 
+        { 
+            Id = user.Id, 
+            Name = user.Name, 
+            AvatarUrl = avatarUrl,
+            IsAdmin = user.IsAdmin
         };
     }
 }
@@ -559,9 +605,10 @@ public class CommentDto
     public UserDto? User { get; set; }
     public string Content { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
-    public string Label { get; set; } = "feedback";
+    public List<string> Labels { get; set; } = new();
+    public bool IsPinned { get; set; }
     public string Status { get; set; } = "open";
-    public string? Project { get; set; }
+    public List<string> Projects { get; set; } = new();
     public UserDto? Assignee { get; set; }
     public int? ParentId { get; set; }
     public string? IpAddress { get; set; }
@@ -580,7 +627,7 @@ public record CreateCommentRequest
     public string? AuthorName { get; init; }
     public string? AuthorEmail { get; init; }
     public string Content { get; init; } = string.Empty;
-    public string? Label { get; init; }
+    public List<string>? Labels { get; init; }
     public int? ParentId { get; init; }
 }
 
@@ -599,8 +646,8 @@ public record UpdateCommentRequest
 {
     public string Title { get; init; } = string.Empty;
     public string Content { get; init; } = string.Empty;
-    public string? Label { get; init; }
-    public string? Project { get; init; }
+    public List<string>? Labels { get; init; }
+    public List<string>? Projects { get; init; }
     public Guid? AssigneeId { get; init; }
 }
 

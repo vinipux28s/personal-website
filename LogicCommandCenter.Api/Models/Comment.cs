@@ -45,9 +45,14 @@ public class Comment
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     
     /// <summary>
-    /// Issue label/type (bug, suggestion, feedback, question, feature)
+    /// Issue labels/types (bug, suggestion, feedback, question, feature)
     /// </summary>
-    public string Label { get; set; } = "feedback";
+    public List<string> Labels { get; set; } = new();
+
+    /// <summary>
+    /// Whether the issue is pinned to the top
+    /// </summary>
+    public bool IsPinned { get; set; } = false;
     
     /// <summary>
     /// Issue status (open, in-progress, resolved, closed)
@@ -55,9 +60,9 @@ public class Comment
     public string Status { get; set; } = "open";
 
     /// <summary>
-    /// The project this issue is related to
+    /// The projects this issue is related to
     /// </summary>
-    public string? Project { get; set; }
+    public List<string> Projects { get; set; } = new();
 
     /// <summary>
     /// The user assigned to this issue
