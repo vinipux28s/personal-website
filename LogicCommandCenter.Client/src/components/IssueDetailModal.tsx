@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { 
   X, MessageSquare, Bug, Lightbulb, HelpCircle, Sparkles, 
   CheckCircle, Circle, User as UserIcon, Tag, Folder,
-  Smile, ChevronDown, MoreHorizontal, Bold, Italic, Code, Link as LinkIcon, List, ListOrdered, Heading1, Heading2, Heading3, Edit2
+  Smile, ChevronDown, MoreHorizontal, Bold, Italic, Code, Link as LinkIcon, List, ListOrdered, Heading1, Heading2, Heading3, Edit2, Trash2
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -35,7 +35,9 @@ interface IssueDetailModalProps {
   onAddComment: (content: string, parentId?: number) => Promise<void>;
   onReact: (commentId: number, emoji: string) => Promise<void>;
   onUpdateStatus?: (status: string) => Promise<void>;
-  onUpdateIssue?: (content: string, label: CommentLabel, project?: string, assigneeId?: string) => Promise<void>;
+  onUpdateIssue?: (title: string, content: string, label: CommentLabel, project?: string, assigneeId?: string) => Promise<void>;
+  onDeleteIssue?: () => Promise<void>;
+  onDeleteComment?: (commentId: number) => Promise<void>;
 }
 
 export function IssueDetailModal({ 
@@ -45,13 +47,20 @@ export function IssueDetailModal({
   onAddComment, 
   onReact,
   onUpdateStatus,
-  onUpdateIssue
+  onUpdateIssue,
+  onDeleteIssue,
+  onDeleteComment
 }: IssueDetailModalProps) {
   const { user } = useAuth();
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
+  
+  // Inline editing states
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [isEditingDescription, setIsEditingDescription] = useState(false);
+  const [editingSidebar, setEditingSidebar] = useState<'assignee' | 'label' | 'project' | 'status' | null>(null);
+  
   const [editTitle, setEditTitle] = useState('');
   const [editContent, setEditContent] = useState('');
   const [editLabel, setEditLabel] = useState<CommentLabel>(issue.label);
@@ -63,27 +72,31 @@ export function IssueDetailModal({
   const editTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    const lines = issue.content.split('\n');
-    const titleLine = lines[0] || '';
-    const title = titleLine.replace(/^Title:\s*/i, '');
-    const description = lines.slice(1).join('\n');
-    
-    setEditTitle(title);
-    setEditContent(description);
+    setEditTitle(issue.title || '');
+    setEditContent(issue.content);
     setEditLabel(issue.label);
     setEditProject(issue.project || '');
     setEditAssigneeId(issue.assignee?.id || '');
   }, [issue]);
 
-  const handleSaveEdit = async () => {
+  const handleUpdateField = async (field: 'title' | 'content' | 'label' | 'project' | 'assignee') => {
     if (!onUpdateIssue) return;
     setIsSaving(true);
     try {
-      const fullContent = `Title: ${editTitle}\n${editContent}`;
-      await onUpdateIssue(fullContent, editLabel, editProject, editAssigneeId || undefined);
-      setIsEditing(false);
+      await onUpdateIssue(
+        field === 'title' ? editTitle : issue.title,
+        field === 'content' ? editContent : issue.content,
+        field === 'label' ? editLabel : issue.label,
+        field === 'project' ? editProject : (issue.project || ''),
+        field === 'assignee' ? (editAssigneeId || undefined) : (issue.assignee?.id || undefined)
+      );
+      
+      if (field === 'title') setIsEditingTitle(false);
+      if (field === 'content') setIsEditingDescription(false);
+      
+      toast.success('Updated successfully');
     } catch (error) {
-      // Error handled in parent
+      toast.error('Failed to update');
     } finally {
       setIsSaving(false);
     }
@@ -193,9 +206,45 @@ export function IssueDetailModal({
           <div className="flex justify-between items-start gap-4">
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-2">
-                <h2 className="text-2xl font-semibold text-white">
-                  {issue.content.split('\n')[0].replace(/^Title:\s*/i, '')}
-                </h2>
+                {isEditingTitle ? (
+                  <div className="flex items-center gap-2 w-full">
+                    <input
+                      type="text"
+                      value={editTitle}
+                      onChange={(e) => setEditTitle(e.target.value)}
+                      className="flex-1 bg-[#0d1117] border border-[#30363d] rounded-md px-3 py-1 text-xl font-semibold text-white focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff]"
+                    />
+                    <button
+                      onClick={() => handleUpdateField('title')}
+                      className="px-3 py-1 text-sm font-medium bg-[#238636] text-white rounded-md hover:bg-[#2ea043]"
+                    >
+                      Save
+                    </button>
+                    <button
+                      onClick={() => {
+                        setIsEditingTitle(false);
+                        setEditTitle(issue.title || '');
+                      }}
+                      className="px-3 py-1 text-sm font-medium text-gray-400 hover:text-white"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 group">
+                    <h2 className="text-2xl font-semibold text-white">
+                      {issue.title || 'Untitled Issue'}
+                    </h2>
+                    {(user?.id === issue.user?.id || user?.isAdmin) && (
+                      <button
+                        onClick={() => setIsEditingTitle(true)}
+                        className="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-[#58a6ff] transition-opacity"
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                )}
                 <span className="text-2xl font-light text-gray-500">#{issue.id}</span>
               </div>
               <div className="flex items-center gap-2 text-sm text-gray-400 flex-wrap">
@@ -207,6 +256,15 @@ export function IssueDetailModal({
                 <span>opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })}</span>
                 <span>·</span>
                 <span>{issue.replies?.length || 0} comments</span>
+                
+                {(user?.isAdmin || user?.id === issue.user?.id) && (
+                   <button 
+                     onClick={onDeleteIssue}
+                     className="ml-auto text-red-400 hover:text-red-300 text-xs flex items-center gap-1"
+                   >
+                     <X className="h-3 w-3" /> Delete Issue
+                   </button>
+                )}
               </div>
             </div>
             <button onClick={onClose} className="text-gray-400 hover:text-white p-1">
@@ -221,60 +279,8 @@ export function IssueDetailModal({
             {/* Main Timeline */}
             <div className="flex-1 space-y-6">
               {/* Original Issue Body */}
-              {isEditing ? (
+              {isEditingDescription ? (
                 <div className="bg-[#0d1117] border border-[#30363d] rounded-md p-4 space-y-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Title</label>
-                    <input 
-                      type="text" 
-                      value={editTitle} 
-                      onChange={e => setEditTitle(e.target.value)}
-                      className="w-full bg-[#0d1117] border border-[#30363d] rounded-md px-3 py-2 text-white focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff]"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Label</label>
-                    <div className="flex gap-2 flex-wrap">
-                      {(Object.keys(LABEL_ICONS) as CommentLabel[]).map(label => (
-                        <button
-                          key={label}
-                          onClick={() => setEditLabel(label)}
-                          className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs border transition-colors ${
-                            editLabel === label 
-                              ? `${LABEL_COLORS[label].bg} ${LABEL_COLORS[label].text} ${LABEL_COLORS[label].border}`
-                              : 'bg-[#21262d] border-transparent text-gray-400 hover:bg-[#30363d]'
-                          }`}
-                        >
-                          {LABEL_ICONS[label]}
-                          <span className="capitalize">{label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Project</label>
-                    <input 
-                      type="text" 
-                      value={editProject} 
-                      onChange={e => setEditProject(e.target.value)}
-                      placeholder="Project name"
-                      className="w-full bg-[#0d1117] border border-[#30363d] rounded-md px-3 py-2 text-white focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff] text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-400 mb-1">Assignee ID (Optional)</label>
-                    <input 
-                      type="text" 
-                      value={editAssigneeId} 
-                      onChange={e => setEditAssigneeId(e.target.value)}
-                      placeholder="User ID (GUID)"
-                      className="w-full bg-[#0d1117] border border-[#30363d] rounded-md px-3 py-2 text-white focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff] text-sm font-mono"
-                    />
-                  </div>
-
                   <div>
                     <label className="block text-xs font-semibold text-gray-400 mb-1">Description</label>
                     <textarea
@@ -287,17 +293,20 @@ export function IssueDetailModal({
 
                   <div className="flex justify-end gap-2">
                     <button 
-                      onClick={() => setIsEditing(false)}
+                      onClick={() => {
+                        setIsEditingDescription(false);
+                        setEditContent(issue.content);
+                      }}
                       className="px-3 py-1.5 text-sm font-medium text-gray-400 hover:text-white transition-colors"
                     >
                       Cancel
                     </button>
                     <button 
-                      onClick={handleSaveEdit}
+                      onClick={() => handleUpdateField('content')}
                       disabled={isSaving}
                       className="px-3 py-1.5 text-sm font-medium bg-[#238636] text-white rounded-md hover:bg-[#2ea043] transition-colors disabled:opacity-50"
                     >
-                      {isSaving ? 'Saving...' : 'Update Issue'}
+                      {isSaving ? 'Saving...' : 'Update Comment'}
                     </button>
                   </div>
                 </div>
@@ -310,7 +319,12 @@ export function IssueDetailModal({
                   showReplies={false}
                   onEdit={
                     (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin)) 
-                      ? () => setIsEditing(true) 
+                      ? () => setIsEditingDescription(true) 
+                      : undefined
+                  }
+                  onDelete={
+                    (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin)) 
+                      ? onDeleteIssue 
                       : undefined
                   }
                 />
@@ -331,6 +345,11 @@ export function IssueDetailModal({
                   onReact={onReact}
                   onReply={onAddComment}
                   currentUserId={user?.id}
+                  onDelete={
+                    (user && ((reply.user?.id && String(user.id).toLowerCase() === String(reply.user.id).toLowerCase()) || user.isAdmin)) 
+                      ? () => onDeleteComment?.(reply.id)
+                      : undefined
+                  }
                 />
               ))}
 
@@ -444,11 +463,32 @@ export function IssueDetailModal({
             {/* Sidebar */}
             <div className="w-full lg:w-72 space-y-6">
               {/* Assignees */}
-              <div className="border-b border-[#30363d] pb-4">
-                <div className="flex justify-between items-center mb-2 text-sm font-semibold text-gray-400 hover:text-[#58a6ff] cursor-pointer group">
+              <div className="border-b border-[#30363d] pb-4 relative">
+                <div 
+                  className="flex justify-between items-center mb-2 text-sm font-semibold text-gray-400 hover:text-[#58a6ff] cursor-pointer group"
+                  onClick={() => setEditingSidebar(editingSidebar === 'assignee' ? null : 'assignee')}
+                >
                   <span>Assignees</span>
                   <Tag className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
+                
+                {editingSidebar === 'assignee' && (
+                  <div className="absolute top-8 left-0 z-20 w-64 bg-[#161b22] border border-[#30363d] rounded-md shadow-xl p-2">
+                    <div className="text-xs font-semibold text-gray-400 mb-2 px-2">Set Assignee ID</div>
+                    <input 
+                      type="text" 
+                      value={editAssigneeId} 
+                      onChange={e => setEditAssigneeId(e.target.value)}
+                      placeholder="User ID (GUID)"
+                      className="w-full bg-[#0d1117] border border-[#30363d] rounded-md px-2 py-1 text-white text-xs mb-2"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button onClick={() => setEditingSidebar(null)} className="text-xs text-gray-400">Cancel</button>
+                      <button onClick={() => handleUpdateField('assignee')} className="text-xs text-[#58a6ff]">Save</button>
+                    </div>
+                  </div>
+                )}
+
                 {issue.assignee ? (
                   <div className="flex items-center gap-2 text-sm text-white">
                     {issue.assignee.avatarUrl ? (
@@ -466,11 +506,34 @@ export function IssueDetailModal({
               </div>
 
               {/* Labels */}
-              <div className="border-b border-[#30363d] pb-4">
-                <div className="flex justify-between items-center mb-2 text-sm font-semibold text-gray-400 hover:text-[#58a6ff] cursor-pointer group">
+              <div className="border-b border-[#30363d] pb-4 relative">
+                <div 
+                  className="flex justify-between items-center mb-2 text-sm font-semibold text-gray-400 hover:text-[#58a6ff] cursor-pointer group"
+                  onClick={() => setEditingSidebar(editingSidebar === 'label' ? null : 'label')}
+                >
                   <span>Labels</span>
                   <Tag className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
+
+                {editingSidebar === 'label' && (
+                  <div className="absolute top-8 left-0 z-20 w-64 bg-[#161b22] border border-[#30363d] rounded-md shadow-xl p-2">
+                    <div className="text-xs font-semibold text-gray-400 mb-2 px-2">Select Label</div>
+                    <div className="space-y-1">
+                      {(Object.keys(LABEL_ICONS) as CommentLabel[]).map(label => (
+                        <button
+                          key={label}
+                          onClick={() => { setEditLabel(label); handleUpdateField('label'); }}
+                          className={`w-full text-left px-2 py-1 rounded hover:bg-[#30363d] text-sm flex items-center gap-2 ${editLabel === label ? 'text-[#58a6ff]' : 'text-gray-300'}`}
+                        >
+                          {LABEL_ICONS[label]}
+                          <span className="capitalize">{label}</span>
+                          {editLabel === label && <CheckCircle className="h-3 w-3 ml-auto" />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex flex-wrap gap-1">
                   <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs ${LABEL_COLORS[issue.label]?.bg} ${LABEL_COLORS[issue.label]?.text} border ${LABEL_COLORS[issue.label]?.border}`}>
                     {LABEL_ICONS[issue.label]}
@@ -480,15 +543,76 @@ export function IssueDetailModal({
               </div>
 
               {/* Projects */}
-              <div className="border-b border-[#30363d] pb-4">
-                <div className="flex justify-between items-center mb-2 text-sm font-semibold text-gray-400 hover:text-[#58a6ff] cursor-pointer group">
+              <div className="border-b border-[#30363d] pb-4 relative">
+                <div 
+                  className="flex justify-between items-center mb-2 text-sm font-semibold text-gray-400 hover:text-[#58a6ff] cursor-pointer group"
+                  onClick={() => setEditingSidebar(editingSidebar === 'project' ? null : 'project')}
+                >
                   <span>Projects</span>
                   <Folder className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
+
+                {editingSidebar === 'project' && (
+                  <div className="absolute top-8 left-0 z-20 w-64 bg-[#161b22] border border-[#30363d] rounded-md shadow-xl p-2">
+                    <div className="text-xs font-semibold text-gray-400 mb-2 px-2">Set Project</div>
+                    <input 
+                      type="text" 
+                      value={editProject} 
+                      onChange={e => setEditProject(e.target.value)}
+                      placeholder="Project name"
+                      className="w-full bg-[#0d1117] border border-[#30363d] rounded-md px-2 py-1 text-white text-xs mb-2"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button onClick={() => setEditingSidebar(null)} className="text-xs text-gray-400">Cancel</button>
+                      <button onClick={() => handleUpdateField('project')} className="text-xs text-[#58a6ff]">Save</button>
+                    </div>
+                  </div>
+                )}
+
                 <div className="text-sm text-white">
                   {issue.project || <span className="text-gray-500 italic">None yet</span>}
                 </div>
               </div>
+
+              {/* Status (Admin Only) */}
+              {user?.isAdmin && (
+                <div className="border-b border-[#30363d] pb-4 relative">
+                  <div 
+                    className="flex justify-between items-center mb-2 text-sm font-semibold text-gray-400 hover:text-[#58a6ff] cursor-pointer group"
+                    onClick={() => setEditingSidebar(editingSidebar === 'status' ? null : 'status')}
+                  >
+                    <span>Status</span>
+                    <Tag className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </div>
+
+                  {editingSidebar === 'status' && (
+                    <div className="absolute top-8 left-0 z-20 w-64 bg-[#161b22] border border-[#30363d] rounded-md shadow-xl p-2">
+                      <div className="text-xs font-semibold text-gray-400 mb-2 px-2">Set Status</div>
+                      <div className="space-y-1">
+                        {['open', 'in-progress', 'resolved', 'closed'].map(status => (
+                          <button
+                            key={status}
+                            onClick={async () => { 
+                                if (onUpdateStatus) {
+                                    await onUpdateStatus(status);
+                                    setEditingSidebar(null);
+                                }
+                            }}
+                            className={`w-full text-left px-2 py-1 rounded hover:bg-[#30363d] text-sm flex items-center gap-2 ${issue.status === status ? 'text-[#58a6ff]' : 'text-gray-300'}`}
+                          >
+                            <span className="capitalize">{status}</span>
+                            {issue.status === status && <CheckCircle className="h-3 w-3 ml-auto" />}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="text-sm text-white capitalize">
+                    {issue.status}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -503,11 +627,12 @@ interface CommentItemProps {
   onReact: (commentId: number, emoji: string) => Promise<void>;
   onReply?: (content: string, parentId: number) => Promise<void>;
   onEdit?: () => void;
+  onDelete?: () => void;
   currentUserId?: string;
   showReplies?: boolean;
 }
 
-function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, currentUserId, showReplies = true }: CommentItemProps) {
+function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onDelete, currentUserId, showReplies = true }: CommentItemProps) {
   const [visibleReplies, setVisibleReplies] = useState(5);
 
   // Let's handle replies-to-replies (depth > 1)
@@ -578,6 +703,11 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, curren
                 {onEdit && (
                   <button onClick={onEdit} className="p-1 text-gray-400 hover:text-white rounded-md hover:bg-[#30363d]" title="Edit">
                     <Edit2 className="h-4 w-4" />
+                  </button>
+                )}
+                {onDelete && (
+                  <button onClick={onDelete} className="p-1 text-gray-400 hover:text-red-400 rounded-md hover:bg-[#30363d]" title="Delete">
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 )}
               </div>
