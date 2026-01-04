@@ -12,6 +12,7 @@ export interface User {
 
 export interface Comment {
   id: number;
+  title: string;
   authorName: string;
   authorEmail?: string;
   user?: User;
@@ -41,6 +42,7 @@ export interface Reaction {
 }
 
 export interface CreateCommentRequest {
+  title: string;
   authorName?: string;
   authorEmail?: string;
   content: string;

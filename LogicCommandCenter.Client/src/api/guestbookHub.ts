@@ -148,12 +148,19 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
       });
 
       // Handle comment updates
-      connection.on('CommentUpdated', (data: { CommentId: number, Content: string, Label: string }) => {
+      connection.on('CommentUpdated', (data: { CommentId: number, Title: string, Content: string, Label: string, Project?: string, Assignee?: any }) => {
         setComments(prev => {
           const updateComment = (comments: Comment[]): Comment[] => {
             return comments.map(c => {
               if (c.id === data.CommentId) {
-                return { ...c, content: data.Content, label: data.Label as any };
+                return { 
+                  ...c, 
+                  title: data.Title,
+                  content: data.Content, 
+                  label: data.Label as any,
+                  project: data.Project,
+                  assignee: data.Assignee
+                };
               }
               if (c.replies && c.replies.length > 0) {
                 return { ...c, replies: updateComment(c.replies) };
@@ -162,6 +169,22 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
             });
           };
           return updateComment(prev);
+        });
+      });
+
+      // Handle comment deletion
+      connection.on('CommentDeleted', (data: { CommentId: number }) => {
+        setComments(prev => {
+          const deleteComment = (comments: Comment[]): Comment[] => {
+            return comments.filter(c => {
+              if (c.id === data.CommentId) return false;
+              if (c.replies && c.replies.length > 0) {
+                c.replies = deleteComment(c.replies);
+              }
+              return true;
+            });
+          };
+          return deleteComment(prev);
         });
       });
 
