@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using LogicCommandCenter.Api.Data;
 using LogicCommandCenter.Api.Models;
 using LogicCommandCenter.Api.Hubs;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace LogicCommandCenter.Api.Controllers;
 
@@ -35,12 +37,21 @@ public class CommentsController : ControllerBase
     public async Task<ActionResult<IEnumerable<CommentDto>>> GetComments([FromQuery] int? limit = null, [FromQuery] bool includeAdmin = false)
     {
         var query = _context.Comments
+            .Include(c => c.User)
             .Include(c => c.Reactions)
+                .ThenInclude(r => r.User)
+            .Include(c => c.Replies)
+                .ThenInclude(r => r.User)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.Reactions)
+                    .ThenInclude(rr => rr.User)
+            .Include(c => c.Replies)
+                .ThenInclude(r => r.Replies)
+                    .ThenInclude(rr => rr.User)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.Replies)
                     .ThenInclude(rr => rr.Reactions)
+                        .ThenInclude(rrr => rrr.User)
             .Where(c => c.ParentId == null) // Only top-level comments
             .OrderByDescending(c => c.CreatedAt);
 
@@ -59,11 +70,17 @@ public class CommentsController : ControllerBase
     public async Task<ActionResult<CommentDto>> GetComment(int id, [FromQuery] bool includeAdmin = false)
     {
         var comment = await _context.Comments
+            .Include(c => c.User)
             .Include(c => c.Reactions)
+                .ThenInclude(r => r.User)
+            .Include(c => c.Replies)
+                .ThenInclude(r => r.User)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.Reactions)
+                    .ThenInclude(rr => rr.User)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.Replies)
+                    .ThenInclude(rr => rr.User)
             .FirstOrDefaultAsync(c => c.Id == id);
 
         if (comment == null)
@@ -78,17 +95,31 @@ public class CommentsController : ControllerBase
     /// Create a new comment/issue
     /// </summary>
     [HttpPost]
+    [Authorize]
     public async Task<ActionResult<CommentDto>> PostComment([FromBody] CreateCommentRequest request)
     {
         // Basic validation
-        if (string.IsNullOrWhiteSpace(request.AuthorName) || string.IsNullOrWhiteSpace(request.Content))
+        if (string.IsNullOrWhiteSpace(request.Content))
         {
-            return BadRequest("Author name and content are required.");
+            return BadRequest("Content is required.");
         }
 
         if (request.Content.Length > 2000)
         {
             return BadRequest("Comment content must be 2000 characters or less.");
+        }
+
+        // Get User
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+        {
+            return Unauthorized("User not found");
         }
 
         // Validate label
@@ -116,8 +147,9 @@ public class CommentsController : ControllerBase
 
         var comment = new Comment
         {
-            AuthorName = request.AuthorName.Trim(),
-            AuthorEmail = request.AuthorEmail?.Trim(),
+            UserId = user.Id,
+            AuthorName = user.Name,
+            AuthorEmail = user.Email,
             Content = request.Content.Trim(),
             Label = label,
             Status = "open",
@@ -130,6 +162,9 @@ public class CommentsController : ControllerBase
 
         _context.Comments.Add(comment);
         await _context.SaveChangesAsync();
+
+        // Reload comment to include User
+        await _context.Entry(comment).Reference(c => c.User).LoadAsync();
 
         _logger.LogInformation("New comment created: {CommentId} by {Author} [{Label}]", comment.Id, comment.AuthorName, comment.Label);
 
@@ -148,8 +183,15 @@ public class CommentsController : ControllerBase
     /// Update comment status (admin only)
     /// </summary>
     [HttpPatch("{id}/status")]
+    [Authorize]
     public async Task<ActionResult<CommentDto>> UpdateStatus(int id, [FromBody] UpdateStatusRequest request)
     {
+        var isAdminClaim = User.FindFirst("IsAdmin");
+        if (isAdminClaim == null || !bool.TryParse(isAdminClaim.Value, out var isAdmin) || !isAdmin)
+        {
+            return Forbid();
+        }
+
         var comment = await _context.Comments.FindAsync(id);
         if (comment == null)
         {
@@ -182,6 +224,7 @@ public class CommentsController : ControllerBase
     /// Add a reaction to a comment
     /// </summary>
     [HttpPost("{commentId}/reactions")]
+    [Authorize]
     public async Task<ActionResult<Reaction>> AddReaction(int commentId, [FromBody] AddReactionRequest request)
     {
         var comment = await _context.Comments
@@ -193,28 +236,42 @@ public class CommentsController : ControllerBase
             return NotFound("Comment not found.");
         }
 
-        // Check if this user already reacted with this emoji (prevent duplicates)
-        if (!string.IsNullOrEmpty(request.ReactorName))
+        // Get User
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
         {
-            var existingReaction = comment.Reactions
-                .FirstOrDefault(r => r.Emoji == request.Emoji && r.ReactorName == request.ReactorName);
+            return Unauthorized();
+        }
 
-            if (existingReaction != null)
-            {
-                return BadRequest("You've already reacted with this emoji.");
-            }
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+        {
+            return Unauthorized("User not found");
+        }
+
+        // Check if this user already reacted with this emoji (prevent duplicates)
+        var existingReaction = comment.Reactions
+            .FirstOrDefault(r => r.Emoji == request.Emoji && r.UserId == userId);
+
+        if (existingReaction != null)
+        {
+            return BadRequest("You've already reacted with this emoji.");
         }
 
         var reaction = new Reaction
         {
             CommentId = commentId,
             Emoji = request.Emoji,
-            ReactorName = request.ReactorName,
+            ReactorName = user.Name,
+            UserId = user.Id,
             CreatedAt = DateTime.UtcNow
         };
 
         _context.Reactions.Add(reaction);
         await _context.SaveChangesAsync();
+        
+        // Reload reaction to include User
+        await _context.Entry(reaction).Reference(r => r.User).LoadAsync();
 
         _logger.LogInformation("New reaction added to comment {CommentId}: {Emoji}", commentId, request.Emoji);
 
@@ -294,8 +351,15 @@ public class CommentsController : ControllerBase
         return new CommentDto
         {
             Id = comment.Id,
-            AuthorName = comment.AuthorName,
-            AuthorEmail = comment.AuthorEmail,
+            AuthorName = comment.User?.Name ?? comment.AuthorName,
+            AuthorEmail = comment.User?.Email ?? comment.AuthorEmail,
+            User = comment.User != null ? new UserDto 
+            { 
+                Id = comment.User.Id, 
+                Name = comment.User.Name, 
+                AvatarUrl = comment.User.AvatarUrl,
+                IsAdmin = comment.User.IsAdmin
+            } : null,
             Content = comment.Content,
             CreatedAt = comment.CreatedAt,
             Label = comment.Label,
@@ -310,6 +374,14 @@ public class CommentsController : ControllerBase
     }
 }
 
+public class UserDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string AvatarUrl { get; set; } = string.Empty;
+    public bool IsAdmin { get; set; }
+}
+
 /// <summary>
 /// DTO for comment responses (excludes admin-only fields by default)
 /// </summary>
@@ -318,6 +390,7 @@ public class CommentDto
     public int Id { get; set; }
     public string AuthorName { get; set; } = string.Empty;
     public string? AuthorEmail { get; set; }
+    public UserDto? User { get; set; }
     public string Content { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public string Label { get; set; } = "feedback";
@@ -335,7 +408,7 @@ public class CommentDto
 /// </summary>
 public record CreateCommentRequest
 {
-    public string AuthorName { get; init; } = string.Empty;
+    public string? AuthorName { get; init; }
     public string? AuthorEmail { get; init; }
     public string Content { get; init; } = string.Empty;
     public string? Label { get; init; }

@@ -18,6 +18,16 @@ public class Comment
     /// Optional email for notifications
     /// </summary>
     public string? AuthorEmail { get; set; }
+
+    /// <summary>
+    /// The user who created the comment
+    /// </summary>
+    public Guid? UserId { get; set; }
+    
+    /// <summary>
+    /// Navigation property to the user
+    /// </summary>
+    public User? User { get; set; }
     
     /// <summary>
     /// The comment content (supports Markdown)
@@ -103,6 +113,16 @@ public class Reaction
     /// Name of the person who reacted (optional for anonymous reactions)
     /// </summary>
     public string? ReactorName { get; set; }
+
+    /// <summary>
+    /// The user who reacted
+    /// </summary>
+    public Guid? UserId { get; set; }
+    
+    /// <summary>
+    /// Navigation property to the user
+    /// </summary>
+    public User? User { get; set; }
     
     /// <summary>
     /// When the reaction was added
