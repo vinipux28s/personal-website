@@ -184,7 +184,7 @@ function useProjectQueryParam() {
 }
 
 // Project Card Component
-function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onClick: () => void }) {
+function ProjectCardEnhanced({ project, onClick, isActive }: { project: ProjectData; onClick: () => void; isActive: boolean }) {
   const Icon = iconMap[project.icon];
 
   return (
@@ -192,9 +192,14 @@ function ProjectCardEnhanced({ project, onClick }: { project: ProjectData; onCli
       initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      whileHover={{ y: -8 }}
+      animate={{ 
+        scale: isActive ? 1.05 : 0.9,
+        opacity: isActive ? 1 : 0.5,
+        zIndex: isActive ? 10 : 1,
+        y: 0
+      }}
       transition={{ duration: 0.3 }}
-      className="group relative cursor-pointer w-[350px] shrink-0"
+      className="embla__slide group relative cursor-pointer w-[350px] shrink-0"
       onClick={onClick}
     >
       <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]">
@@ -460,7 +465,8 @@ export function ProjectsSection() {
   
   const [emblaRef, emblaApi] = useEmblaCarousel({ 
     loop: false, 
-    align: 'start',
+    align: 'center',
+    containScroll: false,
     skipSnaps: false,
     startIndex: 0
   });
@@ -472,6 +478,14 @@ export function ProjectsSection() {
     }
   }, [projectId, selectedProject, setProjectId]);
 
+  const onSelect = useCallback(() => {
+    if (!emblaApi) return;
+    const snapIndex = emblaApi.selectedScrollSnap();
+    setSelectedIndex(snapIndex);
+    setCanScrollPrev(emblaApi.canScrollPrev());
+    setCanScrollNext(emblaApi.canScrollNext());
+  }, [emblaApi]);
+
   const resetAutoplay = useCallback(() => {
     if (autoplayTimerRef.current) {
       clearInterval(autoplayTimerRef.current);
@@ -479,21 +493,22 @@ export function ProjectsSection() {
     autoplayTimerRef.current = setInterval(() => {
       if (!emblaApi) return;
       
+      const currentIndex = emblaApi.selectedScrollSnap();
+      const slides = emblaApi.scrollSnapList();
+      const lastIndex = slides.length - 1;
       const direction = autoplayDirectionRef.current;
       
       if (direction === 'forward') {
-        if (emblaApi.canScrollNext()) {
+        if (currentIndex < lastIndex) {
           emblaApi.scrollNext();
         } else {
-          // Reached end, reverse direction
           autoplayDirectionRef.current = 'backward';
           emblaApi.scrollPrev();
         }
       } else {
-        if (emblaApi.canScrollPrev()) {
+        if (currentIndex > 0) {
           emblaApi.scrollPrev();
         } else {
-          // Reached start, reverse direction
           autoplayDirectionRef.current = 'forward';
           emblaApi.scrollNext();
         }
@@ -522,31 +537,15 @@ export function ProjectsSection() {
     }
   }, [emblaApi, resetAutoplay]);
 
-  const onSelect = useCallback(() => {
-    if (!emblaApi) return;
-    const snapIndex = emblaApi.selectedScrollSnap();
-    setSelectedIndex(snapIndex);
-    setCanScrollPrev(emblaApi.canScrollPrev());
-    setCanScrollNext(emblaApi.canScrollNext());
-    
-    // Manually add/remove is-snapped class
-    const slides = emblaApi.slideNodes();
-    slides.forEach((slide, index) => {
-      if (index === snapIndex) {
-        slide.classList.add('is-snapped');
-      } else {
-        slide.classList.remove('is-snapped');
-      }
-    });
-  }, [emblaApi]);
-
   useEffect(() => {
     if (!emblaApi) return;
     onSelect();
     emblaApi.on('select', onSelect);
+    emblaApi.on('reInit', onSelect);
     
     return () => {
       emblaApi.off('select', onSelect);
+      emblaApi.off('reInit', onSelect);
     };
   }, [emblaApi, onSelect]);
 
@@ -565,7 +564,7 @@ export function ProjectsSection() {
     <>
       <div className="relative">
         {/* Carousel navigation */}
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-2">
           <div className="flex gap-2">
             {projectsData.map((_, idx) => (
               <button
@@ -597,12 +596,13 @@ export function ProjectsSection() {
 
         {/* Carousel container */}
         <div className="relative overflow-hidden" ref={emblaRef}>
-          <div className="flex gap-3 sm:gap-4 md:gap-6 px-2 sm:px-4 py-6 sm:py-8">
+          <div className="flex gap-3 sm:gap-4 md:gap-6 px-2 sm:px-4 py-4">
             {projectsData.map((project, idx) => (
               <ProjectCardEnhanced
                 key={project.id}
                 project={project}
                 onClick={() => setProjectId(project.id)}
+                isActive={idx === selectedIndex}
               />
             ))}
           </div>

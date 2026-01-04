@@ -7,6 +7,11 @@ using Microsoft.EntityFrameworkCore;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Text.Json;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OAuth;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +22,60 @@ builder.Services.AddOpenApi();
 // Database Context
 builder.Services.AddDbContext<LogicCommandCenterContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+// Authentication
+builder.Services.AddAuthentication(options =>
+{
+    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+})
+.AddCookie("Cookies")
+.AddJwtBearer(options =>
+{
+    options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true,
+        ValidateAudience = true,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        ValidIssuer = builder.Configuration["Jwt:Issuer"] ?? "LogicCommandCenter",
+        ValidAudience = builder.Configuration["Jwt:Audience"] ?? "LogicCommandCenterClient",
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"] ?? "super_secret_key_that_should_be_in_env_vars_and_long_enough"))
+    };
+    
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            var path = context.HttpContext.Request.Path;
+            if (!string.IsNullOrEmpty(accessToken) && 
+                (path.StartsWithSegments("/hubs") || path.StartsWithSegments("/api/hub")))
+            {
+                context.Token = accessToken;
+            }
+            return Task.CompletedTask;
+        }
+    };
+})
+.AddGoogle(options =>
+{
+    options.ClientId = builder.Configuration["Authentication:Google:ClientId"] ?? "mock-google-id";
+    options.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"] ?? "mock-google-secret";
+    options.SignInScheme = "Cookies";
+    options.ClaimActions.MapJsonKey("picture", "picture");
+})
+.AddGitHub(options =>
+{
+    options.ClientId = builder.Configuration["Authentication:GitHub:ClientId"] ?? "mock-github-id";
+    options.ClientSecret = builder.Configuration["Authentication:GitHub:ClientSecret"] ?? "mock-github-secret";
+    options.SignInScheme = "Cookies";
+    options.Scope.Add("user:email");
+    options.ClaimActions.MapJsonKey("urn:github:avatar_url", "avatar_url");
+});
+
+builder.Services.AddAuthorization();
 
 // Configure Rate Limiting for manual sync endpoint
 builder.Services.AddRateLimiter(options =>
@@ -132,6 +191,9 @@ if (app.Environment.IsDevelopment())
 
 // Enable CORS - must be before UseRouting
 app.UseCors("AllowReactClient");
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 // Enable Rate Limiting
 app.UseRateLimiter();

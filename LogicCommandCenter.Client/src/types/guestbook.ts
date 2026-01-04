@@ -3,14 +3,26 @@
 export type CommentLabel = 'feedback' | 'bug' | 'suggestion' | 'question' | 'feature';
 export type CommentStatus = 'open' | 'in-progress' | 'resolved' | 'closed';
 
+export interface User {
+  id: string;
+  name: string;
+  avatarUrl: string;
+  isAdmin: boolean;
+}
+
 export interface Comment {
   id: number;
+  title: string;
   authorName: string;
   authorEmail?: string;
+  user?: User;
   content: string;
   createdAt: string;
-  label: CommentLabel;
+  labels: CommentLabel[];
+  isPinned: boolean;
   status: CommentStatus;
+  projects: string[];
+  assignee?: User;
   parentId?: number;
   // Admin-only fields
   ipAddress?: string;
@@ -25,14 +37,17 @@ export interface Reaction {
   commentId: number;
   emoji: string;
   reactorName?: string;
+  user?: User;
+  userId?: string;
   createdAt: string;
 }
 
 export interface CreateCommentRequest {
-  authorName: string;
+  title: string;
+  authorName?: string;
   authorEmail?: string;
   content: string;
-  label?: CommentLabel;
+  labels?: CommentLabel[];
   parentId?: number;
 }
 

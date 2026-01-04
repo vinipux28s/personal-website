@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import * as signalR from '@microsoft/signalr';
 import { apiConfig } from './config';
 import type { Comment, CommentMessage, ReactionMessage } from '../types/guestbook';
+import { useAuth } from '../context/AuthContext';
 
 interface UseGuestbookHubOptions {
   autoConnect?: boolean;
@@ -24,6 +25,7 @@ interface UseGuestbookHubResult {
  */
 export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestbookHubResult {
   const { autoConnect = false, reconnectInterval = 5000 } = options;
+  const { token } = useAuth();
 
   const [comments, setComments] = useState<Comment[]>([]);
   const [activeConnections, setActiveConnections] = useState(0);
@@ -32,17 +34,21 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
 
   const connectionRef = useRef<signalR.HubConnection | null>(null);
   const reconnectTimeoutRef = useRef<number | null>(null);
+  const connectingRef = useRef(false);
 
   const connect = useCallback(async () => {
-    if (connectionRef.current?.state === signalR.HubConnectionState.Connected) {
+    if (connectingRef.current || connectionRef.current?.state === signalR.HubConnectionState.Connected) {
       return;
     }
+
+    connectingRef.current = true;
 
     try {
       const connection = new signalR.HubConnectionBuilder()
         .withUrl(`${apiConfig.baseUrl}/hubs/guestbook`, {
           withCredentials: true,
           transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.ServerSentEvents,
+          accessTokenFactory: () => token || '',
         })
         .withAutomaticReconnect({
           nextRetryDelayInMilliseconds: () => reconnectInterval,
@@ -54,26 +60,150 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
       connection.on('CommentAdded', (message: CommentMessage) => {
         console.log('New comment received:', message);
         setComments(prev => {
-          // Avoid duplicates by checking if comment already exists
-          if (prev.some(c => c.id === message.comment.id)) {
+          const newComment = message.comment;
+          
+          // Helper to recursively add reply
+          const addReply = (comments: Comment[]): Comment[] => {
+            return comments.map(c => {
+              if (c.id === newComment.parentId) {
+                // Found parent, add reply if not exists
+                if (c.replies?.some(r => r.id === newComment.id)) return c;
+                return { ...c, replies: [...(c.replies || []), newComment] };
+              }
+              // Check children
+              if (c.replies && c.replies.length > 0) {
+                return { ...c, replies: addReply(c.replies) };
+              }
+              return c;
+            });
+          };
+
+          // If it's a reply, try to add to tree
+          if (newComment.parentId) {
+            // Check if we have the parent in our tree
+            // Note: This simple check might miss deep nesting if we don't traverse, 
+            // but the recursive map above handles traversal.
+            // We just need to know if the update actually happened.
+            // For now, we just run the update. If parent isn't found (e.g. not loaded), 
+            // we might want to add it to top level or ignore? 
+            // Usually we ignore orphans or fetch parent. 
+            // Here we assume parent is loaded if user is replying to it.
+            return addReply(prev);
+          }
+
+          // Top level comment
+          if (prev.some(c => c.id === newComment.id)) {
             return prev;
           }
-          return [message.comment, ...prev];
+          return [newComment, ...prev];
         });
       });
 
       // Handle new reactions
       connection.on('ReactionAdded', (message: ReactionMessage) => {
         console.log('New reaction received:', message);
-        setComments(prev => prev.map(comment => {
-          if (comment.id === message.commentId) {
-            return {
-              ...comment,
-              reactions: [...comment.reactions, message.reaction]
-            };
-          }
-          return comment;
-        }));
+        setComments(prev => {
+          const updateReactions = (comments: Comment[]): Comment[] => {
+            return comments.map(c => {
+              if (c.id === message.commentId) {
+                // Avoid duplicates
+                if (c.reactions.some(r => r.id === message.reaction.id)) {
+                  return c;
+                }
+                return {
+                  ...c,
+                  reactions: [...c.reactions, message.reaction]
+                };
+              }
+              if (c.replies && c.replies.length > 0) {
+                return { ...c, replies: updateReactions(c.replies) };
+              }
+              return c;
+            });
+          };
+          return updateReactions(prev);
+        });
+      });
+
+      // Handle reaction removal
+      connection.on('ReactionRemoved', (message: ReactionMessage) => {
+        console.log('Reaction removed:', message);
+        setComments(prev => {
+          const removeReaction = (comments: Comment[]): Comment[] => {
+            return comments.map(c => {
+              if (c.id === message.commentId) {
+                return {
+                  ...c,
+                  reactions: c.reactions.filter(r => r.id !== message.reaction.id)
+                };
+              }
+              if (c.replies && c.replies.length > 0) {
+                return { ...c, replies: removeReaction(c.replies) };
+              }
+              return c;
+            });
+          };
+          return removeReaction(prev);
+        });
+      });
+
+      // Handle comment updates
+      connection.on('CommentUpdated', (data: { CommentId: number, Title: string, Content: string, Label: string, Project?: string, Assignee?: any }) => {
+        setComments(prev => {
+          const updateComment = (comments: Comment[]): Comment[] => {
+            return comments.map(c => {
+              if (c.id === data.CommentId) {
+                return { 
+                  ...c, 
+                  title: data.Title,
+                  content: data.Content, 
+                  label: data.Label as any,
+                  project: data.Project,
+                  assignee: data.Assignee
+                };
+              }
+              if (c.replies && c.replies.length > 0) {
+                return { ...c, replies: updateComment(c.replies) };
+              }
+              return c;
+            });
+          };
+          return updateComment(prev);
+        });
+      });
+
+      // Handle comment deletion
+      connection.on('CommentDeleted', (data: { CommentId: number }) => {
+        setComments(prev => {
+          const deleteComment = (comments: Comment[]): Comment[] => {
+            return comments.filter(c => {
+              if (c.id === data.CommentId) return false;
+              if (c.replies && c.replies.length > 0) {
+                c.replies = deleteComment(c.replies);
+              }
+              return true;
+            });
+          };
+          return deleteComment(prev);
+        });
+      });
+
+      // Handle status updates
+      connection.on('CommentStatusChanged', (data: { CommentId: number, Status: string }) => {
+        setComments(prev => {
+          const updateStatus = (comments: Comment[]): Comment[] => {
+            return comments.map(c => {
+              if (c.id === data.CommentId) {
+                return { ...c, status: data.Status as any };
+              }
+              if (c.replies && c.replies.length > 0) {
+                return { ...c, replies: updateStatus(c.replies) };
+              }
+              return c;
+            });
+          };
+          return updateStatus(prev);
+        });
       });
 
       // Handle connection updates
@@ -104,8 +234,10 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
         }
       });
 
-      await connection.start();
+      // Assign to ref BEFORE starting so disconnect() can clean it up if needed
       connectionRef.current = connection;
+
+      await connection.start();
       setIsConnected(true);
       setConnectionError(null);
 
@@ -114,6 +246,7 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
       console.error('Failed to connect to GuestbookHub:', error);
       setConnectionError(error as Error);
       setIsConnected(false);
+      connectionRef.current = null;
 
       // Auto-reconnect on failure
       if (autoConnect && reconnectTimeoutRef.current === null) {
@@ -122,6 +255,8 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
           connect();
         }, reconnectInterval);
       }
+    } finally {
+      connectingRef.current = false;
     }
   }, [autoConnect, reconnectInterval]);
 

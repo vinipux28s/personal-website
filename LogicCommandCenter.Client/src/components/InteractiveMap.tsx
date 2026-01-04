@@ -37,12 +37,14 @@ function MapAnimator() {
     map.setView([50.5, 15.0], 4, { animate: false });
     
     // Wait 3 seconds, then zoom to location
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       map.flyTo([LOCATION.lat, LOCATION.lng], 12, {
         duration: 2.5,
         easeLinearity: 0.25
       });
     }, 3000);
+
+    return () => clearTimeout(timer);
   }, [map]);
   
   return null;
