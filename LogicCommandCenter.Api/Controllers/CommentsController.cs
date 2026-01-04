@@ -180,6 +180,50 @@ public class CommentsController : ControllerBase
     }
 
     /// <summary>
+    /// Update a comment (content, label)
+    /// </summary>
+    [HttpPut("{id}")]
+    [Authorize]
+    public async Task<ActionResult<CommentDto>> UpdateComment(int id, [FromBody] UpdateCommentRequest request)
+    {
+        var comment = await _context.Comments.Include(c => c.User).FirstOrDefaultAsync(c => c.Id == id);
+        if (comment == null) return NotFound();
+
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId)) return Unauthorized();
+
+        var isAdmin = User.FindFirst("IsAdmin")?.Value == "True";
+
+        // Check permissions: Author or Admin
+        if (comment.UserId != userId && !isAdmin)
+        {
+            return Forbid();
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Content))
+        {
+            comment.Content = request.Content;
+        }
+        
+        if (request.Label != null) 
+        {
+            comment.Label = request.Label;
+        }
+        
+        await _context.SaveChangesAsync();
+
+        await _hubContext.Clients.All.SendAsync("CommentUpdated", new 
+        {
+            CommentId = id,
+            Content = comment.Content,
+            Label = comment.Label,
+            Timestamp = DateTime.UtcNow
+        });
+
+        return Ok(MapToDto(comment, isAdmin));
+    }
+
+    /// <summary>
     /// Update comment status (admin only)
     /// </summary>
     [HttpPatch("{id}/status")]
@@ -221,11 +265,11 @@ public class CommentsController : ControllerBase
     }
 
     /// <summary>
-    /// Add a reaction to a comment
+    /// Toggle a reaction on a comment (Add/Remove/Replace)
     /// </summary>
     [HttpPost("{commentId}/reactions")]
     [Authorize]
-    public async Task<ActionResult<Reaction>> AddReaction(int commentId, [FromBody] AddReactionRequest request)
+    public async Task<ActionResult> ToggleReaction(int commentId, [FromBody] AddReactionRequest request)
     {
         var comment = await _context.Comments
             .Include(c => c.Reactions)
@@ -249,13 +293,42 @@ public class CommentsController : ControllerBase
             return Unauthorized("User not found");
         }
 
-        // Check if this user already reacted with this emoji (prevent duplicates)
+        // Check if this user already has ANY reaction on this comment
         var existingReaction = comment.Reactions
-            .FirstOrDefault(r => r.Emoji == request.Emoji && r.UserId == userId);
+            .FirstOrDefault(r => r.UserId == userId);
 
         if (existingReaction != null)
         {
-            return BadRequest("You've already reacted with this emoji.");
+            // If same emoji, remove it (Toggle OFF)
+            if (existingReaction.Emoji == request.Emoji)
+            {
+                _context.Reactions.Remove(existingReaction);
+                await _context.SaveChangesAsync();
+
+                await _hubContext.Clients.All.SendAsync("ReactionRemoved", new ReactionMessage
+                {
+                    Action = "remove",
+                    CommentId = commentId,
+                    Reaction = existingReaction,
+                    Timestamp = DateTime.UtcNow
+                });
+
+                return Ok(new { status = "removed" });
+            }
+            else
+            {
+                // If different emoji, remove old and add new (Replace)
+                _context.Reactions.Remove(existingReaction);
+                
+                // Notify removal of old
+                await _hubContext.Clients.All.SendAsync("ReactionRemoved", new ReactionMessage
+                {
+                    Action = "remove",
+                    CommentId = commentId,
+                    Reaction = existingReaction,
+                    Timestamp = DateTime.UtcNow
+                });
+            }
         }
 
         var reaction = new Reaction
@@ -284,7 +357,7 @@ public class CommentsController : ControllerBase
             Timestamp = DateTime.UtcNow
         });
 
-        return Ok(reaction);
+        return Ok(new { status = "added", reaction });
     }
 
     /// <summary>
@@ -421,6 +494,15 @@ public record CreateCommentRequest
 public record UpdateStatusRequest
 {
     public string Status { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// Request model for updating a comment
+/// </summary>
+public record UpdateCommentRequest
+{
+    public string Content { get; init; } = string.Empty;
+    public string? Label { get; init; }
 }
 
 /// <summary>
