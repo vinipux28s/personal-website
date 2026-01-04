@@ -30,6 +30,11 @@ public class Comment
     public User? User { get; set; }
     
     /// <summary>
+    /// The title of the issue/comment
+    /// </summary>
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>
     /// The comment content (supports Markdown)
     /// </summary>
     public string Content { get; set; } = string.Empty;

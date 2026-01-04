@@ -114,6 +114,10 @@ namespace LogicCommandCenter.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("UserAgent")
                         .HasColumnType("text");
 

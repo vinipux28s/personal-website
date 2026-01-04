@@ -152,6 +152,7 @@ public class CommentsController : ControllerBase
             UserId = user.Id,
             AuthorName = user.Name,
             AuthorEmail = user.Email,
+            Title = request.Title?.Trim() ?? string.Empty,
             Content = request.Content.Trim(),
             Label = label,
             Status = "open",
@@ -208,6 +209,11 @@ public class CommentsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(request.Content))
         {
             comment.Content = request.Content;
+
+        if (!string.IsNullOrWhiteSpace(request.Title))
+        {
+            comment.Title = request.Title;
+        }
         }
         
         if (request.Label != null) 
@@ -397,6 +403,48 @@ public class CommentsController : ControllerBase
     }
 
     /// <summary>
+    /// Delete a comment (Admin or Author)
+    /// </summary>
+    [HttpDelete("{id}")]
+    [Authorize]
+    public async Task<ActionResult> DeleteComment(int id)
+    {
+        var comment = await _context.Comments.FindAsync(id);
+        if (comment == null)
+        {
+            return NotFound();
+        }
+
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var isAdmin = User.FindFirst("IsAdmin")?.Value == "True";
+
+        // Check permissions: Author or Admin
+        if (comment.UserId != userId && !isAdmin)
+        {
+            return Forbid();
+        }
+
+        _context.Comments.Remove(comment);
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Comment {CommentId} deleted by {UserId}", id, userId);
+
+        // Broadcast deletion
+        await _hubContext.Clients.All.SendAsync("CommentDeleted", new
+        {
+            CommentId = id,
+            Timestamp = DateTime.UtcNow
+        });
+
+        return NoContent();
+    }
+
+    /// <summary>
     /// Get comment count for display
     /// </summary>
     [HttpGet("count")]
@@ -505,6 +553,7 @@ public class UserDto
 public class CommentDto
 {
     public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
     public string AuthorName { get; set; } = string.Empty;
     public string? AuthorEmail { get; set; }
     public UserDto? User { get; set; }
@@ -527,6 +576,7 @@ public class CommentDto
 /// </summary>
 public record CreateCommentRequest
 {
+    public string Title { get; init; } = string.Empty;
     public string? AuthorName { get; init; }
     public string? AuthorEmail { get; init; }
     public string Content { get; init; } = string.Empty;
@@ -547,6 +597,7 @@ public record UpdateStatusRequest
 /// </summary>
 public record UpdateCommentRequest
 {
+    public string Title { get; init; } = string.Empty;
     public string Content { get; init; } = string.Empty;
     public string? Label { get; init; }
     public string? Project { get; init; }
