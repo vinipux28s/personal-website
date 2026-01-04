@@ -18,7 +18,22 @@ public class Comment
     /// Optional email for notifications
     /// </summary>
     public string? AuthorEmail { get; set; }
+
+    /// <summary>
+    /// The user who created the comment
+    /// </summary>
+    public Guid? UserId { get; set; }
     
+    /// <summary>
+    /// Navigation property to the user
+    /// </summary>
+    public User? User { get; set; }
+    
+    /// <summary>
+    /// The title of the issue/comment
+    /// </summary>
+    public string Title { get; set; } = string.Empty;
+
     /// <summary>
     /// The comment content (supports Markdown)
     /// </summary>
@@ -30,14 +45,34 @@ public class Comment
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     
     /// <summary>
-    /// Issue label/type (bug, suggestion, feedback, question, feature)
+    /// Issue labels/types (bug, suggestion, feedback, question, feature)
     /// </summary>
-    public string Label { get; set; } = "feedback";
+    public List<string> Labels { get; set; } = new();
+
+    /// <summary>
+    /// Whether the issue is pinned to the top
+    /// </summary>
+    public bool IsPinned { get; set; } = false;
     
     /// <summary>
     /// Issue status (open, in-progress, resolved, closed)
     /// </summary>
     public string Status { get; set; } = "open";
+
+    /// <summary>
+    /// The projects this issue is related to
+    /// </summary>
+    public List<string> Projects { get; set; } = new();
+
+    /// <summary>
+    /// The user assigned to this issue
+    /// </summary>
+    public Guid? AssigneeId { get; set; }
+
+    /// <summary>
+    /// Navigation property to the assignee
+    /// </summary>
+    public User? Assignee { get; set; }
     
     /// <summary>
     /// Parent comment ID for threaded replies (null for top-level comments)
@@ -103,6 +138,16 @@ public class Reaction
     /// Name of the person who reacted (optional for anonymous reactions)
     /// </summary>
     public string? ReactorName { get; set; }
+
+    /// <summary>
+    /// The user who reacted
+    /// </summary>
+    public Guid? UserId { get; set; }
+    
+    /// <summary>
+    /// Navigation property to the user
+    /// </summary>
+    public User? User { get; set; }
     
     /// <summary>
     /// When the reaction was added

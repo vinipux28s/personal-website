@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { MessageSquare, Send, ThumbsUp, Heart, Smile, Zap, Trophy, Star } from 'lucide-react';
+import { MessageSquare, Send, ThumbsUp, Heart, Smile, Zap, Trophy, Star, LogIn, Github } from 'lucide-react';
 import { toast } from 'sonner';
 import { useGuestbookHub } from '../api/guestbookHub';
 import { apiConfig } from '../api/config';
+import { useAuth } from '../context/AuthContext';
 import type { Comment, CreateCommentRequest, AddReactionRequest } from '../types/guestbook';
 
 const AVAILABLE_EMOJIS = [
@@ -16,8 +17,7 @@ const AVAILABLE_EMOJIS = [
 ];
 
 export function PeerReviewGuestbook() {
-  const [authorName, setAuthorName] = useState('');
-  const [authorEmail, setAuthorEmail] = useState('');
+  const { user, login, token } = useAuth();
   const [content, setContent] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -48,10 +48,8 @@ export function PeerReviewGuestbook() {
     // Listen for reaction events from SignalR
     const checkForUserReactions = () => {
       comments.forEach((comment) => {
-        // Check if this comment belongs to the current user (by name or email)
-        const isUserComment = 
-          comment.authorName === authorName || 
-          (authorEmail && comment.authorEmail === authorEmail);
+        // Check if this comment belongs to the current user
+        const isUserComment = user && (comment.user?.id === user.id || comment.authorName === user.name);
 
         if (isUserComment && comment.reactions.length > 0) {
           // Get the most recent reaction
@@ -60,6 +58,11 @@ export function PeerReviewGuestbook() {
           
           // Show toast only for recent reactions (within last 5 seconds) to avoid spam on page load
           if (timeSinceReaction < 5000) {
+            // Don't show toast if the reactor is the current user
+            if (user && latestReaction.user?.id === user.id) {
+              return;
+            }
+
             const reactorName = latestReaction.reactorName || 'Someone';
             toast.success(
               `${reactorName} reacted ${latestReaction.emoji} to your comment`,
@@ -73,13 +76,18 @@ export function PeerReviewGuestbook() {
     };
 
     checkForUserReactions();
-  }, [comments, authorName, authorEmail]);
+  }, [comments, user]);
 
   const handleSubmitComment = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!authorName.trim() || !content.trim()) {
-      toast.error('Please provide your name and a comment');
+    if (!user) {
+      toast.error('Please login to post');
+      return;
+    }
+
+    if (!content.trim()) {
+      toast.error('Please provide a comment');
       return;
     }
 
@@ -87,14 +95,15 @@ export function PeerReviewGuestbook() {
 
     try {
       const request: CreateCommentRequest = {
-        authorName: authorName.trim(),
-        authorEmail: authorEmail.trim() || undefined,
         content: content.trim(),
       };
 
       const response = await fetch(`${apiConfig.baseUrl}/api/comments`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(request),
       });
 
@@ -114,15 +123,21 @@ export function PeerReviewGuestbook() {
   };
 
   const handleAddReaction = async (commentId: number, emoji: string) => {
+    if (!user) {
+        toast.error('Please login to react');
+        return;
+    }
     try {
       const request: AddReactionRequest = {
         emoji,
-        reactorName: authorName.trim() || undefined,
       };
 
       const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}/reactions`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(request),
       });
 
@@ -131,7 +146,7 @@ export function PeerReviewGuestbook() {
         throw new Error(error.message || 'Failed to add reaction');
       }
 
-      toast.success('Reaction added!');
+      // toast.success('Reaction added!');
     } catch (error: any) {
       console.error('Failed to add reaction:', error);
       toast.error(error.message || 'Failed to add reaction');
@@ -194,23 +209,40 @@ export function PeerReviewGuestbook() {
             className="mb-6 overflow-hidden rounded-lg border border-white/10 bg-white/5"
           >
             <div className="space-y-3 p-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <input
-                  type="text"
-                  placeholder="Your name *"
-                  value={authorName}
-                  onChange={(e) => setAuthorName(e.target.value)}
-                  className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-[#0070f3]/50 focus:outline-none"
-                  required
-                />
-                <input
-                  type="email"
-                  placeholder="Email (optional, for notifications)"
-                  value={authorEmail}
-                  onChange={(e) => setAuthorEmail(e.target.value)}
-                  className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-gray-500 focus:border-[#0070f3]/50 focus:outline-none"
-                />
-              </div>
+              {!user ? (
+                <div className="flex items-center justify-between rounded-lg border border-white/10 bg-white/5 p-3">
+                  <span className="text-sm text-gray-400">Please login to post</span>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => login('github')}
+                      className="flex items-center gap-2 rounded-md bg-[#24292e] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2f363d]"
+                    >
+                      <Github className="h-3.5 w-3.5" />
+                      GitHub
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => login('google')}
+                      className="flex items-center gap-2 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-gray-900 hover:bg-gray-100"
+                    >
+                      <LogIn className="h-3.5 w-3.5" />
+                      Google
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 px-1">
+                  {user.avatarUrl ? (
+                    <img src={user.avatarUrl} alt={user.name} className="h-5 w-5 rounded-full" />
+                  ) : (
+                    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-500 text-[10px] font-bold text-white">
+                      {user.name.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <span className="text-sm font-medium text-white">{user.name}</span>
+                </div>
+              )}
               <textarea
                 placeholder="Write your comment... (Markdown supported)"
                 value={content}

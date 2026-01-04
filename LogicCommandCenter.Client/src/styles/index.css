@@ -179,7 +179,10 @@ html, body, * {
   }
 }
 
+.embla__slide {
+  /* Styles handled by Framer Motion in component */
+}
+
 .embla__slide.is-snapped {
-  transform: scale(1);
-  opacity: 1;
+  /* Styles handled by Framer Motion in component */
 }

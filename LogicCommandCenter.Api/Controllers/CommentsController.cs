@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using LogicCommandCenter.Api.Data;
 using LogicCommandCenter.Api.Models;
 using LogicCommandCenter.Api.Hubs;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace LogicCommandCenter.Api.Controllers;
 
@@ -35,14 +37,25 @@ public class CommentsController : ControllerBase
     public async Task<ActionResult<IEnumerable<CommentDto>>> GetComments([FromQuery] int? limit = null, [FromQuery] bool includeAdmin = false)
     {
         var query = _context.Comments
+            .Include(c => c.User)
+            .Include(c => c.Assignee)
             .Include(c => c.Reactions)
+                .ThenInclude(r => r.User)
+            .Include(c => c.Replies)
+                .ThenInclude(r => r.User)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.Reactions)
+                    .ThenInclude(rr => rr.User)
+            .Include(c => c.Replies)
+                .ThenInclude(r => r.Replies)
+                    .ThenInclude(rr => rr.User)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.Replies)
                     .ThenInclude(rr => rr.Reactions)
+                        .ThenInclude(rrr => rrr.User)
             .Where(c => c.ParentId == null) // Only top-level comments
-            .OrderByDescending(c => c.CreatedAt);
+            .OrderByDescending(c => c.IsPinned)
+            .ThenByDescending(c => c.CreatedAt);
 
         var comments = limit.HasValue 
             ? await query.Take(limit.Value).ToListAsync()
@@ -59,11 +72,18 @@ public class CommentsController : ControllerBase
     public async Task<ActionResult<CommentDto>> GetComment(int id, [FromQuery] bool includeAdmin = false)
     {
         var comment = await _context.Comments
+            .Include(c => c.User)
+            .Include(c => c.Assignee)
             .Include(c => c.Reactions)
+                .ThenInclude(r => r.User)
+            .Include(c => c.Replies)
+                .ThenInclude(r => r.User)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.Reactions)
+                    .ThenInclude(rr => rr.User)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.Replies)
+                    .ThenInclude(rr => rr.User)
             .FirstOrDefaultAsync(c => c.Id == id);
 
         if (comment == null)
@@ -78,12 +98,13 @@ public class CommentsController : ControllerBase
     /// Create a new comment/issue
     /// </summary>
     [HttpPost]
+    [Authorize]
     public async Task<ActionResult<CommentDto>> PostComment([FromBody] CreateCommentRequest request)
     {
         // Basic validation
-        if (string.IsNullOrWhiteSpace(request.AuthorName) || string.IsNullOrWhiteSpace(request.Content))
+        if (string.IsNullOrWhiteSpace(request.Content))
         {
-            return BadRequest("Author name and content are required.");
+            return BadRequest("Content is required.");
         }
 
         if (request.Content.Length > 2000)
@@ -91,12 +112,25 @@ public class CommentsController : ControllerBase
             return BadRequest("Comment content must be 2000 characters or less.");
         }
 
-        // Validate label
-        var validLabels = new[] { "feedback", "bug", "suggestion", "question", "feature" };
-        var label = string.IsNullOrWhiteSpace(request.Label) ? "feedback" : request.Label.ToLower();
-        if (!validLabels.Contains(label))
+        // Get User
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
         {
-            label = "feedback";
+            return Unauthorized();
+        }
+
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+        {
+            return Unauthorized("User not found");
+        }
+
+        // Validate labels
+        var validLabels = new[] { "feedback", "bug", "suggestion", "question", "feature" };
+        var labels = request.Labels?.Select(l => l.ToLower()).Where(l => validLabels.Contains(l)).ToList() ?? new List<string>();
+        if (!labels.Any())
+        {
+            labels.Add("feedback");
         }
 
         // Validate parent if provided
@@ -116,10 +150,12 @@ public class CommentsController : ControllerBase
 
         var comment = new Comment
         {
-            AuthorName = request.AuthorName.Trim(),
-            AuthorEmail = request.AuthorEmail?.Trim(),
+            UserId = user.Id,
+            AuthorName = user.Name,
+            AuthorEmail = user.Email,
+            Title = request.Title?.Trim() ?? string.Empty,
             Content = request.Content.Trim(),
-            Label = label,
+            Labels = labels,
             Status = "open",
             ParentId = request.ParentId,
             IpAddress = ipAddress,
@@ -131,7 +167,10 @@ public class CommentsController : ControllerBase
         _context.Comments.Add(comment);
         await _context.SaveChangesAsync();
 
-        _logger.LogInformation("New comment created: {CommentId} by {Author} [{Label}]", comment.Id, comment.AuthorName, comment.Label);
+        // Reload comment to include User
+        await _context.Entry(comment).Reference(c => c.User).LoadAsync();
+
+        _logger.LogInformation("New comment created: {CommentId} by {Author} [{Labels}]", comment.Id, comment.AuthorName, string.Join(",", comment.Labels));
 
         // Broadcast to all connected clients via SignalR
         await _hubContext.Clients.All.SendAsync("CommentAdded", new CommentMessage
@@ -145,11 +184,101 @@ public class CommentsController : ControllerBase
     }
 
     /// <summary>
+    /// Update a comment (content, label)
+    /// </summary>
+    [HttpPut("{id}")]
+    [Authorize]
+    public async Task<ActionResult<CommentDto>> UpdateComment(int id, [FromBody] UpdateCommentRequest request)
+    {
+        var comment = await _context.Comments
+            .Include(c => c.User)
+            .Include(c => c.Assignee)
+            .FirstOrDefaultAsync(c => c.Id == id);
+        if (comment == null) return NotFound();
+
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId)) return Unauthorized();
+
+        var isAdmin = User.FindFirst("IsAdmin")?.Value == "True";
+
+        // Check permissions: Author or Admin
+        if (comment.UserId != userId && !isAdmin)
+        {
+            return Forbid();
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Content))
+        {
+            comment.Content = request.Content;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Title))
+        {
+            comment.Title = request.Title;
+        }
+        
+        if (request.Labels != null) 
+        {
+            comment.Labels = request.Labels;
+        }
+
+        if (request.Projects != null)
+        {
+            comment.Projects = request.Projects;
+        }
+
+        if (request.AssigneeId.HasValue)
+        {
+            // Verify assignee exists
+            var assignee = await _context.Users.FindAsync(request.AssigneeId.Value);
+            if (assignee != null)
+            {
+                comment.AssigneeId = request.AssigneeId.Value;
+            }
+        }
+        else if (request.AssigneeId == null && isAdmin) // Allow clearing assignee (maybe only admin?)
+        {
+             // For now, let's assume null in request means "don't change" unless we have a specific way to clear
+             // But if we want to clear, we might need a flag or explicit null handling.
+             // Let's assume if it's sent as null in JSON it might be ignored by default model binding if not present?
+             // Actually, nullable Guid? will be null if not present OR if explicitly null.
+             // To distinguish, we'd need a patch document or similar.
+             // For simplicity: If AssigneeId is NOT provided in JSON (null), we do nothing.
+             // If we want to clear, we might need a special value or a separate endpoint.
+             // Let's stick to "update if provided" for now.
+        }
+        
+        await _context.SaveChangesAsync();
+        
+        // Reload to get full object
+        await _context.Entry(comment).Reference(c => c.Assignee).LoadAsync();
+
+        await _hubContext.Clients.All.SendAsync("CommentUpdated", new 
+        {
+            CommentId = id,
+            Content = comment.Content,
+            Labels = comment.Labels,
+            Projects = comment.Projects,
+            Assignee = comment.Assignee != null ? new { comment.Assignee.Id, comment.Assignee.Name, comment.Assignee.AvatarUrl } : null,
+            Timestamp = DateTime.UtcNow
+        });
+
+        return Ok(MapToDto(comment, isAdmin));
+    }
+
+    /// <summary>
     /// Update comment status (admin only)
     /// </summary>
     [HttpPatch("{id}/status")]
+    [Authorize]
     public async Task<ActionResult<CommentDto>> UpdateStatus(int id, [FromBody] UpdateStatusRequest request)
     {
+        var isAdminClaim = User.FindFirst("IsAdmin");
+        if (isAdminClaim == null || !bool.TryParse(isAdminClaim.Value, out var isAdmin) || !isAdmin)
+        {
+            return Forbid();
+        }
+
         var comment = await _context.Comments.FindAsync(id);
         if (comment == null)
         {
@@ -179,10 +308,45 @@ public class CommentsController : ControllerBase
     }
 
     /// <summary>
-    /// Add a reaction to a comment
+    /// Toggle pin status (admin only)
+    /// </summary>
+    [HttpPost("{id}/pin")]
+    [Authorize]
+    public async Task<ActionResult<CommentDto>> TogglePin(int id)
+    {
+        var isAdminClaim = User.FindFirst("IsAdmin");
+        if (isAdminClaim == null || !bool.TryParse(isAdminClaim.Value, out var isAdmin) || !isAdmin)
+        {
+            return Forbid();
+        }
+
+        var comment = await _context.Comments.FindAsync(id);
+        if (comment == null)
+        {
+            return NotFound();
+        }
+
+        comment.IsPinned = !comment.IsPinned;
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Comment {CommentId} pin status updated to {IsPinned}", id, comment.IsPinned);
+
+        await _hubContext.Clients.All.SendAsync("CommentPinned", new 
+        {
+            CommentId = id,
+            IsPinned = comment.IsPinned,
+            Timestamp = DateTime.UtcNow
+        });
+
+        return Ok(MapToDto(comment, true));
+    }
+
+    /// <summary>
+    /// Toggle a reaction on a comment (Add/Remove/Replace)
     /// </summary>
     [HttpPost("{commentId}/reactions")]
-    public async Task<ActionResult<Reaction>> AddReaction(int commentId, [FromBody] AddReactionRequest request)
+    [Authorize]
+    public async Task<ActionResult> ToggleReaction(int commentId, [FromBody] AddReactionRequest request)
     {
         var comment = await _context.Comments
             .Include(c => c.Reactions)
@@ -193,15 +357,54 @@ public class CommentsController : ControllerBase
             return NotFound("Comment not found.");
         }
 
-        // Check if this user already reacted with this emoji (prevent duplicates)
-        if (!string.IsNullOrEmpty(request.ReactorName))
+        // Get User
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
         {
-            var existingReaction = comment.Reactions
-                .FirstOrDefault(r => r.Emoji == request.Emoji && r.ReactorName == request.ReactorName);
+            return Unauthorized();
+        }
 
-            if (existingReaction != null)
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+        {
+            return Unauthorized("User not found");
+        }
+
+        // Check if this user already has ANY reaction on this comment
+        var existingReaction = comment.Reactions
+            .FirstOrDefault(r => r.UserId == userId);
+
+        if (existingReaction != null)
+        {
+            // If same emoji, remove it (Toggle OFF)
+            if (existingReaction.Emoji == request.Emoji)
             {
-                return BadRequest("You've already reacted with this emoji.");
+                _context.Reactions.Remove(existingReaction);
+                await _context.SaveChangesAsync();
+
+                await _hubContext.Clients.All.SendAsync("ReactionRemoved", new ReactionMessage
+                {
+                    Action = "remove",
+                    CommentId = commentId,
+                    Reaction = existingReaction,
+                    Timestamp = DateTime.UtcNow
+                });
+
+                return Ok(new { status = "removed" });
+            }
+            else
+            {
+                // If different emoji, remove old and add new (Replace)
+                _context.Reactions.Remove(existingReaction);
+                
+                // Notify removal of old
+                await _hubContext.Clients.All.SendAsync("ReactionRemoved", new ReactionMessage
+                {
+                    Action = "remove",
+                    CommentId = commentId,
+                    Reaction = existingReaction,
+                    Timestamp = DateTime.UtcNow
+                });
             }
         }
 
@@ -209,12 +412,16 @@ public class CommentsController : ControllerBase
         {
             CommentId = commentId,
             Emoji = request.Emoji,
-            ReactorName = request.ReactorName,
+            ReactorName = user.Name,
+            UserId = user.Id,
             CreatedAt = DateTime.UtcNow
         };
 
         _context.Reactions.Add(reaction);
         await _context.SaveChangesAsync();
+        
+        // Reload reaction to include User
+        await _context.Entry(reaction).Reference(r => r.User).LoadAsync();
 
         _logger.LogInformation("New reaction added to comment {CommentId}: {Emoji}", commentId, request.Emoji);
 
@@ -227,7 +434,49 @@ public class CommentsController : ControllerBase
             Timestamp = DateTime.UtcNow
         });
 
-        return Ok(reaction);
+        return Ok(new { status = "added", reaction });
+    }
+
+    /// <summary>
+    /// Delete a comment (Admin or Author)
+    /// </summary>
+    [HttpDelete("{id}")]
+    [Authorize]
+    public async Task<ActionResult> DeleteComment(int id)
+    {
+        var comment = await _context.Comments.FindAsync(id);
+        if (comment == null)
+        {
+            return NotFound();
+        }
+
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var isAdmin = User.FindFirst("IsAdmin")?.Value == "True";
+
+        // Check permissions: Author or Admin
+        if (comment.UserId != userId && !isAdmin)
+        {
+            return Forbid();
+        }
+
+        _context.Comments.Remove(comment);
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation("Comment {CommentId} deleted by {UserId}", id, userId);
+
+        // Broadcast deletion
+        await _hubContext.Clients.All.SendAsync("CommentDeleted", new
+        {
+            CommentId = id,
+            Timestamp = DateTime.UtcNow
+        });
+
+        return NoContent();
     }
 
     /// <summary>
@@ -294,12 +543,17 @@ public class CommentsController : ControllerBase
         return new CommentDto
         {
             Id = comment.Id,
-            AuthorName = comment.AuthorName,
-            AuthorEmail = comment.AuthorEmail,
+            Title = comment.Title,
+            AuthorName = comment.User?.Name ?? comment.AuthorName,
+            AuthorEmail = comment.User?.Email ?? comment.AuthorEmail,
+            User = comment.User != null ? MapUserToDto(comment.User) : null,
             Content = comment.Content,
             CreatedAt = comment.CreatedAt,
-            Label = comment.Label,
+            Labels = comment.Labels,
+            IsPinned = comment.IsPinned,
             Status = comment.Status,
+            Projects = comment.Projects,
+            Assignee = comment.Assignee != null ? MapUserToDto(comment.Assignee) : null,
             ParentId = comment.ParentId,
             IpAddress = includeAdmin ? comment.IpAddress : null,
             Location = includeAdmin ? comment.Location : null,
@@ -308,6 +562,35 @@ public class CommentsController : ControllerBase
             Replies = comment.Replies?.Select(r => MapToDto(r, includeAdmin)).ToList() ?? new()
         };
     }
+
+    private static UserDto MapUserToDto(User user)
+    {
+        var avatarUrl = user.AvatarUrl;
+        
+        // Fallback for GitHub users if AvatarUrl is missing but we have ProviderId
+        if (string.IsNullOrEmpty(avatarUrl) && 
+            user.Provider?.ToLower() == "github" && 
+            !string.IsNullOrEmpty(user.ProviderId))
+        {
+            avatarUrl = $"https://avatars.githubusercontent.com/u/{user.ProviderId}?v=4";
+        }
+
+        return new UserDto 
+        { 
+            Id = user.Id, 
+            Name = user.Name, 
+            AvatarUrl = avatarUrl,
+            IsAdmin = user.IsAdmin
+        };
+    }
+}
+
+public class UserDto
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string AvatarUrl { get; set; } = string.Empty;
+    public bool IsAdmin { get; set; }
 }
 
 /// <summary>
@@ -316,12 +599,17 @@ public class CommentsController : ControllerBase
 public class CommentDto
 {
     public int Id { get; set; }
+    public string Title { get; set; } = string.Empty;
     public string AuthorName { get; set; } = string.Empty;
     public string? AuthorEmail { get; set; }
+    public UserDto? User { get; set; }
     public string Content { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
-    public string Label { get; set; } = "feedback";
+    public List<string> Labels { get; set; } = new();
+    public bool IsPinned { get; set; }
     public string Status { get; set; } = "open";
+    public List<string> Projects { get; set; } = new();
+    public UserDto? Assignee { get; set; }
     public int? ParentId { get; set; }
     public string? IpAddress { get; set; }
     public string? Location { get; set; }
@@ -335,10 +623,11 @@ public class CommentDto
 /// </summary>
 public record CreateCommentRequest
 {
-    public string AuthorName { get; init; } = string.Empty;
+    public string Title { get; init; } = string.Empty;
+    public string? AuthorName { get; init; }
     public string? AuthorEmail { get; init; }
     public string Content { get; init; } = string.Empty;
-    public string? Label { get; init; }
+    public List<string>? Labels { get; init; }
     public int? ParentId { get; init; }
 }
 
@@ -348,6 +637,18 @@ public record CreateCommentRequest
 public record UpdateStatusRequest
 {
     public string Status { get; init; } = string.Empty;
+}
+
+/// <summary>
+/// Request model for updating a comment
+/// </summary>
+public record UpdateCommentRequest
+{
+    public string Title { get; init; } = string.Empty;
+    public string Content { get; init; } = string.Empty;
+    public List<string>? Labels { get; init; }
+    public List<string>? Projects { get; init; }
+    public Guid? AssigneeId { get; init; }
 }
 
 /// <summary>
