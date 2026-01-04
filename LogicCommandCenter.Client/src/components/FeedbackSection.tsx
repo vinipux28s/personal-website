@@ -441,7 +441,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     }
   };
 
-  const handleUpdateIssue = async (commentId: number, content: string, label: CommentLabel, project?: string, assigneeId?: string) => {
+  const handleUpdateIssue = async (commentId: number, title: string, content: string, label: CommentLabel, project?: string, assigneeId?: string) => {
     try {
       const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}`, {
         method: 'PUT',
@@ -449,7 +449,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ content, label, project, assigneeId }),
+        body: JSON.stringify({ title, content, label, project, assigneeId }),
       });
 
       if (!response.ok) {
@@ -467,6 +467,43 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     } catch (error: any) {
       console.error('Failed to update issue:', error);
       toast.error('Failed to update issue');
+    }
+  };
+
+  const handleDeleteIssue = async (commentId: number) => {
+    if (!confirm('Are you sure you want to delete this issue?')) return;
+    try {
+      const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}`, {
+        method: 'DELETE',
+        headers: { 
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (!response.ok) throw new Error('Failed to delete');
+
+      setSelectedIssue(null);
+      toast.success('Issue deleted');
+    } catch (error) {
+      toast.error('Failed to delete issue');
+    }
+  };
+
+  const handleDeleteComment = async (commentId: number) => {
+    if (!confirm('Are you sure you want to delete this comment?')) return;
+    try {
+      const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}`, {
+        method: 'DELETE',
+        headers: { 
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (!response.ok) throw new Error('Failed to delete');
+
+      toast.success('Comment deleted');
+    } catch (error) {
+      toast.error('Failed to delete comment');
     }
   };
 
@@ -1201,7 +1238,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
             onClose={() => setSelectedIssue(null)}
             onAddComment={handleModalComment}
             onUpdateStatus={(status) => handleUpdateStatus(selectedIssue.id, status as CommentStatus)}
-            onUpdateIssue={(content, label, project, assigneeId) => handleUpdateIssue(selectedIssue.id, content, label, project, assigneeId)}
+            onUpdateIssue={(title, content, label, project, assigneeId) => handleUpdateIssue(selectedIssue.id, title, content, label, project, assigneeId)}
+            onDeleteIssue={() => handleDeleteIssue(selectedIssue.id)}
+            onDeleteComment={handleDeleteComment}
             onReact={handleAddReaction}
           />
         )}
