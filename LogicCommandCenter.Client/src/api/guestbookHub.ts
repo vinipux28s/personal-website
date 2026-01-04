@@ -57,30 +57,127 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
       connection.on('CommentAdded', (message: CommentMessage) => {
         console.log('New comment received:', message);
         setComments(prev => {
-          // Avoid duplicates by checking if comment already exists
-          if (prev.some(c => c.id === message.comment.id)) {
+          const newComment = message.comment;
+          
+          // Helper to recursively add reply
+          const addReply = (comments: Comment[]): Comment[] => {
+            return comments.map(c => {
+              if (c.id === newComment.parentId) {
+                // Found parent, add reply if not exists
+                if (c.replies?.some(r => r.id === newComment.id)) return c;
+                return { ...c, replies: [...(c.replies || []), newComment] };
+              }
+              // Check children
+              if (c.replies && c.replies.length > 0) {
+                return { ...c, replies: addReply(c.replies) };
+              }
+              return c;
+            });
+          };
+
+          // If it's a reply, try to add to tree
+          if (newComment.parentId) {
+            // Check if we have the parent in our tree
+            // Note: This simple check might miss deep nesting if we don't traverse, 
+            // but the recursive map above handles traversal.
+            // We just need to know if the update actually happened.
+            // For now, we just run the update. If parent isn't found (e.g. not loaded), 
+            // we might want to add it to top level or ignore? 
+            // Usually we ignore orphans or fetch parent. 
+            // Here we assume parent is loaded if user is replying to it.
+            return addReply(prev);
+          }
+
+          // Top level comment
+          if (prev.some(c => c.id === newComment.id)) {
             return prev;
           }
-          return [message.comment, ...prev];
+          return [newComment, ...prev];
         });
       });
 
       // Handle new reactions
       connection.on('ReactionAdded', (message: ReactionMessage) => {
         console.log('New reaction received:', message);
-        setComments(prev => prev.map(comment => {
-          if (comment.id === message.commentId) {
-            // Avoid duplicates
-            if (comment.reactions.some(r => r.id === message.reaction.id)) {
-              return comment;
-            }
-            return {
-              ...comment,
-              reactions: [...comment.reactions, message.reaction]
-            };
-          }
-          return comment;
-        }));
+        setComments(prev => {
+          const updateReactions = (comments: Comment[]): Comment[] => {
+            return comments.map(c => {
+              if (c.id === message.commentId) {
+                // Avoid duplicates
+                if (c.reactions.some(r => r.id === message.reaction.id)) {
+                  return c;
+                }
+                return {
+                  ...c,
+                  reactions: [...c.reactions, message.reaction]
+                };
+              }
+              if (c.replies && c.replies.length > 0) {
+                return { ...c, replies: updateReactions(c.replies) };
+              }
+              return c;
+            });
+          };
+          return updateReactions(prev);
+        });
+      });
+
+      // Handle reaction removal
+      connection.on('ReactionRemoved', (message: ReactionMessage) => {
+        console.log('Reaction removed:', message);
+        setComments(prev => {
+          const removeReaction = (comments: Comment[]): Comment[] => {
+            return comments.map(c => {
+              if (c.id === message.commentId) {
+                return {
+                  ...c,
+                  reactions: c.reactions.filter(r => r.id !== message.reaction.id)
+                };
+              }
+              if (c.replies && c.replies.length > 0) {
+                return { ...c, replies: removeReaction(c.replies) };
+              }
+              return c;
+            });
+          };
+          return removeReaction(prev);
+        });
+      });
+
+      // Handle comment updates
+      connection.on('CommentUpdated', (data: { CommentId: number, Content: string, Label: string }) => {
+        setComments(prev => {
+          const updateComment = (comments: Comment[]): Comment[] => {
+            return comments.map(c => {
+              if (c.id === data.CommentId) {
+                return { ...c, content: data.Content, label: data.Label as any };
+              }
+              if (c.replies && c.replies.length > 0) {
+                return { ...c, replies: updateComment(c.replies) };
+              }
+              return c;
+            });
+          };
+          return updateComment(prev);
+        });
+      });
+
+      // Handle status updates
+      connection.on('CommentStatusChanged', (data: { CommentId: number, Status: string }) => {
+        setComments(prev => {
+          const updateStatus = (comments: Comment[]): Comment[] => {
+            return comments.map(c => {
+              if (c.id === data.CommentId) {
+                return { ...c, status: data.Status as any };
+              }
+              if (c.replies && c.replies.length > 0) {
+                return { ...c, replies: updateStatus(c.replies) };
+              }
+              return c;
+            });
+          };
+          return updateStatus(prev);
+        });
       });
 
       // Handle connection updates

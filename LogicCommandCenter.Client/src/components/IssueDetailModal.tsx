@@ -1,0 +1,490 @@
+import { useState, useEffect, useRef } from 'react';
+import { motion } from 'motion/react';
+import { 
+  X, MessageSquare, Bug, Lightbulb, HelpCircle, Sparkles, 
+  CheckCircle, Circle, User as UserIcon, Tag, Folder,
+  Smile, ChevronDown, MoreHorizontal, Bold, Italic, Code, Link as LinkIcon, List, ListOrdered
+} from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { formatDistanceToNow } from 'date-fns';
+import type { Comment, CommentLabel } from '../types/guestbook';
+import { useAuth } from '../context/AuthContext';
+import { toast } from 'sonner';
+
+const LABEL_ICONS: Record<CommentLabel, React.ReactNode> = {
+  feedback: <MessageSquare className="h-3 w-3" />,
+  bug: <Bug className="h-3 w-3" />,
+  suggestion: <Lightbulb className="h-3 w-3" />,
+  question: <HelpCircle className="h-3 w-3" />,
+  feature: <Sparkles className="h-3 w-3" />,
+};
+
+const LABEL_COLORS: Record<CommentLabel, { bg: string, text: string, border: string }> = {
+  feedback: { bg: 'bg-blue-500/10', text: 'text-blue-400', border: 'border-blue-500/20' },
+  bug: { bg: 'bg-red-500/10', text: 'text-red-400', border: 'border-red-500/20' },
+  suggestion: { bg: 'bg-green-500/10', text: 'text-green-400', border: 'border-green-500/20' },
+  question: { bg: 'bg-yellow-500/10', text: 'text-yellow-400', border: 'border-yellow-500/20' },
+  feature: { bg: 'bg-purple-500/10', text: 'text-purple-400', border: 'border-purple-500/20' },
+};
+
+interface IssueDetailModalProps {
+  issue: Comment;
+  isOpen: boolean;
+  onClose: () => void;
+  onAddComment: (content: string, parentId?: number) => Promise<void>;
+  onReact: (commentId: number, emoji: string) => Promise<void>;
+  onUpdateStatus?: (status: string) => Promise<void>;
+}
+
+export function IssueDetailModal({ 
+  issue, 
+  isOpen, 
+  onClose, 
+  onAddComment, 
+  onReact,
+  onUpdateStatus 
+}: IssueDetailModalProps) {
+  const { user } = useAuth();
+  const [newComment, setNewComment] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Markdown formatting helpers
+  const insertMarkdown = (prefix: string, suffix: string = '') => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = newComment.substring(start, end);
+    const beforeText = newComment.substring(0, start);
+    const afterText = newComment.substring(end);
+
+    const newText = beforeText + prefix + selectedText + suffix + afterText;
+    setNewComment(newText);
+
+    // Set cursor position after the inserted markdown
+    setTimeout(() => {
+      textarea.focus();
+      const newCursorPos = start + prefix.length + selectedText.length;
+      textarea.setSelectionRange(newCursorPos, newCursorPos);
+    }, 0);
+  };
+
+  const handleBold = () => insertMarkdown('**', '**');
+  const handleItalic = () => insertMarkdown('*', '*');
+  const handleCode = () => insertMarkdown('`', '`');
+  const handleLink = () => insertMarkdown('[', '](url)');
+  const handleOrderedList = () => insertMarkdown('1. ');
+  const handleUnorderedList = () => insertMarkdown('- ');
+
+  // Close on escape
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [onClose]);
+
+  // Close on click outside
+  const handleBackdropClick = (e: React.MouseEvent) => {
+    if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
+      onClose();
+    }
+  };
+
+  const handleSubmitComment = async () => {
+    if (!newComment.trim()) return;
+    setIsSubmitting(true);
+    try {
+      await onAddComment(newComment, issue.id);
+      setNewComment('');
+      toast.success('Comment added');
+    } catch (error) {
+      toast.error('Failed to add comment');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  const isOpenStatus = issue.status === 'open';
+  const createdDate = new Date(issue.createdAt);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto" onClick={handleBackdropClick}>
+      <motion.div 
+        ref={modalRef}
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        className="bg-[#0d1117] w-full max-w-5xl rounded-xl border border-[#30363d] shadow-2xl flex flex-col max-h-[90vh]"
+      >
+        {/* Header */}
+        <div className="p-6 border-b border-[#30363d]">
+          <div className="flex justify-between items-start gap-4">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-2">
+                <h2 className="text-2xl font-semibold text-white">
+                  {issue.content.split('\n')[0].replace(/^Title:\s*/i, '')}
+                </h2>
+                <span className="text-2xl font-light text-gray-500">#{issue.id}</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-gray-400 flex-wrap">
+                <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium border ${isOpenStatus ? 'bg-[#238636] text-white border-transparent' : 'bg-[#8957e5] text-white border-transparent'}`}>
+                  {isOpenStatus ? <Circle className="h-4 w-4" /> : <CheckCircle className="h-4 w-4" />}
+                  <span className="capitalize">{issue.status}</span>
+                </span>
+                <span className="font-medium text-white">{issue.authorName}</span>
+                <span>opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })}</span>
+                <span>·</span>
+                <span>{issue.replies?.length || 0} comments</span>
+              </div>
+            </div>
+            <button onClick={onClose} className="text-gray-400 hover:text-white p-1">
+              <X className="h-6 w-6" />
+            </button>
+          </div>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto p-6">
+          <div className="flex flex-col lg:flex-row gap-8">
+            {/* Main Timeline */}
+            <div className="flex-1 space-y-6">
+              {/* Original Issue Body */}
+              <CommentItem 
+                comment={issue} 
+                isOriginalPost={true} 
+                onReact={onReact}
+                currentUserId={user?.id}
+                showReplies={false}
+              />
+
+              {/* Timeline Divider */}
+              <div className="relative py-2">
+                <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                  <div className="w-full border-t border-[#30363d]"></div>
+                </div>
+              </div>
+
+              {/* Comments */}
+              {issue.replies?.map((reply) => (
+                <CommentItem 
+                  key={reply.id} 
+                  comment={reply} 
+                  onReact={onReact}
+                  onReply={onAddComment}
+                  currentUserId={user?.id}
+                />
+              ))}
+
+              {/* New Comment Box */}
+              <div className="flex gap-4 pt-4">
+                <div className="flex-shrink-0">
+                  {user?.avatarUrl ? (
+                    <img src={user.avatarUrl} alt={user.name} className="h-10 w-10 rounded-full border border-[#30363d]" />
+                  ) : (
+                    <div className="h-10 w-10 rounded-full bg-[#21262d] border border-[#30363d] flex items-center justify-center">
+                      <UserIcon className="h-5 w-5 text-gray-400" />
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1">
+                  <div className="bg-[#0d1117] border border-[#30363d] rounded-md overflow-hidden focus-within:border-[#58a6ff] focus-within:ring-1 focus-within:ring-[#58a6ff]">
+                    <div className="bg-[#161b22] px-2 py-2 border-b border-[#30363d] flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowPreview(false)}
+                          className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${!showPreview ? 'bg-[#30363d] text-white' : 'text-gray-400 hover:text-white'}`}
+                        >
+                          Write
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setShowPreview(true)}
+                          className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${showPreview ? 'bg-[#30363d] text-white' : 'text-gray-400 hover:text-white'}`}
+                        >
+                          Preview
+                        </button>
+                      </div>
+                      {!showPreview && (
+                        <div className="flex items-center gap-1">
+                          <button onClick={handleBold} className="p-1 text-gray-400 hover:text-white rounded hover:bg-[#30363d]" title="Bold">
+                            <Bold className="h-3.5 w-3.5" />
+                          </button>
+                          <button onClick={handleItalic} className="p-1 text-gray-400 hover:text-white rounded hover:bg-[#30363d]" title="Italic">
+                            <Italic className="h-3.5 w-3.5" />
+                          </button>
+                          <button onClick={handleCode} className="p-1 text-gray-400 hover:text-white rounded hover:bg-[#30363d]" title="Code">
+                            <Code className="h-3.5 w-3.5" />
+                          </button>
+                          <button onClick={handleLink} className="p-1 text-gray-400 hover:text-white rounded hover:bg-[#30363d]" title="Link">
+                            <LinkIcon className="h-3.5 w-3.5" />
+                          </button>
+                          <div className="w-px h-4 bg-[#30363d] mx-1" />
+                          <button onClick={handleUnorderedList} className="p-1 text-gray-400 hover:text-white rounded hover:bg-[#30363d]" title="Bullet List">
+                            <List className="h-3.5 w-3.5" />
+                          </button>
+                          <button onClick={handleOrderedList} className="p-1 text-gray-400 hover:text-white rounded hover:bg-[#30363d]" title="Numbered List">
+                            <ListOrdered className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    
+                    {showPreview ? (
+                      <div className="p-4 min-h-[120px] prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[#161b22] prose-pre:border prose-pre:border-[#30363d]">
+                        {newComment ? (
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>{newComment}</ReactMarkdown>
+                        ) : (
+                          <span className="text-gray-500 italic">Nothing to preview</span>
+                        )}
+                      </div>
+                    ) : (
+                      <textarea
+                        ref={textareaRef}
+                        value={newComment}
+                        onChange={(e) => setNewComment(e.target.value)}
+                        placeholder="Leave a comment"
+                        className="w-full bg-[#0d1117] text-white p-4 min-h-[120px] focus:outline-none text-sm font-mono"
+                      />
+                    )}
+                    
+                    <div className="bg-[#161b22] px-4 py-2 border-t border-[#30363d] flex justify-end items-center gap-2">
+                      {isOpenStatus && (
+                        <button 
+                          onClick={() => onUpdateStatus?.('closed')}
+                          className="px-4 py-1.5 text-sm font-medium text-[#f85149] hover:bg-[#f85149]/10 rounded-md border border-[#30363d] transition-colors flex items-center gap-2"
+                        >
+                          <CheckCircle className="h-4 w-4" />
+                          Close issue
+                        </button>
+                      )}
+                      <button
+                        onClick={handleSubmitComment}
+                        disabled={!newComment.trim() || isSubmitting}
+                        className="px-4 py-1.5 text-sm font-medium text-white bg-[#238636] hover:bg-[#2ea043] disabled:opacity-50 disabled:cursor-not-allowed rounded-md transition-colors"
+                      >
+                        {isSubmitting ? 'Commenting...' : 'Comment'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Sidebar */}
+            <div className="w-full lg:w-72 space-y-6">
+              {/* Assignees */}
+              <div className="border-b border-[#30363d] pb-4">
+                <div className="flex justify-between items-center mb-2 text-sm font-semibold text-gray-400 hover:text-[#58a6ff] cursor-pointer group">
+                  <span>Assignees</span>
+                  <Tag className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </div>
+                <div className="flex items-center gap-2 text-sm text-white">
+                  <img src="/profile.jpg" alt="Assignee" className="h-5 w-5 rounded-full" />
+                  <span>viniw</span>
+                </div>
+              </div>
+
+              {/* Labels */}
+              <div className="border-b border-[#30363d] pb-4">
+                <div className="flex justify-between items-center mb-2 text-sm font-semibold text-gray-400 hover:text-[#58a6ff] cursor-pointer group">
+                  <span>Labels</span>
+                  <Tag className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs ${LABEL_COLORS[issue.label]?.bg} ${LABEL_COLORS[issue.label]?.text} border ${LABEL_COLORS[issue.label]?.border}`}>
+                    {LABEL_ICONS[issue.label]}
+                    <span className="capitalize">{issue.label}</span>
+                  </span>
+                </div>
+              </div>
+
+              {/* Projects */}
+              <div className="border-b border-[#30363d] pb-4">
+                <div className="flex justify-between items-center mb-2 text-sm font-semibold text-gray-400 hover:text-[#58a6ff] cursor-pointer group">
+                  <span>Projects</span>
+                  <Folder className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </div>
+                <div className="text-sm text-white">
+                  None yet
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+interface CommentItemProps {
+  comment: Comment;
+  isOriginalPost?: boolean;
+  onReact: (commentId: number, emoji: string) => Promise<void>;
+  onReply?: (content: string, parentId: number) => Promise<void>;
+  currentUserId?: string;
+  showReplies?: boolean;
+}
+
+function CommentItem({ comment, isOriginalPost, onReact, onReply, currentUserId, showReplies = true }: CommentItemProps) {
+  const [visibleReplies, setVisibleReplies] = useState(5);
+
+  // Let's handle replies-to-replies (depth > 1)
+  const hasReplies = showReplies && comment.replies && comment.replies.length > 0;
+  
+  const REACTION_EMOJIS = ['👍', '👎', '😄', '🎉', '😕', '❤️', '🚀', '👀'];
+
+  return (
+    <div className="group relative">
+      <div className={`relative ${!isOriginalPost ? 'ml-0' : ''}`}>
+        {/* Timeline connector line */}
+        {!isOriginalPost && (
+          <div className="absolute left-5 top-0 bottom-0 w-0.5 bg-[#30363d] -z-10"></div>
+        )}
+
+        <div className="flex gap-4">
+          {/* Avatar */}
+          <div className="flex-shrink-0 relative z-10">
+            {comment.user?.avatarUrl ? (
+              <img src={comment.user.avatarUrl} alt={comment.authorName} className="h-10 w-10 rounded-full border border-[#30363d]" />
+            ) : (
+              <div className="h-10 w-10 rounded-full bg-[#21262d] border border-[#30363d] flex items-center justify-center">
+                <UserIcon className="h-5 w-5 text-gray-400" />
+              </div>
+            )}
+          </div>
+
+          {/* Comment Box */}
+          <div className={`flex-1 min-w-0 border rounded-md ${isOriginalPost ? 'border-[#30363d] bg-[#0d1117]' : 'border-[#30363d] bg-[#0d1117]'}`}>
+            {/* Header */}
+            <div className={`px-4 py-2 border-b border-[#30363d] bg-[#161b22] rounded-t-md flex items-center justify-between`}>
+              <div className="flex items-center gap-2 text-sm text-gray-400">
+                <span className="font-semibold text-white">{comment.authorName}</span>
+                <span>commented {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}</span>
+                {comment.user?.isAdmin && (
+                  <span className="px-1.5 py-0.5 rounded-full border border-[#30363d] text-xs font-medium text-gray-400">
+                    Owner
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="relative group/reactions">
+                  <button className="p-1 text-gray-400 hover:text-white rounded-md hover:bg-[#30363d]">
+                    <Smile className="h-4 w-4" />
+                  </button>
+                  {/* Emoji Picker Popup */}
+                  <div className="absolute right-0 top-full mt-2 w-64 bg-[#161b22] border border-[#30363d] rounded-lg shadow-xl p-2 hidden group-hover/reactions:grid grid-cols-4 gap-1 z-50">
+                    {REACTION_EMOJIS.map(emoji => (
+                      <button
+                        key={emoji}
+                        onClick={() => onReact(comment.id, emoji)}
+                        className={`p-2 hover:bg-[#30363d] rounded text-lg flex justify-center items-center ${
+                          comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId) 
+                            ? 'bg-[#1f6feb]/20 border border-[#1f6feb]/50' 
+                            : ''
+                        }`}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {onReply && (
+                  <button className="p-1 text-gray-400 hover:text-white rounded-md hover:bg-[#30363d]">
+                    <MoreHorizontal className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Body */}
+            <div className="p-4 text-sm text-white overflow-hidden">
+              <div className="prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[#161b22] prose-pre:border prose-pre:border-[#30363d]">
+                <ReactMarkdown 
+                  remarkPlugins={[remarkGfm]}
+                >
+                  {isOriginalPost 
+                    ? comment.content.split('\n').slice(1).join('\n') // Skip title line for original post
+                    : comment.content
+                  }
+                </ReactMarkdown>
+              </div>
+            </div>
+
+            {/* Reactions & Footer */}
+            <div className="px-4 py-2 flex items-center gap-2 flex-wrap">
+              {/* Reaction Pills */}
+              {(() => {
+                const reactionCounts = comment.reactions?.reduce((acc, r) => {
+                  acc[r.emoji] = (acc[r.emoji] || 0) + 1;
+                  return acc;
+                }, {} as Record<string, number>);
+
+                return Object.entries(reactionCounts || {}).map(([emoji, count]) => {
+                  const hasReacted = comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId);
+                  return (
+                    <button
+                      key={emoji}
+                      onClick={() => onReact(comment.id, emoji)}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors ${
+                        hasReacted 
+                          ? 'bg-[#1f6feb]/20 border-[#1f6feb]/50 text-[#58a6ff]' 
+                          : 'bg-[#21262d] border-transparent text-gray-400 hover:bg-[#30363d]'
+                      }`}
+                    >
+                      <span>{emoji}</span>
+                      <span>{count}</span>
+                    </button>
+                  );
+                });
+              })()}
+            </div>
+          </div>
+        </div>
+
+        {/* Nested Replies (Recursive) */}
+        {hasReplies && (
+          <div className="mt-4 ml-10 space-y-4">
+             {/* "Nested issues need to be displayed EXACTLY like parent ones - by default closed, but on click expanded" */}
+             {/* I'll interpret this as: The container for replies is collapsible? Or each reply is collapsible? */}
+             {/* Given the "Load more" requirement, I'll show a list. */}
+             
+             <div className="relative">
+                {/* Vertical line for thread */}
+                <div className="absolute left-[-20px] top-0 bottom-0 w-0.5 bg-[#30363d]"></div>
+                
+                {comment.replies.slice(0, visibleReplies).map(reply => (
+                  <CommentItem 
+                    key={reply.id} 
+                    comment={reply} 
+                    onReact={onReact} 
+                    onReply={onReply}
+                    currentUserId={currentUserId}
+                  />
+                ))}
+
+                {comment.replies.length > visibleReplies && (
+                  <button 
+                    onClick={() => setVisibleReplies(prev => prev + 5)}
+                    className="ml-4 text-xs text-[#58a6ff] hover:underline flex items-center gap-1 mt-2"
+                  >
+                    <ChevronDown className="h-3 w-3" />
+                    Load more replies ({comment.replies.length - visibleReplies} remaining)
+                  </button>
+                )}
+             </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

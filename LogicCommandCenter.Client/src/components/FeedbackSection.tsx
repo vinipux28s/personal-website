@@ -3,11 +3,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   MessageSquare,
   ChevronDown, ChevronUp, Check, CheckCircle, Circle, 
-  Bug, Lightbulb, HelpCircle, Sparkles, MapPin, Globe, Shield,
-  MoreHorizontal, Bold, Italic, Code, Link as LinkIcon, Folder,
-  Heading, List, ListOrdered, Smile, LogIn, LogOut, Github
+  Bug, Lightbulb, HelpCircle, Sparkles, Shield,
+  Bold, Italic, Code, Link as LinkIcon, Folder,
+  List, ListOrdered, LogIn, LogOut, Github
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { IssueDetailModal } from './IssueDetailModal';
 import { useGuestbookHub } from '../api/guestbookHub';
 import { apiConfig } from '../api/config';
 import { useAuth } from '../context/AuthContext';
@@ -89,13 +90,16 @@ const ASSIGNEES = [{
 }];
 const PROJECTS = [
   { id: 'personal-website', name: 'Personal Website', description: 'DotLink Project' },
-  { id: 'logic-command', name: 'Logic Command Center', description: 'Recent' }
+  { id: 'logic-command', name: 'Logic Command Center', description: 'Recent' },
+  { id: 'gym-tracker', name: 'Gym Tracker', description: 'Mobile App' },
+  { id: 'notion-sync', name: 'Notion Sync', description: 'Integration Service' }
 ];
 
 export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps) {
   const { isAdmin } = useAdmin();
   const { user, login, logout, token } = useAuth();
   const [title, setTitle] = useState('');
+  const [selectedIssue, setSelectedIssueState] = useState<Comment | null>(null);
   const [content, setContent] = useState('');
   const [label, setLabel] = useState<CommentLabel>('feedback');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -117,6 +121,43 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const { comments, setComments, activeConnections, isConnected } = useGuestbookHub({
     autoConnect: true,
   });
+
+  const setSelectedIssue = (issue: Comment | null) => {
+    setSelectedIssueState(issue);
+    const url = new URL(window.location.href);
+    if (issue) {
+      url.searchParams.set('issue', issue.id.toString());
+    } else {
+      url.searchParams.delete('issue');
+    }
+    window.history.pushState({}, '', url);
+  };
+
+  // Handle URL state for selected issue
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const issueId = params.get('issue');
+      if (issueId) {
+        const issue = comments.find(c => c.id === parseInt(issueId));
+        if (issue) setSelectedIssueState(issue);
+      } else {
+        setSelectedIssueState(null);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    
+    // Initial check
+    const params = new URLSearchParams(window.location.search);
+    const issueId = params.get('issue');
+    if (issueId && comments.length > 0) {
+       const issue = comments.find(c => c.id === parseInt(issueId));
+       if (issue) setSelectedIssueState(issue);
+    }
+
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [comments]);
 
   // Markdown formatting helpers
   const insertMarkdown = (prefix: string, suffix: string = '') => {
@@ -144,13 +185,14 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const handleItalic = () => insertMarkdown('*', '*');
   const handleCode = () => insertMarkdown('`', '`');
   const handleLink = () => insertMarkdown('[', '](url)');
-  const handleHeading = () => insertMarkdown('### ', '');
+  const handleHeading1 = () => insertMarkdown('# ', '');
+  const handleHeading2 = () => insertMarkdown('## ', '');
+  const handleHeading3 = () => insertMarkdown('### ', '');
   const handleOrderedList = () => {
     const textarea = textareaRef.current;
     if (!textarea) return;
     
     const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
     const text = textarea.value;
     const beforeCursor = text.substring(0, start);
     const lineStart = beforeCursor.lastIndexOf('\n') + 1;
@@ -163,6 +205,47 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     insertMarkdown(`${nextNum}. `, '');
   };
   const handleUnorderedList = () => insertMarkdown('* ', '');
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter') {
+      const textarea = textareaRef.current;
+      if (!textarea) return;
+
+      const start = textarea.selectionStart;
+      const text = textarea.value;
+      const beforeCursor = text.substring(0, start);
+      const lineStart = beforeCursor.lastIndexOf('\n') + 1;
+      const currentLine = text.substring(lineStart, start);
+
+      // Check for unordered list
+      if (currentLine.match(/^\*\s/)) {
+        e.preventDefault();
+        if (currentLine.trim() === '*') {
+          // Empty list item, remove it
+          const newText = text.substring(0, lineStart) + text.substring(start);
+          setContent(newText);
+        } else {
+          insertMarkdown('\n* ', '');
+        }
+        return;
+      }
+
+      // Check for ordered list
+      const orderedMatch = currentLine.match(/^(\d+)\.\s/);
+      if (orderedMatch) {
+        e.preventDefault();
+        if (currentLine.trim() === `${orderedMatch[1]}.`) {
+          // Empty list item, remove it
+          const newText = text.substring(0, lineStart) + text.substring(start);
+          setContent(newText);
+        } else {
+          const nextNum = parseInt(orderedMatch[1]) + 1;
+          insertMarkdown(`\n${nextNum}. `, '');
+        }
+        return;
+      }
+    }
+  };
 
   // Load initial comments
   useEffect(() => {
@@ -259,6 +342,35 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     }
   };
 
+  const handleModalComment = async (content: string, parentId?: number) => {
+    if (!user) {
+      toast.error('Please login to post');
+      throw new Error('Not logged in');
+    }
+    
+    try {
+      const request: CreateCommentRequest = {
+        content: content,
+        label: 'feedback',
+        parentId: parentId,
+      };
+
+      const response = await fetch(`${apiConfig.baseUrl}/api/comments`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(request),
+      });
+
+      if (!response.ok) throw new Error('Failed to post comment');
+    } catch (error) {
+      console.error('Error posting comment:', error);
+      throw error;
+    }
+  };
+
   const handleAddReaction = async (commentId: number, emoji: string) => {
     if (!user) {
       toast.error('Please login to react');
@@ -304,7 +416,10 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
       const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}/status`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
         body: JSON.stringify(request),
       });
 
@@ -339,10 +454,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     if (diffHours < 24) return `${diffHours}h ago`;
     if (diffDays < 7) return `${diffDays}d ago`;
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  };
-
-  const getReactionCount = (comment: Comment, emoji: string) => {
-    return comment.reactions.filter(r => r.emoji === emoji).length;
   };
 
   const filteredComments = comments.filter(c => {
@@ -565,11 +676,27 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                                 <div className="w-px h-5 bg-[#30363d] mx-1" />
                                 <button
                                   type="button"
-                                  onClick={handleHeading}
-                                  className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors"
-                                  title="Heading"
+                                  onClick={handleHeading1}
+                                  className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors font-bold text-xs"
+                                  title="Heading 1"
                                 >
-                                  <Heading className="h-4 w-4" />
+                                  H1
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleHeading2}
+                                  className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors font-bold text-xs"
+                                  title="Heading 2"
+                                >
+                                  H2
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={handleHeading3}
+                                  className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors font-bold text-xs"
+                                  title="Heading 3"
+                                >
+                                  H3
                                 </button>
                                 <button
                                   type="button"
@@ -593,6 +720,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                                 placeholder="Leave a comment"
                                 value={content}
                                 onChange={(e) => setContent(e.target.value)}
+                                onKeyDown={handleKeyDown}
                                 rows={8}
                                 maxLength={2000}
                                 className="w-full bg-[#0d1117] px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none resize-none"
@@ -791,12 +919,14 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                                   }}
                                   className="w-full flex items-start gap-3 px-4 py-2.5 text-xs hover:bg-[#21262d] border-b border-[#30363d] last:border-0 text-left group transition-colors"
                                 >
-                                  <div className={`w-4 h-4 flex items-center justify-center flex-shrink-0 mt-0.5 ${isSelected ? 'visible' : 'invisible group-hover:visible'}`}>
-                                    <Check className="h-4 w-4 text-white" />
+                                  <div className={`w-4 h-4 flex items-center justify-center flex-shrink-0 mt-0.5 border rounded ${isSelected ? 'bg-[#0070f3] border-[#0070f3]' : 'border-gray-600 bg-[#161b22]'}`}>
+                                    {isSelected && <Check className="h-3 w-3 text-white" />}
                                   </div>
                                   <div className="flex-1">
                                     <div className="flex items-center gap-2">
-                                      <div className={`w-2.5 h-2.5 rounded-full ${LABEL_CONFIG[l].color.replace('text-', 'bg-')}`} />
+                                      <div className={`${LABEL_CONFIG[l].color}`}>
+                                        {LABEL_ICONS[l]}
+                                      </div>
                                       <span className="font-medium text-white capitalize">{l}</span>
                                     </div>
                                     <div className="text-gray-500 mt-1 leading-relaxed">
@@ -1001,25 +1131,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                 <CommentCard
                   key={comment.id}
                   comment={comment}
-                  isAdmin={isAdmin}
-                  onReact={handleAddReaction}
-                  onUpdateStatus={handleUpdateStatus}
-                  onReply={(parentId) => {
-                    setReplyingTo(parentId);
-                    setTitle(''); // Clear title or maybe set it to "Re: ..."
-                    setContent('');
-                    setShowForm(true);
-                  }}
-                  replyingTo={replyingTo}
-                  onSubmitReply={(e, parentId) => handleSubmitComment(e, parentId)}
-                  replyContent={content}
-                  setReplyContent={setContent}
-                  isSubmitting={isSubmitting}
-                  onCancelReply={() => setReplyingTo(null)}
                   formatDate={formatDate}
-                  getReactionCount={getReactionCount}
                   isLast={index === displayedComments.length - 1}
-                  selectedProject={selectedProject}
+                  onClick={setSelectedIssue}
                 />
               ))}
             </AnimatePresence>
@@ -1048,188 +1162,40 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
           </div>
         )}
       </div>
+
+      {/* Issue Detail Modal */}
+      <AnimatePresence>
+        {selectedIssue && (
+          <IssueDetailModal
+            issue={selectedIssue}
+            isOpen={!!selectedIssue}
+            onClose={() => setSelectedIssue(null)}
+            onAddComment={handleModalComment}
+            onUpdateStatus={(status) => handleUpdateStatus(selectedIssue.id, status as CommentStatus)}
+            onReact={handleAddReaction}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
 interface CommentCardProps {
   comment: Comment;
-  isAdmin: boolean;
-  onReact: (commentId: number, emoji: string) => void;
-  onUpdateStatus: (commentId: number, status: CommentStatus) => void;
-  onReply: (parentId: number) => void;
-  replyingTo: number | null;
-  onSubmitReply: (e: React.FormEvent, parentId: number) => void;
-  replyContent: string;
-  setReplyContent: (content: string) => void;
-  isSubmitting: boolean;
-  onCancelReply: () => void;
   formatDate: (date: string) => string;
-  getReactionCount: (comment: Comment, emoji: string) => number;
-  depth?: number;
   isLast?: boolean;
-  selectedProject?: string;
+  onClick: (comment: Comment) => void;
 }
 
 function CommentCard({
   comment,
-  isAdmin,
-  onReact,
-  onUpdateStatus,
-  onReply,
-  replyingTo,
-  onSubmitReply,
-  replyContent,
-  setReplyContent,
-  isSubmitting,
-  onCancelReply,
-  selectedProject,
   formatDate,
-  getReactionCount,
-  depth = 0,
   isLast = false,
+  onClick,
 }: CommentCardProps) {
-  const { user } = useAuth();
-  const [showStatusMenu, setShowStatusMenu] = useState(false);
-  const [showReactionPicker, setShowReactionPicker] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
   const labelConfig = LABEL_CONFIG[comment.label as CommentLabel] || LABEL_CONFIG.feedback;
-  const statusConfig = STATUS_CONFIG[comment.status as CommentStatus] || STATUS_CONFIG.open;
   const isOpen = comment.status === 'open' || comment.status === 'in-progress';
   
-  // Check if current user has reacted
-  const userReaction = comment.reactions?.find(r => r.userId === user?.id || (user?.name && r.reactorName === user.name))?.emoji;
-  const AVAILABLE_REACTIONS = ['👍', '👎', '❤️', '🎉', '🚀', '👀', '😄', '😕'];
-
-  if (depth > 0) {
-    // Nested reply - Threaded styling
-    return (
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="relative pl-4 mt-3 group/reply"
-      >
-        {/* Thread line */}
-        <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-[#30363d] group-hover/reply:bg-[#58a6ff]/50 transition-colors rounded-full" />
-        
-        <div className="rounded-lg border border-[#30363d] bg-[#161b22] p-4">
-          <div className="mb-2 flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              {comment.user?.avatarUrl ? (
-                <img src={comment.user.avatarUrl} alt={comment.authorName} className="h-4 w-4 rounded-full" />
-              ) : (
-                <div className="flex h-4 w-4 items-center justify-center rounded-full bg-indigo-500 text-[8px] font-bold text-white">
-                  {comment.authorName.charAt(0).toUpperCase()}
-                </div>
-              )}
-              <span className="text-sm font-semibold text-white">{comment.authorName}</span>
-              <span className="text-xs text-gray-500">commented {formatDate(comment.createdAt)}</span>
-              
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] ${labelConfig.bgColor} ${labelConfig.color} border border-transparent`}>
-                {LABEL_ICONS[comment.label as CommentLabel]}
-                <span className="capitalize">{comment.label}</span>
-              </span>
-            </div>
-          </div>
-          
-          {isAdmin && (comment.ipAddress || comment.location) && (
-            <div className="mb-2 flex items-center gap-3 text-xs text-gray-500">
-              {comment.location && (
-                <span className="flex items-center gap-1">
-                  <MapPin className="h-3 w-3" />
-                  {comment.location}
-                </span>
-              )}
-              {comment.ipAddress && (
-                <span className="flex items-center gap-1">
-                  <Globe className="h-3 w-3" />
-                  {comment.ipAddress}
-                </span>
-              )}
-            </div>
-          )}
-          
-          <p className="whitespace-pre-wrap text-sm text-gray-300 break-words leading-relaxed">{comment.content}</p>
-          
-          <div className="mt-3 flex items-center gap-4">
-            <button
-              onClick={() => onReply(comment.id)}
-              className="flex items-center gap-1 text-xs text-gray-400 hover:text-[#58a6ff] transition-colors"
-            >
-              <MessageSquare className="h-3 w-3" />
-              Reply
-            </button>
-            
-            {/* Reactions for replies */}
-            <div className="flex items-center gap-2">
-              {AVAILABLE_REACTIONS.map(emoji => {
-                const count = getReactionCount(comment, emoji);
-                if (count === 0) return null;
-                const isUserReaction = userReaction === emoji;
-                return (
-                  <button
-                    key={emoji}
-                    onClick={() => onReact(comment.id, emoji)}
-                    className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs transition-colors ${
-                      isUserReaction 
-                        ? 'bg-[#58a6ff]/10 text-[#58a6ff] border border-[#58a6ff]/20' 
-                        : 'bg-white/5 text-gray-400 hover:bg-white/10 border border-transparent'
-                    }`}
-                  >
-                    {emoji} {count}
-                  </button>
-                );
-              })}
-              
-              {/* Add reaction button for replies */}
-              <div className="relative">
-                <button
-                  onClick={() => setShowReactionPicker(!showReactionPicker)}
-                  className="flex items-center gap-1 text-xs text-gray-400 hover:text-[#58a6ff] transition-colors opacity-0 group-hover/reply:opacity-100"
-                >
-                  <Smile className="h-3 w-3" />
-                </button>
-                
-                <AnimatePresence>
-                  {showReactionPicker && (
-                    <>
-                      <div 
-                        className="fixed inset-0 z-40" 
-                        onClick={() => setShowReactionPicker(false)} 
-                      />
-                      <motion.div
-                        initial={{ opacity: 0, scale: 0.9 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.9 }}
-                        className="absolute bottom-full left-0 mb-2 z-50 flex gap-1 p-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-xl"
-                      >
-                        {AVAILABLE_REACTIONS.map(emoji => (
-                          <button
-                            key={emoji}
-                            onClick={() => {
-                              onReact(comment.id, emoji);
-                              setShowReactionPicker(false);
-                            }}
-                            className={`p-1.5 rounded hover:bg-[#30363d] transition-colors text-lg ${
-                              userReaction === emoji ? 'bg-[#58a6ff]/20' : ''
-                            }`}
-                          >
-                            {emoji}
-                          </button>
-                        ))}
-                      </motion.div>
-                    </>
-                  )}
-                </AnimatePresence>
-              </div>
-            </div>
-          </div>
-        </div>
-      </motion.div>
-    );
-  }
-
   // GitHub-style issue list item
   return (
     <motion.div
@@ -1239,23 +1205,23 @@ function CommentCard({
       transition={{ duration: 0.3, ease: 'easeOut' }}
       className={`group ${!isLast ? 'border-b border-[#30363d]' : ''}`}
     >
-      <div className="flex gap-3 px-4 py-3 hover:bg-[#161b22] transition-colors">
+      <div className="flex gap-2 px-3 py-2 hover:bg-[#161b22] transition-colors">
         {/* Status Icon */}
-        <div className="flex-shrink-0 pt-1">
+        <div className="flex-shrink-0 pt-0.5">
           {isOpen ? (
-            <Circle className="h-4 w-4 text-[#3fb950]" />
+            <Circle className="h-3.5 w-3.5 text-[#3fb950]" />
           ) : (
-            <CheckCircle className="h-4 w-4 text-[#8957e5]" />
+            <CheckCircle className="h-3.5 w-3.5 text-[#8957e5]" />
           )}
         </div>
 
         {/* Issue Content */}
         <div className="flex-1 min-w-0">
           {/* Title and Labels */}
-          <div className="flex items-start gap-2 mb-1">
+          <div className="flex items-start gap-2 mb-0.5">
             <button
-              onClick={() => setIsExpanded(!isExpanded)}
-              className="text-sm font-semibold text-white hover:text-[#58a6ff] text-left flex-1"
+              onClick={() => onClick(comment)}
+              className="text-xs font-semibold text-white hover:text-[#58a6ff] text-left flex-1"
             >
               {(() => {
                 const lines = comment.content.split('\n');
@@ -1266,7 +1232,7 @@ function CommentCard({
             
             {/* Labels */}
             <div className="flex items-center gap-1 flex-shrink-0">
-              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs ${labelConfig.bgColor} ${labelConfig.color} border border-transparent`}>
+              <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] ${labelConfig.bgColor} ${labelConfig.color} border border-transparent`}>
                 {LABEL_ICONS[comment.label as CommentLabel]}
                 <span className="capitalize">{comment.label}</span>
               </span>
@@ -1285,244 +1251,14 @@ function CommentCard({
               </div>
             </div>
             
-            {/* Comment count */}
+            {/* Comment Count */}
             {comment.replies && comment.replies.length > 0 && (
-              <>
-                <span>•</span>
-                <span className="flex items-center gap-1">
-                  <MessageSquare className="h-3 w-3" />
-                  {comment.replies.length}
-                </span>
-              </>
-            )}
-            
-            {/* Total reaction count */}
-            {comment.reactions && comment.reactions.length > 0 && (
-              <>
-                <span>•</span>
-                <span className="flex items-center gap-1">
-                  {AVAILABLE_REACTIONS.reduce((total, emoji) => {
-                    return total + getReactionCount(comment, emoji);
-                  }, 0)} reactions
-                </span>
-              </>
-            )}
-
-            {/* Admin Info - Inline */}
-            {isAdmin && (comment.ipAddress || comment.location) && (
-              <>
-                <span>•</span>
-                {comment.location && (
-                  <span className="flex items-center gap-1">
-                    <MapPin className="h-3 w-3" />
-                    {comment.location}
-                  </span>
-                )}
-                {comment.ipAddress && (
-                  <span className="flex items-center gap-1">
-                    <Globe className="h-3 w-3" />
-                    {comment.ipAddress}
-                  </span>
-                )}
-              </>
+              <div className="flex items-center gap-1 text-gray-500 hover:text-[#58a6ff]">
+                <MessageSquare className="h-3 w-3" />
+                <span>{comment.replies.length}</span>
+              </div>
             )}
           </div>
-
-          {/* Expanded Content */}
-          <AnimatePresence>
-            {isExpanded && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: "auto", opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.3, ease: [0.04, 0.62, 0.23, 0.98] }}
-                className="overflow-hidden"
-              >
-                <div className="pt-3">
-                  <div className="rounded-md border border-[#30363d] bg-[#161b22] p-4">
-                    <div className="whitespace-pre-wrap text-sm text-gray-300 break-words markdown-content">
-                      {(() => {
-                        const lines = comment.content.split('\n');
-                        const descriptionLines = lines.slice(1).filter(line => line.trim());
-                        const description = descriptionLines.join('\n');
-                        
-                        if (!description) return <span className="text-gray-500 italic">No description provided.</span>;
-                        
-                        // Parse markdown (simplified)
-                        return description.split('\n').map((line, i) => {
-                          if (line.startsWith('### ')) return <h3 key={i} className="text-base font-semibold text-white mt-3 mb-2">{line.slice(4)}</h3>;
-                          if (line.startsWith('## ')) return <h2 key={i} className="text-lg font-semibold text-white mt-3 mb-2">{line.slice(3)}</h2>;
-                          if (line.startsWith('# ')) return <h1 key={i} className="text-xl font-semibold text-white mt-3 mb-2">{line.slice(2)}</h1>;
-                          if (line.match(/^\d+\.\s/)) return <div key={i} className="flex gap-2 mb-1"><span className="text-gray-400">{line.match(/^\d+/)?.[0]}.</span><span>{line.replace(/^\d+\.\s/, '')}</span></div>;
-                          if (line.match(/^[*-]\s/)) return <div key={i} className="flex gap-2 mb-1"><span className="text-gray-400">•</span><span>{line.replace(/^[*-]\s/, '')}</span></div>;
-                          return <p key={i} className="mb-2 last:mb-0">{line}</p>;
-                        });
-                      })()}
-                    </div>
-                  </div>
-                  
-                  {/* Reactions */}
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {AVAILABLE_REACTIONS.map(emoji => {
-                      const count = getReactionCount(comment, emoji);
-                      if (count === 0) return null;
-                      const isUserReaction = userReaction === emoji;
-                      return (
-                        <motion.button
-                          key={emoji}
-                          whileHover={{ scale: 1.05 }}
-                          whileTap={{ scale: 0.95 }}
-                          onClick={() => onReact(comment.id, emoji)}
-                          className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs transition-all border ${
-                            isUserReaction 
-                              ? 'bg-[#58a6ff]/10 border-[#58a6ff]/30 text-[#58a6ff]' 
-                              : 'bg-white/5 border-white/10 text-gray-400 hover:bg-white/10 hover:border-white/20'
-                          }`}
-                        >
-                          <span>{emoji}</span>
-                          <span className="font-medium">{count}</span>
-                        </motion.button>
-                      );
-                    })}
-                    
-                    {/* Add Reaction Button */}
-                    <div className="relative">
-                      <button
-                        onClick={() => setShowReactionPicker(!showReactionPicker)}
-                        className="flex items-center justify-center w-7 h-7 rounded-full border border-dashed border-gray-600 text-gray-400 hover:text-white hover:border-gray-400 transition-colors"
-                      >
-                        <Smile className="h-4 w-4" />
-                      </button>
-                      
-                      <AnimatePresence>
-                        {showReactionPicker && (
-                          <>
-                            <div 
-                              className="fixed inset-0 z-40" 
-                              onClick={() => setShowReactionPicker(false)} 
-                            />
-                            <motion.div
-                              initial={{ opacity: 0, scale: 0.9, y: 10 }}
-                              animate={{ opacity: 1, scale: 1, y: 0 }}
-                              exit={{ opacity: 0, scale: 0.9, y: 10 }}
-                              className="absolute bottom-full left-0 mb-2 z-50 flex gap-1 p-2 rounded-lg border border-[#30363d] bg-[#161b22] shadow-xl w-max"
-                            >
-                              {AVAILABLE_REACTIONS.map(emoji => (
-                                <button
-                                  key={emoji}
-                                  onClick={() => {
-                                    onReact(comment.id, emoji);
-                                    setShowReactionPicker(false);
-                                  }}
-                                  className={`p-2 rounded hover:bg-[#30363d] transition-colors text-xl ${
-                                    userReaction === emoji ? 'bg-[#58a6ff]/20' : ''
-                                  }`}
-                                >
-                                  {emoji}
-                                </button>
-                              ))}
-                            </motion.div>
-                          </>
-                        )}
-                      </AnimatePresence>
-                    </div>
-                  </div>
-                  
-                  {/* Project Badge */}
-                  {selectedProject && (
-                    <div className="mt-3 flex items-center gap-2">
-                      <Folder className="h-3 w-3 text-gray-500" />
-                      <span className="text-xs text-gray-400">
-                        Project: <span className="text-gray-300">{PROJECTS.find(p => p.id === selectedProject)?.name || selectedProject}</span>
-                      </span>
-                    </div>
-                  )}
-                  
-                  {/* Actions */}
-                  <div className="mt-3 flex items-center gap-4">
-                      <button
-                        onClick={() => onReply(comment.id)}
-                        className="flex items-center gap-1 text-xs text-gray-400 hover:text-[#58a6ff] transition-colors"
-                      >
-                        <MessageSquare className="h-3 w-3" />
-                        Reply
-                      </button>
-                      
-                      {isAdmin && (
-                        <div className="relative">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setShowStatusMenu(!showStatusMenu);
-                            }}
-                            className="flex items-center gap-1 text-xs text-gray-400 hover:text-white"
-                          >
-                            <MoreHorizontal className="h-3 w-3" />
-                            Change Status
-                          </button>
-                          
-                          <AnimatePresence>
-                            {showStatusMenu && (
-                              <motion.div
-                                initial={{ opacity: 0, scale: 0.95 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                exit={{ opacity: 0, scale: 0.95 }}
-                                className="absolute left-0 top-full mt-1 z-20 w-40 rounded-lg border border-[#30363d] bg-[#161b22] shadow-xl overflow-hidden"
-                              >
-                                {(Object.keys(STATUS_CONFIG) as CommentStatus[]).map((status) => (
-                                  <button
-                                    key={status}
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      onUpdateStatus(comment.id, status);
-                                      setShowStatusMenu(false);
-                                    }}
-                                    className={`w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-[#21262d] transition-colors text-left ${
-                                      comment.status === status ? STATUS_CONFIG[status].color : 'text-gray-400'
-                                    }`}
-                                  >
-                                    {comment.status === status && <Check className="h-3 w-3" />}
-                                    {STATUS_CONFIG[status].label}
-                                  </button>
-                                ))}
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Nested Replies */}
-                    {comment.replies && comment.replies.length > 0 && (
-                      <div className="mt-3 space-y-3">
-                        {comment.replies.map((reply) => (
-                          <CommentCard
-                            key={reply.id}
-                            comment={reply}
-                            isAdmin={isAdmin}
-                            onReact={onReact}
-                            onUpdateStatus={onUpdateStatus}
-                            onReply={onReply}
-                            replyingTo={replyingTo}
-                            onSubmitReply={onSubmitReply}
-                            replyContent={replyContent}
-                            setReplyContent={setReplyContent}
-                            isSubmitting={isSubmitting}
-                            onCancelReply={onCancelReply}
-                            formatDate={formatDate}
-                            getReactionCount={getReactionCount}
-                            depth={depth + 1}
-                            selectedProject={selectedProject}
-                          />
-                        ))}
-                      </div>
-                    )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
         </div>
       </div>
     </motion.div>
