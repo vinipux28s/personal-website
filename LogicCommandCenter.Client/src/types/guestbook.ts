@@ -18,9 +18,10 @@ export interface Comment {
   user?: User;
   content: string;
   createdAt: string;
-  label: CommentLabel;
+  labels: CommentLabel[];
+  isPinned: boolean;
   status: CommentStatus;
-  project?: string;
+  projects: string[];
   assignee?: User;
   parentId?: number;
   // Admin-only fields
@@ -46,7 +47,7 @@ export interface CreateCommentRequest {
   authorName?: string;
   authorEmail?: string;
   content: string;
-  label?: CommentLabel;
+  labels?: CommentLabel[];
   parentId?: number;
 }
 

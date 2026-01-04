@@ -1,0 +1,158 @@
+import { useState, useRef } from 'react';
+import { 
+  Bold, Italic, Code, Link as LinkIcon,
+  List, ListOrdered, Heading1, Heading2, Heading3
+} from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+
+interface MarkdownEditorProps {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  minHeight?: string;
+  className?: string;
+  onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+}
+
+export function MarkdownEditor({ 
+  value, 
+  onChange, 
+  placeholder = "Leave a comment", 
+  minHeight = "200px",
+  className = "",
+  onKeyDown
+}: MarkdownEditorProps) {
+  const [showPreview, setShowPreview] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const insertMarkdown = (prefix: string, suffix: string = '') => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = value.substring(start, end);
+    const beforeText = value.substring(0, start);
+    const afterText = value.substring(end);
+
+    const newText = beforeText + prefix + selectedText + suffix + afterText;
+    onChange(newText);
+
+    // Set cursor position after the inserted markdown
+    setTimeout(() => {
+      textarea.focus();
+      const newCursorPos = start + prefix.length + selectedText.length;
+      textarea.setSelectionRange(newCursorPos, newCursorPos);
+    }, 0);
+  };
+
+  const handleBold = () => insertMarkdown('**', '**');
+  const handleItalic = () => insertMarkdown('*', '*');
+  const handleCode = () => insertMarkdown('`', '`');
+  const handleLink = () => insertMarkdown('[', '](url)');
+  const handleOrderedList = () => insertMarkdown('1. ');
+  const handleUnorderedList = () => insertMarkdown('- ');
+  const handleHeading1 = () => insertMarkdown('# ');
+  const handleHeading2 = () => insertMarkdown('## ');
+  const handleHeading3 = () => insertMarkdown('### ');
+
+  const handleKeyDownInternal = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (onKeyDown) {
+        onKeyDown(e);
+        if (e.defaultPrevented) return;
+    }
+
+    if (e.key === 'Enter') {
+      const textarea = e.currentTarget;
+      const start = textarea.selectionStart;
+      const val = textarea.value;
+      const currentLineStart = val.lastIndexOf('\n', start - 1) + 1;
+      const currentLine = val.substring(currentLineStart, start);
+
+      // Check for list pattern
+      const unorderedMatch = currentLine.match(/^(\s*)[-*+]\s/);
+      const orderedMatch = currentLine.match(/^(\s*)(\d+)\.\s/);
+
+      if (unorderedMatch) {
+        e.preventDefault();
+        const indent = unorderedMatch[1];
+        insertMarkdown(`\n${indent}- `);
+      } else if (orderedMatch) {
+        e.preventDefault();
+        const indent = orderedMatch[1];
+        const num = parseInt(orderedMatch[2]);
+        insertMarkdown(`\n${indent}${num + 1}. `);
+      }
+    }
+  };
+
+  return (
+    <div className={`border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117] ${className}`}>
+      <div className="flex items-center border-b border-[#30363d] bg-[#161b22]">
+        <button
+          type="button"
+          onClick={() => setShowPreview(false)}
+          className={`px-4 py-2 text-sm transition-colors border-b-2 ${
+            !showPreview 
+              ? 'border-[#fd8c73] text-white' 
+              : 'border-transparent text-gray-400 hover:text-white'
+          }`}
+        >
+          Write
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowPreview(true)}
+          className={`px-4 py-2 text-sm transition-colors border-b-2 ${
+            showPreview 
+              ? 'border-[#fd8c73] text-white' 
+              : 'border-transparent text-gray-400 hover:text-white'
+          }`}
+        >
+          Preview
+        </button>
+      </div>
+
+      {!showPreview ? (
+        <>
+          {/* Formatting Toolbar */}
+          <div className="flex items-center gap-0.5 p-2 border-b border-[#30363d] bg-[#0d1117] flex-wrap">
+            <button type="button" onClick={handleBold} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors" title="Bold"><Bold className="h-4 w-4" /></button>
+            <button type="button" onClick={handleItalic} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors" title="Italic"><Italic className="h-4 w-4" /></button>
+            <button type="button" onClick={handleCode} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors" title="Code"><Code className="h-4 w-4" /></button>
+            <button type="button" onClick={handleLink} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors" title="Link"><LinkIcon className="h-4 w-4" /></button>
+            <div className="w-px h-5 bg-[#30363d] mx-1" />
+            <button type="button" onClick={handleHeading1} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors font-bold text-xs" title="Heading 1">H1</button>
+            <button type="button" onClick={handleHeading2} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors font-bold text-xs" title="Heading 2">H2</button>
+            <button type="button" onClick={handleHeading3} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors font-bold text-xs" title="Heading 3">H3</button>
+            <button type="button" onClick={handleUnorderedList} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors" title="Unordered List"><List className="h-4 w-4" /></button>
+            <button type="button" onClick={handleOrderedList} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors" title="Ordered List"><ListOrdered className="h-4 w-4" /></button>
+          </div>
+          <textarea
+            ref={textareaRef}
+            placeholder={placeholder}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={handleKeyDownInternal}
+            style={{ minHeight }}
+            className="w-full bg-[#0d1117] px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none resize-y font-mono"
+          />
+        </>
+      ) : (
+        <div className="p-4 prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[#161b22] prose-pre:border prose-pre:border-[#30363d] prose-ul:list-disc prose-ol:list-decimal prose-ul:pl-4 prose-ol:pl-4" style={{ minHeight }}>
+          {value ? (
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{value}</ReactMarkdown>
+          ) : (
+            <span className="text-gray-500 italic">Nothing to preview</span>
+          )}
+        </div>
+      )}
+      <div className="bg-[#0d1117] px-2 py-1 border-t border-[#30363d] flex justify-end">
+         <a href="https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax" target="_blank" rel="noopener noreferrer" className="text-xs text-gray-500 hover:text-[#58a6ff]">
+            Markdown supported
+         </a>
+      </div>
+    </div>
+  );
+}

@@ -2,10 +2,8 @@ import { useState, useEffect, useRef, createContext, useContext } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   MessageSquare,
-  ChevronDown, ChevronUp, Check, CheckCircle, Circle, 
-  Bug, Lightbulb, HelpCircle, Sparkles, Shield,
-  Bold, Italic, Code, Link as LinkIcon, Folder,
-  List, ListOrdered, LogIn, LogOut, Github
+  ChevronDown, ChevronUp, CheckCircle, Circle, 
+  LogIn, LogOut, Github, Shield, Pin
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { IssueDetailModal } from './IssueDetailModal';
@@ -17,6 +15,11 @@ import type {
   CommentLabel, CommentStatus, UpdateStatusRequest 
 } from '../types/guestbook';
 import { LABEL_CONFIG, STATUS_CONFIG } from '../types/guestbook';
+import { LabelSelector, LABEL_ICONS } from './selectors/LabelSelector';
+import { ProjectSelector } from './selectors/ProjectSelector';
+import { AssigneeSelector } from './selectors/AssigneeSelector';
+import { MarkdownEditor } from './MarkdownEditor';
+import { UserMenu } from './UserMenu';
 
 // Admin context
 interface AdminContextType {
@@ -43,9 +46,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
           keysPressed.current.has('a')) {
         setIsAdmin(prev => {
           const newValue = !prev;
-          toast.success(newValue ? '🔓 Admin mode enabled' : '🔒 Admin mode disabled', {
-            duration: 2000,
-          });
+          // toast.success(newValue ? '🔓 Admin mode enabled' : '🔒 Admin mode disabled', {
+          //   duration: 2000,
+          // });
           return newValue;
         });
         keysPressed.current.clear();
@@ -72,28 +75,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-const LABEL_ICONS: Record<CommentLabel, React.ReactNode> = {
-  feedback: <MessageSquare className="h-3 w-3" />,
-  bug: <Bug className="h-3 w-3" />,
-  suggestion: <Lightbulb className="h-3 w-3" />,
-  question: <HelpCircle className="h-3 w-3" />,
-  feature: <Sparkles className="h-3 w-3" />,
-};
-
 interface FeedbackSectionProps {
   maxInitialComments?: number;
 }
-
-const ASSIGNEES = [{ 
-  name: 'Oleksandr Vinichenko', 
-  avatar: '/profile.jpg'
-}];
-const PROJECTS = [
-  { id: 'personal-website', name: 'Personal Website', description: 'DotLink Project' },
-  { id: 'logic-command', name: 'Logic Command Center', description: 'Recent' },
-  { id: 'gym-tracker', name: 'Gym Tracker', description: 'Mobile App' },
-  { id: 'notion-sync', name: 'Notion Sync', description: 'Integration Service' }
-];
 
 export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps) {
   const { isAdmin } = useAdmin();
@@ -101,22 +85,15 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [title, setTitle] = useState('');
   const [selectedIssue, setSelectedIssueState] = useState<Comment | null>(null);
   const [content, setContent] = useState('');
-  const [label, setLabel] = useState<CommentLabel>('feedback');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [showAllComments, setShowAllComments] = useState(false);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
-  const [showPreview, setShowPreview] = useState(false);
   const [selectedAssignee, setSelectedAssignee] = useState<string>('');
-  const [selectedProject, setSelectedProject] = useState<string>('');
-  const [showProjectMenu, setShowProjectMenu] = useState(false);
-  const [showLabelMenu, setShowLabelMenu] = useState(false);
-  const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>([]);
+  const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
+  const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>(['feedback']);
   const [filterStatus, setFilterStatus] = useState<'open' | 'closed' | 'all'>('open');
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
-  const projectMenuRef = useRef<HTMLDivElement>(null);
-  const labelMenuRef = useRef<HTMLDivElement>(null);
 
   const { comments, setComments, activeConnections, isConnected } = useGuestbookHub({
     autoConnect: true,
@@ -159,94 +136,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     return () => window.removeEventListener('popstate', handlePopState);
   }, [comments]);
 
-  // Markdown formatting helpers
-  const insertMarkdown = (prefix: string, suffix: string = '') => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-
-    const start = textarea.selectionStart;
-    const end = textarea.selectionEnd;
-    const selectedText = content.substring(start, end);
-    const beforeText = content.substring(0, start);
-    const afterText = content.substring(end);
-
-    const newText = beforeText + prefix + selectedText + suffix + afterText;
-    setContent(newText);
-
-    // Set cursor position after the inserted markdown
-    setTimeout(() => {
-      textarea.focus();
-      const newCursorPos = start + prefix.length + selectedText.length;
-      textarea.setSelectionRange(newCursorPos, newCursorPos);
-    }, 0);
-  };
-
-  const handleBold = () => insertMarkdown('**', '**');
-  const handleItalic = () => insertMarkdown('*', '*');
-  const handleCode = () => insertMarkdown('`', '`');
-  const handleLink = () => insertMarkdown('[', '](url)');
-  const handleHeading1 = () => insertMarkdown('# ', '');
-  const handleHeading2 = () => insertMarkdown('## ', '');
-  const handleHeading3 = () => insertMarkdown('### ', '');
-  const handleOrderedList = () => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    
-    const start = textarea.selectionStart;
-    const text = textarea.value;
-    const beforeCursor = text.substring(0, start);
-    const lineStart = beforeCursor.lastIndexOf('\n') + 1;
-    const currentLine = text.substring(lineStart, start);
-    
-    // Check if we're continuing a list
-    const match = currentLine.match(/^(\d+)\.\s/);
-    const nextNum = match ? parseInt(match[1]) + 1 : 1;
-    
-    insertMarkdown(`${nextNum}. `, '');
-  };
-  const handleUnorderedList = () => insertMarkdown('* ', '');
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter') {
-      const textarea = textareaRef.current;
-      if (!textarea) return;
-
-      const start = textarea.selectionStart;
-      const text = textarea.value;
-      const beforeCursor = text.substring(0, start);
-      const lineStart = beforeCursor.lastIndexOf('\n') + 1;
-      const currentLine = text.substring(lineStart, start);
-
-      // Check for unordered list
-      if (currentLine.match(/^\*\s/)) {
-        e.preventDefault();
-        if (currentLine.trim() === '*') {
-          // Empty list item, remove it
-          const newText = text.substring(0, lineStart) + text.substring(start);
-          setContent(newText);
-        } else {
-          insertMarkdown('\n* ', '');
-        }
-        return;
-      }
-
-      // Check for ordered list
-      const orderedMatch = currentLine.match(/^(\d+)\.\s/);
-      if (orderedMatch) {
-        e.preventDefault();
-        if (currentLine.trim() === `${orderedMatch[1]}.`) {
-          // Empty list item, remove it
-          const newText = text.substring(0, lineStart) + text.substring(start);
-          setContent(newText);
-        } else {
-          const nextNum = parseInt(orderedMatch[1]) + 1;
-          insertMarkdown(`\n${nextNum}. `, '');
-        }
-        return;
-      }
-    }
-  };
-
   // Load initial comments
   useEffect(() => {
     const loadComments = async () => {
@@ -265,19 +154,19 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   }, [setComments, isAdmin]);
 
   // Close menus when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (projectMenuRef.current && !projectMenuRef.current.contains(event.target as Node)) {
-        setShowProjectMenu(false);
-      }
-      if (labelMenuRef.current && !labelMenuRef.current.contains(event.target as Node)) {
-        setShowLabelMenu(false);
-      }
-    };
+  // useEffect(() => {
+  //   const handleClickOutside = (event: MouseEvent) => {
+  //     if (projectMenuRef.current && !projectMenuRef.current.contains(event.target as Node)) {
+  //       setShowProjectMenu(false);
+  //     }
+  //     if (labelMenuRef.current && !labelMenuRef.current.contains(event.target as Node)) {
+  //       setShowLabelMenu(false);
+  //     }
+  //   };
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  //   document.addEventListener('mousedown', handleClickOutside);
+  //   return () => document.removeEventListener('mousedown', handleClickOutside);
+  // }, []);
 
   const handleSubmitComment = async (e: React.FormEvent, parentId?: number) => {
     e.preventDefault();
@@ -304,16 +193,13 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     setIsSubmitting(true);
 
     try {
-      // Combine title and content for storage
-      // If it's a reply, we can still include the title if provided, or just the content
-      const fullContent = effectiveParentId 
-        ? (title.trim() ? `**${title.trim()}**\n\n${content.trim()}` : content.trim())
-        : `${title.trim()}\n\n${content.trim()}`;
-      
       const request: CreateCommentRequest = {
-        content: fullContent,
-        label,
+        title: effectiveParentId ? '' : title.trim(),
+        content: content.trim(),
+        labels: selectedLabels,
+        projects: selectedProjects,
         parentId: effectiveParentId,
+        assigneeId: selectedAssignee || undefined
       };
 
       const response = await fetch(`${apiConfig.baseUrl}/api/comments`, {
@@ -329,7 +215,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
         throw new Error('Failed to post comment');
       }
 
-      toast.success(effectiveParentId ? 'Reply posted! 🎉' : 'Issue created! 🎉');
+      // toast.success(effectiveParentId ? 'Reply posted! 🎉' : 'Issue created! 🎉');
       setContent('');
       setTitle('');
       setShowForm(false);
@@ -427,7 +313,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
         throw new Error('Failed to update status');
       }
 
-      toast.success(`Status updated to ${STATUS_CONFIG[status].label}`);
+      // toast.success(`Status updated to ${STATUS_CONFIG[status].label}`);
       
       // Reload comments
       const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
@@ -441,15 +327,23 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     }
   };
 
-  const handleUpdateIssue = async (commentId: number, title: string, content: string, label: CommentLabel, project?: string, assigneeId?: string) => {
+  const handleUpdateIssue = async (commentId: number, title: string, content: string, labels: CommentLabel[], projects: string[], assigneeId?: string) => {
     try {
+      const payload = {
+        title,
+        content,
+        labels,
+        projects,
+        assigneeId: assigneeId || null
+      };
+
       const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}`, {
         method: 'PUT',
         headers: { 
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ title, content, label, project, assigneeId }),
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
@@ -463,10 +357,37 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
         setSelectedIssueState(updatedComment);
       }
 
-      toast.success('Issue updated');
+      // toast.success('Issue updated');
     } catch (error: any) {
       console.error('Failed to update issue:', error);
       toast.error('Failed to update issue');
+    }
+  };
+
+  const handleTogglePin = async (commentId: number) => {
+    if (!token) return;
+    try {
+      const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}/pin`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+
+      if (!response.ok) throw new Error('Failed to toggle pin');
+      
+      const updatedComment = await response.json();
+      
+      // Update local state
+      setComments(prev => prev.map(c => c.id === commentId ? updatedComment : c));
+      if (selectedIssue?.id === commentId) {
+        setSelectedIssueState(updatedComment);
+      }
+      
+      // toast.success(updatedComment.isPinned ? 'Issue pinned' : 'Issue unpinned');
+    } catch (error) {
+      console.error('Failed to toggle pin:', error);
+      toast.error('Failed to update pin status');
     }
   };
 
@@ -483,7 +404,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
       if (!response.ok) throw new Error('Failed to delete');
 
       setSelectedIssue(null);
-      toast.success('Issue deleted');
+      // toast.success('Issue deleted');
     } catch (error) {
       toast.error('Failed to delete issue');
     }
@@ -501,7 +422,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
       if (!response.ok) throw new Error('Failed to delete');
 
-      toast.success('Comment deleted');
+      // toast.success('Comment deleted');
     } catch (error) {
       toast.error('Failed to delete comment');
     }
@@ -522,12 +443,19 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
-  const filteredComments = comments.filter(c => {
-    if (filterStatus === 'all') return true;
-    if (filterStatus === 'open') return c.status === 'open' || c.status === 'in-progress';
-    if (filterStatus === 'closed') return c.status === 'closed' || c.status === 'resolved';
-    return true;
-  });
+  const filteredComments = comments
+    .filter(c => {
+      if (filterStatus === 'all') return true;
+      if (filterStatus === 'open') return c.status === 'open' || c.status === 'in-progress';
+      if (filterStatus === 'closed') return c.status === 'closed' || c.status === 'resolved';
+      return true;
+    })
+    .sort((a, b) => {
+      // Sort by pinned status first (pinned items first)
+      if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+      // Then by creation date (newest first)
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
 
   const displayedComments = showAllComments ? filteredComments : filteredComments.slice(0, maxInitialComments);
   const hasMoreComments = filteredComments.length > maxInitialComments;
@@ -579,6 +507,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
             <MessageSquare className="h-3.5 w-3.5" />
             New Issue
           </motion.button>
+          <UserMenu />
         </div>
       </div>
 
@@ -642,13 +571,11 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                       ) : (
                         <div className="col-span-full flex items-center justify-between rounded-lg border border-[#30363d] bg-[#0d1117] px-3 py-2">
                           <div className="flex items-center gap-2">
-                            {user.avatarUrl ? (
-                              <img src={user.avatarUrl} alt={user.name} className="h-5 w-5 rounded-full" />
-                            ) : (
-                              <div className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-500 text-[10px] font-bold text-white">
-                                {user.name.charAt(0).toUpperCase()}
-                              </div>
-                            )}
+                            <img 
+                              src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`} 
+                              alt={user.name} 
+                              className="h-5 w-5 rounded-full" 
+                            />
                             <span className="text-sm font-medium text-white">{user.name}</span>
                           </div>
                           <button
@@ -676,458 +603,48 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
                       {/* Description with Toolbar */}
                       <div>
-                        {/* Write/Preview Tabs */}
-                        <div className="border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117]">
-                          <div className="flex items-center border-b border-[#30363d] bg-[#161b22]">
-                            <button
-                              type="button"
-                              onClick={() => setShowPreview(false)}
-                              className={`px-4 py-2 text-sm transition-colors border-b-2 ${
-                                !showPreview 
-                                  ? 'border-[#fd8c73] text-white' 
-                                  : 'border-transparent text-gray-400 hover:text-white'
-                              }`}
-                            >
-                              Write
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setShowPreview(true)}
-                              className={`px-4 py-2 text-sm transition-colors border-b-2 ${
-                                showPreview 
-                                  ? 'border-[#fd8c73] text-white' 
-                                  : 'border-transparent text-gray-400 hover:text-white'
-                              }`}
-                            >
-                              Preview
-                            </button>
-                          </div>
-
-                          {!showPreview ? (
-                            <>
-                              {/* Formatting Toolbar */}
-                              <div className="flex items-center gap-0.5 p-2 border-b border-[#30363d] bg-[#0d1117]">
-                                <button
-                                  type="button"
-                                  onClick={handleBold}
-                                  className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors"
-                                  title="Bold"
-                                >
-                                  <Bold className="h-4 w-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleItalic}
-                                  className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors"
-                                  title="Italic"
-                                >
-                                  <Italic className="h-4 w-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleCode}
-                                  className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors"
-                                  title="Code"
-                                >
-                                  <Code className="h-4 w-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleLink}
-                                  className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors"
-                                  title="Link"
-                                >
-                                  <LinkIcon className="h-4 w-4" />
-                                </button>
-                                <div className="w-px h-5 bg-[#30363d] mx-1" />
-                                <button
-                                  type="button"
-                                  onClick={handleHeading1}
-                                  className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors font-bold text-xs"
-                                  title="Heading 1"
-                                >
-                                  H1
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleHeading2}
-                                  className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors font-bold text-xs"
-                                  title="Heading 2"
-                                >
-                                  H2
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleHeading3}
-                                  className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors font-bold text-xs"
-                                  title="Heading 3"
-                                >
-                                  H3
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleUnorderedList}
-                                  className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors"
-                                  title="Unordered List"
-                                >
-                                  <List className="h-4 w-4" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={handleOrderedList}
-                                  className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors"
-                                  title="Ordered List"
-                                >
-                                  <ListOrdered className="h-4 w-4" />
-                                </button>
-                              </div>
-                              <textarea
-                                ref={textareaRef}
-                                placeholder="Leave a comment"
-                                value={content}
-                                onChange={(e) => setContent(e.target.value)}
-                                onKeyDown={handleKeyDown}
-                                rows={8}
-                                maxLength={2000}
-                                className="w-full bg-[#0d1117] px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none resize-none"
-                                required
-                              />
-                            </>
-                          ) : (
-                            <div className="min-h-[200px] p-3">
-                              {content ? (
-                                <div className="prose prose-invert prose-sm max-w-none text-gray-300">
-                                  {content.split('\n').map((line, i) => {
-                                    // Check for headers
-                                    if (line.startsWith('### ')) {
-                                      return <h3 key={i} className="text-base font-semibold text-white mt-3 mb-2">{line.slice(4)}</h3>;
-                                    }
-                                    if (line.startsWith('## ')) {
-                                      return <h2 key={i} className="text-lg font-semibold text-white mt-3 mb-2">{line.slice(3)}</h2>;
-                                    }
-                                    if (line.startsWith('# ')) {
-                                      return <h1 key={i} className="text-xl font-semibold text-white mt-3 mb-2">{line.slice(2)}</h1>;
-                                    }
-                                    
-                                    // Check for lists
-                                    if (line.match(/^\d+\.\s/)) {
-                                      const text = line.replace(/^\d+\.\s/, '');
-                                      return (
-                                        <div key={i} className="flex gap-2 mb-1">
-                                          <span className="text-gray-400">{line.match(/^\d+/)?.[0]}.</span>
-                                          <span>{text}</span>
-                                        </div>
-                                      );
-                                    }
-                                    if (line.match(/^[*-]\s/)) {
-                                      const text = line.replace(/^[*-]\s/, '');
-                                      return (
-                                        <div key={i} className="flex gap-2 mb-1">
-                                          <span className="text-gray-400">•</span>
-                                          <span>{text}</span>
-                                        </div>
-                                      );
-                                    }
-                                    
-                                    return (
-                                      <p key={i} className="mb-2 last:mb-0">
-                                        {line.split(/(\*\*.*?\*\*|\*.*?\*|`.*?`|\[.*?\]\(.*?\))/).map((part, j) => {
-                                          if (part.startsWith('**') && part.endsWith('**')) {
-                                            return <strong key={j}>{part.slice(2, -2)}</strong>;
-                                          }
-                                          if (part.startsWith('*') && part.endsWith('*') && !part.startsWith('**')) {
-                                            return <em key={j}>{part.slice(1, -1)}</em>;
-                                          }
-                                          if (part.startsWith('`') && part.endsWith('`')) {
-                                            return <code key={j} className="bg-white/10 px-1 py-0.5 rounded text-xs">{part.slice(1, -1)}</code>;
-                                          }
-                                          if (part.match(/\[.*?\]\(.*?\)/)) {
-                                            const match = part.match(/\[(.*?)\]\((.*?)\)/);
-                                            if (match) {
-                                              return <a key={j} href={match[2]} className="text-[#0070f3] hover:underline">{match[1]}</a>;
-                                            }
-                                          }
-                                          return <span key={j}>{part}</span>;
-                                        })}
-                                      </p>
-                                    );
-                                  })}
-                                </div>
-                              ) : (
-                                <p className="text-sm text-gray-500 italic">Nothing to preview</p>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                        <div className="mt-2 flex justify-between items-center">
-                          <div className="text-xs text-gray-500">
-                            <a href="https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax" target="_blank" rel="noopener noreferrer" className="hover:text-[#58a6ff]">
-                              Markdown supported
-                            </a>
-                          </div>
-                        </div>
+                        <MarkdownEditor
+                          value={content}
+                          onChange={setContent}
+                          placeholder="Leave a comment"
+                          minHeight="200px"
+                        />
                       </div>
                     </div>
 
                     {/* Right Sidebar */}
                     <div className="space-y-6">
-                {/* Assignees */}
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <label className="text-xs font-semibold text-gray-400">Assignees</label>
-                    <button type="button" className="text-gray-500 hover:text-gray-400">
-                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
-                        <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
-                      </svg>
-                    </button>
-                  </div>
-                  {!selectedAssignee && (
-                    <div className="text-xs text-gray-500 mb-2">
-                      No one — <button type="button" onClick={() => setSelectedAssignee(ASSIGNEES[0].name)} className="text-[#0070f3] hover:underline">Assign Oleksandr</button>
-                    </div>
-                  )}
-                  {selectedAssignee && (
-                    <div className="flex items-center gap-2 p-2 rounded-lg bg-white/5">
-                      <img 
-                        src={ASSIGNEES[0].avatar} 
-                        alt={selectedAssignee}
-                        className="h-6 w-6 rounded-full"
+                      {/* Assignees */}
+                      <AssigneeSelector 
+                        selectedAssignee={selectedAssignee} 
+                        onChange={setSelectedAssignee} 
                       />
-                      <span className="text-sm text-gray-300">{selectedAssignee}</span>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedAssignee('')}
-                        className="ml-auto text-gray-500 hover:text-gray-400"
-                      >
-                        ×
-                      </button>
-                    </div>
-                  )}
-                </div>
 
-                {/* Labels */}
-                <div className="relative">
-                  <div className="flex items-center justify-between mb-3">
-                    <button
-                      type="button"
-                      onClick={() => setShowLabelMenu(!showLabelMenu)}
-                      className="text-xs font-semibold text-gray-400 hover:text-gray-300 transition-colors"
-                    >
-                      Labels
-                    </button>
-                    <button 
-                      type="button" 
-                      onClick={() => setShowLabelMenu(!showLabelMenu)}
-                      className="text-gray-500 hover:text-gray-400"
-                    >
-                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
-                        <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
-                      </svg>
-                    </button>
-                  </div>
-                  
-                  {/* Selected Labels Display */}
-                  {selectedLabels.length > 0 ? (
-                    <div className="flex flex-wrap gap-2 mb-2">
-                      {selectedLabels.map((l) => (
-                        <span
-                          key={l}
-                          className={`flex items-center gap-1.5 px-2 py-1 text-xs rounded-full ${LABEL_CONFIG[l].bgColor} ${LABEL_CONFIG[l].color} border border-transparent`}
-                        >
-                          {LABEL_ICONS[l]}
-                          <span className="capitalize">{l}</span>
-                        </span>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-xs text-gray-500 mb-2">
-                      None yet
-                    </div>
-                  )}
-                  
-                  {/* Label Selection Modal */}
-                  <AnimatePresence>
-                    {showLabelMenu && (
-                      <motion.div
-                        ref={labelMenuRef}
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
-                        className="absolute right-0 z-50 w-72 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-2xl"
-                        style={{ maxHeight: '400px', overflowY: 'auto' }}
-                      >
-                        <div className="p-2">
-                          <div className="px-2 py-1.5 text-xs font-semibold text-gray-400 border-b border-[#30363d]">
-                            Apply labels to this issue
-                          </div>
-                          <div className="mt-2">
-                            <input
-                              type="text"
-                              placeholder="Filter labels"
-                              className="w-full px-2 py-1.5 text-xs bg-[#0d1117] border border-[#30363d] rounded text-white placeholder-gray-500 focus:border-[#58a6ff] focus:outline-none"
-                            />
-                          </div>
-                          <div className="mt-2 max-h-60 overflow-y-auto">
-                            {(Object.keys(LABEL_CONFIG) as CommentLabel[]).map((l) => {
-                              const isSelected = selectedLabels.includes(l);
-                              return (
-                                <button
-                                  key={l}
-                                  type="button"
-                                  onClick={() => {
-                                    if (isSelected) {
-                                      setSelectedLabels(selectedLabels.filter(label => label !== l));
-                                      if (label === l) setLabel('feedback');
-                                    } else {
-                                      setSelectedLabels([...selectedLabels, l]);
-                                      setLabel(l);
-                                    }
-                                  }}
-                                  className="w-full flex items-start gap-3 px-4 py-2.5 text-xs hover:bg-[#21262d] border-b border-[#30363d] last:border-0 text-left group transition-colors"
-                                >
-                                  <div className={`w-4 h-4 flex items-center justify-center flex-shrink-0 mt-0.5 border rounded ${isSelected ? 'bg-[#0070f3] border-[#0070f3]' : 'border-gray-600 bg-[#161b22]'}`}>
-                                    {isSelected && <Check className="h-3 w-3 text-white" />}
-                                  </div>
-                                  <div className="flex-1">
-                                    <div className="flex items-center gap-2">
-                                      <div className={`${LABEL_CONFIG[l].color}`}>
-                                        {LABEL_ICONS[l]}
-                                      </div>
-                                      <span className="font-medium text-white capitalize">{l}</span>
-                                    </div>
-                                    <div className="text-gray-500 mt-1 leading-relaxed">
-                                      {l === 'bug' && 'Something isn\'t working'}
-                                      {l === 'suggestion' && 'New feature or request'}
-                                      {l === 'question' && 'Further information is requested'}
-                                      {l === 'feature' && 'Enhancement to existing functionality'}
-                                      {l === 'feedback' && 'General feedback or comments'}
-                                    </div>
-                                  </div>
-                                </button>
-                              );
-                            })}
-                          </div>
+                      {/* Labels */}
+                      <LabelSelector 
+                        selectedLabels={selectedLabels} 
+                        onChange={setSelectedLabels}
+                      />
+
+                      {/* Projects */}
+                      <ProjectSelector 
+                        selectedProjects={selectedProjects} 
+                        onChange={setSelectedProjects} 
+                      />
+
+                      {/* Milestone */}
+                      <div>
+                        <div className="flex items-center justify-between mb-3">
+                          <label className="text-xs font-semibold text-gray-400">Milestone</label>
+                          <button type="button" className="text-gray-500 hover:text-gray-400">
+                            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
+                              <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
+                            </svg>
+                          </button>
                         </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                {/* Projects */}
-                <div className="relative">
-                  <div className="flex items-center justify-between mb-3">
-                    <button
-                      type="button"
-                      onClick={() => setShowProjectMenu(!showProjectMenu)}
-                      className="text-xs font-semibold text-gray-400 hover:text-gray-300 transition-colors"
-                    >
-                      Projects
-                    </button>
-                    <button 
-                      type="button" 
-                      onClick={() => setShowProjectMenu(!showProjectMenu)}
-                      className="text-gray-500 hover:text-gray-400"
-                    >
-                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
-                        <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
-                      </svg>
-                    </button>
-                  </div>
-                  
-                  {/* Selected Project Display */}
-                  {selectedProject ? (
-                    <div className="flex items-center gap-2 p-2 rounded-lg bg-white/5 mb-2">
-                      <Folder className="h-4 w-4 text-gray-400" />
-                      <span className="text-sm text-gray-300">
-                        {PROJECTS.find(p => p.id === selectedProject)?.name}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedProject('')}
-                        className="ml-auto text-gray-500 hover:text-gray-400"
-                      >
-                        ×
-                      </button>
+                        <div className="text-xs text-gray-500">No milestone</div>
+                      </div>
                     </div>
-                  ) : (
-                    <div className="text-xs text-gray-500 mb-2">
-                      None yet
-                    </div>
-                  )}
-                  
-                  {/* Project Selection Modal */}
-                  <AnimatePresence>
-                    {showProjectMenu && (
-                      <motion.div
-                        ref={projectMenuRef}
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.95 }}
-                        className="absolute right-0 z-50 w-72 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-2xl"
-                        style={{ maxHeight: '400px', overflowY: 'auto' }}
-                      >
-                        <div className="p-2">
-                          <div className="px-2 py-1.5 text-xs font-semibold text-gray-400 border-b border-[#30363d] mb-2">
-                            Select projects
-                          </div>
-                          <input
-                            type="text"
-                            placeholder="Filter projects"
-                            className="w-full px-2 py-1.5 text-xs bg-[#0d1117] border border-[#30363d] rounded text-white placeholder-gray-500 focus:border-[#58a6ff] focus:outline-none mb-2"
-                          />
-                          <div className="text-xs text-gray-500 px-2 py-1">Recent</div>
-                          <div className="space-y-0.5">
-                            {PROJECTS.map((project) => {
-                              const isSelected = selectedProject === project.id;
-                              return (
-                                <button
-                                  key={project.id}
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedProject(isSelected ? '' : project.id);
-                                    setShowProjectMenu(false);
-                                  }}
-                                  className="w-full flex items-start gap-3 px-4 py-2.5 text-xs hover:bg-[#21262d] border-b border-[#30363d] last:border-0 text-left group transition-colors"
-                                >
-                                  <div className={`w-4 h-4 flex items-center justify-center flex-shrink-0 mt-0.5 ${isSelected ? 'visible' : 'invisible group-hover:visible'}`}>
-                                    <Check className="h-4 w-4 text-white" />
-                                  </div>
-                                  <div className="flex-1">
-                                    <div className="flex items-center gap-2 mb-1">
-                                      <Folder className="h-4 w-4 text-gray-400" />
-                                      <span className="font-medium text-white">{project.name}</span>
-                                    </div>
-                                    <div className="text-gray-500 leading-relaxed">{project.description}</div>
-                                  </div>
-                                </button>
-                              );
-                            })}
-                          </div>
-                          <div className="text-xs text-gray-500 px-2 py-2 mt-2 border-t border-[#30363d]">
-                            Organization
-                          </div>
-                          <div className="px-2 py-1 text-xs text-gray-500">
-                            No projects
-                          </div>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-
-                {/* Milestone */}
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <label className="text-xs font-semibold text-gray-400">Milestone</label>
-                    <button type="button" className="text-gray-500 hover:text-gray-400">
-                      <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
-                        <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
-                      </svg>
-                    </button>
-                  </div>
-                  <div className="text-xs text-gray-500">No milestone</div>
-                </div>
-              </div>
                   </div>
 
                   {/* Action Buttons */}
@@ -1241,6 +758,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
             onUpdateIssue={(title, content, label, project, assigneeId) => handleUpdateIssue(selectedIssue.id, title, content, label, project, assigneeId)}
             onDeleteIssue={() => handleDeleteIssue(selectedIssue.id)}
             onDeleteComment={handleDeleteComment}
+            onTogglePin={() => handleTogglePin(selectedIssue.id)}
             onReact={handleAddReaction}
           />
         )}
@@ -1290,9 +808,10 @@ function CommentCard({
           <div className="flex items-start gap-2 mb-0.5">
             <button
               onClick={() => onClick(comment)}
-              className="text-xs font-semibold text-white hover:text-[#58a6ff] text-left flex-1"
+              className="text-xs font-semibold text-white hover:text-[#58a6ff] text-left flex-1 flex items-center gap-2"
             >
-              {(() => {
+              {comment.isPinned && <Pin className="h-3 w-3 text-gray-400 rotate-45" />}
+              {comment.title || (() => {
                 const lines = comment.content.split('\n');
                 const titleLine = lines[0] || 'Untitled Issue';
                 return titleLine.replace(/^Title:\s*/i, '').slice(0, 100);
