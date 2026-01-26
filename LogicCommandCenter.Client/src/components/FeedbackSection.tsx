@@ -34,39 +34,6 @@ export const useAdmin = () => useContext(AdminContext);
 // Admin mode provider
 export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
-  const keysPressed = useRef<Set<string>>(new Set());
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      keysPressed.current.add(e.key.toLowerCase());
-      
-      // Check for Ctrl+Shift+A combination
-      if (keysPressed.current.has('control') && 
-          keysPressed.current.has('shift') && 
-          keysPressed.current.has('a')) {
-        setIsAdmin(prev => {
-          const newValue = !prev;
-          // toast.success(newValue ? '🔓 Admin mode enabled' : '🔒 Admin mode disabled', {
-          //   duration: 2000,
-          // });
-          return newValue;
-        });
-        keysPressed.current.clear();
-      }
-    };
-
-    const handleKeyUp = (e: KeyboardEvent) => {
-      keysPressed.current.delete(e.key.toLowerCase());
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
-  }, []);
 
   return (
     <AdminContext.Provider value={{ isAdmin, setIsAdmin }}>
@@ -446,8 +413,8 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const filteredComments = comments
     .filter(c => {
       if (filterStatus === 'all') return true;
-      if (filterStatus === 'open') return c.status === 'open' || c.status === 'in-progress';
-      if (filterStatus === 'closed') return c.status === 'closed' || c.status === 'resolved';
+      if (filterStatus === 'open') return c.status === 'open';
+      if (filterStatus === 'closed') return c.status === 'closed';
       return true;
     })
     .sort((a, b) => {

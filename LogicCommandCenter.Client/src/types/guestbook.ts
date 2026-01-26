@@ -1,7 +1,7 @@
 // API Types for Feedback System (Issue-like)
 
 export type CommentLabel = 'feedback' | 'bug' | 'suggestion' | 'question' | 'feature';
-export type CommentStatus = 'open' | 'in-progress' | 'resolved' | 'closed';
+export type CommentStatus = 'open' | 'closed';
 
 export interface User {
   id: string;
@@ -115,7 +115,5 @@ export const LABEL_CONFIG: Record<CommentLabel, { color: string; bgColor: string
 
 export const STATUS_CONFIG: Record<CommentStatus, { color: string; bgColor: string; label: string }> = {
   open: { color: 'text-emerald-400', bgColor: 'bg-emerald-500/10', label: 'Open' },
-  'in-progress': { color: 'text-yellow-400', bgColor: 'bg-yellow-500/10', label: 'In Progress' },
-  resolved: { color: 'text-blue-400', bgColor: 'bg-blue-500/10', label: 'Resolved' },
   closed: { color: 'text-gray-400', bgColor: 'bg-gray-500/10', label: 'Closed' },
 };

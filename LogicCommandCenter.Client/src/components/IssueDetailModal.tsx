@@ -654,7 +654,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
             </div>
 
             {/* Reactions & Footer */}
-            <div className="px-4 py-2 flex items-center gap-2 flex-wrap">
+            <motion.div className="px-4 py-2 flex items-center gap-2 flex-wrap" layout>
               {/* Reaction Pills */}
               {(() => {
                 const reactionCounts = comment.reactions?.reduce((acc, r) => {
@@ -665,8 +665,10 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                 return Object.entries(reactionCounts || {}).map(([emoji, count]) => {
                   const hasReacted = comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId);
                   return (
-                    <button
+                    <motion.button
                       key={emoji}
+                      layoutId={`reaction-${comment.id}-${emoji}`}
+                      layout
                       onClick={() => onReact(comment.id, emoji)}
                       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors ${
                         hasReacted 
@@ -676,11 +678,11 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                     >
                       <span>{emoji}</span>
                       <span>{count}</span>
-                    </button>
+                    </motion.button>
                   );
                 });
               })()}
-            </div>
+            </motion.div>
           </div>
         </div>
 
