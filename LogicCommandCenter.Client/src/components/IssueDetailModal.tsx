@@ -330,7 +330,7 @@ export function IssueDetailModal({
                     <div className="absolute top-8 left-0 z-20 w-64 bg-[#161b22] border border-[#30363d] rounded-md shadow-xl p-2">
                       <div className="text-xs font-semibold text-gray-400 mb-2 px-2">Set Status</div>
                       <div className="space-y-1">
-                        {['open', 'in-progress', 'closed'].map(status => (
+                        {['open', 'closed'].map(status => (
                           <button
                             key={status}
                             onClick={async () => { 
