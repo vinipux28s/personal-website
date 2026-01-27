@@ -60,6 +60,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>(['feedback']);
   const [filterStatus, setFilterStatus] = useState<'open' | 'closed' | 'all'>('open');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+  const [selectedIssues, setSelectedIssues] = useState<Set<number>>(new Set());
   const sectionRef = useRef<HTMLDivElement>(null);
 
   const { comments, setComments, activeConnections, isConnected } = useGuestbookHub({
@@ -412,9 +415,21 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
   const filteredComments = comments
     .filter(c => {
-      if (filterStatus === 'all') return true;
-      if (filterStatus === 'open') return c.status === 'open';
-      if (filterStatus === 'closed') return c.status === 'closed';
+      // Status filter
+      if (filterStatus === 'open' && c.status !== 'open') return false;
+      if (filterStatus === 'closed' && c.status !== 'closed') return false;
+      
+      // Search filter
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        const title = (c.title || '').toLowerCase();
+        const content = c.content.toLowerCase();
+        const author = c.authorName.toLowerCase();
+        if (!title.includes(query) && !content.includes(query) && !author.includes(query)) {
+          return false;
+        }
+      }
+      
       return true;
     })
     .sort((a, b) => {
@@ -647,6 +662,22 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
       {/* Comments/Issues List - GitHub Style */}
       <div className="rounded-lg border border-[#30363d] bg-[#0d1117]">
+        {/* Search Bar */}
+        <div className="border-b border-[#30363d] p-4">
+          <div className="flex items-center gap-2">
+            <svg className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Search issues..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="flex-1 bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
         {/* Header with Filters */}
         <div className="flex items-center gap-6 border-b border-[#30363d] px-4 py-3 bg-[#0d1117]">
           <button 
