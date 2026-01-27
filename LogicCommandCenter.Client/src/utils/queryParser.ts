@@ -11,6 +11,7 @@ export interface ParsedQuery {
   assignees: string[];
   projects: string[];
   milestones: string[];
+  sort?: 'newest' | 'oldest';
   searchText: string;
 }
 
@@ -71,6 +72,11 @@ export function parseQuery(queryString: string): ParsedQuery {
             result.milestones.push(cleanValue);
           }
           break;
+        case 'sort':
+          if (cleanValue === 'newest' || cleanValue === 'oldest') {
+            result.sort = cleanValue;
+          }
+          break;
         default:
           // Unknown qualifier, treat as free text
           freeTextTokens.push(trimmed);
@@ -111,6 +117,10 @@ export function buildQueryString(parsed: ParsedQuery): string {
   parsed.milestones.forEach(milestone => {
     parts.push(`milestone:${milestone}`);
   });
+
+  if (parsed.sort) {
+    parts.push(`sort:${parsed.sort}`);
+  }
 
   if (parsed.searchText) {
     parts.push(parsed.searchText);
