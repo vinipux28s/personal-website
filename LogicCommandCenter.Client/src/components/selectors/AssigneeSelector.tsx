@@ -90,7 +90,7 @@ export function AssigneeSelector({ selectedAssignee, onChange }: AssigneeSelecto
               }}
               className="text-blue-500 hover:text-blue-400 font-medium"
             >
-              — Assign yourself
+              — Assign {user.name}
             </button>
           )}
         </div>
