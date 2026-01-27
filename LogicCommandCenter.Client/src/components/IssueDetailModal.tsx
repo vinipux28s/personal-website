@@ -591,6 +591,11 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                               Delete
                             </button>
                           )}
+                          {!onReply && !onEdit && !(onUpdateComment && (comment.user?.id === currentUserId || comment.user?.isAdmin)) && !(canDelete && (onDelete || onDeleteComment)) && (
+                            <div className="px-4 py-2 text-xs text-gray-500 text-center">
+                              No available options
+                            </div>
+                          )}
                         </motion.div>
                       )}
                     </AnimatePresence>
