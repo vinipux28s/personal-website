@@ -647,24 +647,27 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
       {/* Comments/Issues List - GitHub Style */}
       <div className="rounded-lg border border-[#30363d] bg-[#0d1117]">
-        {/* Header */}
-        <div className="flex items-center gap-3 border-b border-[#30363d] px-4 py-3">
+        {/* Header with Filters */}
+        <div className="flex items-center gap-6 border-b border-[#30363d] px-4 py-3 bg-[#0d1117]">
           <button 
             onClick={() => setFilterStatus('open')}
-            className={`flex items-center gap-2 hover:text-white transition-colors ${filterStatus === 'open' ? 'text-white font-semibold' : 'text-gray-500'}`}
+            className={`flex items-center gap-2 transition-colors whitespace-nowrap ${filterStatus === 'open' ? 'text-white font-semibold border-b-2 border-white pb-3 -mb-3' : 'text-gray-500 hover:text-white'}`}
           >
-            <Circle className="h-4 w-4" />
+            <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="currentColor">
+              <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1"/>
+              <circle cx="8" cy="8" r="3" fill="currentColor"/>
+            </svg>
             <span className="text-sm">
-              {comments.filter(c => c.status === 'open' || c.status === 'in-progress').length} Open
+              Open {comments.filter(c => c.status === 'open').length}
             </span>
           </button>
           <button 
             onClick={() => setFilterStatus('closed')}
-            className={`flex items-center gap-2 hover:text-white transition-colors ${filterStatus === 'closed' ? 'text-white font-semibold' : 'text-gray-500'}`}
+            className={`flex items-center gap-2 transition-colors whitespace-nowrap ${filterStatus === 'closed' ? 'text-white font-semibold border-b-2 border-white pb-3 -mb-3' : 'text-gray-500 hover:text-white'}`}
           >
-            <CheckCircle className="h-4 w-4" />
+            <CheckCircle className="h-4 w-4 text-[#8957e5]" />
             <span className="text-sm">
-              {comments.filter(c => c.status === 'closed' || c.status === 'resolved').length} Closed
+              Closed {comments.filter(c => c.status === 'closed').length}
             </span>
           </button>
         </div>
@@ -748,7 +751,7 @@ function CommentCard({
   onClick,
 }: CommentCardProps) {
   const labelConfig = LABEL_CONFIG[comment.label as CommentLabel] || LABEL_CONFIG.feedback;
-  const isOpen = comment.status === 'open' || comment.status === 'in-progress';
+  const isOpen = comment.status === 'open';
   
   // GitHub-style issue list item
   return (
@@ -759,13 +762,16 @@ function CommentCard({
       transition={{ duration: 0.3, ease: 'easeOut' }}
       className={`group ${!isLast ? 'border-b border-[#30363d]' : ''}`}
     >
-      <div className="flex gap-2 px-3 py-2 hover:bg-[#161b22] transition-colors">
+      <div className="flex gap-2 px-3 py-3 hover:bg-[#161b22] transition-colors">
         {/* Status Icon */}
         <div className="flex-shrink-0 pt-0.5">
           {isOpen ? (
-            <Circle className="h-3.5 w-3.5 text-[#3fb950]" />
+            <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="currentColor">
+              <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1"/>
+              <circle cx="8" cy="8" r="3" fill="currentColor"/>
+            </svg>
           ) : (
-            <CheckCircle className="h-3.5 w-3.5 text-[#8957e5]" />
+            <CheckCircle className="h-4 w-4 text-[#8957e5]" />
           )}
         </div>
 
@@ -795,9 +801,10 @@ function CommentCard({
           </div>
 
           {/* Metadata */}
-          <div className="flex items-center gap-2 text-xs text-gray-500 flex-wrap">
+          <div className="flex items-center gap-2 text-xs text-gray-500 flex-wrap justify-between">
             <div className="flex items-center gap-1">
-              <span>#{comment.id} opened {formatDate(comment.createdAt)} by</span>
+              <span>#{comment.id}</span>
+              <span>opened {formatDate(comment.createdAt)} by</span>
               <div className="flex items-center gap-1">
                 {comment.user?.avatarUrl ? (
                   <img src={comment.user.avatarUrl} alt={comment.authorName} className="h-3.5 w-3.5 rounded-full" />
@@ -806,13 +813,15 @@ function CommentCard({
               </div>
             </div>
             
-            {/* Comment Count */}
-            {comment.replies && comment.replies.length > 0 && (
-              <div className="flex items-center gap-1 text-gray-500 hover:text-[#58a6ff]">
-                <MessageSquare className="h-3 w-3" />
-                <span>{comment.replies.length}</span>
-              </div>
-            )}
+            {/* Comment Count - on the right */}
+            <div className="flex items-center gap-1 text-gray-500 hover:text-[#58a6ff] flex-shrink-0">
+              {comment.replies && comment.replies.length > 0 && (
+                <>
+                  <MessageSquare className="h-3 w-3" />
+                  <span>{comment.replies.length}</span>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>
