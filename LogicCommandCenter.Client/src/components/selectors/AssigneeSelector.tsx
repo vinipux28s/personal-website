@@ -80,8 +80,19 @@ export function AssigneeSelector({ selectedAssignee, onChange }: AssigneeSelecto
           </button>
         </div>
       ) : (
-        <div className="text-xs text-gray-500 mb-2">
-          No one assigned
+        <div className="text-xs text-gray-500 mb-2 flex items-center gap-1">
+          No one
+          {user && (
+            <button
+              type="button"
+              onClick={() => {
+                onChange(user.id);
+              }}
+              className="text-blue-500 hover:text-blue-400 font-medium"
+            >
+              — Assign yourself
+            </button>
+          )}
         </div>
       )}
       
@@ -101,27 +112,6 @@ export function AssigneeSelector({ selectedAssignee, onChange }: AssigneeSelecto
               <div className="px-2 py-1.5 text-xs font-semibold text-gray-400 border-b border-[#30363d]">
                 Assign to...
               </div>
-              {/* Assign Me Button */}
-              {user && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onChange(user.id);
-                    setShowMenu(false);
-                  }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-xs hover:bg-[#21262d] border-b border-[#30363d] text-left transition-colors mt-2"
-                >
-                  <div className={`w-4 h-4 flex items-center justify-center flex-shrink-0 border rounded ${selectedAssignee === user.id ? 'bg-[#0070f3] border-[#0070f3]' : 'border-gray-600 bg-[#161b22]'}`}>
-                    {selectedAssignee === user.id && <Check className="h-3 w-3 text-white" />}
-                  </div>
-                  <img 
-                    src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
-                    alt={user.name}
-                    className="h-5 w-5 rounded-full"
-                  />
-                  <span className="font-medium text-white flex-1">Assign me</span>
-                </button>
-              )}
               <div className="mt-2">
                 <input
                   type="text"
