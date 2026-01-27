@@ -179,7 +179,14 @@ export function IssueDetailModal({
               </div>
               <div className="flex items-center gap-2 text-sm text-gray-400 flex-wrap">
                 <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium border ${isOpenStatus ? 'bg-[#238636] text-white border-transparent' : 'bg-[#8957e5] text-white border-transparent'}`}>
-                  {isOpenStatus ? <Circle className="h-4 w-4" /> : <CheckCircle className="h-4 w-4" />}
+                  {isOpenStatus ? (
+                    <svg className="h-4 w-4" viewBox="0 0 16 16" fill="currentColor">
+                      <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1"/>
+                      <circle cx="8" cy="8" r="3" fill="currentColor"/>
+                    </svg>
+                  ) : (
+                    <CheckCircle className="h-4 w-4" />
+                  )}
                   <span className="capitalize">{issue.status}</span>
                 </span>
                 <span className="font-medium text-white">{issue.authorName}</span>
