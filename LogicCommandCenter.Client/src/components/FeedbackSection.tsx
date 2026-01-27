@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef, createContext, useContext } from 'react';
+import { useState, useEffect, useRef, createContext, useContext, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   MessageSquare,
-  ChevronDown, ChevronUp, CheckCircle,
+  ChevronDown, ChevronUp, CheckCircle, Search, X,
   LogIn, LogOut, Github, Shield, Pin
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -20,6 +20,7 @@ import { ProjectSelector } from './selectors/ProjectSelector';
 import { AssigneeSelector } from './selectors/AssigneeSelector';
 import { MarkdownEditor } from './MarkdownEditor';
 import { UserMenu } from './UserMenu';
+import { parseQuery, toggleQualifier, hasQualifier, type ParsedQuery } from '../utils/queryParser';
 
 // Admin context
 interface AdminContextType {
@@ -49,6 +50,14 @@ interface FeedbackSectionProps {
 export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps) {
   const { isAdmin } = useAdmin();
   const { user, login, logout, token } = useAuth();
+  
+  // Initialize query string from URL
+  const getInitialQuery = () => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('q') || 'is:open';
+  };
+
+  // Form state
   const [title, setTitle] = useState('');
   const [selectedIssue, setSelectedIssueState] = useState<Comment | null>(null);
   const [content, setContent] = useState('');
@@ -59,9 +68,14 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [selectedAssignee, setSelectedAssignee] = useState<string>('');
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>(['feedback']);
-  const [filterStatus, setFilterStatus] = useState<'open' | 'closed' | 'all'>('open');
-  const [searchQuery, setSearchQuery] = useState('');
+  
+  // Search/Filter state  
+  const [queryString, setQueryString] = useState(getInitialQuery());
+  const [parsedQuery, setParsedQuery] = useState<ParsedQuery>(parseQuery(getInitialQuery()));
   const [selectedIssues, setSelectedIssues] = useState<Set<number>>(new Set());
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  
   const sectionRef = useRef<HTMLDivElement>(null);
 
   const { comments, setComments, activeConnections, isConnected } = useGuestbookHub({
@@ -78,6 +92,50 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     }
     window.history.pushState({}, '', url);
   };
+
+  // Update query string and URL
+  const updateQuery = useCallback((newQuery: string) => {
+    setQueryString(newQuery);
+    setParsedQuery(parseQuery(newQuery));
+    
+    const url = new URL(window.location.href);
+    url.searchParams.set('q', newQuery);
+    window.history.pushState({}, '', url);
+  }, []);
+
+  // Handle search input change with debouncing
+  const handleSearchInput = (value: string) => {
+    if (searchInputRef.current) {
+      searchInputRef.current.value = value;
+    }
+    setQueryString(value);
+    
+    // Clear existing debounce timer
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    
+    // Set new debounce timer
+    debounceTimerRef.current = setTimeout(() => {
+      updateQuery(value);
+    }, 300);
+  };
+
+  // Toggle a filter qualifier (for UI clicks)
+  const toggleFilter = useCallback((key: string, value: string) => {
+    const newQuery = toggleQualifier(queryString, key, value, !hasQualifier(parsedQuery, key, value));
+    updateQuery(newQuery);
+  }, [queryString, parsedQuery, updateQuery]);
+
+  // Sync URL on mount
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlQuery = params.get('q');
+    if (urlQuery && urlQuery !== queryString) {
+      setQueryString(urlQuery);
+      setParsedQuery(parseQuery(urlQuery));
+    }
+  }, []);
 
   // Handle URL state for selected issue
   useEffect(() => {
@@ -460,18 +518,50 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const filteredComments = comments
     .filter(c => {
       // Status filter
-      if (filterStatus === 'open' && c.status !== 'open') return false;
-      if (filterStatus === 'closed' && c.status !== 'closed') return false;
+      if (parsedQuery.status === 'open' && c.status !== 'open') return false;
+      if (parsedQuery.status === 'closed' && c.status !== 'closed') return false;
       
-      // Search filter
-      if (searchQuery) {
-        const query = searchQuery.toLowerCase();
+      // Label filter
+      if (parsedQuery.labels.length > 0) {
+        const commentLabels = (c.labels || []).map(l => l.toLowerCase());
+        const hasAnyLabel = parsedQuery.labels.some(label => commentLabels.includes(label));
+        if (!hasAnyLabel) return false;
+      }
+      
+      // Author filter
+      if (parsedQuery.authors.length > 0) {
+        const hasAuthor = parsedQuery.authors.some(author => 
+          c.authorName.toLowerCase().includes(author)
+        );
+        if (!hasAuthor) return false;
+      }
+      
+      // Assignee filter
+      if (parsedQuery.assignees.length > 0) {
+        const assigneeName = c.assignee?.name?.toLowerCase() || '';
+        const hasAssignee = parsedQuery.assignees.some(assignee => 
+          assigneeName.includes(assignee)
+        );
+        if (!hasAssignee) return false;
+      }
+      
+      // Project filter
+      if (parsedQuery.projects.length > 0) {
+        const commentProjects = (c.projects || []).map(p => p.toLowerCase());
+        const hasAnyProject = parsedQuery.projects.some(project => commentProjects.includes(project));
+        if (!hasAnyProject) return false;
+      }
+      
+      // Free text search
+      if (parsedQuery.searchText) {
+        const searchTerms = parsedQuery.searchText.toLowerCase().split(/\s+/);
         const title = (c.title || '').toLowerCase();
         const content = c.content.toLowerCase();
         const author = c.authorName.toLowerCase();
-        if (!title.includes(query) && !content.includes(query) && !author.includes(query)) {
-          return false;
-        }
+        const searchableText = `${title} ${content} ${author}`;
+        
+        const hasAllTerms = searchTerms.every(term => searchableText.includes(term));
+        if (!hasAllTerms) return false;
       }
       
       return true;
@@ -705,51 +795,123 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
       {/* Comments/Issues List - GitHub Style */}
       <div className="rounded-lg border border-[#30363d] bg-[#0d1117]">
-        {/* Search Bar */}
-        <div className="border-b border-[#30363d] p-4">
+        {/* GitHub-Style Navigation Bar */}
+        <div className="border-b border-[#30363d] bg-[#0d1117] px-4 py-3 flex items-center justify-between gap-4">
+          {/* Left: Search and Filters */}
+          <div className="flex items-center gap-3 flex-1 max-w-2xl">
+            {/* Search Input */}
+            <div className="flex-1 flex items-center gap-2 bg-[#21262d] rounded-md px-3 py-2 border border-[#30363d] focus-within:border-[#58a6ff]">
+              <Search className="h-4 w-4 text-gray-500" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={queryString}
+                onChange={(e) => handleSearchInput(e.target.value)}
+                placeholder="is:issue label:bug"
+                className="flex-1 bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none"
+              />
+              {queryString && (
+                <button
+                  onClick={() => {
+                    handleSearchInput('is:open');
+                    if (searchInputRef.current) searchInputRef.current.value = 'is:open';
+                  }}
+                  className="text-gray-400 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Right: Buttons */}
           <div className="flex items-center gap-2">
-            <svg className="h-4 w-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <input
-              type="text"
-              placeholder="Search issues..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="flex-1 bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none"
-            />
+            <button className="px-3 py-1.5 text-xs font-medium text-gray-300 border border-[#30363d] rounded-md hover:bg-[#21262d] transition-colors">
+              Labels
+            </button>
+            <button className="px-3 py-1.5 text-xs font-medium text-gray-300 border border-[#30363d] rounded-md hover:bg-[#21262d] transition-colors">
+              Milestones
+            </button>
+            <button 
+              onClick={() => {
+                setReplyingTo(null);
+                setTitle('');
+                setContent('');
+                setShowForm(true);
+              }}
+              className="px-3 py-1.5 text-xs font-medium text-white bg-[#238636] border border-[#238636] rounded-md hover:bg-[#2ea043] transition-colors"
+            >
+              New issue
+            </button>
           </div>
         </div>
 
-        {/* Header with Filters */}
-        <div className="flex items-center justify-between gap-6 border-b border-[#30363d] px-4 py-3 bg-[#0d1117]">
-          <div className="flex items-center gap-6">
-            <button 
-              onClick={() => setFilterStatus('open')}
-              className={`flex items-center gap-2 transition-colors whitespace-nowrap ${filterStatus === 'open' ? 'text-white font-semibold border-b-2 border-white pb-3 -mb-3' : 'text-gray-500 hover:text-white'}`}
-            >
-              <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="currentColor">
-                <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1"/>
-                <circle cx="8" cy="8" r="3" fill="currentColor"/>
-              </svg>
-              <span className="text-sm">
-                Open {comments.filter(c => c.status === 'open').length}
-              </span>
+        {/* Filter Toolbar */}
+        <div className="border-b border-[#30363d] bg-[#0d1117] px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-4">
+            {/* Selection Checkbox */}
+            {filteredComments.length > 0 && (
+              <input
+                type="checkbox"
+                checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
+                ref={(el) => {
+                  if (el) {
+                    el.indeterminate = selectedIssues.size > 0 && selectedIssues.size < displayedComments.length;
+                  }
+                }}
+                onChange={toggleSelectAll}
+                className="w-4 h-4 rounded cursor-pointer"
+                title="Select all"
+              />
+            )}
+
+            {/* Status Tabs */}
+            <div className="flex items-center gap-3 text-sm">
+              <button
+                onClick={() => toggleFilter('is', 'open')}
+                className={`flex items-center gap-2 px-2 py-1 rounded transition-colors ${parsedQuery.status === 'open' ? 'text-white font-semibold' : 'text-gray-400 hover:text-gray-200'}`}
+              >
+                <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="currentColor">
+                  <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1"/>
+                  <circle cx="8" cy="8" r="3" fill="currentColor"/>
+                </svg>
+                <span>Open {comments.filter(c => c.status === 'open').length}</span>
+              </button>
+              <button
+                onClick={() => toggleFilter('is', 'closed')}
+                className={`flex items-center gap-2 px-2 py-1 rounded transition-colors ${parsedQuery.status === 'closed' ? 'text-white font-semibold' : 'text-gray-400 hover:text-gray-200'}`}
+              >
+                <CheckCircle className="h-4 w-4 text-[#8957e5]" />
+                <span>Closed {comments.filter(c => c.status === 'closed').length}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Filter Dropdowns */}
+          <div className="flex items-center gap-2">
+            <button className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors">
+              Author
             </button>
-            <button 
-              onClick={() => setFilterStatus('closed')}
-              className={`flex items-center gap-2 transition-colors whitespace-nowrap ${filterStatus === 'closed' ? 'text-white font-semibold border-b-2 border-white pb-3 -mb-3' : 'text-gray-500 hover:text-white'}`}
-            >
-              <CheckCircle className="h-4 w-4 text-[#8957e5]" />
-              <span className="text-sm">
-                Closed {comments.filter(c => c.status === 'closed').length}
-              </span>
+            <button className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors">
+              Labels
+            </button>
+            <button className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors">
+              Projects
+            </button>
+            <button className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors">
+              Milestones
+            </button>
+            <button className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors">
+              Assignees
+            </button>
+            <button className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors">
+              Sort: Newest
             </button>
           </div>
 
           {/* Bulk Actions */}
           {selectedIssues.size > 0 && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 ml-auto">
               <span className="text-xs text-gray-400">{selectedIssues.size} selected</span>
               <button
                 onClick={() => handleBulkStatusUpdate('open')}
@@ -772,24 +934,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
             </div>
           )}
         </div>
-
-        {/* Select All Checkbox */}
-        {filteredComments.length > 0 && (
-          <div className="flex items-center gap-2 border-b border-[#30363d] px-3 py-2 bg-[#0d1117]">
-            <input
-              type="checkbox"
-              checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
-              ref={(el) => {
-                if (el) {
-                  el.indeterminate = selectedIssues.size > 0 && selectedIssues.size < displayedComments.length;
-                }
-              }}
-              onChange={toggleSelectAll}
-              className="w-4 h-4 rounded cursor-pointer"
-            />
-            <label className="text-xs text-gray-500 cursor-pointer">Select all</label>
-          </div>
-        )}
 
         {filteredComments.length === 0 ? (
           <div className="p-8 text-center">
