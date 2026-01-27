@@ -20,7 +20,7 @@ import { ProjectSelector } from './selectors/ProjectSelector';
 import { AssigneeSelector } from './selectors/AssigneeSelector';
 import { MarkdownEditor } from './MarkdownEditor';
 import { UserMenu } from './UserMenu';
-import { parseQuery, toggleQualifier, hasQualifier, type ParsedQuery } from '../utils/queryParser';
+import { parseQuery, type ParsedQuery } from '../utils/queryParser';
 
 // Admin context
 interface AdminContextType {
@@ -120,12 +120,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
       updateQuery(value);
     }, 300);
   };
-
-  // Toggle a filter qualifier (for UI clicks)
-  const toggleFilter = useCallback((key: string, value: string) => {
-    const newQuery = toggleQualifier(queryString, key, value, !hasQualifier(parsedQuery, key, value));
-    updateQuery(newQuery);
-  }, [queryString, parsedQuery, updateQuery]);
 
   // Sync URL on mount
   useEffect(() => {
@@ -868,7 +862,16 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
             {/* Status Tabs */}
             <div className="flex items-center gap-3 text-sm">
               <button
-                onClick={() => toggleFilter('is', 'open')}
+                onClick={() => {
+                  // If clicking open and already open, clear the filter
+                  if (parsedQuery.status === 'open') {
+                    updateQuery(queryString.replace(/is:open\s*/g, '').trim() || 'is:open');
+                  } else {
+                    // Otherwise set to open
+                    const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
+                    updateQuery(`${newQuery} is:open`.trim());
+                  }
+                }}
                 className={`flex items-center gap-2 px-2 py-1 rounded transition-colors ${parsedQuery.status === 'open' ? 'text-white font-semibold' : 'text-gray-400 hover:text-gray-200'}`}
               >
                 <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="currentColor">
@@ -878,7 +881,16 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                 <span>Open {comments.filter(c => c.status === 'open').length}</span>
               </button>
               <button
-                onClick={() => toggleFilter('is', 'closed')}
+                onClick={() => {
+                  // If clicking closed and already closed, clear the filter
+                  if (parsedQuery.status === 'closed') {
+                    updateQuery(queryString.replace(/is:closed\s*/g, '').trim() || 'is:open');
+                  } else {
+                    // Otherwise set to closed
+                    const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
+                    updateQuery(`${newQuery} is:closed`.trim());
+                  }
+                }}
                 className={`flex items-center gap-2 px-2 py-1 rounded transition-colors ${parsedQuery.status === 'closed' ? 'text-white font-semibold' : 'text-gray-400 hover:text-gray-200'}`}
               >
                 <CheckCircle className="h-4 w-4 text-[#8957e5]" />
