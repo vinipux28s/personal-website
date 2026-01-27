@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  X, CheckCircle, Circle, User as UserIcon, Tag, Folder,
-  Smile, ChevronDown, MoreHorizontal, Bold, Italic, Code, Link as LinkIcon, List, ListOrdered, Heading1, Heading2, Heading3, Edit2, Trash2, Pin
+  X, CheckCircle, User as UserIcon, Smile, ChevronDown, MoreHorizontal, Edit2, Trash2, Pin, Tag
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -49,7 +48,6 @@ export function IssueDetailModal({
   const [editingSidebar, setEditingSidebar] = useState<'status' | null>(null);
   
   const [editTitle, setEditTitle] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -65,32 +63,29 @@ export function IssueDetailModal({
         return;
     }
 
-    setIsSaving(true);
     try {
       await onUpdateIssue(
         editTitle,
         issue.content,
-        issue.labels || [issue.label],
-        issue.projects || (issue.project ? [issue.project] : []),
+        issue.labels || [],
+        issue.projects || [],
         issue.assignee?.id
       );
       setIsEditingTitle(false);
       // toast.success('Title updated');
     } catch (error) {
       toast.error('Failed to update title');
-    } finally {
-      setIsSaving(false);
     }
   };
 
-  const handleUpdateDescription = async (commentId: number, content: string) => {
+  const handleUpdateDescription = async (_commentId: number, content: string) => {
     if (!onUpdateIssue) return;
     try {
       await onUpdateIssue(
         issue.title,
         content,
-        issue.labels || [issue.label],
-        issue.projects || (issue.project ? [issue.project] : []),
+        issue.labels || [],
+        issue.projects || [],
         issue.assignee?.id
       );
       // toast.success('Description updated');
@@ -179,7 +174,14 @@ export function IssueDetailModal({
               </div>
               <div className="flex items-center gap-2 text-sm text-gray-400 flex-wrap">
                 <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium border ${isOpenStatus ? 'bg-[#238636] text-white border-transparent' : 'bg-[#8957e5] text-white border-transparent'}`}>
-                  {isOpenStatus ? <Circle className="h-4 w-4" /> : <CheckCircle className="h-4 w-4" />}
+                  {isOpenStatus ? (
+                    <svg className="h-4 w-4" viewBox="0 0 16 16" fill="currentColor">
+                      <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1"/>
+                      <circle cx="8" cy="8" r="3" fill="currentColor"/>
+                    </svg>
+                  ) : (
+                    <CheckCircle className="h-4 w-4" />
+                  )}
                   <span className="capitalize">{issue.status}</span>
                 </span>
                 <span className="font-medium text-white">{issue.authorName}</span>
@@ -290,7 +292,7 @@ export function IssueDetailModal({
                 <AssigneeSelector 
                   selectedAssignee={issue.assignee?.name || ''}
                   onChange={(name) => {
-                    onUpdateIssue?.(issue.title, issue.content, issue.label, issue.project, name);
+                    onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], name);
                   }}
                 />
               </div>
@@ -298,9 +300,9 @@ export function IssueDetailModal({
               {/* Labels */}
               <div className="border-b border-[#30363d] pb-4 relative">
                 <LabelSelector 
-                  selectedLabels={issue.labels || [issue.label]}
+                  selectedLabels={issue.labels || []}
                   onChange={(labels) => {
-                    onUpdateIssue?.(issue.title, issue.content, labels, issue.projects || (issue.project ? [issue.project] : []), issue.assignee?.id);
+                    onUpdateIssue?.(issue.title, issue.content, labels, issue.projects || [], issue.assignee?.id);
                   }}
                 />
               </div>
@@ -308,9 +310,9 @@ export function IssueDetailModal({
               {/* Projects */}
               <div className="border-b border-[#30363d] pb-4 relative">
                 <ProjectSelector 
-                  selectedProjects={issue.projects || (issue.project ? [issue.project] : [])}
+                  selectedProjects={issue.projects || []}
                   onChange={(projects) => {
-                    onUpdateIssue?.(issue.title, issue.content, issue.labels || [issue.label], projects, issue.assignee?.id);
+                    onUpdateIssue?.(issue.title, issue.content, issue.labels || [], projects, issue.assignee?.id);
                   }}
                 />
               </div>
@@ -330,7 +332,7 @@ export function IssueDetailModal({
                     <div className="absolute top-8 left-0 z-20 w-64 bg-[#161b22] border border-[#30363d] rounded-md shadow-xl p-2">
                       <div className="text-xs font-semibold text-gray-400 mb-2 px-2">Set Status</div>
                       <div className="space-y-1">
-                        {['open', 'in-progress', 'closed'].map(status => (
+                        {['open', 'closed'].map(status => (
                           <button
                             key={status}
                             onClick={async () => { 
@@ -591,6 +593,11 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                               Delete
                             </button>
                           )}
+                          {!onReply && !onEdit && !(onUpdateComment && (comment.user?.id === currentUserId || comment.user?.isAdmin)) && !(canDelete && (onDelete || onDeleteComment)) && (
+                            <div className="px-4 py-2 text-xs text-gray-500 text-center">
+                              No available options
+                            </div>
+                          )}
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -654,32 +661,38 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
             </div>
 
             {/* Reactions & Footer */}
-            <div className="px-4 py-2 flex items-center gap-2 flex-wrap">
+            <div className="px-4 py-2 flex items-center gap-2 flex-wrap min-h-[2rem]">
               {/* Reaction Pills */}
-              {(() => {
-                const reactionCounts = comment.reactions?.reduce((acc, r) => {
-                  acc[r.emoji] = (acc[r.emoji] || 0) + 1;
-                  return acc;
-                }, {} as Record<string, number>);
+              <AnimatePresence mode="popLayout">
+                {(() => {
+                  const reactionCounts = comment.reactions?.reduce((acc, r) => {
+                    acc[r.emoji] = (acc[r.emoji] || 0) + 1;
+                    return acc;
+                  }, {} as Record<string, number>);
 
-                return Object.entries(reactionCounts || {}).map(([emoji, count]) => {
-                  const hasReacted = comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId);
-                  return (
-                    <button
-                      key={emoji}
-                      onClick={() => onReact(comment.id, emoji)}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors ${
-                        hasReacted 
-                          ? 'bg-[#1f6feb]/20 border-[#1f6feb]/50 text-[#58a6ff]' 
-                          : 'bg-[#21262d] border-transparent text-gray-400 hover:bg-[#30363d]'
-                      }`}
-                    >
-                      <span>{emoji}</span>
-                      <span>{count}</span>
-                    </button>
-                  );
-                });
-              })()}
+                  return Object.entries(reactionCounts || {}).map(([emoji, count]) => {
+                    const hasReacted = comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId);
+                    return (
+                      <motion.button
+                        key={emoji}
+                        initial={{ scale: 0, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0, opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        onClick={() => onReact(comment.id, emoji)}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors ${
+                          hasReacted 
+                            ? 'bg-[#1f6feb]/20 border-[#1f6feb]/50 text-[#58a6ff]' 
+                            : 'bg-[#21262d] border-transparent text-gray-400 hover:bg-[#30363d]'
+                        }`}
+                      >
+                        <span>{emoji}</span>
+                        <span>{count}</span>
+                      </motion.button>
+                    );
+                  });
+                })()}
+              </AnimatePresence>
             </div>
           </div>
         </div>

@@ -370,7 +370,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
 
   // Check if we have any real data
   const hasGtdData = gtd.totalTasks > 0;
-  const hasGitHubData = system.codeCommits > 0 || codingStreak.currentStreak > 0;
+  const hasGitHubData = !!githubDashboard;
 
   return (
     <>
