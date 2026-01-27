@@ -659,35 +659,39 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
             </div>
 
             {/* Reactions & Footer */}
-            <motion.div className="px-4 py-2 flex items-center gap-2 flex-wrap" layout>
+            <div className="px-4 py-2 flex items-center gap-2 flex-wrap min-h-[2rem]">
               {/* Reaction Pills */}
-              {(() => {
-                const reactionCounts = comment.reactions?.reduce((acc, r) => {
-                  acc[r.emoji] = (acc[r.emoji] || 0) + 1;
-                  return acc;
-                }, {} as Record<string, number>);
+              <AnimatePresence mode="popLayout">
+                {(() => {
+                  const reactionCounts = comment.reactions?.reduce((acc, r) => {
+                    acc[r.emoji] = (acc[r.emoji] || 0) + 1;
+                    return acc;
+                  }, {} as Record<string, number>);
 
-                return Object.entries(reactionCounts || {}).map(([emoji, count]) => {
-                  const hasReacted = comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId);
-                  return (
-                    <motion.button
-                      key={emoji}
-                      layoutId={`reaction-${comment.id}-${emoji}`}
-                      layout
-                      onClick={() => onReact(comment.id, emoji)}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors ${
-                        hasReacted 
-                          ? 'bg-[#1f6feb]/20 border-[#1f6feb]/50 text-[#58a6ff]' 
-                          : 'bg-[#21262d] border-transparent text-gray-400 hover:bg-[#30363d]'
-                      }`}
-                    >
-                      <span>{emoji}</span>
-                      <span>{count}</span>
-                    </motion.button>
-                  );
-                });
-              })()}
-            </motion.div>
+                  return Object.entries(reactionCounts || {}).map(([emoji, count]) => {
+                    const hasReacted = comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId);
+                    return (
+                      <motion.button
+                        key={emoji}
+                        initial={{ scale: 0, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0, opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        onClick={() => onReact(comment.id, emoji)}
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors ${
+                          hasReacted 
+                            ? 'bg-[#1f6feb]/20 border-[#1f6feb]/50 text-[#58a6ff]' 
+                            : 'bg-[#21262d] border-transparent text-gray-400 hover:bg-[#30363d]'
+                        }`}
+                      >
+                        <span>{emoji}</span>
+                        <span>{count}</span>
+                      </motion.button>
+                    );
+                  });
+                })()}
+              </AnimatePresence>
+            </div>
           </div>
         </div>
 
