@@ -80,8 +80,19 @@ export function AssigneeSelector({ selectedAssignee, onChange }: AssigneeSelecto
           </button>
         </div>
       ) : (
-        <div className="text-xs text-gray-500 mb-2">
-          No one assigned
+        <div className="text-xs text-gray-500 mb-2 flex items-center gap-1">
+          No one
+          {user && (
+            <button
+              type="button"
+              onClick={() => {
+                onChange(user.id);
+              }}
+              className="text-blue-500 hover:text-blue-400 font-medium"
+            >
+              — Assign {user.name}
+            </button>
+          )}
         </div>
       )}
       

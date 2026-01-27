@@ -1,8 +1,8 @@
-import { useState, useEffect, useRef, createContext, useContext } from 'react';
+import { useState, useEffect, useRef, createContext, useContext, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   MessageSquare,
-  ChevronDown, ChevronUp, CheckCircle, Circle, 
+  ChevronDown, ChevronUp, CheckCircle, Search, X, Check,
   LogIn, LogOut, Github, Shield, Pin
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -14,12 +14,13 @@ import type {
   Comment, CreateCommentRequest, AddReactionRequest, 
   CommentLabel, CommentStatus, UpdateStatusRequest 
 } from '../types/guestbook';
-import { LABEL_CONFIG, STATUS_CONFIG } from '../types/guestbook';
+import { LABEL_CONFIG } from '../types/guestbook';
 import { LabelSelector, LABEL_ICONS } from './selectors/LabelSelector';
 import { ProjectSelector } from './selectors/ProjectSelector';
 import { AssigneeSelector } from './selectors/AssigneeSelector';
 import { MarkdownEditor } from './MarkdownEditor';
 import { UserMenu } from './UserMenu';
+import { parseQuery, buildQueryString, type ParsedQuery } from '../utils/queryParser';
 
 // Admin context
 interface AdminContextType {
@@ -34,39 +35,6 @@ export const useAdmin = () => useContext(AdminContext);
 // Admin mode provider
 export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
-  const keysPressed = useRef<Set<string>>(new Set());
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      keysPressed.current.add(e.key.toLowerCase());
-      
-      // Check for Ctrl+Shift+A combination
-      if (keysPressed.current.has('control') && 
-          keysPressed.current.has('shift') && 
-          keysPressed.current.has('a')) {
-        setIsAdmin(prev => {
-          const newValue = !prev;
-          // toast.success(newValue ? '🔓 Admin mode enabled' : '🔒 Admin mode disabled', {
-          //   duration: 2000,
-          // });
-          return newValue;
-        });
-        keysPressed.current.clear();
-      }
-    };
-
-    const handleKeyUp = (e: KeyboardEvent) => {
-      keysPressed.current.delete(e.key.toLowerCase());
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-    };
-  }, []);
 
   return (
     <AdminContext.Provider value={{ isAdmin, setIsAdmin }}>
@@ -82,6 +50,14 @@ interface FeedbackSectionProps {
 export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps) {
   const { isAdmin } = useAdmin();
   const { user, login, logout, token } = useAuth();
+  
+  // Initialize query string from URL
+  const getInitialQuery = () => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('q') || 'is:open';
+  };
+
+  // Form state
   const [title, setTitle] = useState('');
   const [selectedIssue, setSelectedIssueState] = useState<Comment | null>(null);
   const [content, setContent] = useState('');
@@ -92,7 +68,19 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [selectedAssignee, setSelectedAssignee] = useState<string>('');
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>(['feedback']);
-  const [filterStatus, setFilterStatus] = useState<'open' | 'closed' | 'all'>('open');
+  
+  // Search/Filter state  
+  const [queryString, setQueryString] = useState(getInitialQuery());
+  const [parsedQuery, setParsedQuery] = useState<ParsedQuery>(parseQuery(getInitialQuery()));
+  const [selectedIssues, setSelectedIssues] = useState<Set<number>>(new Set());
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  
+  // Filter dropdown states
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [searchSuggestions, setSearchSuggestions] = useState<string[]>([]);
+  const [showSearchSuggestions, setShowSearchSuggestions] = useState(false);
+  
   const sectionRef = useRef<HTMLDivElement>(null);
 
   const { comments, setComments, activeConnections, isConnected } = useGuestbookHub({
@@ -109,6 +97,54 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     }
     window.history.pushState({}, '', url);
   };
+
+  // Update query string and URL
+  const updateQuery = useCallback((newQuery: string) => {
+    setQueryString(newQuery);
+    setParsedQuery(parseQuery(newQuery));
+    
+    const url = new URL(window.location.href);
+    url.searchParams.set('q', newQuery);
+    window.history.pushState({}, '', url);
+  }, []);
+
+  // Handle search input change with debouncing
+  const handleSearchInput = (value: string) => {
+    if (searchInputRef.current) {
+      searchInputRef.current.value = value;
+    }
+    setQueryString(value);
+    
+    // Show suggestions
+    if (value.trim()) {
+      const suggestions = generateSearchSuggestions(value);
+      setSearchSuggestions(suggestions);
+      setShowSearchSuggestions(suggestions.length > 0);
+    } else {
+      setShowSearchSuggestions(false);
+    }
+    
+    // Clear existing debounce timer
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    
+    // Set new debounce timer
+    debounceTimerRef.current = setTimeout(() => {
+      updateQuery(value);
+      setShowSearchSuggestions(false);
+    }, 300);
+  };
+
+  // Sync URL on mount
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlQuery = params.get('q');
+    if (urlQuery && urlQuery !== queryString) {
+      setQueryString(urlQuery);
+      setParsedQuery(parseQuery(urlQuery));
+    }
+  }, []);
 
   // Handle URL state for selected issue
   useEffect(() => {
@@ -152,6 +188,20 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
     loadComments();
   }, [setComments, isAdmin]);
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (sectionRef.current && !sectionRef.current.contains(event.target as Node)) {
+        setOpenDropdown(null);
+      }
+    };
+
+    if (openDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [openDropdown]);
 
   // Close menus when clicking outside
   // useEffect(() => {
@@ -197,9 +247,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
         title: effectiveParentId ? '' : title.trim(),
         content: content.trim(),
         labels: selectedLabels,
-        projects: selectedProjects,
         parentId: effectiveParentId,
-        assigneeId: selectedAssignee || undefined
       };
 
       const response = await fetch(`${apiConfig.baseUrl}/api/comments`, {
@@ -236,8 +284,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     
     try {
       const request: CreateCommentRequest = {
+        title: '',
         content: content,
-        label: 'feedback',
+        labels: ['feedback'],
         parentId: parentId,
       };
 
@@ -310,7 +359,8 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update status');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || errorData.error || `Failed to update status (${response.status})`);
       }
 
       // toast.success(`Status updated to ${STATUS_CONFIG[status].label}`);
@@ -321,9 +371,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
         const data = await commentsResponse.json();
         setComments(data);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to update status:', error);
-      toast.error('Failed to update status');
+      toast.error(error.message || 'Failed to update status');
     }
   };
 
@@ -347,7 +397,8 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update issue');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || errorData.error || `Failed to update issue (${response.status})`);
       }
 
       const updatedComment = await response.json();
@@ -360,7 +411,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
       // toast.success('Issue updated');
     } catch (error: any) {
       console.error('Failed to update issue:', error);
-      toast.error('Failed to update issue');
+      toast.error(error.message || 'Could not update issue. You may not have permission to edit this issue.');
     }
   };
 
@@ -443,11 +494,156 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
+  const toggleSelectAll = () => {
+    if (selectedIssues.size === displayedComments.length) {
+      setSelectedIssues(new Set());
+    } else {
+      setSelectedIssues(new Set(displayedComments.map(c => c.id)));
+    }
+  };
+
+  const handleBulkStatusUpdate = async (status: CommentStatus) => {
+    const issueIds = Array.from(selectedIssues);
+    const request: UpdateStatusRequest = { status };
+    
+    try {
+      for (const issueId of issueIds) {
+        const response = await fetch(`${apiConfig.baseUrl}/api/comments/${issueId}/status`, {
+          method: 'PATCH',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(request),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || errorData.error || `Failed to update issue ${issueId}`);
+        }
+      }
+      
+      // Reload comments
+      const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
+      if (commentsResponse.ok) {
+        const data = await commentsResponse.json();
+        setComments(data);
+      }
+      
+      setSelectedIssues(new Set());
+      toast.success(`Updated ${issueIds.length} issue${issueIds.length > 1 ? 's' : ''}`);
+    } catch (error: any) {
+      console.error('Failed to bulk update issues:', error);
+      toast.error(error.message || 'Failed to update issues');
+    }
+  };
+
+  // Get unique values for filter dropdowns
+  const getUniqueAuthors = () => {
+    const authors = new Set(comments.map(c => c.authorName).filter(Boolean));
+    return Array.from(authors).sort();
+  };
+
+  const getUniqueLabels = () => {
+    const labels = new Set<string>();
+    comments.forEach(c => {
+      (c.labels || []).forEach(label => labels.add(label));
+    });
+    return Array.from(labels).sort();
+  };
+
+  const getUniqueProjects = () => {
+    const projects = new Set(comments.flatMap(c => c.projects || []));
+    return Array.from(projects).sort();
+  };
+
+  // Generate search suggestions based on current query
+  const generateSearchSuggestions = (query: string) => {
+    const suggestions: string[] = [];
+    const lastWord = query.split(/\s+/).pop()?.toLowerCase() || '';
+
+    // If user is typing a qualifier
+    if (lastWord.includes(':')) {
+      const [key, value] = lastWord.split(':');
+      
+      if (key === 'author') {
+        getUniqueAuthors()
+          .filter(a => a.toLowerCase().includes(value))
+          .slice(0, 5)
+          .forEach(a => suggestions.push(`author:${a}`));
+      } else if (key === 'label') {
+        getUniqueLabels()
+          .filter(l => l.toLowerCase().includes(value))
+          .slice(0, 5)
+          .forEach(l => suggestions.push(`label:${l}`));
+      } else if (key === 'project') {
+        getUniqueProjects()
+          .filter(p => p.toLowerCase().includes(value))
+          .slice(0, 5)
+          .forEach(p => suggestions.push(`project:${p}`));
+      } else if (key === 'is') {
+        ['open', 'closed'].filter(s => s.startsWith(value)).forEach(s => suggestions.push(`is:${s}`));
+      }
+    } else if (lastWord.length > 0) {
+      // Suggest available qualifiers
+      if ('author'.startsWith(lastWord)) suggestions.push('author:');
+      if ('label'.startsWith(lastWord)) suggestions.push('label:');
+      if ('project'.startsWith(lastWord)) suggestions.push('project:');
+      if ('is'.startsWith(lastWord)) suggestions.push('is:');
+    }
+
+    return suggestions.slice(0, 5);
+  };
+
   const filteredComments = comments
     .filter(c => {
-      if (filterStatus === 'all') return true;
-      if (filterStatus === 'open') return c.status === 'open' || c.status === 'in-progress';
-      if (filterStatus === 'closed') return c.status === 'closed' || c.status === 'resolved';
+      // Status filter
+      if (parsedQuery.status === 'open' && c.status !== 'open') return false;
+      if (parsedQuery.status === 'closed' && c.status !== 'closed') return false;
+      
+      // Label filter
+      if (parsedQuery.labels.length > 0) {
+        const commentLabels = (c.labels || []).map(l => l.toLowerCase());
+        const hasAnyLabel = parsedQuery.labels.some(label => commentLabels.includes(label));
+        if (!hasAnyLabel) return false;
+      }
+      
+      // Author filter
+      if (parsedQuery.authors.length > 0) {
+        const hasAuthor = parsedQuery.authors.some(author => 
+          c.authorName.toLowerCase().includes(author)
+        );
+        if (!hasAuthor) return false;
+      }
+      
+      // Assignee filter
+      if (parsedQuery.assignees.length > 0) {
+        const assigneeName = c.assignee?.name?.toLowerCase() || '';
+        const hasAssignee = parsedQuery.assignees.some(assignee => 
+          assigneeName.includes(assignee)
+        );
+        if (!hasAssignee) return false;
+      }
+      
+      // Project filter
+      if (parsedQuery.projects.length > 0) {
+        const commentProjects = (c.projects || []).map(p => p.toLowerCase());
+        const hasAnyProject = parsedQuery.projects.some(project => commentProjects.includes(project));
+        if (!hasAnyProject) return false;
+      }
+      
+      // Free text search
+      if (parsedQuery.searchText) {
+        const searchTerms = parsedQuery.searchText.toLowerCase().split(/\s+/);
+        const title = (c.title || '').toLowerCase();
+        const content = c.content.toLowerCase();
+        const author = c.authorName.toLowerCase();
+        const searchableText = `${title} ${content} ${author}`;
+        
+        const hasAllTerms = searchTerms.every(term => searchableText.includes(term));
+        if (!hasAllTerms) return false;
+      }
+      
       return true;
     })
     .sort((a, b) => {
@@ -655,7 +851,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                         type="button"
                         onClick={() => {
                           setShowForm(false);
-                          setShowPreview(false);
                           setTitle('');
                         }}
                         className="rounded-lg border border-[#30363d] bg-[#21262d] px-4 py-2 text-sm text-gray-300 transition-colors hover:bg-[#30363d]"
@@ -680,26 +875,361 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
       {/* Comments/Issues List - GitHub Style */}
       <div className="rounded-lg border border-[#30363d] bg-[#0d1117]">
-        {/* Header */}
-        <div className="flex items-center gap-3 border-b border-[#30363d] px-4 py-3">
+        {/* GitHub-Style Navigation Bar */}
+        <div className="border-b border-[#30363d] bg-[#0d1117] px-4 py-3 flex items-center justify-between gap-4">
+          {/* Left: Search and Filters */}
+          <div className="flex items-center gap-3 flex-1 max-w-2xl relative">
+            {/* Search Input */}
+            <div className="flex-1 flex items-center gap-2 bg-[#21262d] rounded-md px-3 py-2 border border-[#30363d] focus-within:border-[#58a6ff]">
+              <Search className="h-4 w-4 text-gray-500" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={queryString}
+                onChange={(e) => handleSearchInput(e.target.value)}
+                onFocus={() => showSearchSuggestions && setShowSearchSuggestions(true)}
+                placeholder="is:issue label:bug"
+                className="flex-1 bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none"
+              />
+              {queryString && (
+                <button
+                  onClick={() => {
+                    handleSearchInput('is:open');
+                    if (searchInputRef.current) searchInputRef.current.value = 'is:open';
+                  }}
+                  className="text-gray-400 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+
+            {/* Search Suggestions Dropdown */}
+            {showSearchSuggestions && searchSuggestions.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="absolute top-full mt-1 left-0 z-50 w-full bg-[#161b22] border border-[#30363d] rounded-md shadow-lg"
+              >
+                {searchSuggestions.map((suggestion, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => {
+                      const baseQuery = queryString.split(/\s+/).slice(0, -1).join(' ');
+                      const newQuery = baseQuery ? `${baseQuery} ${suggestion}` : suggestion;
+                      handleSearchInput(newQuery);
+                      if (searchInputRef.current) searchInputRef.current.value = newQuery;
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors"
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </motion.div>
+            )}
+          </div>
+
+          {/* Right: New Issue Button */}
           <button 
-            onClick={() => setFilterStatus('open')}
-            className={`flex items-center gap-2 hover:text-white transition-colors ${filterStatus === 'open' ? 'text-white font-semibold' : 'text-gray-500'}`}
+            onClick={() => {
+              setReplyingTo(null);
+              setTitle('');
+              setContent('');
+              setShowForm(true);
+            }}
+            className="px-3 py-1.5 text-xs font-medium text-white bg-[#238636] border border-[#238636] rounded-md hover:bg-[#2ea043] transition-colors"
           >
-            <Circle className="h-4 w-4" />
-            <span className="text-sm">
-              {comments.filter(c => c.status === 'open' || c.status === 'in-progress').length} Open
-            </span>
+            New issue
           </button>
-          <button 
-            onClick={() => setFilterStatus('closed')}
-            className={`flex items-center gap-2 hover:text-white transition-colors ${filterStatus === 'closed' ? 'text-white font-semibold' : 'text-gray-500'}`}
-          >
-            <CheckCircle className="h-4 w-4" />
-            <span className="text-sm">
-              {comments.filter(c => c.status === 'closed' || c.status === 'resolved').length} Closed
-            </span>
-          </button>
+        </div>
+
+        {/* Filter Toolbar */}
+        <div className="border-b border-[#30363d] bg-[#0d1117] px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-4">
+            {/* Selection Checkbox */}
+            {filteredComments.length > 0 && (
+              <input
+                type="checkbox"
+                checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
+                ref={(el) => {
+                  if (el) {
+                    el.indeterminate = selectedIssues.size > 0 && selectedIssues.size < displayedComments.length;
+                  }
+                }}
+                onChange={toggleSelectAll}
+                className="w-4 h-4 rounded cursor-pointer"
+                title="Select all"
+              />
+            )}
+
+            {/* Status Tabs */}
+            <div className="flex items-center gap-3 text-sm">
+              <button
+                onClick={() => {
+                  // If clicking open and already open, clear the filter
+                  if (parsedQuery.status === 'open') {
+                    updateQuery(queryString.replace(/is:open\s*/g, '').trim() || 'is:open');
+                  } else {
+                    // Otherwise set to open
+                    const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
+                    updateQuery(`${newQuery} is:open`.trim());
+                  }
+                }}
+                className={`flex items-center gap-2 px-2 py-1 rounded transition-colors ${parsedQuery.status === 'open' ? 'text-white font-semibold' : 'text-gray-400 hover:text-gray-200'}`}
+              >
+                <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="currentColor">
+                  <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1"/>
+                  <circle cx="8" cy="8" r="3" fill="currentColor"/>
+                </svg>
+                <span>Open {comments.filter(c => c.status === 'open').length}</span>
+              </button>
+              <button
+                onClick={() => {
+                  // If clicking closed and already closed, clear the filter
+                  if (parsedQuery.status === 'closed') {
+                    updateQuery(queryString.replace(/is:closed\s*/g, '').trim() || 'is:open');
+                  } else {
+                    // Otherwise set to closed
+                    const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
+                    updateQuery(`${newQuery} is:closed`.trim());
+                  }
+                }}
+                className={`flex items-center gap-2 px-2 py-1 rounded transition-colors ${parsedQuery.status === 'closed' ? 'text-white font-semibold' : 'text-gray-400 hover:text-gray-200'}`}
+              >
+                <CheckCircle className="h-4 w-4 text-[#8957e5]" />
+                <span>Closed {comments.filter(c => c.status === 'closed').length}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Filter Dropdowns */}
+          <div className="flex items-center gap-2 relative">
+            {/* Author Filter */}
+            <div className="relative">
+              <button
+                onClick={() => setOpenDropdown(openDropdown === 'author' ? null : 'author')}
+                className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors flex items-center gap-1"
+              >
+                Author
+                <ChevronDown className="h-3 w-3" />
+              </button>
+              {openDropdown === 'author' && (
+                <motion.div
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-max"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {getUniqueAuthors().map((author) => (
+                    <button
+                      key={author}
+                      onClick={() => {
+                        const hasAuthor = parsedQuery.authors?.includes(author);
+                        if (hasAuthor) {
+                          const newAuthors = (parsedQuery.authors || []).filter(a => a !== author);
+                          updateQuery(buildQueryString({ ...parsedQuery, authors: newAuthors || undefined }));
+                        } else {
+                          updateQuery(buildQueryString({ ...parsedQuery, authors: [...(parsedQuery.authors || []), author] }));
+                        }
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
+                    >
+                      {parsedQuery.authors?.includes(author) && <Check className="h-3 w-3 text-[#3fb950]" />}
+                      {!parsedQuery.authors?.includes(author) && <span className="h-3 w-3" />}
+                      {author}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </div>
+
+            {/* Labels Filter */}
+            <div className="relative">
+              <button
+                onClick={() => setOpenDropdown(openDropdown === 'labels' ? null : 'labels')}
+                className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors flex items-center gap-1"
+              >
+                Labels
+                <ChevronDown className="h-3 w-3" />
+              </button>
+              {openDropdown === 'labels' && (
+                <motion.div
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-max max-h-64 overflow-y-auto"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {getUniqueLabels().map((label) => (
+                    <button
+                      key={label}
+                      onClick={() => {
+                        const hasLabel = parsedQuery.labels?.includes(label);
+                        if (hasLabel) {
+                          const newLabels = (parsedQuery.labels || []).filter(l => l !== label);
+                          updateQuery(buildQueryString({ ...parsedQuery, labels: newLabels || undefined }));
+                        } else {
+                          updateQuery(buildQueryString({ ...parsedQuery, labels: [...(parsedQuery.labels || []), label] }));
+                        }
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
+                    >
+                      {parsedQuery.labels?.includes(label) && <Check className="h-3 w-3 text-[#3fb950]" />}
+                      {!parsedQuery.labels?.includes(label) && <span className="h-3 w-3" />}
+                      {label}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </div>
+
+            {/* Projects Filter */}
+            <div className="relative">
+              <button
+                onClick={() => setOpenDropdown(openDropdown === 'projects' ? null : 'projects')}
+                className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors flex items-center gap-1"
+              >
+                Projects
+                <ChevronDown className="h-3 w-3" />
+              </button>
+              {openDropdown === 'projects' && (
+                <motion.div
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-max"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {getUniqueProjects().map((project) => (
+                    <button
+                      key={project}
+                      onClick={() => {
+                        const hasProject = parsedQuery.projects?.includes(project);
+                        if (hasProject) {
+                          const newProjects = (parsedQuery.projects || []).filter(p => p !== project);
+                          updateQuery(buildQueryString({ ...parsedQuery, projects: newProjects || undefined }));
+                        } else {
+                          updateQuery(buildQueryString({ ...parsedQuery, projects: [...(parsedQuery.projects || []), project] }));
+                        }
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
+                    >
+                      {parsedQuery.projects?.includes(project) && <Check className="h-3 w-3 text-[#3fb950]" />}
+                      {!parsedQuery.projects?.includes(project) && <span className="h-3 w-3" />}
+                      {project}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </div>
+
+            {/* Assignees Filter */}
+            <div className="relative">
+              <button
+                onClick={() => setOpenDropdown(openDropdown === 'assignees' ? null : 'assignees')}
+                className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors flex items-center gap-1"
+              >
+                Assignees
+                <ChevronDown className="h-3 w-3" />
+              </button>
+              {openDropdown === 'assignees' && (
+                <motion.div
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-max"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {comments
+                    .map(c => c.assignee?.name)
+                    .filter(Boolean)
+                    .filter((v, i, a) => a.indexOf(v) === i)
+                    .sort()
+                    .map((assigneeName) => (
+                      <button
+                        key={assigneeName}
+                        onClick={() => {
+                          const hasAssignee = parsedQuery.assignees?.includes(assigneeName as string);
+                          if (hasAssignee) {
+                            const newAssignees = (parsedQuery.assignees || []).filter(a => a !== assigneeName);
+                            updateQuery(buildQueryString({ ...parsedQuery, assignees: newAssignees || undefined }));
+                          } else {
+                            updateQuery(buildQueryString({ ...parsedQuery, assignees: [...(parsedQuery.assignees || []), assigneeName as string] }));
+                          }
+                        }}
+                        className="w-full text-left px-3 py-2 text-xs text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
+                      >
+                        {parsedQuery.assignees?.includes(assigneeName as string) && <Check className="h-3 w-3 text-[#3fb950]" />}
+                        {!parsedQuery.assignees?.includes(assigneeName as string) && <span className="h-3 w-3" />}
+                        {assigneeName}
+                      </button>
+                    ))}
+                </motion.div>
+              )}
+            </div>
+
+            {/* Sort Filter */}
+            <div className="relative">
+              <button
+                onClick={() => setOpenDropdown(openDropdown === 'sort' ? null : 'sort')}
+                className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors flex items-center gap-1"
+              >
+                Sort: {parsedQuery.sort || 'Newest'}
+                <ChevronDown className="h-3 w-3" />
+              </button>
+              {openDropdown === 'sort' && (
+                <motion.div
+                  initial={{ opacity: 0, y: -5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -5 }}
+                  className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-max"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {['Newest', 'Oldest'].map((sort) => (
+                    <button
+                      key={sort}
+                      onClick={() => {
+                        updateQuery(buildQueryString({ ...parsedQuery, sort: sort.toLowerCase() as 'newest' | 'oldest' }));
+                        setOpenDropdown(null);
+                      }}
+                      className="w-full text-left px-3 py-2 text-xs text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
+                    >
+                      {(parsedQuery.sort || 'newest') === sort.toLowerCase() && <Check className="h-3 w-3 text-[#3fb950]" />}
+                      {(parsedQuery.sort || 'newest') !== sort.toLowerCase() && <span className="h-3 w-3" />}
+                      {sort}
+                    </button>
+                  ))}
+                </motion.div>
+              )}
+            </div>
+          </div>
+
+          {/* Bulk Actions */}
+          {selectedIssues.size > 0 && (
+            <div className="flex items-center gap-2 ml-auto">
+              <span className="text-xs text-gray-400">{selectedIssues.size} selected</span>
+              <button
+                onClick={() => handleBulkStatusUpdate('open')}
+                className="px-2 py-1 text-xs rounded border border-[#30363d] text-gray-300 hover:bg-[#161b22] transition-colors"
+              >
+                Mark as open
+              </button>
+              <button
+                onClick={() => handleBulkStatusUpdate('closed')}
+                className="px-2 py-1 text-xs rounded border border-[#30363d] text-gray-300 hover:bg-[#161b22] transition-colors"
+              >
+                Mark as closed
+              </button>
+              <button
+                onClick={() => setSelectedIssues(new Set())}
+                className="px-2 py-1 text-xs rounded border border-[#30363d] text-gray-300 hover:bg-[#161b22] transition-colors"
+              >
+                Clear
+              </button>
+            </div>
+          )}
         </div>
 
         {filteredComments.length === 0 ? (
@@ -717,6 +1247,18 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                   formatDate={formatDate}
                   isLast={index === displayedComments.length - 1}
                   onClick={setSelectedIssue}
+                  isSelected={selectedIssues.has(comment.id)}
+                  onSelectChange={(selected) => {
+                    if (selected) {
+                      const newSelection = new Set(selectedIssues);
+                      newSelection.add(comment.id);
+                      setSelectedIssues(newSelection);
+                    } else {
+                      const newSelection = new Set(selectedIssues);
+                      newSelection.delete(comment.id);
+                      setSelectedIssues(newSelection);
+                    }
+                  }}
                 />
               ))}
             </AnimatePresence>
@@ -772,6 +1314,8 @@ interface CommentCardProps {
   formatDate: (date: string) => string;
   isLast?: boolean;
   onClick: (comment: Comment) => void;
+  isSelected?: boolean;
+  onSelectChange?: (selected: boolean) => void;
 }
 
 function CommentCard({
@@ -779,9 +1323,12 @@ function CommentCard({
   formatDate,
   isLast = false,
   onClick,
+  isSelected = false,
+  onSelectChange,
 }: CommentCardProps) {
-  const labelConfig = LABEL_CONFIG[comment.label as CommentLabel] || LABEL_CONFIG.feedback;
-  const isOpen = comment.status === 'open' || comment.status === 'in-progress';
+  const primaryLabel = comment.labels?.[0] || 'feedback';
+  const labelConfig = LABEL_CONFIG[primaryLabel as CommentLabel] || LABEL_CONFIG.feedback;
+  const isOpen = comment.status === 'open';
   
   // GitHub-style issue list item
   return (
@@ -790,15 +1337,27 @@ function CommentCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
-      className={`group ${!isLast ? 'border-b border-[#30363d]' : ''}`}
+      className={`group ${!isLast ? 'border-b border-[#30363d]' : ''} ${isSelected ? 'bg-[#161b22]' : ''}`}
     >
-      <div className="flex gap-2 px-3 py-2 hover:bg-[#161b22] transition-colors">
+      <div className="flex gap-2 px-3 py-3 hover:bg-[#161b22] transition-colors">
+        {/* Checkbox */}
+        <input
+          type="checkbox"
+          checked={isSelected}
+          onChange={(e) => onSelectChange?.(e.target.checked)}
+          className="flex-shrink-0 mt-1 w-4 h-4 rounded cursor-pointer"
+          onClick={(e) => e.stopPropagation()}
+        />
+
         {/* Status Icon */}
         <div className="flex-shrink-0 pt-0.5">
           {isOpen ? (
-            <Circle className="h-3.5 w-3.5 text-[#3fb950]" />
+            <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="currentColor">
+              <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1"/>
+              <circle cx="8" cy="8" r="3" fill="currentColor"/>
+            </svg>
           ) : (
-            <CheckCircle className="h-3.5 w-3.5 text-[#8957e5]" />
+            <CheckCircle className="h-4 w-4 text-[#8957e5]" />
           )}
         </div>
 
@@ -821,16 +1380,17 @@ function CommentCard({
             {/* Labels */}
             <div className="flex items-center gap-1 flex-shrink-0">
               <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] ${labelConfig.bgColor} ${labelConfig.color} border border-transparent`}>
-                {LABEL_ICONS[comment.label as CommentLabel]}
-                <span className="capitalize">{comment.label}</span>
+                {LABEL_ICONS[primaryLabel as CommentLabel]}
+                <span className="capitalize">{primaryLabel}</span>
               </span>
             </div>
           </div>
 
           {/* Metadata */}
-          <div className="flex items-center gap-2 text-xs text-gray-500 flex-wrap">
+          <div className="flex items-center gap-2 text-xs text-gray-500 flex-wrap justify-between">
             <div className="flex items-center gap-1">
-              <span>#{comment.id} opened {formatDate(comment.createdAt)} by</span>
+              <span>#{comment.id}</span>
+              <span>opened {formatDate(comment.createdAt)} by</span>
               <div className="flex items-center gap-1">
                 {comment.user?.avatarUrl ? (
                   <img src={comment.user.avatarUrl} alt={comment.authorName} className="h-3.5 w-3.5 rounded-full" />
@@ -839,13 +1399,15 @@ function CommentCard({
               </div>
             </div>
             
-            {/* Comment Count */}
-            {comment.replies && comment.replies.length > 0 && (
-              <div className="flex items-center gap-1 text-gray-500 hover:text-[#58a6ff]">
-                <MessageSquare className="h-3 w-3" />
-                <span>{comment.replies.length}</span>
-              </div>
-            )}
+            {/* Comment Count - on the right */}
+            <div className="flex items-center gap-1 text-gray-500 hover:text-[#58a6ff] flex-shrink-0">
+              {comment.replies && comment.replies.length > 0 && (
+                <>
+                  <MessageSquare className="h-3 w-3" />
+                  <span>{comment.replies.length}</span>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </div>
