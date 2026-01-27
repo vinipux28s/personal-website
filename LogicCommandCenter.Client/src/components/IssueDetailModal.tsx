@@ -1,8 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  X, CheckCircle, Circle, User as UserIcon, Tag, Folder,
-  Smile, ChevronDown, MoreHorizontal, Bold, Italic, Code, Link as LinkIcon, List, ListOrdered, Heading1, Heading2, Heading3, Edit2, Trash2, Pin
+  X, CheckCircle, User as UserIcon, Smile, ChevronDown, MoreHorizontal, Edit2, Trash2, Pin, Tag
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -49,7 +48,6 @@ export function IssueDetailModal({
   const [editingSidebar, setEditingSidebar] = useState<'status' | null>(null);
   
   const [editTitle, setEditTitle] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -65,32 +63,29 @@ export function IssueDetailModal({
         return;
     }
 
-    setIsSaving(true);
     try {
       await onUpdateIssue(
         editTitle,
         issue.content,
-        issue.labels || [issue.label],
-        issue.projects || (issue.project ? [issue.project] : []),
+        issue.labels || [],
+        issue.projects || [],
         issue.assignee?.id
       );
       setIsEditingTitle(false);
       // toast.success('Title updated');
     } catch (error) {
       toast.error('Failed to update title');
-    } finally {
-      setIsSaving(false);
     }
   };
 
-  const handleUpdateDescription = async (commentId: number, content: string) => {
+  const handleUpdateDescription = async (_commentId: number, content: string) => {
     if (!onUpdateIssue) return;
     try {
       await onUpdateIssue(
         issue.title,
         content,
-        issue.labels || [issue.label],
-        issue.projects || (issue.project ? [issue.project] : []),
+        issue.labels || [],
+        issue.projects || [],
         issue.assignee?.id
       );
       // toast.success('Description updated');
@@ -297,7 +292,7 @@ export function IssueDetailModal({
                 <AssigneeSelector 
                   selectedAssignee={issue.assignee?.name || ''}
                   onChange={(name) => {
-                    onUpdateIssue?.(issue.title, issue.content, issue.label, issue.project, name);
+                    onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], name);
                   }}
                 />
               </div>
@@ -305,9 +300,9 @@ export function IssueDetailModal({
               {/* Labels */}
               <div className="border-b border-[#30363d] pb-4 relative">
                 <LabelSelector 
-                  selectedLabels={issue.labels || [issue.label]}
+                  selectedLabels={issue.labels || []}
                   onChange={(labels) => {
-                    onUpdateIssue?.(issue.title, issue.content, labels, issue.projects || (issue.project ? [issue.project] : []), issue.assignee?.id);
+                    onUpdateIssue?.(issue.title, issue.content, labels, issue.projects || [], issue.assignee?.id);
                   }}
                 />
               </div>
@@ -315,9 +310,9 @@ export function IssueDetailModal({
               {/* Projects */}
               <div className="border-b border-[#30363d] pb-4 relative">
                 <ProjectSelector 
-                  selectedProjects={issue.projects || (issue.project ? [issue.project] : [])}
+                  selectedProjects={issue.projects || []}
                   onChange={(projects) => {
-                    onUpdateIssue?.(issue.title, issue.content, issue.labels || [issue.label], projects, issue.assignee?.id);
+                    onUpdateIssue?.(issue.title, issue.content, issue.labels || [], projects, issue.assignee?.id);
                   }}
                 />
               </div>
