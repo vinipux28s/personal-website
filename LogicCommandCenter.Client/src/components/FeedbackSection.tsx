@@ -280,7 +280,8 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update status');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || errorData.error || `Failed to update status (${response.status})`);
       }
 
       // toast.success(`Status updated to ${STATUS_CONFIG[status].label}`);
@@ -291,9 +292,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
         const data = await commentsResponse.json();
         setComments(data);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to update status:', error);
-      toast.error('Failed to update status');
+      toast.error(error.message || 'Failed to update status');
     }
   };
 
@@ -317,7 +318,8 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
       });
 
       if (!response.ok) {
-        throw new Error('Failed to update issue');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || errorData.error || `Failed to update issue (${response.status})`);
       }
 
       const updatedComment = await response.json();
@@ -330,7 +332,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
       // toast.success('Issue updated');
     } catch (error: any) {
       console.error('Failed to update issue:', error);
-      toast.error('Failed to update issue');
+      toast.error(error.message || 'Could not update issue. You may not have permission to edit this issue.');
     }
   };
 
