@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, createContext, useContext } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   MessageSquare,
-  ChevronDown, ChevronUp, CheckCircle, Circle, 
+  ChevronDown, ChevronUp, CheckCircle,
   LogIn, LogOut, Github, Shield, Pin
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -14,7 +14,7 @@ import type {
   Comment, CreateCommentRequest, AddReactionRequest, 
   CommentLabel, CommentStatus, UpdateStatusRequest 
 } from '../types/guestbook';
-import { LABEL_CONFIG, STATUS_CONFIG } from '../types/guestbook';
+import { LABEL_CONFIG } from '../types/guestbook';
 import { LabelSelector, LABEL_ICONS } from './selectors/LabelSelector';
 import { ProjectSelector } from './selectors/ProjectSelector';
 import { AssigneeSelector } from './selectors/AssigneeSelector';
@@ -61,7 +61,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>(['feedback']);
   const [filterStatus, setFilterStatus] = useState<'open' | 'closed' | 'all'>('open');
   const [searchQuery, setSearchQuery] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
   const [selectedIssues, setSelectedIssues] = useState<Set<number>>(new Set());
   const sectionRef = useRef<HTMLDivElement>(null);
 
@@ -167,9 +166,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
         title: effectiveParentId ? '' : title.trim(),
         content: content.trim(),
         labels: selectedLabels,
-        projects: selectedProjects,
         parentId: effectiveParentId,
-        assigneeId: selectedAssignee || undefined
       };
 
       const response = await fetch(`${apiConfig.baseUrl}/api/comments`, {
@@ -206,8 +203,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     
     try {
       const request: CreateCommentRequest = {
+        title: '',
         content: content,
-        label: 'feedback',
+        labels: ['feedback'],
         parentId: parentId,
       };
 
@@ -413,6 +411,50 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     if (diffHours < 24) return `${diffHours}h ago`;
     if (diffDays < 7) return `${diffDays}d ago`;
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIssues.size === displayedComments.length) {
+      setSelectedIssues(new Set());
+    } else {
+      setSelectedIssues(new Set(displayedComments.map(c => c.id)));
+    }
+  };
+
+  const handleBulkStatusUpdate = async (status: CommentStatus) => {
+    const issueIds = Array.from(selectedIssues);
+    const request: UpdateStatusRequest = { status };
+    
+    try {
+      for (const issueId of issueIds) {
+        const response = await fetch(`${apiConfig.baseUrl}/api/comments/${issueId}/status`, {
+          method: 'PATCH',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify(request),
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(errorData.message || errorData.error || `Failed to update issue ${issueId}`);
+        }
+      }
+      
+      // Reload comments
+      const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
+      if (commentsResponse.ok) {
+        const data = await commentsResponse.json();
+        setComments(data);
+      }
+      
+      setSelectedIssues(new Set());
+      toast.success(`Updated ${issueIds.length} issue${issueIds.length > 1 ? 's' : ''}`);
+    } catch (error: any) {
+      console.error('Failed to bulk update issues:', error);
+      toast.error(error.message || 'Failed to update issues');
+    }
   };
 
   const filteredComments = comments
@@ -639,7 +681,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                         type="button"
                         onClick={() => {
                           setShowForm(false);
-                          setShowPreview(false);
                           setTitle('');
                         }}
                         className="rounded-lg border border-[#30363d] bg-[#21262d] px-4 py-2 text-sm text-gray-300 transition-colors hover:bg-[#30363d]"
@@ -681,29 +722,74 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
         </div>
 
         {/* Header with Filters */}
-        <div className="flex items-center gap-6 border-b border-[#30363d] px-4 py-3 bg-[#0d1117]">
-          <button 
-            onClick={() => setFilterStatus('open')}
-            className={`flex items-center gap-2 transition-colors whitespace-nowrap ${filterStatus === 'open' ? 'text-white font-semibold border-b-2 border-white pb-3 -mb-3' : 'text-gray-500 hover:text-white'}`}
-          >
-            <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="currentColor">
-              <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1"/>
-              <circle cx="8" cy="8" r="3" fill="currentColor"/>
-            </svg>
-            <span className="text-sm">
-              Open {comments.filter(c => c.status === 'open').length}
-            </span>
-          </button>
-          <button 
-            onClick={() => setFilterStatus('closed')}
-            className={`flex items-center gap-2 transition-colors whitespace-nowrap ${filterStatus === 'closed' ? 'text-white font-semibold border-b-2 border-white pb-3 -mb-3' : 'text-gray-500 hover:text-white'}`}
-          >
-            <CheckCircle className="h-4 w-4 text-[#8957e5]" />
-            <span className="text-sm">
-              Closed {comments.filter(c => c.status === 'closed').length}
-            </span>
-          </button>
+        <div className="flex items-center justify-between gap-6 border-b border-[#30363d] px-4 py-3 bg-[#0d1117]">
+          <div className="flex items-center gap-6">
+            <button 
+              onClick={() => setFilterStatus('open')}
+              className={`flex items-center gap-2 transition-colors whitespace-nowrap ${filterStatus === 'open' ? 'text-white font-semibold border-b-2 border-white pb-3 -mb-3' : 'text-gray-500 hover:text-white'}`}
+            >
+              <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="currentColor">
+                <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1"/>
+                <circle cx="8" cy="8" r="3" fill="currentColor"/>
+              </svg>
+              <span className="text-sm">
+                Open {comments.filter(c => c.status === 'open').length}
+              </span>
+            </button>
+            <button 
+              onClick={() => setFilterStatus('closed')}
+              className={`flex items-center gap-2 transition-colors whitespace-nowrap ${filterStatus === 'closed' ? 'text-white font-semibold border-b-2 border-white pb-3 -mb-3' : 'text-gray-500 hover:text-white'}`}
+            >
+              <CheckCircle className="h-4 w-4 text-[#8957e5]" />
+              <span className="text-sm">
+                Closed {comments.filter(c => c.status === 'closed').length}
+              </span>
+            </button>
+          </div>
+
+          {/* Bulk Actions */}
+          {selectedIssues.size > 0 && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-gray-400">{selectedIssues.size} selected</span>
+              <button
+                onClick={() => handleBulkStatusUpdate('open')}
+                className="px-2 py-1 text-xs rounded border border-[#30363d] text-gray-300 hover:bg-[#161b22] transition-colors"
+              >
+                Mark as open
+              </button>
+              <button
+                onClick={() => handleBulkStatusUpdate('closed')}
+                className="px-2 py-1 text-xs rounded border border-[#30363d] text-gray-300 hover:bg-[#161b22] transition-colors"
+              >
+                Mark as closed
+              </button>
+              <button
+                onClick={() => setSelectedIssues(new Set())}
+                className="px-2 py-1 text-xs rounded border border-[#30363d] text-gray-300 hover:bg-[#161b22] transition-colors"
+              >
+                Clear
+              </button>
+            </div>
+          )}
         </div>
+
+        {/* Select All Checkbox */}
+        {filteredComments.length > 0 && (
+          <div className="flex items-center gap-2 border-b border-[#30363d] px-3 py-2 bg-[#0d1117]">
+            <input
+              type="checkbox"
+              checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
+              ref={(el) => {
+                if (el) {
+                  el.indeterminate = selectedIssues.size > 0 && selectedIssues.size < displayedComments.length;
+                }
+              }}
+              onChange={toggleSelectAll}
+              className="w-4 h-4 rounded cursor-pointer"
+            />
+            <label className="text-xs text-gray-500 cursor-pointer">Select all</label>
+          </div>
+        )}
 
         {filteredComments.length === 0 ? (
           <div className="p-8 text-center">
@@ -720,6 +806,18 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                   formatDate={formatDate}
                   isLast={index === displayedComments.length - 1}
                   onClick={setSelectedIssue}
+                  isSelected={selectedIssues.has(comment.id)}
+                  onSelectChange={(selected) => {
+                    if (selected) {
+                      const newSelection = new Set(selectedIssues);
+                      newSelection.add(comment.id);
+                      setSelectedIssues(newSelection);
+                    } else {
+                      const newSelection = new Set(selectedIssues);
+                      newSelection.delete(comment.id);
+                      setSelectedIssues(newSelection);
+                    }
+                  }}
                 />
               ))}
             </AnimatePresence>
@@ -775,6 +873,8 @@ interface CommentCardProps {
   formatDate: (date: string) => string;
   isLast?: boolean;
   onClick: (comment: Comment) => void;
+  isSelected?: boolean;
+  onSelectChange?: (selected: boolean) => void;
 }
 
 function CommentCard({
@@ -782,8 +882,11 @@ function CommentCard({
   formatDate,
   isLast = false,
   onClick,
+  isSelected = false,
+  onSelectChange,
 }: CommentCardProps) {
-  const labelConfig = LABEL_CONFIG[comment.label as CommentLabel] || LABEL_CONFIG.feedback;
+  const primaryLabel = comment.labels?.[0] || 'feedback';
+  const labelConfig = LABEL_CONFIG[primaryLabel as CommentLabel] || LABEL_CONFIG.feedback;
   const isOpen = comment.status === 'open';
   
   // GitHub-style issue list item
@@ -793,9 +896,18 @@ function CommentCard({
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
-      className={`group ${!isLast ? 'border-b border-[#30363d]' : ''}`}
+      className={`group ${!isLast ? 'border-b border-[#30363d]' : ''} ${isSelected ? 'bg-[#161b22]' : ''}`}
     >
       <div className="flex gap-2 px-3 py-3 hover:bg-[#161b22] transition-colors">
+        {/* Checkbox */}
+        <input
+          type="checkbox"
+          checked={isSelected}
+          onChange={(e) => onSelectChange?.(e.target.checked)}
+          className="flex-shrink-0 mt-1 w-4 h-4 rounded cursor-pointer"
+          onClick={(e) => e.stopPropagation()}
+        />
+
         {/* Status Icon */}
         <div className="flex-shrink-0 pt-0.5">
           {isOpen ? (
@@ -827,8 +939,8 @@ function CommentCard({
             {/* Labels */}
             <div className="flex items-center gap-1 flex-shrink-0">
               <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] ${labelConfig.bgColor} ${labelConfig.color} border border-transparent`}>
-                {LABEL_ICONS[comment.label as CommentLabel]}
-                <span className="capitalize">{comment.label}</span>
+                {LABEL_ICONS[primaryLabel as CommentLabel]}
+                <span className="capitalize">{primaryLabel}</span>
               </span>
             </div>
           </div>
