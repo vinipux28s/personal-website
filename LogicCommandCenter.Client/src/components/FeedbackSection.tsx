@@ -649,8 +649,13 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     .sort((a, b) => {
       // Sort by pinned status first (pinned items first)
       if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
-      // Then by creation date (newest first)
-      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      // Then by creation date based on sort preference
+      if (parsedQuery.sort === 'oldest') {
+        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+      } else {
+        // Default to newest first
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }
     });
 
   const displayedComments = showAllComments ? filteredComments : filteredComments.slice(0, maxInitialComments);
@@ -944,291 +949,325 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
           </button>
         </div>
 
-        {/* Filter Toolbar */}
-        <div className="border-b border-[#30363d] bg-[#0d1117] px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
-          <div className="flex items-center gap-4">
-            {/* Selection Checkbox */}
-            {filteredComments.length > 0 && (
-              <input
-                type="checkbox"
-                checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
-                ref={(el) => {
-                  if (el) {
-                    el.indeterminate = selectedIssues.size > 0 && selectedIssues.size < displayedComments.length;
-                  }
-                }}
-                onChange={toggleSelectAll}
-                className="w-4 h-4 rounded cursor-pointer"
-                title="Select all"
-              />
-            )}
-
-            {/* Status Tabs */}
-            <div className="flex items-center gap-3 text-sm">
-              <button
-                onClick={() => {
-                  // If clicking open and already open, clear the filter
-                  if (parsedQuery.status === 'open') {
-                    updateQuery(queryString.replace(/is:open\s*/g, '').trim() || 'is:open');
-                  } else {
-                    // Otherwise set to open
-                    const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
-                    updateQuery(`${newQuery} is:open`.trim());
-                  }
-                }}
-                className={`flex items-center gap-2 px-2 py-1 rounded transition-colors ${parsedQuery.status === 'open' ? 'text-white font-semibold' : 'text-gray-400 hover:text-gray-200'}`}
-              >
-                <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="currentColor">
-                  <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1"/>
-                  <circle cx="8" cy="8" r="3" fill="currentColor"/>
-                </svg>
-                <span>Open {comments.filter(c => c.status === 'open').length}</span>
-              </button>
-              <button
-                onClick={() => {
-                  // If clicking closed and already closed, clear the filter
-                  if (parsedQuery.status === 'closed') {
-                    updateQuery(queryString.replace(/is:closed\s*/g, '').trim() || 'is:open');
-                  } else {
-                    // Otherwise set to closed
-                    const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
-                    updateQuery(`${newQuery} is:closed`.trim());
-                  }
-                }}
-                className={`flex items-center gap-2 px-2 py-1 rounded transition-colors ${parsedQuery.status === 'closed' ? 'text-white font-semibold' : 'text-gray-400 hover:text-gray-200'}`}
-              >
-                <CheckCircle className="h-4 w-4 text-[#8957e5]" />
-                <span>Closed {comments.filter(c => c.status === 'closed').length}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Filter Dropdowns */}
-          <div className="flex items-center gap-2 relative">
-            {/* Author Filter */}
-            <div className="relative">
-              <button
-                onClick={() => setOpenDropdown(openDropdown === 'author' ? null : 'author')}
-                className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors flex items-center gap-1"
-              >
-                Author
-                <ChevronDown className="h-3 w-3" />
-              </button>
-              {openDropdown === 'author' && (
-                <motion.div
-                  initial={{ opacity: 0, y: -5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -5 }}
-                  className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-max"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {getUniqueAuthors().map((author) => (
-                    <button
-                      key={author}
-                      onClick={() => {
-                        const hasAuthor = parsedQuery.authors?.includes(author);
-                        if (hasAuthor) {
-                          const newAuthors = (parsedQuery.authors || []).filter(a => a !== author);
-                          updateQuery(buildQueryString({ ...parsedQuery, authors: newAuthors || undefined }));
-                        } else {
-                          updateQuery(buildQueryString({ ...parsedQuery, authors: [...(parsedQuery.authors || []), author] }));
-                        }
-                      }}
-                      className="w-full text-left px-3 py-2 text-xs text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
-                    >
-                      {parsedQuery.authors?.includes(author) && <Check className="h-3 w-3 text-[#3fb950]" />}
-                      {!parsedQuery.authors?.includes(author) && <span className="h-3 w-3" />}
-                      {author}
-                    </button>
-                  ))}
-                </motion.div>
+        {/* Filter Toolbar - GitHub Style */}
+        <div className="border-b border-[#30363d] bg-[#0d1117]">
+          {/* Filters Row */}
+          <div className="px-4 py-3 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              {/* Selection Checkbox */}
+              {filteredComments.length > 0 && (
+                <input
+                  type="checkbox"
+                  checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
+                  ref={(el) => {
+                    if (el) {
+                      el.indeterminate = selectedIssues.size > 0 && selectedIssues.size < displayedComments.length;
+                    }
+                  }}
+                  onChange={toggleSelectAll}
+                  className="w-4 h-4 rounded cursor-pointer accent-[#3fb950]"
+                  title="Select all"
+                />
               )}
+
+              {/* Status Tabs - GitHub Style */}
+              <div className="flex items-center gap-1 border-l border-[#30363d] pl-4">
+                <button
+                  onClick={() => {
+                    if (parsedQuery.status === 'open') {
+                      updateQuery(queryString.replace(/is:open\s*/g, '').trim() || 'is:open');
+                    } else {
+                      const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
+                      updateQuery(`${newQuery} is:open`.trim());
+                    }
+                  }}
+                  className={`flex items-center gap-2 px-3 py-1 text-sm rounded-full transition-colors ${
+                    parsedQuery.status === 'open'
+                      ? 'text-white bg-[#21262d] border border-[#30363d]'
+                      : 'text-gray-400 hover:text-gray-200 hover:bg-[#161b22]'
+                  }`}
+                >
+                  <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="none" stroke="currentColor">
+                    <circle cx="8" cy="8" r="7"/>
+                    <circle cx="8" cy="8" r="3" fill="currentColor"/>
+                  </svg>
+                  <span className="font-medium">Open</span>
+                  <span className="text-xs text-gray-500">{comments.filter(c => c.status === 'open').length}</span>
+                </button>
+                <button
+                  onClick={() => {
+                    if (parsedQuery.status === 'closed') {
+                      updateQuery(queryString.replace(/is:closed\s*/g, '').trim() || 'is:open');
+                    } else {
+                      const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
+                      updateQuery(`${newQuery} is:closed`.trim());
+                    }
+                  }}
+                  className={`flex items-center gap-2 px-3 py-1 text-sm rounded-full transition-colors ${
+                    parsedQuery.status === 'closed'
+                      ? 'text-white bg-[#21262d] border border-[#30363d]'
+                      : 'text-gray-400 hover:text-gray-200 hover:bg-[#161b22]'
+                  }`}
+                >
+                  <CheckCircle className="h-4 w-4 text-[#8957e5]" />
+                  <span className="font-medium">Closed</span>
+                  <span className="text-xs text-gray-500">{comments.filter(c => c.status === 'closed').length}</span>
+                </button>
+              </div>
             </div>
 
-            {/* Labels Filter */}
-            <div className="relative">
-              <button
-                onClick={() => setOpenDropdown(openDropdown === 'labels' ? null : 'labels')}
-                className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors flex items-center gap-1"
-              >
-                Labels
-                <ChevronDown className="h-3 w-3" />
-              </button>
-              {openDropdown === 'labels' && (
-                <motion.div
-                  initial={{ opacity: 0, y: -5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -5 }}
-                  className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-max max-h-64 overflow-y-auto"
-                  onClick={(e) => e.stopPropagation()}
+            {/* Filter Controls */}
+            <div className="flex items-center gap-2 border-l border-[#30363d] pl-4">
+              {/* Author Filter */}
+              <div className="relative">
+                <button
+                  onClick={() => setOpenDropdown(openDropdown === 'author' ? null : 'author')}
+                  className={`px-3 py-1.5 text-xs rounded-md border transition-colors flex items-center gap-1.5 ${
+                    parsedQuery.authors && parsedQuery.authors.length > 0
+                      ? 'border-[#3fb950] text-[#3fb950] bg-[#0d1117]'
+                      : 'border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff]'
+                  }`}
                 >
-                  {getUniqueLabels().map((label) => (
-                    <button
-                      key={label}
-                      onClick={() => {
-                        const hasLabel = parsedQuery.labels?.includes(label);
-                        if (hasLabel) {
-                          const newLabels = (parsedQuery.labels || []).filter(l => l !== label);
-                          updateQuery(buildQueryString({ ...parsedQuery, labels: newLabels || undefined }));
-                        } else {
-                          updateQuery(buildQueryString({ ...parsedQuery, labels: [...(parsedQuery.labels || []), label] }));
-                        }
-                      }}
-                      className="w-full text-left px-3 py-2 text-xs text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
-                    >
-                      {parsedQuery.labels?.includes(label) && <Check className="h-3 w-3 text-[#3fb950]" />}
-                      {!parsedQuery.labels?.includes(label) && <span className="h-3 w-3" />}
-                      {label}
-                    </button>
-                  ))}
-                </motion.div>
-              )}
-            </div>
-
-            {/* Projects Filter */}
-            <div className="relative">
-              <button
-                onClick={() => setOpenDropdown(openDropdown === 'projects' ? null : 'projects')}
-                className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors flex items-center gap-1"
-              >
-                Projects
-                <ChevronDown className="h-3 w-3" />
-              </button>
-              {openDropdown === 'projects' && (
-                <motion.div
-                  initial={{ opacity: 0, y: -5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -5 }}
-                  className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-max"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {getUniqueProjects().map((project) => (
-                    <button
-                      key={project}
-                      onClick={() => {
-                        const hasProject = parsedQuery.projects?.includes(project);
-                        if (hasProject) {
-                          const newProjects = (parsedQuery.projects || []).filter(p => p !== project);
-                          updateQuery(buildQueryString({ ...parsedQuery, projects: newProjects || undefined }));
-                        } else {
-                          updateQuery(buildQueryString({ ...parsedQuery, projects: [...(parsedQuery.projects || []), project] }));
-                        }
-                      }}
-                      className="w-full text-left px-3 py-2 text-xs text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
-                    >
-                      {parsedQuery.projects?.includes(project) && <Check className="h-3 w-3 text-[#3fb950]" />}
-                      {!parsedQuery.projects?.includes(project) && <span className="h-3 w-3" />}
-                      {project}
-                    </button>
-                  ))}
-                </motion.div>
-              )}
-            </div>
-
-            {/* Assignees Filter */}
-            <div className="relative">
-              <button
-                onClick={() => setOpenDropdown(openDropdown === 'assignees' ? null : 'assignees')}
-                className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors flex items-center gap-1"
-              >
-                Assignees
-                <ChevronDown className="h-3 w-3" />
-              </button>
-              {openDropdown === 'assignees' && (
-                <motion.div
-                  initial={{ opacity: 0, y: -5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -5 }}
-                  className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-max"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  {comments
-                    .map(c => c.assignee?.name)
-                    .filter(Boolean)
-                    .filter((v, i, a) => a.indexOf(v) === i)
-                    .sort()
-                    .map((assigneeName) => (
+                  Author
+                  <ChevronDown className="h-3 w-3" />
+                </button>
+                {openDropdown === 'author' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -5 }}
+                    className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-48"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {getUniqueAuthors().map((author) => (
                       <button
-                        key={assigneeName}
+                        key={author}
                         onClick={() => {
-                          const hasAssignee = parsedQuery.assignees?.includes(assigneeName as string);
-                          if (hasAssignee) {
-                            const newAssignees = (parsedQuery.assignees || []).filter(a => a !== assigneeName);
-                            updateQuery(buildQueryString({ ...parsedQuery, assignees: newAssignees || undefined }));
+                          const hasAuthor = parsedQuery.authors?.includes(author);
+                          if (hasAuthor) {
+                            const newAuthors = (parsedQuery.authors || []).filter(a => a !== author);
+                            updateQuery(buildQueryString({ ...parsedQuery, authors: newAuthors || undefined }));
                           } else {
-                            updateQuery(buildQueryString({ ...parsedQuery, assignees: [...(parsedQuery.assignees || []), assigneeName as string] }));
+                            updateQuery(buildQueryString({ ...parsedQuery, authors: [...(parsedQuery.authors || []), author] }));
                           }
                         }}
-                        className="w-full text-left px-3 py-2 text-xs text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
+                        className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
                       >
-                        {parsedQuery.assignees?.includes(assigneeName as string) && <Check className="h-3 w-3 text-[#3fb950]" />}
-                        {!parsedQuery.assignees?.includes(assigneeName as string) && <span className="h-3 w-3" />}
-                        {assigneeName}
+                        {parsedQuery.authors?.includes(author) && <Check className="h-4 w-4 text-[#3fb950]" />}
+                        {!parsedQuery.authors?.includes(author) && <span className="h-4 w-4" />}
+                        {author}
                       </button>
                     ))}
-                </motion.div>
-              )}
-            </div>
+                  </motion.div>
+                )}
+              </div>
 
-            {/* Sort Filter */}
-            <div className="relative">
-              <button
-                onClick={() => setOpenDropdown(openDropdown === 'sort' ? null : 'sort')}
-                className="px-2 py-1 text-xs text-gray-400 hover:text-white border border-[#30363d] rounded transition-colors flex items-center gap-1"
-              >
-                Sort: {parsedQuery.sort || 'Newest'}
-                <ChevronDown className="h-3 w-3" />
-              </button>
-              {openDropdown === 'sort' && (
-                <motion.div
-                  initial={{ opacity: 0, y: -5 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -5 }}
-                  className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-max"
-                  onClick={(e) => e.stopPropagation()}
+              {/* Labels Filter */}
+              <div className="relative">
+                <button
+                  onClick={() => setOpenDropdown(openDropdown === 'labels' ? null : 'labels')}
+                  className={`px-3 py-1.5 text-xs rounded-md border transition-colors flex items-center gap-1.5 ${
+                    parsedQuery.labels && parsedQuery.labels.length > 0
+                      ? 'border-[#3fb950] text-[#3fb950] bg-[#0d1117]'
+                      : 'border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff]'
+                  }`}
                 >
-                  {['Newest', 'Oldest'].map((sort) => (
-                    <button
-                      key={sort}
-                      onClick={() => {
-                        updateQuery(buildQueryString({ ...parsedQuery, sort: sort.toLowerCase() as 'newest' | 'oldest' }));
-                        setOpenDropdown(null);
-                      }}
-                      className="w-full text-left px-3 py-2 text-xs text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
-                    >
-                      {(parsedQuery.sort || 'newest') === sort.toLowerCase() && <Check className="h-3 w-3 text-[#3fb950]" />}
-                      {(parsedQuery.sort || 'newest') !== sort.toLowerCase() && <span className="h-3 w-3" />}
-                      {sort}
-                    </button>
-                  ))}
-                </motion.div>
-              )}
+                  Labels
+                  <ChevronDown className="h-3 w-3" />
+                </button>
+                {openDropdown === 'labels' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -5 }}
+                    className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-48 max-h-64 overflow-y-auto"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {getUniqueLabels().map((label) => (
+                      <button
+                        key={label}
+                        onClick={() => {
+                          const hasLabel = parsedQuery.labels?.includes(label);
+                          if (hasLabel) {
+                            const newLabels = (parsedQuery.labels || []).filter(l => l !== label);
+                            updateQuery(buildQueryString({ ...parsedQuery, labels: newLabels || undefined }));
+                          } else {
+                            updateQuery(buildQueryString({ ...parsedQuery, labels: [...(parsedQuery.labels || []), label] }));
+                          }
+                        }}
+                        className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
+                      >
+                        {parsedQuery.labels?.includes(label) && <Check className="h-4 w-4 text-[#3fb950]" />}
+                        {!parsedQuery.labels?.includes(label) && <span className="h-4 w-4" />}
+                        {label}
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </div>
+
+              {/* Projects Filter */}
+              <div className="relative">
+                <button
+                  onClick={() => setOpenDropdown(openDropdown === 'projects' ? null : 'projects')}
+                  className={`px-3 py-1.5 text-xs rounded-md border transition-colors flex items-center gap-1.5 ${
+                    parsedQuery.projects && parsedQuery.projects.length > 0
+                      ? 'border-[#3fb950] text-[#3fb950] bg-[#0d1117]'
+                      : 'border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff]'
+                  }`}
+                >
+                  Projects
+                  <ChevronDown className="h-3 w-3" />
+                </button>
+                {openDropdown === 'projects' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -5 }}
+                    className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-48"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {getUniqueProjects().map((project) => (
+                      <button
+                        key={project}
+                        onClick={() => {
+                          const hasProject = parsedQuery.projects?.includes(project);
+                          if (hasProject) {
+                            const newProjects = (parsedQuery.projects || []).filter(p => p !== project);
+                            updateQuery(buildQueryString({ ...parsedQuery, projects: newProjects || undefined }));
+                          } else {
+                            updateQuery(buildQueryString({ ...parsedQuery, projects: [...(parsedQuery.projects || []), project] }));
+                          }
+                        }}
+                        className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
+                      >
+                        {parsedQuery.projects?.includes(project) && <Check className="h-4 w-4 text-[#3fb950]" />}
+                        {!parsedQuery.projects?.includes(project) && <span className="h-4 w-4" />}
+                        {project}
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </div>
+
+              {/* Assignees Filter */}
+              <div className="relative">
+                <button
+                  onClick={() => setOpenDropdown(openDropdown === 'assignees' ? null : 'assignees')}
+                  className={`px-3 py-1.5 text-xs rounded-md border transition-colors flex items-center gap-1.5 ${
+                    parsedQuery.assignees && parsedQuery.assignees.length > 0
+                      ? 'border-[#3fb950] text-[#3fb950] bg-[#0d1117]'
+                      : 'border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff]'
+                  }`}
+                >
+                  Assignees
+                  <ChevronDown className="h-3 w-3" />
+                </button>
+                {openDropdown === 'assignees' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -5 }}
+                    className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-48"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {comments
+                      .map(c => c.assignee?.name)
+                      .filter(Boolean)
+                      .filter((v, i, a) => a.indexOf(v) === i)
+                      .sort()
+                      .map((assigneeName) => (
+                        <button
+                          key={assigneeName}
+                          onClick={() => {
+                            const hasAssignee = parsedQuery.assignees?.includes(assigneeName as string);
+                            if (hasAssignee) {
+                              const newAssignees = (parsedQuery.assignees || []).filter(a => a !== assigneeName);
+                              updateQuery(buildQueryString({ ...parsedQuery, assignees: newAssignees || undefined }));
+                            } else {
+                              updateQuery(buildQueryString({ ...parsedQuery, assignees: [...(parsedQuery.assignees || []), assigneeName as string] }));
+                            }
+                          }}
+                          className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
+                        >
+                          {parsedQuery.assignees?.includes(assigneeName as string) && <Check className="h-4 w-4 text-[#3fb950]" />}
+                          {!parsedQuery.assignees?.includes(assigneeName as string) && <span className="h-4 w-4" />}
+                          {assigneeName}
+                        </button>
+                      ))}
+                  </motion.div>
+                )}
+              </div>
+
+              {/* Sort Filter */}
+              <div className="relative">
+                <button
+                  onClick={() => setOpenDropdown(openDropdown === 'sort' ? null : 'sort')}
+                  className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff] transition-colors flex items-center gap-1.5"
+                >
+                  Sort
+                  <ChevronDown className="h-3 w-3" />
+                </button>
+                {openDropdown === 'sort' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -5 }}
+                    className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-48"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {['Newest', 'Oldest'].map((sort) => (
+                      <button
+                        key={sort}
+                        onClick={() => {
+                          updateQuery(buildQueryString({ ...parsedQuery, sort: sort.toLowerCase() as 'newest' | 'oldest' }));
+                          setOpenDropdown(null);
+                        }}
+                        className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
+                      >
+                        {(parsedQuery.sort || 'newest') === sort.toLowerCase() && <Check className="h-4 w-4 text-[#3fb950]" />}
+                        {(parsedQuery.sort || 'newest') !== sort.toLowerCase() && <span className="h-4 w-4" />}
+                        {sort}
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Bulk Actions */}
+          {/* Bulk Actions Bar - Shows when items are selected */}
           {selectedIssues.size > 0 && (
-            <div className="flex items-center gap-2 ml-auto">
-              <span className="text-xs text-gray-400">{selectedIssues.size} selected</span>
-              <button
-                onClick={() => handleBulkStatusUpdate('open')}
-                className="px-2 py-1 text-xs rounded border border-[#30363d] text-gray-300 hover:bg-[#161b22] transition-colors"
-              >
-                Mark as open
-              </button>
-              <button
-                onClick={() => handleBulkStatusUpdate('closed')}
-                className="px-2 py-1 text-xs rounded border border-[#30363d] text-gray-300 hover:bg-[#161b22] transition-colors"
-              >
-                Mark as closed
-              </button>
-              <button
-                onClick={() => setSelectedIssues(new Set())}
-                className="px-2 py-1 text-xs rounded border border-[#30363d] text-gray-300 hover:bg-[#161b22] transition-colors"
-              >
-                Clear
-              </button>
-            </div>
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              className="border-t border-[#30363d] bg-[#0d1117] px-4 py-2.5 flex items-center justify-between gap-4"
+            >
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-medium text-gray-300">{selectedIssues.size} selected</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => handleBulkStatusUpdate('open')}
+                  className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-300 hover:border-[#58a6ff] hover:text-[#58a6ff] hover:bg-[#0d1117] transition-colors"
+                >
+                  Mark as open
+                </button>
+                <button
+                  onClick={() => handleBulkStatusUpdate('closed')}
+                  className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-300 hover:border-[#8957e5] hover:text-[#8957e5] hover:bg-[#0d1117] transition-colors"
+                >
+                  Mark as closed
+                </button>
+                <button
+                  onClick={() => setSelectedIssues(new Set())}
+                  className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-400 hover:text-gray-200 hover:bg-[#161b22] transition-colors"
+                >
+                  Deselect
+                </button>
+              </div>
+            </motion.div>
           )}
         </div>
 
