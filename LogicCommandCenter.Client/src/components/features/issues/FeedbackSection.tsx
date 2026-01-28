@@ -1033,9 +1033,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
         </div>
 
         {/* Filter Toolbar - GitHub Style or Bulk Actions */}
-        <div className="border-b border-[#30363d] bg-[#0d1117]">
+        <div className="border-b border-[#30363d] bg-[#0d1117] flex items-center px-4 py-3 gap-4">
           {/* Permanent Selection Checkbox (Stays visible during bulk actions) */}
-          <div className="px-4 pt-3 flex items-center gap-4">
+          <div className="flex items-center">
             {filteredComments.length > 0 && (
               <input
                 type="checkbox"
@@ -1050,54 +1050,53 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                 title="Select all"
               />
             )}
-            
-            {selectedIssues.size > 0 && (
-              <span className="text-xs font-medium text-gray-300">{selectedIssues.size} selected</span>
-            )}
           </div>
 
-          <AnimatePresence mode="wait">
-            {selectedIssues.size > 0 ? (
-              // Bulk Actions Bar - Replace filter row when items selected
-              <motion.div
-                key="bulk-actions"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="px-4 pb-3 flex items-center justify-end gap-2"
-              >
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleBulkStatusUpdate('open')}
-                    className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-300 hover:border-[#58a6ff] hover:text-[#58a6ff] hover:bg-[#0d1117] transition-colors"
-                  >
-                    Mark as open
-                  </button>
-                  <button
-                    onClick={() => handleBulkStatusUpdate('closed')}
-                    className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-300 hover:border-[#8957e5] hover:text-[#8957e5] hover:bg-[#0d1117] transition-colors"
-                  >
-                    Mark as closed
-                  </button>
-                  <button
-                    onClick={() => setSelectedIssues(new Set())}
-                    className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-400 hover:text-gray-200 hover:bg-[#161b22] transition-colors"
-                  >
-                    Deselect
-                  </button>
-                </div>
-              </motion.div>
-            ) : (
-              // Normal Filter Row
-              <motion.div
-                key="filters"
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="px-4 py-3 flex items-center justify-between gap-4 pt-1"
-              >
-                <div className="flex items-center gap-4">
-                  {/* Status Tabs - GitHub Style */}
+          {/* Dynamic Content: Filters or Bulk Actions */}
+          <div className="flex-1 min-w-0">
+            <AnimatePresence mode="wait">
+              {selectedIssues.size > 0 ? (
+                // Bulk Actions Bar - Right aligned
+                <motion.div
+                  key="bulk-actions"
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  className="flex items-center justify-between"
+                >
+                  <span className="text-xs font-medium text-gray-300">{selectedIssues.size} selected</span>
+                  
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleBulkStatusUpdate('open')}
+                      className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-300 hover:border-[#58a6ff] hover:text-[#58a6ff] hover:bg-[#0d1117] transition-colors"
+                    >
+                      Mark as open
+                    </button>
+                    <button
+                      onClick={() => handleBulkStatusUpdate('closed')}
+                      className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-300 hover:border-[#8957e5] hover:text-[#8957e5] hover:bg-[#0d1117] transition-colors"
+                    >
+                      Mark as closed
+                    </button>
+                    <button
+                      onClick={() => setSelectedIssues(new Set())}
+                      className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-400 hover:text-gray-200 hover:bg-[#161b22] transition-colors"
+                    >
+                      Deselect
+                    </button>
+                  </div>
+                </motion.div>
+              ) : (
+                // Normal Filter Row
+                <motion.div
+                  key="filters"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex items-center justify-between gap-4"
+                >
+                  {/* Status Tabs - Left */}
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => {
@@ -1139,10 +1138,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                       <span className="text-xs text-gray-500">{comments.filter(c => c.status === 'closed').length}</span>
                     </button>
                   </div>
-                </div>
-
-                {/* Filter Controls */}
-                <div className="flex items-center gap-2 border-l border-[#30363d] pl-4">
+                  
+                  {/* Filter Controls - Right */}
+                  <div className="flex items-center gap-2">
               {/* Author Filter */}
               <div className="relative">
                 <button
@@ -1384,8 +1382,8 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                           <ChevronDown className="h-3 w-3 rotate-[-90deg]" />
                         </button>
                         
-                        {/* Submenu */}
-                        <div className="absolute left-full top-0 ml-2 w-56 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[60]">
+                        {/* Submenu - Left Aligned */}
+                        <div className="absolute right-full top-0 mr-2 w-56 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[60]">
                           <div className="p-2">
                             <button
                               onClick={() => {
@@ -1467,6 +1465,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
               </motion.div>
             )}
           </AnimatePresence>
+          </div>
         </div>
 
         {filteredComments.length === 0 ? (
@@ -1639,13 +1638,22 @@ function CommentCard({
               </div>
             </div>
 
-            {/* Comment Count - on the right, vertically centered */}
-            <div className="flex items-center gap-1 text-gray-500 hover:text-[#58a6ff] flex-shrink-0 self-center">
+            {/* Comment Count & Reactions */}
+            <div className="flex items-center gap-3 text-gray-500 hover:text-[#58a6ff] flex-shrink-0 self-center">
+              {/* Reactions - Reverted to show in list */}
+              {comment.reactions && comment.reactions.length > 0 && (
+                 <div className="flex items-center gap-1 text-xs text-gray-400">
+                    <span className="hover:text-[#58a6ff]">☺</span>
+                    <span>{comment.reactions.length}</span>
+                 </div>
+              )}
+
+              {/* Comments */}
               {comment.replies && comment.replies.length > 0 && (
-                <>
+                <div className="flex items-center gap-1">
                   <MessageSquare className="h-3 w-3" />
                   <span>{comment.replies.length}</span>
-                </>
+                </div>
               )}
             </div>
           </div>
