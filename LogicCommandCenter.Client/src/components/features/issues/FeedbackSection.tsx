@@ -1,7 +1,117 @@
-import { useState, useEffect, useRef, createContext, useContext, useCallback } from 'react';
+﻿import { useState, useEffect, useRef, createContext, useContext, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   MessageSquare,
+  ChevronDown, ChevronUp, CheckCircle, Search, X, Check,
+  LogIn, LogOut, Github, Shield, Pin, ArrowUpDown
+} from 'lucide-react';
+import { toast } from 'sonner';
+import { IssueDetailModal } from './IssueDetailModal';
+import { useGuestbookHub } from '../../../api/guestbookHub';
+import { apiConfig } from '../../../api/config';
+import { useAuth } from '../../../context/AuthContext';
+import type {
+  Comment, CreateCommentRequest, AddReactionRequest,
+  CommentLabel, CommentStatus, UpdateStatusRequest
+} from '../../../types/guestbook';
+import { LABEL_CONFIG } from '../../../types/guestbook';
+import { LabelSelector, LABEL_ICONS } from './selectors/LabelSelector';
+import { ProjectSelector } from './selectors/ProjectSelector';
+import { AssigneeSelector } from './selectors/AssigneeSelector';
+import { MarkdownEditor } from './MarkdownEditor';
+import { UserMenu } from '../../ui/UserMenu';
+import { parseQuery, buildQueryString, type ParsedQuery } from '../../../utils/queryParser';
+
+// Admin context
+interface AdminContextType {
+  isAdmin: boolean;
+  setIsAdmin: (value: boolean) => void;
+}
+
+const AdminContext = createContext<AdminContextType>({ isAdmin: false, setIsAdmin: () => { } });
+
+export const useAdmin = () => useContext(AdminContext);
+
+// Admin mode provider
+export function AdminProvider({ children }: { children: React.ReactNode }) {
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  return (
+    <AdminContext.Provider value={{ isAdmin, setIsAdmin }}>
+      {children}
+    </AdminContext.Provider>
+  );
+}
+
+interface FeedbackSectionProps {
+  maxInitialComments?: number;
+}
+
+export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps) {
+  const { isAdmin } = useAdmin();
+  const { user, login, logout, token } = useAuth();
+
+  // Initialize query string from URL
+  const getInitialQuery = () => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('q') || 'is:open';
+  };
+
+  // Form state
+  const [title, setTitle] = useState('');
+  const [selectedIssue, setSelectedIssueState] = useState<Comment | null>(null);
+  const [content, setContent] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [showAllComments, setShowAllComments] = useState(false);
+  const [replyingTo, setReplyingTo] = useState<number | null>(null);
+  const [selectedAssignee, setSelectedAssignee] = useState<string>('');
+  const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
+  const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>(['feedback']);
+
+  // Search/Filter state  
+  const [queryString, setQueryString] = useState(getInitialQuery());
+  const [parsedQuery, setParsedQuery] = useState<ParsedQuery>(parseQuery(getInitialQuery()));
+  const [selectedIssues, setSelectedIssues] = useState<Set<number>>(new Set());
+  const [sortBy, setSortBy] = useState<'created' | 'updated' | 'comments' | 'reactions' | 'best'>('created');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [reactionFilter, setReactionFilter] = useState<string | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Filter dropdown states
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [searchSuggestions, setSearchSuggestions] = useState<string[]>([]);
+  const [showSearchSuggestions, setShowSearchSuggestions] = useState(false);
+  const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
+
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  const { comments, setComments, activeConnections, isConnected } = useGuestbookHub({
+    autoConnect: true,
+  });
+
+  const setSelectedIssue = (issue: Comment | null) => {
+    setSelectedIssueState(issue);
+    const url = new URL(window.location.href);
+    if (issue) {
+      url.searchParams.set('issue', issue.id.toString());
+    } else {
+      url.searchParams.delete('issue');
+    }
+    window.history.pushState({}, '', url);
+  };
+
+  // Update query string and URL
+  const updateQuery = useCallback((newQuery: string) => {
+    setQueryString(newQuery);
+    setParsedQuery(parseQuery(newQuery));
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('q', newQuery);
+    window.history.pushState({}, '', url);
+  }, []);
+
   // Handle search input change with debouncing
   const handleSearchInput = (value: string) => {
     if (searchInputRef.current) {
@@ -156,118 +266,8 @@ import {
         throw new Error('Failed to post comment');
       }
 
-      // toast.success(effectiveParentId ? 'Reply posted! 🎉' : 'Issue created! 🎉');
+      // toast.success(effectiveParentId ? 'Reply posted! ≡ƒÄë' : 'Issue created! ≡ƒÄë');
       setContent('');
-      setTitle('');
-      setShowForm(false);
-      setReplyingTo(null);
-    } catch (error) {
-      console.error('Failed to submit comment:', error);
-      toast.error('Failed to post. Please try again.');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleModalComment = async (content: string, parentId?: number) => {
-                    </div>
-    if (openDropdown) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
-    }
-  }, [openDropdown]);
-
-  // Close menus when clicking outside
-                      [
-                        { key: 'created', label: 'Created on' },
-                        { key: 'updated', label: 'Last updated' },
-                        { key: 'comments', label: 'Total comments' },
-                        { key: 'best', label: 'Best match' },
-                      ].map((option) => (
-                        <button
-                          key={option.key}
-                          onClick={() => {
-                            setSortBy(option.key as typeof sortBy);
-                            setReactionFilter(null);
-                          }}
-                          className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
-                            sortBy === option.key
-                              ? 'bg-[#21262d] text-white'
-                              : 'text-gray-300 hover:bg-[#21262d]'
-                          }`}
-                        >
-                          {sortBy === option.key && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
-                          {sortBy !== option.key && <span className="h-3.5 w-3.5" />}
-                          {option.label}
-                        </button>
-                      ))}
-
-                      <div className="relative group">
-                        <button
-                          onClick={() => {
-                            setSortBy('reactions');
-                            setReactionFilter(null);
-                          }}
-                          className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 ${
-                            sortBy === 'reactions'
-                              ? 'bg-[#21262d] text-white'
-                              : 'text-gray-300 hover:bg-[#21262d]'
-                          }`}
-                        >
-                          {sortBy === 'reactions' && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
-                          {sortBy !== 'reactions' && <span className="h-3.5 w-3.5" />}
-                          <span className="flex-1">Reactions</span>
-                          <ChevronDown className="h-3 w-3 rotate-[-90deg]" />
-                        </button>
-                        <div className="absolute left-full top-0 ml-2 w-56 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity">
-                          <div className="p-2">
-                            <button
-                              onClick={() => {
-                                setSortBy('reactions');
-                                setReactionFilter(null);
-                                setOpenDropdown(null);
-                              }}
-                              className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
-                                sortBy === 'reactions' && reactionFilter === null
-                                  ? 'bg-[#21262d] text-white'
-                                  : 'text-gray-300 hover:bg-[#21262d]'
-                              }`}
-                            >
-                              {sortBy === 'reactions' && reactionFilter === null && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
-                              {!(sortBy === 'reactions' && reactionFilter === null) && <span className="h-3.5 w-3.5" />}
-                              Total reactions
-                            </button>
-                            {[
-                              { emoji: '👍', name: 'Thumbs up' },
-                              { emoji: '❤️', name: 'Heart' },
-                              { emoji: '😂', name: 'Laughing' },
-                              { emoji: '😮', name: 'Surprised' },
-                              { emoji: '😢', name: 'Sad' },
-                              { emoji: '🎉', name: 'Celebration' },
-                            ].map(({ emoji, name }) => (
-                              <button
-                                key={emoji}
-                                onClick={() => {
-                                  setSortBy('reactions');
-                                  setReactionFilter(emoji);
-                                  setOpenDropdown(null);
-                                }}
-                                className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
-                                  sortBy === 'reactions' && reactionFilter === emoji
-                                    ? 'bg-[#21262d] text-white'
-                                    : 'text-gray-300 hover:bg-[#21262d]'
-                                }`}
-                              >
-                                {sortBy === 'reactions' && reactionFilter === emoji && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
-                                {!(sortBy === 'reactions' && reactionFilter === emoji) && <span className="h-3.5 w-3.5" />}
-                                <span className="text-base">{emoji}</span>
-                                <span className="text-gray-500">{name}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
       setTitle('');
       setShowForm(false);
       setReplyingTo(null);
@@ -341,7 +341,7 @@ import {
         throw new Error(errorMessage);
       }
 
-      // toast.success('Reaction added! 👍');
+      // toast.success('Reaction added! ≡ƒæì');
     } catch (error: any) {
       console.error('Failed to add reaction:', error);
       toast.error(error.message || 'Failed to add reaction');
@@ -694,7 +694,7 @@ import {
     <div
       ref={sectionRef}
       id="feedback-section"
-      className="w-full rounded-2xl p-6 min-h-[70vh] max-h-[85vh] overflow-y-auto"
+      className="w-full rounded-2xl p-6"
     >
       {/* Header */}
       <div className="mb-4 flex items-center justify-between">
@@ -908,7 +908,7 @@ import {
       </AnimatePresence>
 
       {/* Comments/Issues List - GitHub Style */}
-      <div className="rounded-lg border border-[#30363d] bg-[#0d1117]">
+      <div className="rounded-lg border border-[#30363d] bg-[#0d1117] max-h-[85vh] flex flex-col min-h-0">
         {/* GitHub-Style Navigation Bar */}
         <div className="border-b border-[#30363d] bg-[#0d1117] px-4 py-3 flex items-center justify-between gap-4">
           {/* Left: Search and Filters */}
@@ -941,9 +941,11 @@ import {
                       if (selectedSuggestionIndex >= 0) {
                         const suggestion = searchSuggestions[selectedSuggestionIndex];
                         const baseQuery = queryString.split(/\s+/).slice(0, -1).join(' ');
-                        const newQuery = baseQuery ? `${baseQuery} ${suggestion}` : suggestion;
+                        const newQuery = baseQuery ? `${baseQuery} ${suggestion} ` : `${suggestion} `;
                         handleSearchInput(newQuery);
-                        if (searchInputRef.current) searchInputRef.current.value = newQuery;
+                        if (searchInputRef.current) {
+                          searchInputRef.current.value = newQuery;
+                        }
                         setSelectedSuggestionIndex(-1);
                       }
                       break;
@@ -989,10 +991,15 @@ import {
                     <button
                       key={idx}
                       onClick={() => {
-                        const baseQuery = queryString.split(/\s+/).slice(0, -1).join(' ');
-                        const newQuery = baseQuery ? `${baseQuery} ${suggestion}` : suggestion;
+                        const words = queryString.split(/\s+/);
+                        const baseQuery = words.slice(0, -1).join(' ');
+                        const newQuery = baseQuery ? `${baseQuery} ${suggestion} ` : `${suggestion} `;
                         handleSearchInput(newQuery);
-                        if (searchInputRef.current) searchInputRef.current.value = newQuery;
+                        if (searchInputRef.current) {
+                          searchInputRef.current.value = newQuery;
+                          searchInputRef.current.focus();
+                        }
+                        // Keep suggestions open but reset index
                         setSelectedSuggestionIndex(-1);
                       }}
                       onMouseEnter={() => setSelectedSuggestionIndex(idx)}
@@ -1027,6 +1034,28 @@ import {
 
         {/* Filter Toolbar - GitHub Style or Bulk Actions */}
         <div className="border-b border-[#30363d] bg-[#0d1117]">
+          {/* Permanent Selection Checkbox (Stays visible during bulk actions) */}
+          <div className="px-4 pt-3 flex items-center gap-4">
+            {filteredComments.length > 0 && (
+              <input
+                type="checkbox"
+                checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
+                ref={(el) => {
+                  if (el) {
+                    el.indeterminate = selectedIssues.size > 0 && selectedIssues.size < displayedComments.length;
+                  }
+                }}
+                onChange={toggleSelectAll}
+                className="w-4 h-4 rounded cursor-pointer accent-[#3fb950]"
+                title="Select all"
+              />
+            )}
+            
+            {selectedIssues.size > 0 && (
+              <span className="text-xs font-medium text-gray-300">{selectedIssues.size} selected</span>
+            )}
+          </div>
+
           <AnimatePresence mode="wait">
             {selectedIssues.size > 0 ? (
               // Bulk Actions Bar - Replace filter row when items selected
@@ -1035,25 +1064,8 @@ import {
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
-                className="px-4 py-3 flex items-center justify-between gap-4"
+                className="px-4 pb-3 flex items-center justify-end gap-2"
               >
-                <div className="flex items-center gap-3">
-                  {filteredComments.length > 0 && (
-                    <input
-                      type="checkbox"
-                      checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
-                      ref={(el) => {
-                        if (el) {
-                          el.indeterminate = selectedIssues.size > 0 && selectedIssues.size < displayedComments.length;
-                        }
-                      }}
-                      onChange={toggleSelectAll}
-                      className="w-4 h-4 rounded cursor-pointer accent-[#3fb950]"
-                      title="Select all"
-                    />
-                  )}
-                  <span className="text-xs font-medium text-gray-300">{selectedIssues.size} selected</span>
-                </div>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => handleBulkStatusUpdate('open')}
@@ -1067,6 +1079,12 @@ import {
                   >
                     Mark as closed
                   </button>
+                  <button
+                    onClick={() => setSelectedIssues(new Set())}
+                    className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-400 hover:text-gray-200 hover:bg-[#161b22] transition-colors"
+                  >
+                    Deselect
+                  </button>
                 </div>
               </motion.div>
             ) : (
@@ -1076,27 +1094,11 @@ import {
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: 'auto', opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
-                className="px-4 py-3 flex items-center justify-between gap-4"
+                className="px-4 py-3 flex items-center justify-between gap-4 pt-1"
               >
                 <div className="flex items-center gap-4">
-                  {/* Selection Checkbox */}
-                  {filteredComments.length > 0 && (
-                    <input
-                      type="checkbox"
-                      checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
-                      ref={(el) => {
-                        if (el) {
-                          el.indeterminate = selectedIssues.size > 0 && selectedIssues.size < displayedComments.length;
-                        }
-                      }}
-                      onChange={toggleSelectAll}
-                      className="w-4 h-4 rounded cursor-pointer accent-[#3fb950]"
-                      title="Select all"
-                    />
-                  )}
-
                   {/* Status Tabs - GitHub Style */}
-                  <div className="flex items-center gap-1 border-l border-[#30363d] pl-4">
+                  <div className="flex items-center gap-1">
                     <button
                       onClick={() => {
                         if (parsedQuery.status === 'open') {
@@ -1344,15 +1346,12 @@ import {
                         { key: 'updated', label: 'Last updated' },
                         { key: 'comments', label: 'Total comments' },
                         { key: 'best', label: 'Best match' },
-                        { key: 'reactions', label: 'Reactions' },
                       ].map((option) => (
                         <button
                           key={option.key}
                           onClick={() => {
                             setSortBy(option.key as typeof sortBy);
-                            if (option.key !== 'reactions') {
-                              setReactionFilter(null);
-                            }
+                            setReactionFilter(null);
                           }}
                           className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
                             sortBy === option.key
@@ -1365,41 +1364,76 @@ import {
                           {option.label}
                         </button>
                       ))}
-                    </div>
 
-                    {/* Reaction Filter - Only show when Reactions is selected */}
-                    {sortBy === 'reactions' && (
-                      <div className="px-3 py-2 border-b border-[#30363d]">
-                        <div className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Filter by reaction</div>
+                      {/* Reactions with Submenu on Hover */}
+                      <div className="relative group">
                         <button
-                          onClick={() => setReactionFilter(null)}
-                          className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
-                            reactionFilter === null
+                          onClick={() => {
+                            setSortBy('reactions');
+                            setReactionFilter(null);
+                          }}
+                          className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 ${
+                            sortBy === 'reactions'
                               ? 'bg-[#21262d] text-white'
                               : 'text-gray-300 hover:bg-[#21262d]'
                           }`}
                         >
-                          {reactionFilter === null && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
-                          {reactionFilter !== null && <span className="h-3.5 w-3.5" />}
-                          All reactions
+                          {sortBy === 'reactions' && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
+                          {sortBy !== 'reactions' && <span className="h-3.5 w-3.5" />}
+                          <span className="flex-1">Reactions</span>
+                          <ChevronDown className="h-3 w-3 rotate-[-90deg]" />
                         </button>
-                        {['👍', '❤️', '😂', '😮', '😢', '🎉'].map((emoji) => (
-                          <button
-                            key={emoji}
-                            onClick={() => setReactionFilter(emoji)}
-                            className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
-                              reactionFilter === emoji
-                                ? 'bg-[#21262d] text-white'
-                                : 'text-gray-300 hover:bg-[#21262d]'
-                            }`}
-                          >
-                            {reactionFilter === emoji && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
-                            {reactionFilter !== emoji && <span className="h-3.5 w-3.5" />}
-                            <span className="text-base">{emoji}</span>
-                          </button>
-                        ))}
+                        
+                        {/* Submenu */}
+                        <div className="absolute left-full top-0 ml-2 w-56 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[60]">
+                          <div className="p-2">
+                            <button
+                              onClick={() => {
+                                setSortBy('reactions');
+                                setReactionFilter(null);
+                                setOpenDropdown(null);
+                              }}
+                              className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
+                                sortBy === 'reactions' && reactionFilter === null
+                                  ? 'bg-[#21262d] text-white'
+                                  : 'text-gray-300 hover:bg-[#21262d]'
+                              }`}
+                            >
+                              {sortBy === 'reactions' && reactionFilter === null && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
+                              {!(sortBy === 'reactions' && reactionFilter === null) && <span className="h-3.5 w-3.5" />}
+                              Total reactions
+                            </button>
+                            {[
+                              { emoji: '👍', name: 'Thumbs up' },
+                              { emoji: '❤️', name: 'Heart' },
+                              { emoji: '😂', name: 'Laughing' },
+                              { emoji: '😮', name: 'Surprised' },
+                              { emoji: '😢', name: 'Sad' },
+                              { emoji: '🎉', name: 'Celebration' },
+                            ].map(({ emoji, name }) => (
+                              <button
+                                key={emoji}
+                                onClick={() => {
+                                  setSortBy('reactions');
+                                  setReactionFilter(emoji);
+                                  setOpenDropdown(null);
+                                }}
+                                className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
+                                  sortBy === 'reactions' && reactionFilter === emoji
+                                    ? 'bg-[#21262d] text-white'
+                                    : 'text-gray-300 hover:bg-[#21262d]'
+                                }`}
+                              >
+                                {sortBy === 'reactions' && reactionFilter === emoji && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
+                                {!(sortBy === 'reactions' && reactionFilter === emoji) && <span className="h-3.5 w-3.5" />}
+                                <span className="text-base">{emoji}</span>
+                                <span className="text-gray-500">{name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
                       </div>
-                    )}
+                    </div>
 
                     {/* Order Section */}
                     <div className="px-3 py-2">
@@ -1441,7 +1475,7 @@ import {
             <p className="text-sm text-gray-500">No issues found.</p>
           </div>
         ) : (
-          <div>
+          <div className="overflow-y-auto flex-1 scrollbar-thin scrollbar-thumb-[#30363d] min-h-0">
             <AnimatePresence mode="sync" initial={false}>
               {displayedComments.map((comment, index) => (
                 <CommentCard
