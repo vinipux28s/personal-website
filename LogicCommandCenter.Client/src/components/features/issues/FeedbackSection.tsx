@@ -129,10 +129,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
       clearTimeout(debounceTimerRef.current);
     }
 
-    // Set new debounce timer
+    // Set new debounce timer for query update
     debounceTimerRef.current = setTimeout(() => {
       updateQuery(value);
-      setShowSearchSuggestions(false);
     }, 300);
   };
 
@@ -581,14 +580,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
           .filter(p => p.toLowerCase().includes(value))
           .slice(0, 5)
           .forEach(p => suggestions.push(`project:${p}`));
-      } else if (key === 'milestone') {
-        comments
-          .filter(c => c.milestone)
-          .map(c => c.milestone as string)
-          .filter((v, i, a) => a.indexOf(v) === i)
-          .filter(m => m.toLowerCase().includes(value))
-          .slice(0, 5)
-          .forEach(m => suggestions.push(`milestone:${m}`));
       } else if (key === 'is') {
         ['open', 'closed'].filter(s => s.startsWith(value)).forEach(s => suggestions.push(`is:${s}`));
       }
@@ -597,7 +588,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
       if ('author'.startsWith(lastWord)) suggestions.push('author:');
       if ('label'.startsWith(lastWord)) suggestions.push('label:');
       if ('project'.startsWith(lastWord)) suggestions.push('project:');
-      if ('milestone'.startsWith(lastWord)) suggestions.push('milestone:');
       if ('is'.startsWith(lastWord)) suggestions.push('is:');
     }
 
@@ -639,13 +629,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
         const commentProjects = (c.projects || []).map(p => p.toLowerCase());
         const hasAnyProject = parsedQuery.projects.some(project => commentProjects.includes(project));
         if (!hasAnyProject) return false;
-      }
-
-      // Milestone filter
-      if (parsedQuery.milestones.length > 0) {
-        const milestoneName = (c.milestone || '').toLowerCase();
-        const hasAnyMilestone = parsedQuery.milestones.some(milestone => milestoneName === milestone.toLowerCase());
-        if (!hasAnyMilestone) return false;
       }
 
       // Free text search
@@ -925,37 +908,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
               )}
             </div>
 
-            {/* Quick Filter Buttons */}
-            <button
-              onClick={() => setOpenDropdown(openDropdown === 'labels-quick' ? null : 'labels-quick')}
-              className={`relative px-2.5 py-1.5 text-xs rounded-md border transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-                parsedQuery.labels.length > 0
-                  ? 'border-[#3fb950] text-[#3fb950]'
-                  : 'border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff]'
-              }`}
-              title="Filter by labels"
-            >
-              <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M2.5 1a1.5 1.5 0 100 3 1.5 1.5 0 000-3zM2.5 7a1.5 1.5 0 100 3 1.5 1.5 0 000-3zM2.5 13a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" />
-              </svg>
-              Labels
-            </button>
-
-            <button
-              onClick={() => setOpenDropdown(openDropdown === 'milestones-quick' ? null : 'milestones-quick')}
-              className={`relative px-2.5 py-1.5 text-xs rounded-md border transition-colors flex items-center gap-1.5 whitespace-nowrap ${
-                parsedQuery.milestones.length > 0
-                  ? 'border-[#3fb950] text-[#3fb950]'
-                  : 'border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff]'
-              }`}
-              title="Filter by milestones"
-            >
-              <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor">
-                <path d="M7.75.75a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0zM8 2.5a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0zM8 5a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0zM8 7.5a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0zM8 10a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0zM8 12.5a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0zM8 15a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0z" />
-              </svg>
-              Milestones
-            </button>
-
             {/* Search Suggestions Dropdown */}
             {showSearchSuggestions && searchSuggestions.length > 0 && (
               <motion.div
@@ -981,76 +933,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
               </motion.div>
             )}
 
-            {/* Labels Quick Filter Dropdown */}
-            {openDropdown === 'labels-quick' && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="absolute top-full mt-1 left-0 z-50 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg min-w-48 max-h-64 overflow-y-auto"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {getUniqueLabels().map((label) => (
-                  <button
-                    key={label}
-                    onClick={() => {
-                      const hasLabel = parsedQuery.labels?.includes(label);
-                      if (hasLabel) {
-                        const newLabels = (parsedQuery.labels || []).filter(l => l !== label);
-                        updateQuery(buildQueryString({ ...parsedQuery, labels: newLabels || undefined }));
-                      } else {
-                        updateQuery(buildQueryString({ ...parsedQuery, labels: [...(parsedQuery.labels || []), label] }));
-                      }
-                    }}
-                    className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
-                  >
-                    {parsedQuery.labels?.includes(label) && <Check className="h-4 w-4 text-[#3fb950]" />}
-                    {!parsedQuery.labels?.includes(label) && <span className="h-4 w-4" />}
-                    {label}
-                  </button>
-                ))}
-              </motion.div>
-            )}
-
-            {/* Milestones Quick Filter Dropdown */}
-            {openDropdown === 'milestones-quick' && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="absolute top-full mt-1 left-0 z-50 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg min-w-48 max-h-64 overflow-y-auto"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {comments.length === 0 ? (
-                  <div className="px-3 py-2 text-xs text-gray-500">No milestones</div>
-                ) : (
-                  comments
-                    .filter(c => c.milestone)
-                    .map(c => c.milestone as string)
-                    .filter((v, i, a) => a.indexOf(v) === i)
-                    .sort()
-                    .map((milestone) => (
-                      <button
-                        key={milestone}
-                        onClick={() => {
-                          const hasMilestone = parsedQuery.milestones?.includes(milestone);
-                          if (hasMilestone) {
-                            const newMilestones = (parsedQuery.milestones || []).filter(m => m !== milestone);
-                            updateQuery(buildQueryString({ ...parsedQuery, milestones: newMilestones || undefined }));
-                          } else {
-                            updateQuery(buildQueryString({ ...parsedQuery, milestones: [...(parsedQuery.milestones || []), milestone] }));
-                          }
-                        }}
-                        className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
-                      >
-                        {parsedQuery.milestones?.includes(milestone) && <Check className="h-4 w-4 text-[#3fb950]" />}
-                        {!parsedQuery.milestones?.includes(milestone) && <span className="h-4 w-4" />}
-                        {milestone}
-                      </button>
-                    ))
-                )}
-              </motion.div>
-            )}
           </div>
 
           {/* Right: New Issue Button */}
@@ -1311,58 +1193,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                 )}
               </div>
 
-              {/* Milestones Filter */}
-              <div className="relative">
-                <button
-                  onClick={() => setOpenDropdown(openDropdown === 'milestones' ? null : 'milestones')}
-                  className={`px-3 py-1.5 text-xs rounded-md border transition-colors flex items-center gap-1.5 ${parsedQuery.milestones && parsedQuery.milestones.length > 0
-                      ? 'border-[#3fb950] text-[#3fb950] bg-[#0d1117]'
-                      : 'border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff]'
-                    }`}
-                >
-                  Milestones
-                  <ChevronDown className="h-3 w-3" />
-                </button>
-                {openDropdown === 'milestones' && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -5 }}
-                    className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-48"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {comments.filter(c => c.milestone).length === 0 ? (
-                      <div className="px-3 py-2 text-xs text-gray-500">No milestones</div>
-                    ) : (
-                      comments
-                        .filter(c => c.milestone)
-                        .map(c => c.milestone as string)
-                        .filter((v, i, a) => a.indexOf(v) === i)
-                        .sort()
-                        .map((milestone) => (
-                          <button
-                            key={milestone}
-                            onClick={() => {
-                              const hasMilestone = parsedQuery.milestones?.includes(milestone);
-                              if (hasMilestone) {
-                                const newMilestones = (parsedQuery.milestones || []).filter(m => m !== milestone);
-                                updateQuery(buildQueryString({ ...parsedQuery, milestones: newMilestones || undefined }));
-                              } else {
-                                updateQuery(buildQueryString({ ...parsedQuery, milestones: [...(parsedQuery.milestones || []), milestone] }));
-                              }
-                            }}
-                            className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
-                          >
-                            {parsedQuery.milestones?.includes(milestone) && <Check className="h-4 w-4 text-[#3fb950]" />}
-                            {!parsedQuery.milestones?.includes(milestone) && <span className="h-4 w-4" />}
-                            {milestone}
-                          </button>
-                        ))
-                    )}
-                  </motion.div>
-                )}
-              </div>
-
               {/* Sort Filter */}
               <div className="relative">
                 <button
@@ -1567,10 +1397,10 @@ function CommentCard({
         {/* Issue Content */}
         <div className="flex-1 min-w-0">
           {/* Title and Labels */}
-          <div className="flex items-start gap-2 mb-0.5">
+          <div className="flex items-center gap-2 mb-0.5 flex-wrap">
             <button
               onClick={() => onClick(comment)}
-              className="text-xs font-semibold text-white hover:text-[#58a6ff] text-left flex-1 flex items-center gap-2"
+              className="text-xs font-semibold text-white hover:text-[#58a6ff] text-left flex items-center gap-2"
             >
               {comment.isPinned && <Pin className="h-3 w-3 text-gray-400 rotate-45" />}
               {comment.title || (() => {
@@ -1580,13 +1410,16 @@ function CommentCard({
               })()}
             </button>
 
-            {/* Labels */}
-            <div className="flex items-center gap-1 flex-shrink-0">
-              <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] ${labelConfig.bgColor} ${labelConfig.color} border border-transparent`}>
-                {LABEL_ICONS[primaryLabel as CommentLabel]}
-                <span className="capitalize">{primaryLabel}</span>
-              </span>
-            </div>
+            {/* Labels - Show all */}
+            {comment.labels && comment.labels.map((label) => {
+              const config = LABEL_CONFIG[label as CommentLabel] || LABEL_CONFIG.feedback;
+              return (
+                <span key={label} className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] ${config.bgColor} ${config.color} border border-transparent`}>
+                  {LABEL_ICONS[label as CommentLabel]}
+                  <span className="capitalize">{label}</span>
+                </span>
+              );
+            })}
           </div>
 
           {/* Metadata */}
@@ -1602,8 +1435,8 @@ function CommentCard({
               </div>
             </div>
 
-            {/* Comment Count - on the right */}
-            <div className="flex items-center gap-1 text-gray-500 hover:text-[#58a6ff] flex-shrink-0">
+            {/* Comment Count - on the right, vertically centered */}
+            <div className="flex items-center gap-1 text-gray-500 hover:text-[#58a6ff] flex-shrink-0 self-center">
               {comment.replies && comment.replies.length > 0 && (
                 <>
                   <MessageSquare className="h-3 w-3" />

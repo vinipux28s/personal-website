@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Github, Linkedin, Mail, Code2, Layers, Sparkles, Download, MessageSquare, Calendar, Clock } from 'lucide-react';
+import { Github, Linkedin, Mail, Code2, Layers, Sparkles, Download, Calendar, Clock } from 'lucide-react';
 import { Toaster } from 'sonner';
 import { useState, useRef } from 'react';
 import { ParticleMesh } from './components/ui/ParticleMesh';

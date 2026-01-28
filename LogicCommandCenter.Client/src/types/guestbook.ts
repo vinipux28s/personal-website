@@ -22,7 +22,6 @@ export interface Comment {
   isPinned: boolean;
   status: CommentStatus;
   projects: string[];
-  milestone?: string;
   assignee?: User;
   parentId?: number;
   // Admin-only fields
