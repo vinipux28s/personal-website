@@ -945,7 +945,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                         handleSearchInput(newQuery);
                         if (searchInputRef.current) searchInputRef.current.value = newQuery;
                         setSelectedSuggestionIndex(-1);
-                        setShowSearchSuggestions(false);
                       }
                       break;
                     case 'Escape':
@@ -995,7 +994,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                         handleSearchInput(newQuery);
                         if (searchInputRef.current) searchInputRef.current.value = newQuery;
                         setSelectedSuggestionIndex(-1);
-                        setShowSearchSuggestions(false);
                       }}
                       onMouseEnter={() => setSelectedSuggestionIndex(idx)}
                       className={`w-full text-left px-3 py-2 text-xs border-b border-[#30363d] last:border-0 transition-colors ${
