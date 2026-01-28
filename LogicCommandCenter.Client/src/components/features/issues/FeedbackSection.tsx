@@ -117,28 +117,34 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     if (searchInputRef.current) {
       searchInputRef.current.value = value;
     }
-    setQueryString(value);
-
-    // Show suggestions
-    if (value.trim()) {
-      const suggestions = generateSearchSuggestions(value);
-      setSearchSuggestions(suggestions);
-      setShowSearchSuggestions(suggestions.length > 0);
-    } else {
-      setShowSearchSuggestions(false);
+                                onClick={() => {
+                                  setSortBy('reactions');
+                                  setReactionFilter(emoji);
+                                  setOpenDropdown(null);
+                                }}
+                                className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
+                                  sortBy === 'reactions' && reactionFilter === emoji
+                                    ? 'bg-[#21262d] text-white'
+                                    : 'text-gray-300 hover:bg-[#21262d]'
+                                }`}
+                              >
+                                {sortBy === 'reactions' && reactionFilter === emoji && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
+                                {!(sortBy === 'reactions' && reactionFilter === emoji) && <span className="h-3.5 w-3.5" />}
+                                <span className="text-base">{emoji}</span>
+                                <span className="text-gray-500">{name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+    if (openDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
     }
+  }, [openDropdown]);
 
-    // Clear existing debounce timer
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current);
-    }
-
-    // Set new debounce timer for query update
-    debounceTimerRef.current = setTimeout(() => {
-      updateQuery(value);
-    }, 300);
-  };
-
+  // Close menus when clicking outside
                       [
                         { key: 'created', label: 'Created on' },
                         { key: 'updated', label: 'Last updated' },
@@ -229,74 +235,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                         </div>
                       </div>
                     </div>
-    if (openDropdown) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
-    }
-  }, [openDropdown]);
-
-  // Close menus when clicking outside
-  // useEffect(() => {
-  //   const handleClickOutside = (event: MouseEvent) => {
-  //     if (projectMenuRef.current && !projectMenuRef.current.contains(event.target as Node)) {
-  //       setShowProjectMenu(false);
-  //     }
-  //     if (labelMenuRef.current && !labelMenuRef.current.contains(event.target as Node)) {
-  //       setShowLabelMenu(false);
-  //     }
-  //   };
-
-  //   document.addEventListener('mousedown', handleClickOutside);
-  //   return () => document.removeEventListener('mousedown', handleClickOutside);
-  // }, []);
-
-  const handleSubmitComment = async (e: React.FormEvent, parentId?: number) => {
-    e.preventDefault();
-
-    if (!user) {
-      toast.error('Please login to post');
-      return;
-    }
-
-    // Use state parentId if not provided (for modal replies)
-    const effectiveParentId = parentId ?? replyingTo ?? undefined;
-
-    if (!content.trim()) {
-      toast.error('Please provide a comment');
-      return;
-    }
-
-    // For new issues (no parent), require title
-    if (!effectiveParentId && !title.trim()) {
-      toast.error('Please add a title for your issue');
-      return;
-    }
-
-    setIsSubmitting(true);
-
-    try {
-      const request: CreateCommentRequest = {
-        title: effectiveParentId ? '' : title.trim(),
-        content: content.trim(),
-        labels: selectedLabels,
-        parentId: effectiveParentId,
-      };
-
-      const response = await fetch(`${apiConfig.baseUrl}/api/comments`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(request),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to post comment');
-      }
-
-      // toast.success(effectiveParentId ? 'Reply posted! 🎉' : 'Issue created! 🎉');
-      setContent('');
       setTitle('');
       setShowForm(false);
       setReplyingTo(null);
