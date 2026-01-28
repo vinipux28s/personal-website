@@ -8,9 +8,9 @@ import {
   Zap
 } from 'lucide-react';
 import { StatusBar } from './DashboardWidgets';
-import { useSystemStatus, NAVIGATE_TO_SECTION_EVENT } from '../../hooks/useSystemStatus';
-import type { BuildStatus, RecentActivity, ContributionDay, NavigateToSectionDetail } from '../../hooks/useSystemStatus';
-import { apiConfig } from '../../api/config';
+import { useSystemStatus, NAVIGATE_TO_SECTION_EVENT } from '../../../hooks/useSystemStatus';
+import type { BuildStatus, RecentActivity, ContributionDay, NavigateToSectionDetail } from '../../../hooks/useSystemStatus';
+import { apiConfig } from '../../../api/config';
 import { formatDistanceToNow } from 'date-fns';
 import {
   useFloating,

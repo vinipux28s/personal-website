@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Check, Folder } from 'lucide-react';
-import { projectsData } from '../../projects/ProjectSlider';
+import { projectsData } from '../../../projects/ProjectSlider';
 
 interface ProjectSelectorProps {
   selectedProjects: string[];

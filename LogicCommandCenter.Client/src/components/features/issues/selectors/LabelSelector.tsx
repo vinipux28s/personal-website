@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Check, MessageSquare, Bug, Lightbulb, HelpCircle, Sparkles } from 'lucide-react';
-import type { CommentLabel } from '../../../types/guestbook';
-import { LABEL_CONFIG } from '../../../types/guestbook';
+import type { CommentLabel } from '../../../../types/guestbook';
+import { LABEL_CONFIG } from '../../../../types/guestbook';
 
 export const LABEL_ICONS: Record<CommentLabel, React.ReactNode> = {
   feedback: <MessageSquare className="h-3 w-3" />,
