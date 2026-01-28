@@ -928,7 +928,11 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
             {/* Quick Filter Buttons */}
             <button
               onClick={() => setOpenDropdown(openDropdown === 'labels-quick' ? null : 'labels-quick')}
-              className="relative px-2.5 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff] transition-colors flex items-center gap-1.5 whitespace-nowrap"
+              className={`relative px-2.5 py-1.5 text-xs rounded-md border transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                parsedQuery.labels.length > 0
+                  ? 'border-[#3fb950] text-[#3fb950]'
+                  : 'border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff]'
+              }`}
               title="Filter by labels"
             >
               <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor">
@@ -939,7 +943,11 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
             <button
               onClick={() => setOpenDropdown(openDropdown === 'milestones-quick' ? null : 'milestones-quick')}
-              className="relative px-2.5 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff] transition-colors flex items-center gap-1.5 whitespace-nowrap"
+              className={`relative px-2.5 py-1.5 text-xs rounded-md border transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                parsedQuery.milestones.length > 0
+                  ? 'border-[#3fb950] text-[#3fb950]'
+                  : 'border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff]'
+              }`}
               title="Filter by milestones"
             >
               <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="currentColor">
