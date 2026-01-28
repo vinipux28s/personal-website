@@ -2,141 +2,174 @@ import { useState, useEffect, useRef, createContext, useContext, useCallback } f
 import { motion, AnimatePresence } from 'motion/react';
 import {
   MessageSquare,
-  ChevronDown, ChevronUp, CheckCircle, Search, X, Check,
-  LogIn, LogOut, Github, Shield, Pin, ArrowUpDown
-} from 'lucide-react';
-import { toast } from 'sonner';
-import { IssueDetailModal } from './IssueDetailModal';
-import { useGuestbookHub } from '../../../api/guestbookHub';
-import { apiConfig } from '../../../api/config';
-import { useAuth } from '../../../context/AuthContext';
-import type {
-  Comment, CreateCommentRequest, AddReactionRequest,
-  CommentLabel, CommentStatus, UpdateStatusRequest
-} from '../../../types/guestbook';
-import { LABEL_CONFIG } from '../../../types/guestbook';
-import { LabelSelector, LABEL_ICONS } from './selectors/LabelSelector';
-import { ProjectSelector } from './selectors/ProjectSelector';
-import { AssigneeSelector } from './selectors/AssigneeSelector';
-import { MarkdownEditor } from './MarkdownEditor';
-import { UserMenu } from '../../ui/UserMenu';
-import { parseQuery, buildQueryString, type ParsedQuery } from '../../../utils/queryParser';
-
-// Admin context
-interface AdminContextType {
-  isAdmin: boolean;
-  setIsAdmin: (value: boolean) => void;
-}
-
-const AdminContext = createContext<AdminContextType>({ isAdmin: false, setIsAdmin: () => { } });
-
-export const useAdmin = () => useContext(AdminContext);
-
-// Admin mode provider
-export function AdminProvider({ children }: { children: React.ReactNode }) {
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  return (
-    <AdminContext.Provider value={{ isAdmin, setIsAdmin }}>
-      {children}
-    </AdminContext.Provider>
-  );
-}
-
-interface FeedbackSectionProps {
-  maxInitialComments?: number;
-}
-
-export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps) {
-  const { isAdmin } = useAdmin();
-  const { user, login, logout, token } = useAuth();
-
-  // Initialize query string from URL
-  const getInitialQuery = () => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('q') || 'is:open';
-  };
-
-  // Form state
-  const [title, setTitle] = useState('');
-  const [selectedIssue, setSelectedIssueState] = useState<Comment | null>(null);
-  const [content, setContent] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showForm, setShowForm] = useState(false);
-  const [showAllComments, setShowAllComments] = useState(false);
-  const [replyingTo, setReplyingTo] = useState<number | null>(null);
-  const [selectedAssignee, setSelectedAssignee] = useState<string>('');
-  const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
-  const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>(['feedback']);
-
-  // Search/Filter state  
-  const [queryString, setQueryString] = useState(getInitialQuery());
-  const [parsedQuery, setParsedQuery] = useState<ParsedQuery>(parseQuery(getInitialQuery()));
-  const [selectedIssues, setSelectedIssues] = useState<Set<number>>(new Set());
-  const [sortBy, setSortBy] = useState<'created' | 'updated' | 'comments' | 'reactions' | 'best'>('created');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [reactionFilter, setReactionFilter] = useState<string | null>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Filter dropdown states
-  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
-  const [searchSuggestions, setSearchSuggestions] = useState<string[]>([]);
-  const [showSearchSuggestions, setShowSearchSuggestions] = useState(false);
-  const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
-
-  const sectionRef = useRef<HTMLDivElement>(null);
-
-  const { comments, setComments, activeConnections, isConnected } = useGuestbookHub({
-    autoConnect: true,
-  });
-
-  const setSelectedIssue = (issue: Comment | null) => {
-    setSelectedIssueState(issue);
-    const url = new URL(window.location.href);
-    if (issue) {
-      url.searchParams.set('issue', issue.id.toString());
-    } else {
-      url.searchParams.delete('issue');
-    }
-    window.history.pushState({}, '', url);
-  };
-
-  // Update query string and URL
-  const updateQuery = useCallback((newQuery: string) => {
-    setQueryString(newQuery);
-    setParsedQuery(parseQuery(newQuery));
-
-    const url = new URL(window.location.href);
-    url.searchParams.set('q', newQuery);
-    window.history.pushState({}, '', url);
-  }, []);
-
   // Handle search input change with debouncing
   const handleSearchInput = (value: string) => {
     if (searchInputRef.current) {
       searchInputRef.current.value = value;
     }
-                                onClick={() => {
-                                  setSortBy('reactions');
-                                  setReactionFilter(emoji);
-                                  setOpenDropdown(null);
-                                }}
-                                className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
-                                  sortBy === 'reactions' && reactionFilter === emoji
-                                    ? 'bg-[#21262d] text-white'
-                                    : 'text-gray-300 hover:bg-[#21262d]'
-                                }`}
-                              >
-                                {sortBy === 'reactions' && reactionFilter === emoji && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
-                                {!(sortBy === 'reactions' && reactionFilter === emoji) && <span className="h-3.5 w-3.5" />}
-                                <span className="text-base">{emoji}</span>
-                                <span className="text-gray-500">{name}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
+    setQueryString(value);
+
+    // Show suggestions
+    if (value.trim()) {
+      const suggestions = generateSearchSuggestions(value);
+      setSearchSuggestions(suggestions);
+      setShowSearchSuggestions(suggestions.length > 0);
+    } else {
+      setShowSearchSuggestions(false);
+    }
+
+    // Clear existing debounce timer
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // Set new debounce timer for query update
+    debounceTimerRef.current = setTimeout(() => {
+      updateQuery(value);
+    }, 300);
+  };
+
+  // Sync URL on mount
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const urlQuery = params.get('q');
+    if (urlQuery && urlQuery !== queryString) {
+      setQueryString(urlQuery);
+      setParsedQuery(parseQuery(urlQuery));
+    }
+  }, []);
+
+  // Handle URL state for selected issue
+  useEffect(() => {
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const issueId = params.get('issue');
+      if (issueId) {
+        const issue = comments.find(c => c.id === parseInt(issueId));
+        if (issue) setSelectedIssueState(issue);
+      } else {
+        setSelectedIssueState(null);
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+
+    // Initial check
+    const params = new URLSearchParams(window.location.search);
+    const issueId = params.get('issue');
+    if (issueId && comments.length > 0) {
+      const issue = comments.find(c => c.id === parseInt(issueId));
+      if (issue) setSelectedIssueState(issue);
+    }
+
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [comments]);
+
+  // Load initial comments
+  useEffect(() => {
+    const loadComments = async () => {
+      try {
+        const response = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
+        if (response.ok) {
+          const data = await response.json();
+          setComments(data);
+        }
+      } catch (error) {
+        console.error('Failed to load comments:', error);
+      }
+    };
+
+    loadComments();
+  }, [setComments, isAdmin]);
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (sectionRef.current && !sectionRef.current.contains(event.target as Node)) {
+        setOpenDropdown(null);
+      }
+    };
+
+    if (openDropdown) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [openDropdown]);
+
+  // Close menus when clicking outside
+  // useEffect(() => {
+  //   const handleClickOutside = (event: MouseEvent) => {
+  //     if (projectMenuRef.current && !projectMenuRef.current.contains(event.target as Node)) {
+  //       setShowProjectMenu(false);
+  //     }
+  //     if (labelMenuRef.current && !labelMenuRef.current.contains(event.target as Node)) {
+  //       setShowLabelMenu(false);
+  //     }
+  //   };
+
+  //   document.addEventListener('mousedown', handleClickOutside);
+  //   return () => document.removeEventListener('mousedown', handleClickOutside);
+  // }, []);
+
+  const handleSubmitComment = async (e: React.FormEvent, parentId?: number) => {
+    e.preventDefault();
+
+    if (!user) {
+      toast.error('Please login to post');
+      return;
+    }
+
+    // Use state parentId if not provided (for modal replies)
+    const effectiveParentId = parentId ?? replyingTo ?? undefined;
+
+    if (!content.trim()) {
+      toast.error('Please provide a comment');
+      return;
+    }
+
+    // For new issues (no parent), require title
+    if (!effectiveParentId && !title.trim()) {
+      toast.error('Please add a title for your issue');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const request: CreateCommentRequest = {
+        title: effectiveParentId ? '' : title.trim(),
+        content: content.trim(),
+        labels: selectedLabels,
+        parentId: effectiveParentId,
+      };
+
+      const response = await fetch(`${apiConfig.baseUrl}/api/comments`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(request),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to post comment');
+      }
+
+      // toast.success(effectiveParentId ? 'Reply posted! 🎉' : 'Issue created! 🎉');
+      setContent('');
+      setTitle('');
+      setShowForm(false);
+      setReplyingTo(null);
+    } catch (error) {
+      console.error('Failed to submit comment:', error);
+      toast.error('Failed to post. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleModalComment = async (content: string, parentId?: number) => {
                     </div>
     if (openDropdown) {
       document.addEventListener('mousedown', handleClickOutside);
