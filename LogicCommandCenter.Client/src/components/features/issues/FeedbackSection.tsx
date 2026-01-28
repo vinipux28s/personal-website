@@ -139,67 +139,96 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     }, 300);
   };
 
-  // Sync URL on mount
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const urlQuery = params.get('q');
-    if (urlQuery && urlQuery !== queryString) {
-      setQueryString(urlQuery);
-      setParsedQuery(parseQuery(urlQuery));
-    }
-  }, []);
+                      [
+                        { key: 'created', label: 'Created on' },
+                        { key: 'updated', label: 'Last updated' },
+                        { key: 'comments', label: 'Total comments' },
+                        { key: 'best', label: 'Best match' },
+                      ].map((option) => (
+                        <button
+                          key={option.key}
+                          onClick={() => {
+                            setSortBy(option.key as typeof sortBy);
+                            setReactionFilter(null);
+                          }}
+                          className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
+                            sortBy === option.key
+                              ? 'bg-[#21262d] text-white'
+                              : 'text-gray-300 hover:bg-[#21262d]'
+                          }`}
+                        >
+                          {sortBy === option.key && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
+                          {sortBy !== option.key && <span className="h-3.5 w-3.5" />}
+                          {option.label}
+                        </button>
+                      ))}
 
-  // Handle URL state for selected issue
-  useEffect(() => {
-    const handlePopState = () => {
-      const params = new URLSearchParams(window.location.search);
-      const issueId = params.get('issue');
-      if (issueId) {
-        const issue = comments.find(c => c.id === parseInt(issueId));
-        if (issue) setSelectedIssueState(issue);
-      } else {
-        setSelectedIssueState(null);
-      }
-    };
-
-    window.addEventListener('popstate', handlePopState);
-
-    // Initial check
-    const params = new URLSearchParams(window.location.search);
-    const issueId = params.get('issue');
-    if (issueId && comments.length > 0) {
-      const issue = comments.find(c => c.id === parseInt(issueId));
-      if (issue) setSelectedIssueState(issue);
-    }
-
-    return () => window.removeEventListener('popstate', handlePopState);
-  }, [comments]);
-
-  // Load initial comments
-  useEffect(() => {
-    const loadComments = async () => {
-      try {
-        const response = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
-        if (response.ok) {
-          const data = await response.json();
-          setComments(data);
-        }
-      } catch (error) {
-        console.error('Failed to load comments:', error);
-      }
-    };
-
-    loadComments();
-  }, [setComments, isAdmin]);
-
-  // Close dropdowns when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (sectionRef.current && !sectionRef.current.contains(event.target as Node)) {
-        setOpenDropdown(null);
-      }
-    };
-
+                      <div className="relative group">
+                        <button
+                          onClick={() => {
+                            setSortBy('reactions');
+                            setReactionFilter(null);
+                          }}
+                          className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 ${
+                            sortBy === 'reactions'
+                              ? 'bg-[#21262d] text-white'
+                              : 'text-gray-300 hover:bg-[#21262d]'
+                          }`}
+                        >
+                          {sortBy === 'reactions' && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
+                          {sortBy !== 'reactions' && <span className="h-3.5 w-3.5" />}
+                          <span className="flex-1">Reactions</span>
+                          <ChevronDown className="h-3 w-3 rotate-[-90deg]" />
+                        </button>
+                        <div className="absolute left-full top-0 ml-2 w-56 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity">
+                          <div className="p-2">
+                            <button
+                              onClick={() => {
+                                setSortBy('reactions');
+                                setReactionFilter(null);
+                                setOpenDropdown(null);
+                              }}
+                              className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
+                                sortBy === 'reactions' && reactionFilter === null
+                                  ? 'bg-[#21262d] text-white'
+                                  : 'text-gray-300 hover:bg-[#21262d]'
+                              }`}
+                            >
+                              {sortBy === 'reactions' && reactionFilter === null && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
+                              {!(sortBy === 'reactions' && reactionFilter === null) && <span className="h-3.5 w-3.5" />}
+                              Total reactions
+                            </button>
+                            {[
+                              { emoji: '👍', name: 'Thumbs up' },
+                              { emoji: '❤️', name: 'Heart' },
+                              { emoji: '😂', name: 'Laughing' },
+                              { emoji: '😮', name: 'Surprised' },
+                              { emoji: '😢', name: 'Sad' },
+                              { emoji: '🎉', name: 'Celebration' },
+                            ].map(({ emoji, name }) => (
+                              <button
+                                key={emoji}
+                                onClick={() => {
+                                  setSortBy('reactions');
+                                  setReactionFilter(emoji);
+                                  setOpenDropdown(null);
+                                }}
+                                className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
+                                  sortBy === 'reactions' && reactionFilter === emoji
+                                    ? 'bg-[#21262d] text-white'
+                                    : 'text-gray-300 hover:bg-[#21262d]'
+                                }`}
+                              >
+                                {sortBy === 'reactions' && reactionFilter === emoji && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
+                                {!(sortBy === 'reactions' && reactionFilter === emoji) && <span className="h-3.5 w-3.5" />}
+                                <span className="text-base">{emoji}</span>
+                                <span className="text-gray-500">{name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
     if (openDropdown) {
       document.addEventListener('mousedown', handleClickOutside);
       return () => document.removeEventListener('mousedown', handleClickOutside);
