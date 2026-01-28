@@ -2,15 +2,15 @@ import { motion } from 'motion/react';
 import { Github, Linkedin, Mail, Code2, Layers, Sparkles, Download, MessageSquare, Calendar, Clock } from 'lucide-react';
 import { Toaster } from 'sonner';
 import { useState, useRef } from 'react';
-import { ParticleMesh } from './components/ParticleMesh';
-import { AchievementVault } from './components/AchievementVault';
-import { ProjectsSection } from './components/ProjectSlider';
-import { SystemStatus } from './components/SystemStatus';
-import { InteractiveMap } from './components/InteractiveMap';
-import { FeedbackSection, AdminProvider } from './components/FeedbackSection';
-import { PrecisionCarousel } from './components/PrecisionCarousel';
-import { ContactModal } from './components/ContactModal';
-import { QuickContactModal } from './components/QuickContactModal';
+import { ParticleMesh } from './components/ui/ParticleMesh';
+import { AchievementVault } from './components/features/dashboard/AchievementVault';
+import { ProjectsSection } from './components/features/projects/ProjectSlider';
+import { SystemStatus } from './components/features/dashboard/SystemStatus';
+import { InteractiveMap } from './components/features/dashboard/InteractiveMap';
+import { FeedbackSection, AdminProvider } from './components/features/issues/FeedbackSection';
+import { PrecisionCarousel } from './components/features/projects/PrecisionCarousel';
+import { ContactModal } from './components/features/contact/ContactModal';
+import { QuickContactModal } from './components/features/contact/QuickContactModal';
 import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContactGlow';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
@@ -29,9 +29,9 @@ export default function App() {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isQuickContactOpen, setIsQuickContactOpen] = useState(false);
   const systemStatusRef = useRef<{ toggleSidebar: () => void }>(null);
-  
+
   const { isGlowing, currentElementIndex, contactElementIds, particles, lightningBolts } = useContactGlow();
-  
+
   const scrollToContact = () => {
     const contactSection = document.getElementById('contact');
     if (contactSection) {
@@ -41,455 +41,455 @@ export default function App() {
 
   return (
     <AdminProvider>
-    <div className="h-screen overflow-y-scroll snap-y snap-mandatory bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif', scrollbarGutter: 'stable' }}>
-      {/* Glowing particles for contact animation */}
-      <GlowingParticles particles={particles} lightningBolts={lightningBolts} />
-      
-      {/* Contact Modal */}
-      <ContactModal isOpen={isContactModalOpen} onClose={() => setIsContactModalOpen(false)} />
-      
-      {/* Quick Contact Modal */}
-      <QuickContactModal isOpen={isQuickContactOpen} onClose={() => setIsQuickContactOpen(false)} />
-      
-      {/* Toast notifications - always visible regardless of panel state */}
-      <Toaster 
-        position="bottom-right" 
-        theme="dark"
-        toastOptions={{
-          unstyled: true,
-          classNames: {
-            toast: 'toast-custom',
-            title: 'toast-title',
-            description: 'toast-description',
-            actionButton: 'toast-action',
-          },
-        }}
-      />
-      
-      {/* System Status Sidebar */}
-      <SystemStatus ref={systemStatusRef} />
+      <div className="h-screen overflow-y-scroll snap-y snap-mandatory bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif', scrollbarGutter: 'stable' }}>
+        {/* Glowing particles for contact animation */}
+        <GlowingParticles particles={particles} lightningBolts={lightningBolts} />
 
-      {/* Hero Section - Compact Bento Grid */}
-      <section className="relative min-h-screen flex items-center justify-center overflow-hidden border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
-        <ParticleMesh />
-        
-        <div className="relative z-10 container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
-          {/* Main Bento Grid - More Compact */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-4">
-            
-            {/* Main Hero Card with Profile - Spans 8 columns */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6 }}
-              className="lg:col-span-8 rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-6 md:p-8 backdrop-blur-xl relative overflow-hidden"
-            >
-              <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#0070f3]/20 rounded-full blur-3xl" />
-              
-              <div className="relative flex flex-col md:flex-row gap-6">
-                {/* Profile Image - Inline */}
-                <div className="shrink-0">
-                  <div className="relative w-24 h-24 md:w-28 md:h-28 rounded-2xl overflow-hidden bg-gradient-to-br from-[#0070f3] to-purple-500 border-2 border-white/10 shadow-xl">
-                    <img
-                      src="/profile.jpg"
-                      alt="Oleksandr Vinichenko"
-                      className="w-full h-full object-cover relative z-10"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
+        {/* Contact Modal */}
+        <ContactModal isOpen={isContactModalOpen} onClose={() => setIsContactModalOpen(false)} />
+
+        {/* Quick Contact Modal */}
+        <QuickContactModal isOpen={isQuickContactOpen} onClose={() => setIsQuickContactOpen(false)} />
+
+        {/* Toast notifications - always visible regardless of panel state */}
+        <Toaster
+          position="bottom-right"
+          theme="dark"
+          toastOptions={{
+            unstyled: true,
+            classNames: {
+              toast: 'toast-custom',
+              title: 'toast-title',
+              description: 'toast-description',
+              actionButton: 'toast-action',
+            },
+          }}
+        />
+
+        {/* System Status Sidebar */}
+        <SystemStatus ref={systemStatusRef} />
+
+        {/* Hero Section - Compact Bento Grid */}
+        <section className="relative min-h-screen flex items-center justify-center overflow-hidden border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
+          <ParticleMesh />
+
+          <div className="relative z-10 container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
+            {/* Main Bento Grid - More Compact */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-4">
+
+              {/* Main Hero Card with Profile - Spans 8 columns */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6 }}
+                className="lg:col-span-8 rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-6 md:p-8 backdrop-blur-xl relative overflow-hidden"
+              >
+                <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#0070f3]/20 rounded-full blur-3xl" />
+
+                <div className="relative flex flex-col md:flex-row gap-6">
+                  {/* Profile Image - Inline */}
+                  <div className="shrink-0">
+                    <div className="relative w-24 h-24 md:w-28 md:h-28 rounded-2xl overflow-hidden bg-gradient-to-br from-[#0070f3] to-purple-500 border-2 border-white/10 shadow-xl">
+                      <img
+                        src="/profile.jpg"
+                        alt="Oleksandr Vinichenko"
+                        className="w-full h-full object-cover relative z-10"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                      {/* Fallback with initials - always rendered behind image */}
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className="text-3xl font-bold text-white/90">OV</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex-1">
+                    {/* Greeting */}
+                    <motion.h1
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.2 }}
+                      className="text-3xl md:text-4xl lg:text-5xl font-bold mb-3 leading-tight"
+                    >
+                      <span className="bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
+                        Hey, I'm Oleksandr{' '}
+                      </span>
+                      <motion.span
+                        animate={{ rotate: [0, 14, -8, 14, -4, 10, 0] }}
+                        transition={{ duration: 2.5, repeat: Infinity, repeatDelay: 1, ease: "easeInOut" }}
+                        className="inline-block"
+                        style={{ transformOrigin: '70% 70%' }}
+                      >
+                        👋
+                      </motion.span>
+                    </motion.h1>
+
+                    <motion.p
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.3 }}
+                      className="text-base md:text-lg text-gray-400 mb-4 leading-relaxed"
+                    >
+                      Creative software developer specializing in{' '}
+                      <span className="text-[#0070f3] font-semibold">.NET</span> &{' '}
+                      <span className="text-[#61DAFB] font-semibold">React</span>,
+                      building scalable AI-native infrastructure.
+                    </motion.p>
+
+                    {/* CTA Buttons */}
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.4 }}
+                      className="flex flex-wrap gap-3"
+                    >
+                      <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => {
+                          const projectsSection = document.getElementById('projects');
+                          if (projectsSection) projectsSection.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0070f3] px-4 py-2 text-xs font-medium transition-all hover:bg-[#0060d3] hover:shadow-[0_0_30px_rgba(0,112,243,0.3)]"
+                      >
+                        <Code2 className="h-3.5 w-3.5" />
+                        View Projects
+                      </motion.button>
+                      <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={scrollToContact}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
+                      >
+                        <Mail className="h-4 w-4" />
+                        Get in Touch
+                      </motion.button>
+                    </motion.div>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Available for Work + Social Links Combined - 4 columns */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.1 }}
+                className="lg:col-span-4 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 to-emerald-500/5 p-4 backdrop-blur-xl relative overflow-hidden"
+              >
+                <div className="absolute -bottom-12 -right-12 w-32 h-32 bg-emerald-500/20 rounded-full blur-2xl" />
+
+                <div className="relative">
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <motion.div
+                      animate={{ scale: [1, 1.2, 1] }}
+                      transition={{ duration: 2, repeat: Infinity }}
+                      className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.5)]"
                     />
-                    {/* Fallback with initials - always rendered behind image */}
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <span className="text-3xl font-bold text-white/90">OV</span>
+                    <span className="text-emerald-400 text-[10px] font-medium uppercase tracking-wider">Available for work</span>
+                  </div>
+                  <p className="text-base font-semibold text-white mb-2.5">Let's build something great</p>
+
+                  {/* Download CV Button */}
+                  <motion.a
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    href="/cv.pdf"
+                    download
+                    className="flex items-center justify-center gap-1.5 w-full rounded-lg bg-emerald-500/20 border border-emerald-400/30 px-3 py-1.5 mb-2.5 text-xs font-medium text-emerald-400 transition-all hover:bg-emerald-500/30 hover:border-emerald-400/50"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Download CV
+                  </motion.a>
+
+                  {/* Social Links Inline */}
+                  <div className="flex gap-1.5">
+                    {[
+                      { icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub' },
+                      { icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: 'LinkedIn' },
+                      { icon: Mail, href: 'mailto:viniwell2807@gmail.com', label: 'Email' },
+                    ].map((social) => (
+                      <motion.a
+                        key={social.label}
+                        whileHover={{ scale: 1.1 }}
+                        href={social.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 transition-all hover:border-emerald-400/50 hover:bg-emerald-400/10 hover:text-emerald-400"
+                        title={social.label}
+                      >
+                        <social.icon className="h-3.5 w-3.5" />
+                      </motion.a>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Interactive Map Card - 5 columns */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.2 }}
+                className="lg:col-span-5 min-h-[180px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent backdrop-blur-xl overflow-hidden"
+              >
+                <InteractiveMap />
+              </motion.div>
+
+              {/* Tech Stack + Highlights Combined - 7 columns */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.25 }}
+                className="lg:col-span-7 min-h-[180px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent p-4 backdrop-blur-xl"
+              >
+                {/* Tech Stack */}
+                <div className="flex items-center gap-1.5 mb-2.5">
+                  <Sparkles className="h-3.5 w-3.5 text-[#0070f3]" />
+                  <span className="text-[10px] text-gray-400 uppercase tracking-wider">Tech Stack</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5 mb-3">
+                  {techStack.map((tech, index) => (
+                    <motion.div
+                      key={tech.name}
+                      initial={{ opacity: 0, scale: 0.8 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      whileHover={{ y: -4, scale: 1.05 }}
+                      transition={{
+                        delay: index === 0 ? 0.3 : 0.3 + index * 0.03,
+                        duration: 0.2,
+                        type: "spring",
+                        stiffness: 300
+                      }}
+                      className="group flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm cursor-pointer"
+                    >
+                      <span
+                        className="grayscale group-hover:grayscale-0 transition-all duration-200"
+                        style={{ color: tech.color }}
+                      >
+                        {tech.icon}
+                      </span>
+                      <span className="font-medium text-white">{tech.name}</span>
+                    </motion.div>
+                  ))}
+                </div>
+
+                {/* Highlights Row */}
+                <div className="flex gap-2 pt-2.5 border-t border-white/5">
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                    <span className="text-base">🏅</span>
+                    <div>
+                      <p className="text-[9px] text-amber-400/80 uppercase tracking-wider">Physics Olympiad</p>
+                      <p className="text-[11px] text-white font-medium">Medalist</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-purple-500/10 border border-purple-500/20">
+                    <span className="text-base">🚀</span>
+                    <div>
+                      <p className="text-[9px] text-purple-400/80 uppercase tracking-wider">Currently</p>
+                      <p className="text-[11px] text-white font-medium">Co-founder @ Synthi</p>
                     </div>
                   </div>
                 </div>
+              </motion.div>
 
-                <div className="flex-1">
-                  {/* Greeting */}
-                  <motion.h1
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.2 }}
-                    className="text-3xl md:text-4xl lg:text-5xl font-bold mb-3 leading-tight"
-                  >
-                    <span className="bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
-                      Hey, I'm Oleksandr{' '}
-                    </span>
-                    <motion.span
-                      animate={{ rotate: [0, 14, -8, 14, -4, 10, 0] }}
-                      transition={{ duration: 2.5, repeat: Infinity, repeatDelay: 1, ease: "easeInOut" }}
-                      className="inline-block"
-                      style={{ transformOrigin: '70% 70%' }}
-                    >
-                      👋
-                    </motion.span>
-                  </motion.h1>
+            </div>
+          </div>
+        </section>
 
-                  <motion.p
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.3 }}
-                    className="text-base md:text-lg text-gray-400 mb-4 leading-relaxed"
-                  >
-                    Creative software developer specializing in{' '}
-                    <span className="text-[#0070f3] font-semibold">.NET</span> &{' '}
-                    <span className="text-[#61DAFB] font-semibold">React</span>, 
-                    building scalable AI-native infrastructure.
-                  </motion.p>
-
-                  {/* CTA Buttons */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.4 }}
-                    className="flex flex-wrap gap-3"
-                  >
-                    <motion.button
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={() => {
-                        const projectsSection = document.getElementById('projects');
-                        if (projectsSection) projectsSection.scrollIntoView({ behavior: 'smooth' });
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0070f3] px-4 py-2 text-xs font-medium transition-all hover:bg-[#0060d3] hover:shadow-[0_0_30px_rgba(0,112,243,0.3)]"
-                    >
-                      <Code2 className="h-3.5 w-3.5" />
-                      View Projects
-                    </motion.button>
-                    <motion.button
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={scrollToContact}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
-                    >
-                      <Mail className="h-4 w-4" />
-                      Get in Touch
-                    </motion.button>
-                  </motion.div>
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Available for Work + Social Links Combined - 4 columns */}
+        {/* Projects Section */}
+        <section id="projects" className="relative min-h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden py-12 sm:py-16 md:py-10">
+          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
-              className="lg:col-span-4 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 to-emerald-500/5 p-4 backdrop-blur-xl relative overflow-hidden"
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="mb-4"
             >
-              <div className="absolute -bottom-12 -right-12 w-32 h-32 bg-emerald-500/20 rounded-full blur-2xl" />
-              
-              <div className="relative">
-                <div className="flex items-center gap-1.5 mb-2">
+              <div className="flex items-center gap-4 mb-2">
+                <h2 className="text-white text-3xl md:text-4xl font-bold">
+                  Featured Work
+                </h2>
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
+                  <Layers className="h-4 w-4 text-[#0070f3]" />
+                  <span className="text-xs text-gray-400 font-medium">Recent Projects</span>
+                </div>
+              </div>
+              <p className="text-gray-400 max-w-2xl text-base">
+                Building the future of collaborative development and AI-native infrastructure
+              </p>
+            </motion.div>
+
+            <ProjectsSection />
+          </div>
+        </section>
+
+        {/* Achievement Vault Section */}
+        <section className="relative min-h-screen flex items-center border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
+          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
+            <AchievementVault />
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer id="contact" className="border-t border-white/5 min-h-screen flex flex-col justify-between snap-start snap-always py-16 sm:py-20 md:py-12">
+          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full flex-1 flex flex-col justify-between">
+
+            {/* Feedback Section */}
+            <div className="w-full mb-12">
+              <FeedbackSection maxInitialComments={3} />
+            </div>
+
+            {/* Contact Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10 items-start pt-10 border-t border-white/5">
+              {/* Left - Branding & Status */}
+              <div className="space-y-5">
+                <div className="flex items-center gap-3">
+                  <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-[#0070f3] to-[#00c3ff] flex items-center justify-center shadow-lg">
+                    <span className="text-white font-bold text-lg">O</span>
+                  </div>
+                  <div>
+                    <span className="text-white font-semibold text-base">Oleksandr Vinichenko</span>
+                    <p className="text-xs text-gray-500"><PrecisionCarousel /></p>
+                  </div>
+                </div>
+
+                {/* Availability Badge */}
+                <div className="inline-flex items-center gap-2.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2">
                   <motion.div
                     animate={{ scale: [1, 1.2, 1] }}
                     transition={{ duration: 2, repeat: Infinity }}
-                    className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.5)]"
+                    className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
                   />
-                  <span className="text-emerald-400 text-[10px] font-medium uppercase tracking-wider">Available for work</span>
+                  <span className="text-emerald-400 text-xs font-medium">Available for opportunities</span>
                 </div>
-                <p className="text-base font-semibold text-white mb-2.5">Let's build something great</p>
-                
-                {/* Download CV Button */}
-                <motion.a
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  href="/cv.pdf"
-                  download
-                  className="flex items-center justify-center gap-1.5 w-full rounded-lg bg-emerald-500/20 border border-emerald-400/30 px-3 py-1.5 mb-2.5 text-xs font-medium text-emerald-400 transition-all hover:bg-emerald-500/30 hover:border-emerald-400/50"
+
+                {/* Response Time */}
+                <div className="flex items-center gap-2 text-xs text-gray-500">
+                  <Clock className="h-3 w-3" />
+                  <span>Responds within 24 hours</span>
+                </div>
+              </div>
+
+              {/* Center - Quick Actions */}
+              <div className="flex flex-col gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">Get In Touch</h3>
+                  <p className="text-xs text-gray-500">
+                    Let's build something amazing together
+                  </p>
+                </div>
+
+                <GlowWrapper
+                  id="contact-quick"
+                  isGlowing={isGlowing}
+                  currentElementIndex={currentElementIndex}
+                  contactElementIds={contactElementIds}
                 >
-                  <Download className="h-3.5 w-3.5" />
-                  Download CV
-                </motion.a>
-                
-                {/* Social Links Inline */}
-                <div className="flex gap-1.5">
-                  {[
-                    { icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub' },
-                    { icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: 'LinkedIn' },
-                    { icon: Mail, href: 'mailto:viniwell2807@gmail.com', label: 'Email' },
-                  ].map((social) => (
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => setIsQuickContactOpen(true)}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#0070f3] px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-[#0060d3] hover:shadow-[0_0_30px_rgba(0,112,243,0.4)] shadow-lg"
+                  >
+                    <Mail className="h-4 w-4" />
+                    Quick Contact
+                  </motion.button>
+                </GlowWrapper>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <GlowWrapper
+                    id="contact-schedule"
+                    isGlowing={isGlowing}
+                    currentElementIndex={currentElementIndex}
+                    contactElementIds={contactElementIds}
+                    className="flex-1"
+                  >
                     <motion.a
-                      key={social.label}
-                      whileHover={{ scale: 1.1 }}
-                      href={social.href}
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      href="https://calendly.com/oleksandr-vinichenko?text=Let%27s%20turn%20your%20ideas%20into%20reality%21%20%F0%9F%9A%80%20Pick%20a%20time%20that%20works%20for%20you%2C%20and%20I%27ll%20bring%20the%20coffee%20%28virtually%29.%20Can%27t%20wait%20to%20collaborate%21"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 transition-all hover:border-emerald-400/50 hover:bg-emerald-400/10 hover:text-emerald-400"
-                      title={social.label}
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-purple-400/50 hover:bg-purple-400/10"
                     >
-                      <social.icon className="h-3.5 w-3.5" />
+                      <Calendar className="h-3.5 w-3.5" />
+                      Schedule Meeting
                     </motion.a>
+                  </GlowWrapper>
+
+                  <GlowWrapper
+                    id="contact-cv"
+                    isGlowing={isGlowing}
+                    currentElementIndex={currentElementIndex}
+                    contactElementIds={contactElementIds}
+                    className="flex-1"
+                  >
+                    <motion.a
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      href="/cv.pdf"
+                      download
+                      className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Download CV
+                    </motion.a>
+                  </GlowWrapper>
+                </div>
+              </div>
+
+              {/* Right - Social Links */}
+              <div className="flex flex-col items-start md:items-end gap-5">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">Connect</h3>
+                  <p className="text-xs text-gray-500 md:text-right">
+                    Find me on these platforms
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
+                  {[
+                    { Icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub', id: 'contact-github' },
+                    { Icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: 'LinkedIn', id: 'contact-linkedin' },
+                    { Icon: Mail, href: 'mailto:viniwell2807@gmail.com', label: 'Email', id: 'contact-email' },
+                  ].map(({ Icon, href, label, id }) => (
+                    <GlowWrapper
+                      key={id}
+                      id={id}
+                      isGlowing={isGlowing}
+                      currentElementIndex={currentElementIndex}
+                      contactElementIds={contactElementIds}
+                    >
+                      <motion.a
+                        whileHover={{ scale: 1.1, y: -2 }}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-500 transition-all hover:border-[#0070f3]/50 hover:bg-[#0070f3]/10 hover:text-[#0070f3]"
+                        title={label}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </motion.a>
+                    </GlowWrapper>
                   ))}
                 </div>
-              </div>
-            </motion.div>
 
-            {/* Interactive Map Card - 5 columns */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="lg:col-span-5 min-h-[180px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent backdrop-blur-xl overflow-hidden"
-            >
-              <InteractiveMap />
-            </motion.div>
-
-            {/* Tech Stack + Highlights Combined - 7 columns */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.25 }}
-              className="lg:col-span-7 min-h-[180px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent p-4 backdrop-blur-xl"
-            >
-              {/* Tech Stack */}
-              <div className="flex items-center gap-1.5 mb-2.5">
-                <Sparkles className="h-3.5 w-3.5 text-[#0070f3]" />
-                <span className="text-[10px] text-gray-400 uppercase tracking-wider">Tech Stack</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5 mb-3">
-                {techStack.map((tech, index) => (
-                  <motion.div
-                    key={tech.name}
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    whileHover={{ y: -4, scale: 1.05 }}
-                    transition={{ 
-                      delay: index === 0 ? 0.3 : 0.3 + index * 0.03,
-                      duration: 0.2,
-                      type: "spring",
-                      stiffness: 300
-                    }}
-                    className="group flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm cursor-pointer"
-                  >
-                    <span 
-                      className="grayscale group-hover:grayscale-0 transition-all duration-200"
-                      style={{ color: tech.color }}
-                    >
-                      {tech.icon}
-                    </span>
-                    <span className="font-medium text-white">{tech.name}</span>
-                  </motion.div>
-                ))}
-              </div>
-
-              {/* Highlights Row */}
-              <div className="flex gap-2 pt-2.5 border-t border-white/5">
-                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
-                  <span className="text-base">🏅</span>
-                  <div>
-                    <p className="text-[9px] text-amber-400/80 uppercase tracking-wider">Physics Olympiad</p>
-                    <p className="text-[11px] text-white font-medium">Medalist</p>
-                  </div>
+                <div className="text-left md:text-right space-y-1">
+                  <p className="text-xs text-gray-600">Based in Burgas, Bulgaria</p>
+                  <p className="text-xs text-gray-600">UTC+2 (EET)</p>
                 </div>
-                <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-purple-500/10 border border-purple-500/20">
-                  <span className="text-base">🚀</span>
-                  <div>
-                    <p className="text-[9px] text-purple-400/80 uppercase tracking-wider">Currently</p>
-                    <p className="text-[11px] text-white font-medium">Co-founder @ Synthi</p>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-
-          </div>
-        </div>
-      </section>
-
-      {/* Projects Section */}
-      <section id="projects" className="relative min-h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden py-12 sm:py-16 md:py-10">
-        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="mb-4"
-          >
-            <div className="flex items-center gap-4 mb-2">
-              <h2 className="text-white text-3xl md:text-4xl font-bold">
-                Featured Work
-              </h2>
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
-                <Layers className="h-4 w-4 text-[#0070f3]" />
-                <span className="text-xs text-gray-400 font-medium">Recent Projects</span>
-              </div>
-            </div>
-            <p className="text-gray-400 max-w-2xl text-base">
-              Building the future of collaborative development and AI-native infrastructure
-            </p>
-          </motion.div>
-
-          <ProjectsSection />
-        </div>
-      </section>
-
-      {/* Achievement Vault Section */}
-      <section className="relative min-h-screen flex items-center border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
-        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
-          <AchievementVault />
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer id="contact" className="border-t border-white/5 min-h-screen flex flex-col justify-between snap-start snap-always py-16 sm:py-20 md:py-12">
-        <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full flex-1 flex flex-col justify-between">
-          
-          {/* Feedback Section */}
-          <div className="w-full mb-12">
-            <FeedbackSection maxInitialComments={3} />
-          </div>
-
-          {/* Contact Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10 items-start pt-10 border-t border-white/5">
-            {/* Left - Branding & Status */}
-            <div className="space-y-5">
-              <div className="flex items-center gap-3">
-                <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-[#0070f3] to-[#00c3ff] flex items-center justify-center shadow-lg">
-                  <span className="text-white font-bold text-lg">O</span>
-                </div>
-                <div>
-                  <span className="text-white font-semibold text-base">Oleksandr Vinichenko</span>
-                  <p className="text-xs text-gray-500"><PrecisionCarousel /></p>
-                </div>
-              </div>
-              
-              {/* Availability Badge */}
-              <div className="inline-flex items-center gap-2.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2">
-                <motion.div
-                  animate={{ scale: [1, 1.2, 1] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                  className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
-                />
-                <span className="text-emerald-400 text-xs font-medium">Available for opportunities</span>
-              </div>
-              
-              {/* Response Time */}
-              <div className="flex items-center gap-2 text-xs text-gray-500">
-                <Clock className="h-3 w-3" />
-                <span>Responds within 24 hours</span>
               </div>
             </div>
 
-            {/* Center - Quick Actions */}
-            <div className="flex flex-col gap-3">
-              <div>
-                <h3 className="text-sm font-semibold text-white">Get In Touch</h3>
-                <p className="text-xs text-gray-500">
-                  Let's build something amazing together
-                </p>
-              </div>
-              
-              <GlowWrapper 
-                id="contact-quick" 
-                isGlowing={isGlowing} 
-                currentElementIndex={currentElementIndex} 
-                contactElementIds={contactElementIds}
-              >
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => setIsQuickContactOpen(true)}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#0070f3] px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-[#0060d3] hover:shadow-[0_0_30px_rgba(0,112,243,0.4)] shadow-lg"
-              >
-                <Mail className="h-4 w-4" />
-                Quick Contact
-              </motion.button>
-              </GlowWrapper>
-
-              <div className="grid grid-cols-2 gap-3">
-                <GlowWrapper 
-                  id="contact-schedule" 
-                  isGlowing={isGlowing} 
-                  currentElementIndex={currentElementIndex} 
-                  contactElementIds={contactElementIds}
-                  className="flex-1"
-                >
-                <motion.a
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  href="https://calendly.com/oleksandr-vinichenko?text=Let%27s%20turn%20your%20ideas%20into%20reality%21%20%F0%9F%9A%80%20Pick%20a%20time%20that%20works%20for%20you%2C%20and%20I%27ll%20bring%20the%20coffee%20%28virtually%29.%20Can%27t%20wait%20to%20collaborate%21"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-purple-400/50 hover:bg-purple-400/10"
-                >
-                  <Calendar className="h-3.5 w-3.5" />
-                  Schedule Meeting
-                </motion.a>
-                </GlowWrapper>
-
-                <GlowWrapper 
-                  id="contact-cv" 
-                  isGlowing={isGlowing} 
-                  currentElementIndex={currentElementIndex} 
-                  contactElementIds={contactElementIds}
-                  className="flex-1"
-                >
-                <motion.a
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  href="/cv.pdf"
-                  download
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Download CV
-                </motion.a>
-                </GlowWrapper>
-              </div>
-            </div>
-
-            {/* Right - Social Links */}
-            <div className="flex flex-col items-start md:items-end gap-5">
-              <div>
-                <h3 className="text-sm font-semibold text-white">Connect</h3>
-                <p className="text-xs text-gray-500 md:text-right">
-                  Find me on these platforms
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                {[
-                  { Icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub', id: 'contact-github' },
-                  { Icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: 'LinkedIn', id: 'contact-linkedin' },
-                  { Icon: Mail, href: 'mailto:viniwell2807@gmail.com', label: 'Email', id: 'contact-email' },
-                ].map(({ Icon, href, label, id }) => (
-                  <GlowWrapper 
-                    key={id}
-                    id={id}
-                    isGlowing={isGlowing} 
-                    currentElementIndex={currentElementIndex} 
-                    contactElementIds={contactElementIds}
-                  >
-                  <motion.a
-                    whileHover={{ scale: 1.1, y: -2 }}
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/5 text-gray-500 transition-all hover:border-[#0070f3]/50 hover:bg-[#0070f3]/10 hover:text-[#0070f3]"
-                    title={label}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </motion.a>
-                  </GlowWrapper>
-                ))}
-              </div>
-              
-              <div className="text-left md:text-right space-y-1">
-                <p className="text-xs text-gray-600">Based in Burgas, Bulgaria</p>
-                <p className="text-xs text-gray-600">UTC+2 (EET)</p>
-              </div>
+            {/* Bottom Copyright */}
+            <div className="mt-10 pt-5 border-t border-white/5">
+              <p className="text-center text-xs text-gray-600">
+                © {new Date().getFullYear()} Oleksandr Vinichenko. All rights reserved.
+              </p>
             </div>
           </div>
-
-          {/* Bottom Copyright */}
-          <div className="mt-10 pt-5 border-t border-white/5">
-            <p className="text-center text-xs text-gray-600">
-              © {new Date().getFullYear()} Oleksandr Vinichenko. All rights reserved.
-            </p>
-          </div>
-        </div>
-      </footer>
-    </div>
+        </footer>
+      </div>
     </AdminProvider>
   );
 }

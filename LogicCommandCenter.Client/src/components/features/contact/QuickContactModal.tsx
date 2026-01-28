@@ -2,7 +2,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Mail, User, FileText, MessageSquare, Send, AlertCircle } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import emailjs from '@emailjs/browser';
-import { canSubmit, recordSubmission } from '../utils/rateLimiter';
+import { canSubmit, recordSubmission } from '../../utils/rateLimiter';
 
 interface QuickContactModalProps {
   isOpen: boolean;
