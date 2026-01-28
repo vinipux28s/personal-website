@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   MessageSquare,
   ChevronDown, ChevronUp, CheckCircle, Search, X, Check,
-  LogIn, LogOut, Github, Shield, Pin
+  LogIn, LogOut, Github, Shield, Pin, ArrowUpDown
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { IssueDetailModal } from './IssueDetailModal';
@@ -73,6 +73,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [queryString, setQueryString] = useState(getInitialQuery());
   const [parsedQuery, setParsedQuery] = useState<ParsedQuery>(parseQuery(getInitialQuery()));
   const [selectedIssues, setSelectedIssues] = useState<Set<number>>(new Set());
+  const [sortBy, setSortBy] = useState<'created' | 'updated' | 'comments' | 'reactions' | 'best'>('created');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [reactionFilter, setReactionFilter] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -80,6 +83,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [searchSuggestions, setSearchSuggestions] = useState<string[]>([]);
   const [showSearchSuggestions, setShowSearchSuggestions] = useState(false);
+  const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
 
   const sectionRef = useRef<HTMLDivElement>(null);
 
@@ -648,13 +652,39 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     .sort((a, b) => {
       // Sort by pinned status first (pinned items first)
       if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
-      // Then by creation date based on sort preference
-      if (parsedQuery.sort === 'oldest') {
-        return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-      } else {
-        // Default to newest first
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      
+      let comparison = 0;
+      
+      // Apply the selected sort method
+      switch (sortBy) {
+        case 'created':
+          comparison = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+          break;
+        case 'updated':
+          comparison = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+          break;
+        case 'comments':
+          comparison = (a.replies?.length || 0) - (b.replies?.length || 0);
+          break;
+        case 'reactions':
+          if (reactionFilter) {
+            const aCount = (a.reactions?.filter(r => r.emoji === reactionFilter).length || 0);
+            const bCount = (b.reactions?.filter(r => r.emoji === reactionFilter).length || 0);
+            comparison = aCount - bCount;
+          } else {
+            comparison = (a.reactions?.length || 0) - (b.reactions?.length || 0);
+          }
+          break;
+        case 'best':
+          // Best match: combination of recent and comments
+          comparison = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+          break;
+        default:
+          comparison = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       }
+      
+      // Apply sort order
+      return sortOrder === 'asc' ? comparison : -comparison;
     });
 
   const displayedComments = showAllComments ? filteredComments : filteredComments.slice(0, maxInitialComments);
@@ -892,6 +922,38 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                 value={queryString}
                 onChange={(e) => handleSearchInput(e.target.value)}
                 onFocus={() => showSearchSuggestions && setShowSearchSuggestions(true)}
+                onKeyDown={(e) => {
+                  if (!showSearchSuggestions || searchSuggestions.length === 0) return;
+                  
+                  switch (e.key) {
+                    case 'ArrowDown':
+                      e.preventDefault();
+                      setSelectedSuggestionIndex(prev => 
+                        prev < searchSuggestions.length - 1 ? prev + 1 : prev
+                      );
+                      break;
+                    case 'ArrowUp':
+                      e.preventDefault();
+                      setSelectedSuggestionIndex(prev => prev > 0 ? prev - 1 : -1);
+                      break;
+                    case 'Enter':
+                      e.preventDefault();
+                      if (selectedSuggestionIndex >= 0) {
+                        const suggestion = searchSuggestions[selectedSuggestionIndex];
+                        const baseQuery = queryString.split(/\s+/).slice(0, -1).join(' ');
+                        const newQuery = baseQuery ? `${baseQuery} ${suggestion}` : suggestion;
+                        handleSearchInput(newQuery);
+                        if (searchInputRef.current) searchInputRef.current.value = newQuery;
+                        setSelectedSuggestionIndex(-1);
+                        setShowSearchSuggestions(false);
+                      }
+                      break;
+                    case 'Escape':
+                      setShowSearchSuggestions(false);
+                      setSelectedSuggestionIndex(-1);
+                      break;
+                  }
+                }}
                 placeholder="is:issue label:bug"
                 className="flex-1 bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none"
               />
@@ -915,21 +977,37 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
                 className="absolute top-full mt-1 left-0 z-50 w-full max-w-2xl bg-[#161b22] border border-[#30363d] rounded-md shadow-lg"
+                onMouseLeave={() => setSelectedSuggestionIndex(-1)}
               >
-                {searchSuggestions.map((suggestion, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => {
-                      const baseQuery = queryString.split(/\s+/).slice(0, -1).join(' ');
-                      const newQuery = baseQuery ? `${baseQuery} ${suggestion}` : suggestion;
-                      handleSearchInput(newQuery);
-                      if (searchInputRef.current) searchInputRef.current.value = newQuery;
-                    }}
-                    className="w-full text-left px-3 py-2 text-xs text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors"
-                  >
-                    {suggestion}
-                  </button>
-                ))}
+                {searchSuggestions.map((suggestion, idx) => {
+                  // Filter out suggestions that are already in the query
+                  const lastWord = queryString.split(/\s+/).pop()?.toLowerCase() || '';
+                  if (lastWord.toLowerCase() === suggestion.toLowerCase()) {
+                    return null;
+                  }
+                  
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        const baseQuery = queryString.split(/\s+/).slice(0, -1).join(' ');
+                        const newQuery = baseQuery ? `${baseQuery} ${suggestion}` : suggestion;
+                        handleSearchInput(newQuery);
+                        if (searchInputRef.current) searchInputRef.current.value = newQuery;
+                        setSelectedSuggestionIndex(-1);
+                        setShowSearchSuggestions(false);
+                      }}
+                      onMouseEnter={() => setSelectedSuggestionIndex(idx)}
+                      className={`w-full text-left px-3 py-2 text-xs border-b border-[#30363d] last:border-0 transition-colors ${
+                        selectedSuggestionIndex === idx
+                          ? 'bg-[#21262d] text-white'
+                          : 'text-gray-300 hover:bg-[#21262d]'
+                      }`}
+                    >
+                      {suggestion}
+                    </button>
+                  );
+                })}
               </motion.div>
             )}
 
@@ -949,73 +1027,114 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
           </button>
         </div>
 
-        {/* Filter Toolbar - GitHub Style */}
+        {/* Filter Toolbar - GitHub Style or Bulk Actions */}
         <div className="border-b border-[#30363d] bg-[#0d1117]">
-          {/* Filters Row */}
-          <div className="px-4 py-3 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              {/* Selection Checkbox */}
-              {filteredComments.length > 0 && (
-                <input
-                  type="checkbox"
-                  checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
-                  ref={(el) => {
-                    if (el) {
-                      el.indeterminate = selectedIssues.size > 0 && selectedIssues.size < displayedComments.length;
-                    }
-                  }}
-                  onChange={toggleSelectAll}
-                  className="w-4 h-4 rounded cursor-pointer accent-[#3fb950]"
-                  title="Select all"
-                />
-              )}
+          <AnimatePresence mode="wait">
+            {selectedIssues.size > 0 ? (
+              // Bulk Actions Bar - Replace filter row when items selected
+              <motion.div
+                key="bulk-actions"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                className="px-4 py-3 flex items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-medium text-gray-300">{selectedIssues.size} selected</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => handleBulkStatusUpdate('open')}
+                    className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-300 hover:border-[#58a6ff] hover:text-[#58a6ff] hover:bg-[#0d1117] transition-colors"
+                  >
+                    Mark as open
+                  </button>
+                  <button
+                    onClick={() => handleBulkStatusUpdate('closed')}
+                    className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-300 hover:border-[#8957e5] hover:text-[#8957e5] hover:bg-[#0d1117] transition-colors"
+                  >
+                    Mark as closed
+                  </button>
+                  <button
+                    onClick={() => setSelectedIssues(new Set())}
+                    className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-400 hover:text-gray-200 hover:bg-[#161b22] transition-colors"
+                  >
+                    Deselect
+                  </button>
+                </div>
+              </motion.div>
+            ) : (
+              // Normal Filter Row
+              <motion.div
+                key="filters"
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                className="px-4 py-3 flex items-center justify-between gap-4"
+              >
+                <div className="flex items-center gap-4">
+                  {/* Selection Checkbox */}
+                  {filteredComments.length > 0 && (
+                    <input
+                      type="checkbox"
+                      checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
+                      ref={(el) => {
+                        if (el) {
+                          el.indeterminate = selectedIssues.size > 0 && selectedIssues.size < displayedComments.length;
+                        }
+                      }}
+                      onChange={toggleSelectAll}
+                      className="w-4 h-4 rounded cursor-pointer accent-[#3fb950]"
+                      title="Select all"
+                    />
+                  )}
 
-              {/* Status Tabs - GitHub Style */}
-              <div className="flex items-center gap-1 border-l border-[#30363d] pl-4">
-                <button
-                  onClick={() => {
-                    if (parsedQuery.status === 'open') {
-                      updateQuery(queryString.replace(/is:open\s*/g, '').trim() || 'is:open');
-                    } else {
-                      const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
-                      updateQuery(`${newQuery} is:open`.trim());
-                    }
-                  }}
-                  className={`flex items-center gap-2 px-3 py-1 text-sm rounded-full transition-colors ${parsedQuery.status === 'open'
-                      ? 'text-white bg-[#21262d] border border-[#30363d]'
-                      : 'text-gray-400 hover:text-gray-200 hover:bg-[#161b22]'
-                    }`}
-                >
-                  <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="none" stroke="currentColor">
-                    <circle cx="8" cy="8" r="7" />
-                    <circle cx="8" cy="8" r="3" fill="currentColor" />
-                  </svg>
-                  <span className="font-medium">Open</span>
-                  <span className="text-xs text-gray-500">{comments.filter(c => c.status === 'open').length}</span>
-                </button>
-                <button
-                  onClick={() => {
-                    if (parsedQuery.status === 'closed') {
-                      updateQuery(queryString.replace(/is:closed\s*/g, '').trim() || 'is:open');
-                    } else {
-                      const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
-                      updateQuery(`${newQuery} is:closed`.trim());
-                    }
-                  }}
-                  className={`flex items-center gap-2 px-3 py-1 text-sm rounded-full transition-colors ${parsedQuery.status === 'closed'
-                      ? 'text-white bg-[#21262d] border border-[#30363d]'
-                      : 'text-gray-400 hover:text-gray-200 hover:bg-[#161b22]'
-                    }`}
-                >
-                  <CheckCircle className="h-4 w-4 text-[#8957e5]" />
-                  <span className="font-medium">Closed</span>
-                  <span className="text-xs text-gray-500">{comments.filter(c => c.status === 'closed').length}</span>
-                </button>
-              </div>
-            </div>
+                  {/* Status Tabs - GitHub Style */}
+                  <div className="flex items-center gap-1 border-l border-[#30363d] pl-4">
+                    <button
+                      onClick={() => {
+                        if (parsedQuery.status === 'open') {
+                          updateQuery(queryString.replace(/is:open\s*/g, '').trim() || 'is:open');
+                        } else {
+                          const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
+                          updateQuery(`${newQuery} is:open`.trim());
+                        }
+                      }}
+                      className={`flex items-center gap-2 px-3 py-1 text-sm rounded-full transition-colors ${parsedQuery.status === 'open'
+                          ? 'text-white bg-[#21262d] border border-[#30363d]'
+                          : 'text-gray-400 hover:text-gray-200 hover:bg-[#161b22]'
+                        }`}
+                    >
+                      <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="none" stroke="currentColor">
+                        <circle cx="8" cy="8" r="7" />
+                        <circle cx="8" cy="8" r="3" fill="currentColor" />
+                      </svg>
+                      <span className="font-medium">Open</span>
+                      <span className="text-xs text-gray-500">{comments.filter(c => c.status === 'open').length}</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (parsedQuery.status === 'closed') {
+                          updateQuery(queryString.replace(/is:closed\s*/g, '').trim() || 'is:open');
+                        } else {
+                          const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
+                          updateQuery(`${newQuery} is:closed`.trim());
+                        }
+                      }}
+                      className={`flex items-center gap-2 px-3 py-1 text-sm rounded-full transition-colors ${parsedQuery.status === 'closed'
+                          ? 'text-white bg-[#21262d] border border-[#30363d]'
+                          : 'text-gray-400 hover:text-gray-200 hover:bg-[#161b22]'
+                        }`}
+                    >
+                      <CheckCircle className="h-4 w-4 text-[#8957e5]" />
+                      <span className="font-medium">Closed</span>
+                      <span className="text-xs text-gray-500">{comments.filter(c => c.status === 'closed').length}</span>
+                    </button>
+                  </div>
+                </div>
 
-            {/* Filter Controls */}
-            <div className="flex items-center gap-2 border-l border-[#30363d] pl-4">
+                {/* Filter Controls */}
+                <div className="flex items-center gap-2 border-l border-[#30363d] pl-4">
               {/* Author Filter */}
               <div className="relative">
                 <button
@@ -1193,13 +1312,14 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                 )}
               </div>
 
-              {/* Sort Filter */}
+              {/* Sort Filter - Advanced */}
               <div className="relative">
                 <button
                   onClick={() => setOpenDropdown(openDropdown === 'sort' ? null : 'sort')}
                   className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff] transition-colors flex items-center gap-1.5"
                 >
-                  Sort
+                  <ArrowUpDown className="h-3.5 w-3.5" />
+                  {sortBy === 'created' ? 'Newest' : sortBy === 'updated' ? 'Last updated' : sortBy === 'comments' ? 'Comments' : sortBy === 'reactions' ? 'Reactions' : 'Best match'}
                   <ChevronDown className="h-3 w-3" />
                 </button>
                 {openDropdown === 'sort' && (
@@ -1207,62 +1327,106 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                     initial={{ opacity: 0, y: -5 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -5 }}
-                    className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-48"
+                    className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-56"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    {['Newest', 'Oldest'].map((sort) => (
-                      <button
-                        key={sort}
-                        onClick={() => {
-                          updateQuery(buildQueryString({ ...parsedQuery, sort: sort.toLowerCase() as 'newest' | 'oldest' }));
-                          setOpenDropdown(null);
-                        }}
-                        className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
-                      >
-                        {(parsedQuery.sort || 'newest') === sort.toLowerCase() && <Check className="h-4 w-4 text-[#3fb950]" />}
-                        {(parsedQuery.sort || 'newest') !== sort.toLowerCase() && <span className="h-4 w-4" />}
-                        {sort}
-                      </button>
-                    ))}
+                    {/* Sort By Section */}
+                    <div className="px-3 py-2 border-b border-[#30363d]">
+                      <div className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Sort by</div>
+                      {[
+                        { key: 'created', label: 'Created on' },
+                        { key: 'updated', label: 'Last updated' },
+                        { key: 'comments', label: 'Total comments' },
+                        { key: 'best', label: 'Best match' },
+                        { key: 'reactions', label: 'Reactions' },
+                      ].map((option) => (
+                        <button
+                          key={option.key}
+                          onClick={() => {
+                            setSortBy(option.key as typeof sortBy);
+                            if (option.key !== 'reactions') {
+                              setReactionFilter(null);
+                            }
+                          }}
+                          className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
+                            sortBy === option.key
+                              ? 'bg-[#21262d] text-white'
+                              : 'text-gray-300 hover:bg-[#21262d]'
+                          }`}
+                        >
+                          {sortBy === option.key && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
+                          {sortBy !== option.key && <span className="h-3.5 w-3.5" />}
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* Reaction Filter - Only show when Reactions is selected */}
+                    {sortBy === 'reactions' && (
+                      <div className="px-3 py-2 border-b border-[#30363d]">
+                        <div className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Filter by reaction</div>
+                        <button
+                          onClick={() => setReactionFilter(null)}
+                          className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
+                            reactionFilter === null
+                              ? 'bg-[#21262d] text-white'
+                              : 'text-gray-300 hover:bg-[#21262d]'
+                          }`}
+                        >
+                          {reactionFilter === null && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
+                          {reactionFilter !== null && <span className="h-3.5 w-3.5" />}
+                          All reactions
+                        </button>
+                        {['👍', '❤️', '😂', '😮', '😢', '🎉'].map((emoji) => (
+                          <button
+                            key={emoji}
+                            onClick={() => setReactionFilter(emoji)}
+                            className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
+                              reactionFilter === emoji
+                                ? 'bg-[#21262d] text-white'
+                                : 'text-gray-300 hover:bg-[#21262d]'
+                            }`}
+                          >
+                            {reactionFilter === emoji && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
+                            {reactionFilter !== emoji && <span className="h-3.5 w-3.5" />}
+                            <span className="text-base">{emoji}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Order Section */}
+                    <div className="px-3 py-2">
+                      <div className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Order</div>
+                      {[
+                        { key: 'desc', label: 'Newest' },
+                        { key: 'asc', label: 'Oldest' },
+                      ].map((option) => (
+                        <button
+                          key={option.key}
+                          onClick={() => {
+                            setSortOrder(option.key as typeof sortOrder);
+                            setOpenDropdown(null);
+                          }}
+                          className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
+                            sortOrder === option.key
+                              ? 'bg-[#21262d] text-white'
+                              : 'text-gray-300 hover:bg-[#21262d]'
+                          }`}
+                        >
+                          {sortOrder === option.key && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
+                          {sortOrder !== option.key && <span className="h-3.5 w-3.5" />}
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
                   </motion.div>
                 )}
               </div>
-            </div>
-          </div>
-
-          {/* Bulk Actions Bar - Shows when items are selected */}
-          {selectedIssues.size > 0 && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="border-t border-[#30363d] bg-[#0d1117] px-4 py-2.5 flex items-center justify-between gap-4"
-            >
-              <div className="flex items-center gap-3">
-                <span className="text-xs font-medium text-gray-300">{selectedIssues.size} selected</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => handleBulkStatusUpdate('open')}
-                  className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-300 hover:border-[#58a6ff] hover:text-[#58a6ff] hover:bg-[#0d1117] transition-colors"
-                >
-                  Mark as open
-                </button>
-                <button
-                  onClick={() => handleBulkStatusUpdate('closed')}
-                  className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-300 hover:border-[#8957e5] hover:text-[#8957e5] hover:bg-[#0d1117] transition-colors"
-                >
-                  Mark as closed
-                </button>
-                <button
-                  onClick={() => setSelectedIssues(new Set())}
-                  className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-400 hover:text-gray-200 hover:bg-[#161b22] transition-colors"
-                >
-                  Deselect
-                </button>
-              </div>
-            </motion.div>
-          )}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {filteredComments.length === 0 ? (
