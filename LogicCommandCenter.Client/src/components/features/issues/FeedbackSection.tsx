@@ -694,7 +694,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     <div
       ref={sectionRef}
       id="feedback-section"
-      className="w-full rounded-2xl p-6"
+      className="w-full rounded-2xl p-6 min-h-[70vh] max-h-[85vh] overflow-y-auto"
     >
       {/* Header */}
       <div className="mb-4 flex items-center justify-between">
@@ -1038,6 +1038,20 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                 className="px-4 py-3 flex items-center justify-between gap-4"
               >
                 <div className="flex items-center gap-3">
+                  {filteredComments.length > 0 && (
+                    <input
+                      type="checkbox"
+                      checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
+                      ref={(el) => {
+                        if (el) {
+                          el.indeterminate = selectedIssues.size > 0 && selectedIssues.size < displayedComments.length;
+                        }
+                      }}
+                      onChange={toggleSelectAll}
+                      className="w-4 h-4 rounded cursor-pointer accent-[#3fb950]"
+                      title="Select all"
+                    />
+                  )}
                   <span className="text-xs font-medium text-gray-300">{selectedIssues.size} selected</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -1052,12 +1066,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                     className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-300 hover:border-[#8957e5] hover:text-[#8957e5] hover:bg-[#0d1117] transition-colors"
                   >
                     Mark as closed
-                  </button>
-                  <button
-                    onClick={() => setSelectedIssues(new Set())}
-                    className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-400 hover:text-gray-200 hover:bg-[#161b22] transition-colors"
-                  >
-                    Deselect
                   </button>
                 </div>
               </motion.div>
