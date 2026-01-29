@@ -26,18 +26,12 @@ import {
   TextInput,
   Avatar,
   Label,
-  StateLabel,
   ActionMenu,
   ActionList,
   Checkbox,
-  Flash,
-  Spinner,
-  Token,
   CounterLabel,
   Heading,
   FormControl,
-  Textarea,
-  Stack,
 } from '@primer/react';
 import {
   CommentIcon,

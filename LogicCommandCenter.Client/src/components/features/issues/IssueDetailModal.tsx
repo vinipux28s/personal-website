@@ -33,7 +33,6 @@ import {
   PencilIcon,
   TrashIcon,
   PinIcon,
-  CheckIcon,
   PersonIcon,
 } from '@primer/octicons-react';
 
