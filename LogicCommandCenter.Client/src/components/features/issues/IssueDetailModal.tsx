@@ -1,8 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import {
-  X, CheckCircle, User as UserIcon, Smile, ChevronDown, MoreHorizontal, Edit2, Trash2, Pin, Tag
-} from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { formatDistanceToNow } from 'date-fns';
@@ -13,6 +10,32 @@ import { LabelSelector } from './selectors/LabelSelector';
 import { ProjectSelector } from './selectors/ProjectSelector';
 import { AssigneeSelector } from './selectors/AssigneeSelector';
 import { MarkdownEditor } from './MarkdownEditor';
+
+// Primer React imports
+import {
+  ThemeProvider,
+  BaseStyles,
+  Button,
+  IconButton,
+  Avatar,
+  ActionMenu,
+  ActionList,
+  TextInput,
+  Heading,
+  Text,
+} from '@primer/react';
+import {
+  XIcon,
+  IssueOpenedIcon,
+  IssueClosedIcon,
+  SmileyIcon,
+  KebabHorizontalIcon,
+  PencilIcon,
+  TrashIcon,
+  PinIcon,
+  CheckIcon,
+  PersonIcon,
+} from '@primer/octicons-react';
 
 interface IssueDetailModalProps {
   issue: Comment;
@@ -131,100 +154,101 @@ export function IssueDetailModal({
   const createdDate = new Date(issue.createdAt);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto" onClick={handleBackdropClick}>
-      <motion.div
-        ref={modalRef}
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-[#0d1117] w-full max-w-5xl rounded-xl border border-[#30363d] shadow-2xl flex flex-col max-h-[90vh]"
-      >
-        {/* Header */}
-        <div className="p-6 border-b border-[#30363d]">
-          <div className="flex justify-between items-start gap-4">
-            <div className="flex-1">
-              <div className="flex items-center gap-2 mb-2">
-                {isEditingTitle ? (
-                  <div className="flex items-center gap-2 w-full">
-                    <input
-                      type="text"
-                      value={editTitle}
-                      onChange={(e) => setEditTitle(e.target.value)}
-                      onBlur={handleUpdateTitle}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          handleUpdateTitle();
-                        }
-                      }}
-                      className="flex-1 bg-[#0d1117] border border-[#30363d] rounded-md px-3 py-1 text-xl font-semibold text-white focus:border-[#58a6ff] focus:ring-1 focus:ring-[#58a6ff]"
-                      autoFocus
-                    />
+    <ThemeProvider colorMode="dark">
+      <BaseStyles>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto" onClick={handleBackdropClick}>
+          <motion.div
+            ref={modalRef}
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="bg-[#0d1117] w-full max-w-5xl rounded-xl border border-[#30363d] shadow-2xl flex flex-col max-h-[90vh]"
+          >
+            {/* Header */}
+            <div className="px-6 pt-6 pb-4 border-b border-[#30363d]">
+              <div className="flex justify-between items-start gap-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-3">
+                    {isEditingTitle ? (
+                      <div className="flex items-center gap-2 w-full">
+                        <TextInput
+                          value={editTitle}
+                          onChange={(e) => setEditTitle(e.target.value)}
+                          onBlur={handleUpdateTitle}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              handleUpdateTitle();
+                            }
+                          }}
+                          className="flex-1 text-xl font-semibold"
+                          autoFocus
+                        />
+                      </div>
+                    ) : (
+                      <Heading
+                        as="h2"
+                        className={`text-2xl font-normal text-white ${user?.id === issue.user?.id || user?.isAdmin ? 'cursor-pointer hover:text-[#58a6ff] transition-colors' : ''}`}
+                        onClick={() => (user?.id === issue.user?.id || user?.isAdmin) && setIsEditingTitle(true)}
+                      >
+                        {issue.title || issue.content.split('\n')[0].replace(/^Title:\s*/i, '') || 'Untitled Issue'}
+                        <span className="font-light text-[#7d8590] ml-2">#{issue.id}</span>
+                      </Heading>
+                    )}
                   </div>
-                ) : (
-                  <div className="flex items-center gap-2 group">
-                    <h2
-                      className={`text-2xl font-semibold text-white ${user?.id === issue.user?.id || user?.isAdmin ? 'cursor-pointer hover:text-[#58a6ff] transition-colors' : ''}`}
-                      onClick={() => (user?.id === issue.user?.id || user?.isAdmin) && setIsEditingTitle(true)}
-                    >
-                      {issue.title || issue.content.split('\n')[0].replace(/^Title:\s*/i, '') || 'Untitled Issue'}
-                    </h2>
+                  <div className="flex items-center gap-2 text-sm flex-wrap">
+                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium ${isOpenStatus ? 'bg-[#238636] text-white' : 'bg-[#8957e5] text-white'}`}>
+                      {isOpenStatus ? (
+                        <IssueOpenedIcon size={16} />
+                      ) : (
+                        <IssueClosedIcon size={16} />
+                      )}
+                      <span className="capitalize">{issue.status}</span>
+                    </span>
+                    <Text className="text-[#7d8590]">
+                      <span className="font-semibold text-[#adbac7]">{issue.authorName}</span>
+                      {' '}opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })}
+                      {' · '}{issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
+                    </Text>
                   </div>
-                )}
-                <span className="text-2xl font-light text-gray-500">#{issue.id}</span>
-              </div>
-              <div className="flex items-center gap-2 text-sm text-gray-400 flex-wrap">
-                <span className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium border ${isOpenStatus ? 'bg-[#238636] text-white border-transparent' : 'bg-[#8957e5] text-white border-transparent'}`}>
-                  {isOpenStatus ? (
-                    <svg className="h-4 w-4" viewBox="0 0 16 16" fill="currentColor">
-                      <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1" />
-                      <circle cx="8" cy="8" r="3" fill="currentColor" />
-                    </svg>
-                  ) : (
-                    <CheckCircle className="h-4 w-4" />
-                  )}
-                  <span className="capitalize">{issue.status}</span>
-                </span>
-                <span className="font-medium text-white">{issue.authorName}</span>
-                <span>opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })}</span>
-                <span>·</span>
-                <span>{issue.replies?.length || 0} comments</span>
+                </div>
+                <IconButton
+                  icon={XIcon}
+                  aria-label="Close"
+                  variant="invisible"
+                  onClick={onClose}
+                />
               </div>
             </div>
-            <button onClick={onClose} className="text-gray-400 hover:text-white p-1">
-              <X className="h-6 w-6" />
-            </button>
-          </div>
-        </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6">
-          <div className="flex flex-col lg:flex-row gap-8">
-            {/* Main Timeline */}
-            <div className="flex-1 space-y-6">
-              {/* Original Issue Body */}
-              <CommentItem
-                comment={issue}
-                isOriginalPost={true}
-                onReact={onReact}
-                currentUserId={user?.id}
-                showReplies={false}
-                onUpdateComment={
-                  (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin))
-                    ? handleUpdateDescription
-                    : undefined
-                }
-                onDelete={
-                  (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin))
-                    ? onDeleteIssue
-                    : undefined
-                }
-              />
+            {/* Content */}
+            <div className="flex-1 overflow-y-auto p-6">
+              <div className="flex flex-col lg:flex-row gap-8">
+                {/* Main Timeline */}
+                <div className="flex-1 space-y-6">
+                  {/* Original Issue Body */}
+                  <CommentItem
+                    comment={issue}
+                    isOriginalPost={true}
+                    onReact={onReact}
+                    currentUserId={user?.id}
+                    showReplies={false}
+                    onUpdateComment={
+                      (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin))
+                        ? handleUpdateDescription
+                        : undefined
+                    }
+                    onDelete={
+                      (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin))
+                        ? onDeleteIssue
+                        : undefined
+                    }
+                  />
 
-              {/* Timeline Divider */}
-              <div className="relative py-2">
-                <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                  <div className="w-full border-t border-[#30363d]"></div>
-                </div>
+                  {/* Timeline Divider */}
+                  <div className="relative py-2">
+                    <div className="absolute inset-0 flex items-center" aria-hidden="true">
+                      <div className="w-full border-t border-[#30363d]"></div>
+                    </div>
               </div>
 
               {/* Comments */}
@@ -243,10 +267,10 @@ export function IssueDetailModal({
               <div className="flex gap-4 pt-4">
                 <div className="flex-shrink-0">
                   {user?.avatarUrl ? (
-                    <img src={user.avatarUrl} alt={user.name} className="h-10 w-10 rounded-full border border-[#30363d]" />
+                    <Avatar src={user.avatarUrl} alt={user.name} size={40} />
                   ) : (
                     <div className="h-10 w-10 rounded-full bg-[#21262d] border border-[#30363d] flex items-center justify-center">
-                      <UserIcon className="h-5 w-5 text-gray-400" />
+                      <PersonIcon size={20} className="text-[#7d8590]" />
                     </div>
                   )}
                 </div>
@@ -263,32 +287,32 @@ export function IssueDetailModal({
                     }}
                   />
 
-                  <div className="mt-2 flex justify-end items-center gap-2">
+                  <div className="mt-3 flex justify-end items-center gap-2">
                     {isOpenStatus && (
-                      <button
+                      <Button
+                        variant="danger"
                         onClick={() => onUpdateStatus?.('closed')}
-                        className="px-4 py-1.5 text-sm font-medium text-[#f85149] hover:bg-[#f85149]/10 rounded-md border border-[#30363d] transition-colors flex items-center gap-2"
                       >
-                        <CheckCircle className="h-4 w-4" />
+                        <IssueClosedIcon size={16} />
                         Close issue
-                      </button>
+                      </Button>
                     )}
-                    <button
+                    <Button
+                      variant="primary"
                       onClick={handleSubmitComment}
                       disabled={!newComment.trim() || isSubmitting}
-                      className="px-4 py-1.5 text-sm font-medium text-white bg-[#238636] hover:bg-[#2ea043] disabled:opacity-50 disabled:cursor-not-allowed rounded-md transition-colors"
                     >
                       {isSubmitting ? 'Commenting...' : 'Comment'}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Sidebar */}
-            <div className="w-full lg:w-72 space-y-6">
+            <div className="w-full lg:w-72 space-y-4">
               {/* Assignees */}
-              <div className="border-b border-[#30363d] pb-4 relative">
+              <div className="border-b border-[#30363d] pb-4">
                 <AssigneeSelector
                   selectedAssignee={issue.assignee?.name || ''}
                   onChange={(name) => {
@@ -298,7 +322,7 @@ export function IssueDetailModal({
               </div>
 
               {/* Labels */}
-              <div className="border-b border-[#30363d] pb-4 relative">
+              <div className="border-b border-[#30363d] pb-4">
                 <LabelSelector
                   selectedLabels={issue.labels || []}
                   onChange={(labels) => {
@@ -308,7 +332,7 @@ export function IssueDetailModal({
               </div>
 
               {/* Projects */}
-              <div className="border-b border-[#30363d] pb-4 relative">
+              <div className="border-b border-[#30363d] pb-4">
                 <ProjectSelector
                   selectedProjects={issue.projects || []}
                   onChange={(projects) => {
@@ -319,76 +343,69 @@ export function IssueDetailModal({
 
               {/* Status (Admin Only) */}
               {user?.isAdmin && (
-                <div className="border-b border-[#30363d] pb-4 relative">
-                  <div
-                    className="flex justify-between items-center mb-2 text-sm font-semibold text-gray-400 hover:text-[#58a6ff] cursor-pointer group"
-                    onClick={() => setEditingSidebar(editingSidebar === 'status' ? null : 'status')}
-                  >
-                    <span>Status</span>
-                    <Tag className="h-4 w-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                <div className="border-b border-[#30363d] pb-4">
+                  <div className="flex justify-between items-center mb-2">
+                    <Text className="text-xs font-semibold text-[#7d8590]">Status</Text>
                   </div>
-
-                  {editingSidebar === 'status' && (
-                    <div className="absolute top-8 left-0 z-20 w-64 bg-[#161b22] border border-[#30363d] rounded-md shadow-xl p-2">
-                      <div className="text-xs font-semibold text-gray-400 mb-2 px-2">Set Status</div>
-                      <div className="space-y-1">
-                        {['open', 'closed'].map(status => (
-                          <button
-                            key={status}
-                            onClick={async () => {
-                              if (onUpdateStatus) {
-                                await onUpdateStatus(status);
-                                setEditingSidebar(null);
-                              }
-                            }}
-                            className={`w-full text-left px-2 py-1 rounded hover:bg-[#30363d] text-sm flex items-center gap-2 ${issue.status === status ? 'text-[#58a6ff]' : 'text-gray-300'}`}
-                          >
-                            <span className="capitalize">{status}</span>
-                            {issue.status === status && <CheckCircle className="h-3 w-3 ml-auto" />}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="text-sm text-white capitalize">
-                    {issue.status}
-                  </div>
+                  <ActionMenu>
+                    <ActionMenu.Button variant="invisible" className="w-full justify-between text-sm text-white">
+                      <span className="capitalize">{issue.status}</span>
+                    </ActionMenu.Button>
+                    <ActionMenu.Overlay>
+                      <ActionList>
+                        <ActionList.Item
+                          selected={issue.status === 'open'}
+                          onSelect={() => onUpdateStatus?.('open')}
+                        >
+                          <IssueOpenedIcon size={16} className="text-[#3fb950]" />
+                          <span className="ml-2">Open</span>
+                        </ActionList.Item>
+                        <ActionList.Item
+                          selected={issue.status === 'closed'}
+                          onSelect={() => onUpdateStatus?.('closed')}
+                        >
+                          <IssueClosedIcon size={16} className="text-[#8957e5]" />
+                          <span className="ml-2">Closed</span>
+                        </ActionList.Item>
+                      </ActionList>
+                    </ActionMenu.Overlay>
+                  </ActionMenu>
                 </div>
               )}
 
               {/* Admin Actions */}
               {(user?.isAdmin || user?.id === issue.user?.id) && (
-                <div className="pt-4 space-y-2 border-t border-[#30363d]">
+                <div className="pt-4 space-y-2">
                   {user?.isAdmin && onTogglePin && (
-                    <button
+                    <Button
+                      variant={issue.isPinned ? 'default' : 'invisible'}
                       onClick={onTogglePin}
-                      className={`w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors ${issue.isPinned
-                          ? 'bg-[#30363d] text-white hover:bg-[#30363d]/80'
-                          : 'text-gray-400 hover:text-white hover:bg-[#30363d]'
-                        }`}
+                      className="w-full justify-start"
                     >
-                      <Pin className={`h-4 w-4 ${issue.isPinned ? 'fill-white' : ''}`} />
+                      <PinIcon size={16} className={issue.isPinned ? 'text-white' : 'text-[#7d8590]'} />
                       {issue.isPinned ? 'Unpin Issue' : 'Pin Issue'}
-                    </button>
+                    </Button>
                   )}
 
                   {onDeleteIssue && (
-                    <button
+                    <Button
+                      variant="danger"
                       onClick={onDeleteIssue}
-                      className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-900/20 transition-colors"
+                      className="w-full justify-start"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <TrashIcon size={16} />
                       Delete Issue
-                    </button>
+                    </Button>
                   )}
                 </div>
               )}
             </div>
           </div>
         </div>
-      </motion.div>
-    </div>
+          </motion.div>
+        </div>
+      </BaseStyles>
+    </ThemeProvider>
   );
 }
 
@@ -486,120 +503,101 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
         <div className="flex gap-4">
           {/* Avatar */}
           <div className="flex-shrink-0 relative z-10">
-            <img
+            <Avatar
               src={comment.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(comment.authorName)}&background=random`}
               alt={comment.authorName}
-              className="h-10 w-10 rounded-full border border-[#30363d]"
-              onError={(e) => {
-                e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(comment.authorName)}&background=random`;
-              }}
+              size={40}
             />
           </div>
 
           {/* Comment Box */}
           <div className={`flex-1 min-w-0 border rounded-md ${isOriginalPost ? 'border-[#30363d] bg-[#0d1117]' : 'border-[#30363d] bg-[#0d1117]'}`}>
             {/* Header */}
-            <div className={`px-4 py-2 border-b border-[#30363d] bg-[#161b22] rounded-t-md flex items-center justify-between`}>
-              <div className="flex items-center gap-2 text-sm text-gray-400">
-                <span className="font-semibold text-white">{comment.authorName}</span>
+            <div className="px-4 py-2 border-b border-[#30363d] bg-[#161b22] rounded-t-md flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm text-[#7d8590]">
+                <span className="font-semibold text-[#adbac7]">{comment.authorName}</span>
                 <span>commented {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}</span>
                 {comment.user?.isAdmin && (
-                  <span className="px-1.5 py-0.5 rounded-full border border-[#30363d] text-xs font-medium text-gray-400">
+                  <span className="px-1.5 py-0.5 rounded-full border border-[#30363d] text-xs font-medium text-[#7d8590]">
                     Owner
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1">
+                {/* Emoji Picker */}
                 <div className="relative group/reactions">
-                  <button className="p-1 text-gray-400 hover:text-white rounded-md hover:bg-[#30363d]">
-                    <Smile className="h-4 w-4" />
-                  </button>
+                  <IconButton
+                    icon={SmileyIcon}
+                    aria-label="Add reaction"
+                    variant="invisible"
+                    size="small"
+                  />
                   {/* Emoji Picker Popup */}
-                  <AnimatePresence>
-                    <div className="absolute right-0 top-full mt-0.5 w-64 bg-[#161b22] border border-[#30363d] rounded-lg shadow-xl p-2 hidden group-hover/reactions:grid grid-cols-4 gap-1 z-50 before:content-[''] before:absolute before:top-[-10px] before:left-0 before:right-0 before:h-[10px] before:bg-transparent">
-                      {REACTION_EMOJIS.map(emoji => (
-                        <motion.button
-                          key={emoji}
-                          whileHover={{ scale: 1.1 }}
-                          whileTap={{ scale: 0.9 }}
-                          onClick={() => onReact(comment.id, emoji)}
-                          className={`p-2 hover:bg-[#30363d] rounded text-lg flex justify-center items-center ${comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId)
-                              ? 'bg-[#1f6feb]/20 border border-[#1f6feb]/50'
-                              : ''
-                            }`}
-                        >
-                          {emoji}
-                        </motion.button>
-                      ))}
-                    </div>
-                  </AnimatePresence>
+                  <div className="absolute right-0 top-full mt-0.5 w-64 bg-[#161b22] border border-[#30363d] rounded-lg shadow-xl p-2 hidden group-hover/reactions:grid grid-cols-4 gap-1 z-50 before:content-[''] before:absolute before:top-[-10px] before:left-0 before:right-0 before:h-[10px] before:bg-transparent">
+                    {REACTION_EMOJIS.map(emoji => (
+                      <motion.button
+                        key={emoji}
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        onClick={() => onReact(comment.id, emoji)}
+                        className={`p-2 hover:bg-[#30363d] rounded text-lg flex justify-center items-center ${comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId)
+                            ? 'bg-[#1f6feb]/20 border border-[#1f6feb]/50'
+                            : ''
+                          }`}
+                      >
+                        {emoji}
+                      </motion.button>
+                    ))}
+                  </div>
                 </div>
 
                 {onEdit && (
-                  <button onClick={onEdit} className="p-1 text-gray-400 hover:text-white rounded-md hover:bg-[#30363d]" title="Edit">
-                    <Edit2 className="h-4 w-4" />
-                  </button>
+                  <IconButton
+                    icon={PencilIcon}
+                    aria-label="Edit"
+                    variant="invisible"
+                    size="small"
+                    onClick={onEdit}
+                  />
                 )}
 
-                {/* More Menu (Reply, Delete) */}
+                {/* More Menu (Reply, Edit, Delete) */}
                 {user && (
-                  <div className="relative" ref={menuRef}>
-                    <button
-                      onClick={() => setShowMenu(!showMenu)}
-                      className="p-1 text-gray-400 hover:text-white rounded-md hover:bg-[#30363d]"
-                    >
-                      <MoreHorizontal className="h-4 w-4" />
-                    </button>
-
-                    <AnimatePresence>
-                      {showMenu && (
-                        <motion.div
-                          initial={{ opacity: 0, scale: 0.95 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.95 }}
-                          className="absolute right-0 top-full mt-1 w-32 bg-[#161b22] border border-[#30363d] rounded-md shadow-xl py-1 z-50"
-                        >
-                          {onReply && (
-                            <button
-                              onClick={() => { setIsReplying(true); setShowMenu(false); }}
-                              className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#30363d] hover:text-white"
-                            >
-                              Reply
-                            </button>
-                          )}
-                          {/* Edit Button */}
-                          {(onEdit || (onUpdateComment && (comment.user?.id === currentUserId || comment.user?.isAdmin))) && (
-                            <button
-                              onClick={() => {
-                                if (onEdit) onEdit();
-                                else {
-                                  setEditContent(comment.content);
-                                  setIsEditing(true);
-                                }
-                                setShowMenu(false);
-                              }}
-                              className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:bg-[#30363d] hover:text-white"
-                            >
-                              Edit
-                            </button>
-                          )}
-                          {(canDelete && (onDelete || onDeleteComment)) && (
-                            <button
-                              onClick={handleDelete}
-                              className="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-[#30363d] hover:text-red-300"
-                            >
-                              Delete
-                            </button>
-                          )}
-                          {!onReply && !onEdit && !(onUpdateComment && (comment.user?.id === currentUserId || comment.user?.isAdmin)) && !(canDelete && (onDelete || onDeleteComment)) && (
-                            <div className="px-4 py-2 text-xs text-gray-500 text-center">
-                              No available options
-                            </div>
-                          )}
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
+                  <ActionMenu>
+                    <ActionMenu.Anchor>
+                      <IconButton
+                        icon={KebabHorizontalIcon}
+                        aria-label="More options"
+                        variant="invisible"
+                        size="small"
+                      />
+                    </ActionMenu.Anchor>
+                    <ActionMenu.Overlay>
+                      <ActionList>
+                        {onReply && (
+                          <ActionList.Item onSelect={() => setIsReplying(true)}>
+                            Reply
+                          </ActionList.Item>
+                        )}
+                        {(onEdit || (onUpdateComment && (comment.user?.id === currentUserId || comment.user?.isAdmin))) && (
+                          <ActionList.Item onSelect={() => {
+                            if (onEdit) onEdit();
+                            else {
+                              setEditContent(comment.content);
+                              setIsEditing(true);
+                            }
+                          }}>
+                            Edit
+                          </ActionList.Item>
+                        )}
+                        {(canDelete && (onDelete || onDeleteComment)) && (
+                          <ActionList.Item variant="danger" onSelect={handleDelete}>
+                            Delete
+                          </ActionList.Item>
+                        )}
+                      </ActionList>
+                    </ActionMenu.Overlay>
+                  </ActionMenu>
                 )}
               </div>
             </div>
@@ -607,25 +605,27 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
             {/* Body */}
             <div className="p-4 text-sm text-white overflow-hidden">
               {isEditing ? (
-                <div className="space-y-2">
+                <div className="space-y-3">
                   <MarkdownEditor
                     value={editContent}
                     onChange={setEditContent}
                     minHeight="100px"
                   />
                   <div className="flex justify-end gap-2">
-                    <button
+                    <Button
+                      variant="invisible"
+                      size="small"
                       onClick={() => setIsEditing(false)}
-                      className="px-3 py-1.5 text-xs font-medium text-gray-400 hover:text-white"
                     >
                       Cancel
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="small"
                       onClick={handleUpdateSubmit}
-                      className="px-3 py-1.5 text-xs font-medium bg-[#238636] text-white rounded-md hover:bg-[#2ea043]"
                     >
                       Update
-                    </button>
+                    </Button>
                   </div>
                 </div>
               ) : (
@@ -696,29 +696,30 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
 
         {/* Inline Reply Box */}
         {isReplying && (
-          <div className="ml-14 mt-2 mb-4">
-            <div className="bg-[#0d1117] border border-[#30363d] rounded-md p-2">
-              <textarea
+          <div className="ml-14 mt-3 mb-4">
+            <div className="bg-[#0d1117] border border-[#30363d] rounded-md p-3">
+              <MarkdownEditor
                 value={replyContent}
-                onChange={e => setReplyContent(e.target.value)}
+                onChange={setReplyContent}
                 placeholder="Write a reply..."
-                className="w-full bg-transparent text-white text-sm focus:outline-none min-h-[80px]"
-                autoFocus
+                minHeight="80px"
               />
-              <div className="flex justify-end gap-2 mt-2">
-                <button
+              <div className="flex justify-end gap-2 mt-3">
+                <Button
+                  variant="invisible"
+                  size="small"
                   onClick={() => setIsReplying(false)}
-                  className="px-3 py-1 text-xs font-medium text-gray-400 hover:text-white"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="primary"
+                  size="small"
                   onClick={handleReplySubmit}
                   disabled={!replyContent.trim()}
-                  className="px-3 py-1 text-xs font-medium bg-[#238636] text-white rounded-md hover:bg-[#2ea043] disabled:opacity-50"
                 >
                   Reply
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -743,13 +744,14 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
               ))}
 
               {comment.replies.length > visibleReplies && (
-                <button
+                <Button
+                  variant="invisible"
+                  size="small"
                   onClick={() => setVisibleReplies(prev => prev + 5)}
-                  className="ml-4 text-xs text-[#58a6ff] hover:underline flex items-center gap-1 mt-2"
+                  className="ml-4 mt-2"
                 >
-                  <ChevronDown className="h-3 w-3" />
                   Load more replies ({comment.replies.length - visibleReplies} remaining)
-                </button>
+                </Button>
               )}
             </div>
           </div>
