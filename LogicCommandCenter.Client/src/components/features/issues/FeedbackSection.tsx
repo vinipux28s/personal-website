@@ -13,7 +13,6 @@ import { LabelSelector } from './selectors/LabelSelector';
 import { ProjectSelector } from './selectors/ProjectSelector';
 import { AssigneeSelector } from './selectors/AssigneeSelector';
 import { MarkdownEditor } from './MarkdownEditor';
-import { UserMenu } from '../../ui/UserMenu';
 import { parseQuery, buildQueryString, type ParsedQuery } from '../../../utils/queryParser';
 
 // Primer React imports
@@ -25,35 +24,26 @@ import {
   IconButton,
   TextInput,
   Avatar,
-  Label,
   ActionMenu,
   ActionList,
   Checkbox,
-  CounterLabel,
   Heading,
   FormControl,
 } from '@primer/react';
 import {
   CommentIcon,
-  TagIcon,
   SmileyIcon,
   IssueOpenedIcon,
   IssueClosedIcon,
   SearchIcon,
   XIcon,
-  CheckIcon,
   MarkGithubIcon,
   SignInIcon,
   SignOutIcon,
-  ShieldIcon,
   PinIcon,
-  SortDescIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   GearIcon,
-  PersonIcon,
-  ProjectIcon,
-  KebabHorizontalIcon,
 } from '@primer/octicons-react';
 import '@primer/css/dist/markdown.css';
 
@@ -595,6 +585,18 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     return Array.from(projects).sort();
   };
 
+  // GitHub label colors
+  const getLabelColor = (label: string): string => {
+    const colors: Record<string, string> = {
+      bug: '#d73a4a',
+      suggestion: '#a371f7',
+      feedback: '#0969da',
+      question: '#d4a72c',
+      feature: '#238636',
+    };
+    return colors[label.toLowerCase()] || '#6e7681';
+  };
+
   // Generate search suggestions based on current query
   const generateSearchSuggestions = (query: string) => {
     const suggestions: string[] = [];
@@ -731,58 +733,8 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
         <div
           ref={sectionRef}
           id="feedback-section"
-          className="w-full rounded-2xl p-6"
+          className="w-full"
         >
-          {/* Header */}
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <CommentIcon size={20} className="text-[#0070f3]" />
-              <Heading as="h3" className="text-lg font-semibold text-white">
-                Feedback & Issues
-              </Heading>
-              {isConnected && (
-                <motion.div
-                  animate={{ scale: [1, 1.1, 1] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                >
-                  <Label variant="success" className="flex items-center gap-1">
-                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                    Live
-                  </Label>
-                </motion.div>
-              )}
-              {isAdmin && (
-                <Label variant="attention" className="flex items-center gap-1">
-                  <ShieldIcon size={12} />
-                  Admin
-                </Label>
-              )}
-            </div>
-            <div className="flex items-center gap-4">
-              <Text className="text-xs text-gray-500">
-                {activeConnections > 0 && <span>{activeConnections} online · </span>}
-                {comments.length} issue{comments.length !== 1 ? 's' : ''}
-              </Text>
-              <Button
-                variant="primary"
-                onClick={() => {
-                  setReplyingTo(null);
-                  setTitle('');
-                  setContent('');
-                  setShowForm(true);
-                }}
-              >
-                <CommentIcon size={14} />
-                New Issue
-              </Button>
-              <UserMenu />
-            </div>
-          </div>
-
-          <Text className="mb-4 text-sm text-gray-400">
-            Report bugs, suggest features, or share your thoughts. Your feedback shapes this site!
-          </Text>
-
           {/* Create Issue Modal */}
           <AnimatePresence>
             {showForm && (
@@ -916,16 +868,16 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
           </AnimatePresence>
 
           {/* Comments/Issues List - GitHub Style */}
-          <div className="rounded-lg border border-[#30363d] bg-[#0d1117] max-h-[85vh] flex flex-col min-h-0">
-            {/* GitHub-Style Navigation Bar */}
-            <div className="border-b border-[#30363d] bg-[#0d1117] px-4 py-3 flex items-center justify-between gap-4">
-              {/* Left: Search */}
-              <div className="flex-1 relative max-w-[42rem]">
+          <div className="rounded-md border border-[#30363d] overflow-hidden">
+            {/* GitHub-Style Search Bar */}
+            <div className="bg-[#0d1117] px-4 py-4 flex items-center gap-4">
+              {/* Search Input */}
+              <div className="flex-1 relative">
                 <TextInput
                   ref={searchInputRef}
                   leadingVisual={SearchIcon}
                   trailingAction={
-                    queryString ? (
+                    queryString && queryString !== 'is:open' ? (
                       <TextInput.Action
                         onClick={() => {
                           handleSearchInput('is:open');
@@ -1024,10 +976,10 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
               </Button>
             </div>
 
-            {/* Filter Toolbar - GitHub Style or Bulk Actions */}
-            <div className="border-b border-[#30363d] bg-[#161b22] flex items-center px-4 py-3 gap-4">
+            {/* Filter Toolbar - GitHub Grey Header */}
+            <div className="border-b border-[#30363d] bg-[#161b22] flex items-center px-4 py-2">
               {/* Selection Checkbox */}
-              <div className="flex items-center">
+              <div className="flex items-center mr-4">
                 {filteredComments.length > 0 && (
                   <Checkbox
                     checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
@@ -1050,19 +1002,28 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                       exit={{ opacity: 0, y: -10 }}
                     >
                       <div className="flex items-center justify-between">
-                        <Text className="text-xs font-medium text-gray-400">
+                        <Text className="text-sm font-medium text-[#adbac7]">
                           {selectedIssues.size} selected
                         </Text>
                         <div className="flex items-center gap-2">
-                          <Button variant="default" size="small" onClick={() => handleBulkStatusUpdate('open')}>
-                            Mark as open
-                          </Button>
-                          <Button variant="default" size="small" onClick={() => handleBulkStatusUpdate('closed')}>
-                            Mark as closed
-                          </Button>
-                          <Button variant="invisible" size="small" onClick={() => setSelectedIssues(new Set())}>
-                            Deselect
-                          </Button>
+                          <ActionMenu>
+                            <ActionMenu.Button size="small">
+                              Mark as
+                              <ChevronDownIcon size={12} />
+                            </ActionMenu.Button>
+                            <ActionMenu.Overlay>
+                              <ActionList>
+                                <ActionList.Item onSelect={() => handleBulkStatusUpdate('open')}>
+                                  <IssueOpenedIcon size={16} className="text-[#3fb950]" />
+                                  <span className="ml-2">Open</span>
+                                </ActionList.Item>
+                                <ActionList.Item onSelect={() => handleBulkStatusUpdate('closed')}>
+                                  <IssueClosedIcon size={16} className="text-[#8957e5]" />
+                                  <span className="ml-2">Closed</span>
+                                </ActionList.Item>
+                              </ActionList>
+                            </ActionMenu.Overlay>
+                          </ActionMenu>
                         </div>
                       </div>
                     </motion.div>
@@ -1074,180 +1035,240 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                     >
-                      <div className="flex items-center justify-between gap-4">
-                        {/* Status Tabs */}
-                        <div className="flex items-center gap-1">
-                          <Button
-                            variant={parsedQuery.status === 'open' ? 'default' : 'invisible'}
-                            size="small"
+                      <div className="flex items-center justify-between">
+                        {/* Left: Status Tabs */}
+                        <div className="flex items-center">
+                          <button
                             onClick={() => {
-                              if (parsedQuery.status === 'open') {
-                                updateQuery(queryString.replace(/is:open\s*/g, '').trim() || 'is:open');
-                              } else {
-                                const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
-                                updateQuery(`${newQuery} is:open`.trim());
-                              }
+                              const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
+                              updateQuery(`${newQuery} is:open`.trim());
                             }}
+                            className={`flex items-center gap-1.5 px-2 py-1 text-sm rounded-md transition-colors ${
+                              parsedQuery.status === 'open'
+                                ? 'text-white font-semibold'
+                                : 'text-[#7d8590] hover:text-[#adbac7]'
+                            }`}
                           >
                             <IssueOpenedIcon size={16} className="text-[#3fb950]" />
-                            <span className="ml-1">Open</span>
-                            <CounterLabel>{comments.filter((c) => c.status === 'open').length}</CounterLabel>
-                          </Button>
-                          <Button
-                            variant={parsedQuery.status === 'closed' ? 'default' : 'invisible'}
-                            size="small"
+                            <span>{comments.filter((c) => c.status === 'open').length} Open</span>
+                          </button>
+                          <button
                             onClick={() => {
-                              if (parsedQuery.status === 'closed') {
-                                updateQuery(queryString.replace(/is:closed\s*/g, '').trim() || 'is:open');
-                              } else {
-                                const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
-                                updateQuery(`${newQuery} is:closed`.trim());
-                              }
+                              const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
+                              updateQuery(`${newQuery} is:closed`.trim());
                             }}
+                            className={`flex items-center gap-1.5 px-2 py-1 text-sm rounded-md transition-colors ${
+                              parsedQuery.status === 'closed'
+                                ? 'text-white font-semibold'
+                                : 'text-[#7d8590] hover:text-[#adbac7]'
+                            }`}
                           >
                             <IssueClosedIcon size={16} className="text-[#8957e5]" />
-                            <span className="ml-1">Closed</span>
-                            <CounterLabel>{comments.filter((c) => c.status === 'closed').length}</CounterLabel>
-                          </Button>
+                            <span>{comments.filter((c) => c.status === 'closed').length} Closed</span>
+                          </button>
                         </div>
 
-                        {/* Filter Controls */}
-                        <div className="flex items-center gap-2">
+                        {/* Right: Filter Dropdowns */}
+                        <div className="flex items-center gap-1">
                           {/* Author Filter */}
                           <ActionMenu>
-                            <ActionMenu.Button size="small" variant={parsedQuery.authors?.length ? 'primary' : 'default'}>
-                              <PersonIcon size={12} />
+                            <ActionMenu.Button
+                              as="button"
+                              className="text-sm text-[#7d8590] hover:text-[#adbac7] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                            >
                               Author
+                              <ChevronDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay>
+                            <ActionMenu.Overlay width="medium">
                               <ActionList selectionVariant="multiple">
-                                {getUniqueAuthors().map((author) => (
-                                  <ActionList.Item
-                                    key={author}
-                                    selected={parsedQuery.authors?.includes(author)}
-                                    onSelect={() => {
-                                      const hasAuthor = parsedQuery.authors?.includes(author);
-                                      if (hasAuthor) {
-                                        const newAuthors = (parsedQuery.authors || []).filter((a) => a !== author);
-                                        updateQuery(buildQueryString({ ...parsedQuery, authors: newAuthors || undefined }));
-                                      } else {
-                                        updateQuery(buildQueryString({ ...parsedQuery, authors: [...(parsedQuery.authors || []), author] }));
-                                      }
-                                    }}
-                                  >
-                                    {author}
-                                  </ActionList.Item>
-                                ))}
+                                <ActionList.Group title="Filter by author">
+                                  {getUniqueAuthors().length === 0 ? (
+                                    <ActionList.Item disabled>No authors found</ActionList.Item>
+                                  ) : (
+                                    getUniqueAuthors().map((author) => (
+                                      <ActionList.Item
+                                        key={author}
+                                        selected={parsedQuery.authors?.includes(author)}
+                                        onSelect={() => {
+                                          const hasAuthor = parsedQuery.authors?.includes(author);
+                                          if (hasAuthor) {
+                                            const newAuthors = (parsedQuery.authors || []).filter((a) => a !== author);
+                                            updateQuery(buildQueryString({ ...parsedQuery, authors: newAuthors || undefined }));
+                                          } else {
+                                            updateQuery(buildQueryString({ ...parsedQuery, authors: [...(parsedQuery.authors || []), author] }));
+                                          }
+                                        }}
+                                      >
+                                        {author}
+                                      </ActionList.Item>
+                                    ))
+                                  )}
+                                </ActionList.Group>
                               </ActionList>
                             </ActionMenu.Overlay>
                           </ActionMenu>
 
                           {/* Labels Filter */}
                           <ActionMenu>
-                            <ActionMenu.Button size="small" variant={parsedQuery.labels?.length ? 'primary' : 'default'}>
-                              <TagIcon size={12} />
-                              Labels
+                            <ActionMenu.Button
+                              as="button"
+                              className="text-sm text-[#7d8590] hover:text-[#adbac7] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                            >
+                              Label
+                              <ChevronDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay>
+                            <ActionMenu.Overlay width="medium">
                               <ActionList selectionVariant="multiple">
-                                {getUniqueLabels().map((label) => (
-                                  <ActionList.Item
-                                    key={label}
-                                    selected={parsedQuery.labels?.includes(label)}
-                                    onSelect={() => {
-                                      const hasLabel = parsedQuery.labels?.includes(label);
-                                      if (hasLabel) {
-                                        const newLabels = (parsedQuery.labels || []).filter((l) => l !== label);
-                                        updateQuery(buildQueryString({ ...parsedQuery, labels: newLabels || undefined }));
-                                      } else {
-                                        updateQuery(buildQueryString({ ...parsedQuery, labels: [...(parsedQuery.labels || []), label] }));
-                                      }
-                                    }}
-                                  >
-                                    {label}
-                                  </ActionList.Item>
-                                ))}
+                                <ActionList.Group title="Filter by label">
+                                  {getUniqueLabels().length === 0 ? (
+                                    <ActionList.Item disabled>No labels found</ActionList.Item>
+                                  ) : (
+                                    getUniqueLabels().map((label) => (
+                                      <ActionList.Item
+                                        key={label}
+                                        selected={parsedQuery.labels?.includes(label)}
+                                        onSelect={() => {
+                                          const hasLabel = parsedQuery.labels?.includes(label);
+                                          if (hasLabel) {
+                                            const newLabels = (parsedQuery.labels || []).filter((l) => l !== label);
+                                            updateQuery(buildQueryString({ ...parsedQuery, labels: newLabels || undefined }));
+                                          } else {
+                                            updateQuery(buildQueryString({ ...parsedQuery, labels: [...(parsedQuery.labels || []), label] }));
+                                          }
+                                        }}
+                                      >
+                                        <span
+                                          className="inline-block w-3 h-3 rounded-full mr-2"
+                                          style={{ backgroundColor: getLabelColor(label) }}
+                                        />
+                                        {label}
+                                      </ActionList.Item>
+                                    ))
+                                  )}
+                                </ActionList.Group>
                               </ActionList>
                             </ActionMenu.Overlay>
                           </ActionMenu>
 
                           {/* Projects Filter */}
                           <ActionMenu>
-                            <ActionMenu.Button size="small" variant={parsedQuery.projects?.length ? 'primary' : 'default'}>
-                              <ProjectIcon size={12} />
+                            <ActionMenu.Button
+                              as="button"
+                              className="text-sm text-[#7d8590] hover:text-[#adbac7] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                            >
                               Projects
+                              <ChevronDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay>
+                            <ActionMenu.Overlay width="medium">
                               <ActionList selectionVariant="multiple">
-                                {getUniqueProjects().map((project) => (
-                                  <ActionList.Item
-                                    key={project}
-                                    selected={parsedQuery.projects?.includes(project)}
-                                    onSelect={() => {
-                                      const hasProject = parsedQuery.projects?.includes(project);
-                                      if (hasProject) {
-                                        const newProjects = (parsedQuery.projects || []).filter((p) => p !== project);
-                                        updateQuery(buildQueryString({ ...parsedQuery, projects: newProjects || undefined }));
-                                      } else {
-                                        updateQuery(buildQueryString({ ...parsedQuery, projects: [...(parsedQuery.projects || []), project] }));
-                                      }
-                                    }}
-                                  >
-                                    {project}
-                                  </ActionList.Item>
-                                ))}
+                                <ActionList.Group title="Filter by project">
+                                  {getUniqueProjects().length === 0 ? (
+                                    <ActionList.Item disabled>No projects found</ActionList.Item>
+                                  ) : (
+                                    getUniqueProjects().map((project) => (
+                                      <ActionList.Item
+                                        key={project}
+                                        selected={parsedQuery.projects?.includes(project)}
+                                        onSelect={() => {
+                                          const hasProject = parsedQuery.projects?.includes(project);
+                                          if (hasProject) {
+                                            const newProjects = (parsedQuery.projects || []).filter((p) => p !== project);
+                                            updateQuery(buildQueryString({ ...parsedQuery, projects: newProjects || undefined }));
+                                          } else {
+                                            updateQuery(buildQueryString({ ...parsedQuery, projects: [...(parsedQuery.projects || []), project] }));
+                                          }
+                                        }}
+                                      >
+                                        {project}
+                                      </ActionList.Item>
+                                    ))
+                                  )}
+                                </ActionList.Group>
+                              </ActionList>
+                            </ActionMenu.Overlay>
+                          </ActionMenu>
+
+                          {/* Milestones Filter (placeholder) */}
+                          <ActionMenu>
+                            <ActionMenu.Button
+                              as="button"
+                              className="text-sm text-[#7d8590] hover:text-[#adbac7] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                            >
+                              Milestones
+                              <ChevronDownIcon size={12} />
+                            </ActionMenu.Button>
+                            <ActionMenu.Overlay width="medium">
+                              <ActionList>
+                                <ActionList.Item disabled>No milestones</ActionList.Item>
                               </ActionList>
                             </ActionMenu.Overlay>
                           </ActionMenu>
 
                           {/* Assignees Filter */}
                           <ActionMenu>
-                            <ActionMenu.Button size="small" variant={parsedQuery.assignees?.length ? 'primary' : 'default'}>
-                              <PersonIcon size={12} />
-                              Assignees
+                            <ActionMenu.Button
+                              as="button"
+                              className="text-sm text-[#7d8590] hover:text-[#adbac7] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                            >
+                              Assignee
+                              <ChevronDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay>
+                            <ActionMenu.Overlay width="medium">
                               <ActionList selectionVariant="multiple">
-                                {comments
-                                  .map((c) => c.assignee?.name)
-                                  .filter(Boolean)
-                                  .filter((v, i, a) => a.indexOf(v) === i)
-                                  .sort()
-                                  .map((assigneeName) => (
-                                    <ActionList.Item
-                                      key={assigneeName}
-                                      selected={parsedQuery.assignees?.includes(assigneeName as string)}
-                                      onSelect={() => {
-                                        const hasAssignee = parsedQuery.assignees?.includes(assigneeName as string);
-                                        if (hasAssignee) {
-                                          const newAssignees = (parsedQuery.assignees || []).filter((a) => a !== assigneeName);
-                                          updateQuery(buildQueryString({ ...parsedQuery, assignees: newAssignees || undefined }));
-                                        } else {
-                                          updateQuery(buildQueryString({ ...parsedQuery, assignees: [...(parsedQuery.assignees || []), assigneeName as string] }));
-                                        }
-                                      }}
-                                    >
-                                      {assigneeName}
-                                    </ActionList.Item>
-                                  ))}
+                                <ActionList.Group title="Filter by assignee">
+                                  {comments
+                                    .map((c) => c.assignee?.name)
+                                    .filter(Boolean)
+                                    .filter((v, i, a) => a.indexOf(v) === i)
+                                    .sort()
+                                    .length === 0 ? (
+                                    <ActionList.Item disabled>No assignees found</ActionList.Item>
+                                  ) : (
+                                    comments
+                                      .map((c) => c.assignee?.name)
+                                      .filter(Boolean)
+                                      .filter((v, i, a) => a.indexOf(v) === i)
+                                      .sort()
+                                      .map((assigneeName) => (
+                                        <ActionList.Item
+                                          key={assigneeName}
+                                          selected={parsedQuery.assignees?.includes(assigneeName as string)}
+                                          onSelect={() => {
+                                            const hasAssignee = parsedQuery.assignees?.includes(assigneeName as string);
+                                            if (hasAssignee) {
+                                              const newAssignees = (parsedQuery.assignees || []).filter((a) => a !== assigneeName);
+                                              updateQuery(buildQueryString({ ...parsedQuery, assignees: newAssignees || undefined }));
+                                            } else {
+                                              updateQuery(buildQueryString({ ...parsedQuery, assignees: [...(parsedQuery.assignees || []), assigneeName as string] }));
+                                            }
+                                          }}
+                                        >
+                                          {assigneeName}
+                                        </ActionList.Item>
+                                      ))
+                                  )}
+                                </ActionList.Group>
                               </ActionList>
                             </ActionMenu.Overlay>
                           </ActionMenu>
 
                           {/* Sort Filter */}
                           <ActionMenu>
-                            <ActionMenu.Button size="small">
-                              <SortDescIcon size={12} />
-                              {sortBy === 'created' ? 'Newest' : sortBy === 'updated' ? 'Last updated' : sortBy === 'comments' ? 'Comments' : sortBy === 'reactions' ? 'Reactions' : 'Best match'}
+                            <ActionMenu.Button
+                              as="button"
+                              className="text-sm text-[#7d8590] hover:text-[#adbac7] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                            >
+                              Sort
+                              <ChevronDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay>
+                            <ActionMenu.Overlay width="medium">
                               <ActionList>
                                 <ActionList.Group title="Sort by">
                                   {[
-                                    { key: 'created', label: 'Created on' },
-                                    { key: 'updated', label: 'Last updated' },
-                                    { key: 'comments', label: 'Total comments' },
-                                    { key: 'reactions', label: 'Reactions' },
+                                    { key: 'created', label: 'Newest' },
+                                    { key: 'updated', label: 'Recently updated' },
+                                    { key: 'comments', label: 'Most commented' },
+                                    { key: 'reactions', label: 'Most reactions' },
                                     { key: 'best', label: 'Best match' },
                                   ].map((option) => (
                                     <ActionList.Item
@@ -1289,12 +1310,37 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
             </div>
 
             {filteredComments.length === 0 ? (
-              <div className="p-8 text-center">
-                <CommentIcon size={32} className="text-[#484f58] mx-auto" />
-                <Text className="mt-3 text-sm text-gray-400 block">No issues found.</Text>
+              /* No Results View - GitHub Style */
+              <div className="py-16 px-8 text-center bg-[#0d1117]">
+                <SearchIcon size={48} className="text-[#484f58] mx-auto mb-4" />
+                <Heading as="h3" className="text-xl font-semibold text-[#adbac7] mb-2">
+                  No results matched your search.
+                </Heading>
+                <Text className="text-sm text-[#7d8590] block mb-4">
+                  You could search all of GitHub or try an{' '}
+                  <button
+                    onClick={() => {
+                      handleSearchInput('is:open');
+                      if (searchInputRef.current) searchInputRef.current.value = 'is:open';
+                    }}
+                    className="text-[#58a6ff] hover:underline bg-transparent border-none cursor-pointer"
+                  >
+                    advanced search
+                  </button>
+                  .
+                </Text>
+                <Button
+                  variant="default"
+                  onClick={() => {
+                    handleSearchInput('is:open');
+                    if (searchInputRef.current) searchInputRef.current.value = 'is:open';
+                  }}
+                >
+                  Clear current search query
+                </Button>
               </div>
             ) : (
-              <div className="overflow-y-auto flex-1 min-h-0">
+              <div className="bg-[#0d1117]">
                 <AnimatePresence mode="sync" initial={false}>
                   {displayedComments.map((comment, index) => (
                     <CommentCard
