@@ -1,10 +1,5 @@
 ﻿import { useState, useEffect, useRef, createContext, useContext, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import {
-  MessageSquare,
-  ChevronDown, ChevronUp, CheckCircle, Search, X, Check,
-  LogIn, LogOut, Github, Shield, Pin, ArrowUpDown
-} from 'lucide-react';
 import { toast } from 'sonner';
 import { IssueDetailModal } from './IssueDetailModal';
 import { useGuestbookHub } from '../../../api/guestbookHub';
@@ -21,6 +16,53 @@ import { AssigneeSelector } from './selectors/AssigneeSelector';
 import { MarkdownEditor } from './MarkdownEditor';
 import { UserMenu } from '../../ui/UserMenu';
 import { parseQuery, buildQueryString, type ParsedQuery } from '../../../utils/queryParser';
+
+// Primer React imports
+import {
+  ThemeProvider,
+  BaseStyles,
+  Text,
+  Button,
+  IconButton,
+  TextInput,
+  Avatar,
+  Label,
+  StateLabel,
+  ActionMenu,
+  ActionList,
+  Checkbox,
+  Flash,
+  Spinner,
+  Token,
+  CounterLabel,
+  Heading,
+  FormControl,
+  Textarea,
+  Stack,
+} from '@primer/react';
+import {
+  CommentIcon,
+  TagIcon,
+  SmileyIcon,
+  IssueOpenedIcon,
+  IssueClosedIcon,
+  SearchIcon,
+  XIcon,
+  CheckIcon,
+  MarkGithubIcon,
+  SignInIcon,
+  SignOutIcon,
+  ShieldIcon,
+  PinIcon,
+  SortDescIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  GearIcon,
+  PersonIcon,
+  ProjectIcon,
+  KebabHorizontalIcon,
+} from '@primer/octicons-react';
+import '@primer/css/dist/markdown.css';
 
 // Admin context
 interface AdminContextType {
@@ -691,857 +733,645 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const hasMoreComments = filteredComments.length > maxInitialComments;
 
   return (
-    <div
-      ref={sectionRef}
-      id="feedback-section"
-      className="w-full rounded-2xl p-6"
-    >
-      {/* Header */}
-      <div className="mb-4 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <MessageSquare className="h-5 w-5 text-[#0070f3]" />
-          <h3 className="text-lg font-semibold text-white">Feedback & Issues</h3>
-          {isConnected && (
-            <motion.div
-              animate={{ scale: [1, 1.1, 1] }}
-              transition={{ duration: 2, repeat: Infinity }}
-              className="flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-1"
-            >
-              <div className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              <span className="text-xs text-emerald-400">Live</span>
-            </motion.div>
-          )}
-          {isAdmin && (
-            <div className="flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-1">
-              <Shield className="h-3 w-3 text-amber-400" />
-              <span className="text-xs text-amber-400">Admin</span>
-            </div>
-          )}
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2 text-xs text-gray-500">
-            {activeConnections > 0 && <span>{activeConnections} online</span>}
-            <span>{comments.length} issue{comments.length !== 1 ? 's' : ''}</span>
-          </div>
-          <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-            onClick={() => {
-              setReplyingTo(null);
-              setTitle('');
-              setContent('');
-              setShowForm(true);
-            }}
-            className="flex items-center gap-2 rounded-lg bg-[#238636] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#2ea043]"
-          >
-            <MessageSquare className="h-3.5 w-3.5" />
-            New Issue
-          </motion.button>
-          <UserMenu />
-        </div>
-      </div>
-
-      <p className="mb-4 text-sm text-gray-400">
-        Report bugs, suggest features, or share your thoughts. Your feedback shapes this site!
-      </p>
-
-      {/* Create Issue Modal */}
-      <AnimatePresence>
-        {showForm && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-2xl border border-[#30363d] bg-[#0d1117] shadow-2xl"
-            >
-              <div className="flex items-center justify-between border-b border-[#30363d] px-6 py-4">
-                <h3 className="text-lg font-semibold text-white">
-                  {replyingTo ? 'Reply to Issue' : 'Create New Issue'}
-                </h3>
-                <button
-                  onClick={() => setShowForm(false)}
-                  className="text-gray-400 hover:text-white transition-colors"
+    <ThemeProvider colorMode="dark">
+      <BaseStyles>
+        <div
+          ref={sectionRef}
+          id="feedback-section"
+          className="w-full rounded-2xl p-6"
+        >
+          {/* Header */}
+          <div className="mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <CommentIcon size={20} className="text-[#0070f3]" />
+              <Heading as="h3" className="text-lg font-semibold text-white">
+                Feedback & Issues
+              </Heading>
+              {isConnected && (
+                <motion.div
+                  animate={{ scale: [1, 1.1, 1] }}
+                  transition={{ duration: 2, repeat: Infinity }}
                 >
-                  <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-
-              <div className="p-6">
-                <form onSubmit={(e) => handleSubmitComment(e)}>
-                  {/* GitHub-like Layout: Main + Sidebar */}
-                  <div className="grid grid-cols-1 lg:grid-cols-[1fr_240px] gap-6">
-                    {/* Main Content Area */}
-                    <div className="space-y-4">
-                      {/* Author Info */}
-                      {!user ? (
-                        <div className="col-span-full flex items-center justify-between rounded-lg border border-[#30363d] bg-[#0d1117] p-3">
-                          <span className="text-sm text-gray-400">Please login to post</span>
-                          <div className="flex gap-2">
-                            <button
-                              type="button"
-                              onClick={() => login('github')}
-                              className="flex items-center gap-2 rounded-md bg-[#24292e] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2f363d]"
-                            >
-                              <Github className="h-3.5 w-3.5" />
-                              GitHub
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => login('google')}
-                              className="flex items-center gap-2 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-gray-900 hover:bg-gray-100"
-                            >
-                              <LogIn className="h-3.5 w-3.5" />
-                              Google
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="col-span-full flex items-center justify-between rounded-lg border border-[#30363d] bg-[#0d1117] px-3 py-2">
-                          <div className="flex items-center gap-2">
-                            <img
-                              src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
-                              alt={user.name}
-                              className="h-5 w-5 rounded-full"
-                            />
-                            <span className="text-sm font-medium text-white">{user.name}</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={logout}
-                            className="flex items-center gap-1.5 text-xs text-gray-400 hover:text-[#f85149]"
-                          >
-                            <LogOut className="h-3.5 w-3.5" />
-                            Logout
-                          </button>
-                        </div>
-                      )}
-
-                      {/* Title Field */}
-                      <div>
-                        <input
-                          type="text"
-                          placeholder="Title"
-                          value={title}
-                          onChange={(e) => setTitle(e.target.value)}
-                          className="w-full rounded-lg border border-[#30363d] bg-[#0d1117] px-3 py-2 text-lg font-semibold text-white placeholder-gray-500 focus:border-[#58a6ff] focus:outline-none focus:ring-1 focus:ring-[#58a6ff]"
-                          required
-                        />
-                      </div>
-
-                      {/* Description with Toolbar */}
-                      <div>
-                        <MarkdownEditor
-                          value={content}
-                          onChange={setContent}
-                          placeholder="Leave a comment"
-                          minHeight="200px"
-                        />
-                      </div>
-                    </div>
-
-                    {/* Right Sidebar */}
-                    <div className="space-y-6">
-                      {/* Assignees */}
-                      <AssigneeSelector
-                        selectedAssignee={selectedAssignee}
-                        onChange={setSelectedAssignee}
-                      />
-
-                      {/* Labels */}
-                      <LabelSelector
-                        selectedLabels={selectedLabels}
-                        onChange={setSelectedLabels}
-                      />
-
-                      {/* Projects */}
-                      <ProjectSelector
-                        selectedProjects={selectedProjects}
-                        onChange={setSelectedProjects}
-                      />
-
-                      {/* Milestone */}
-                      <div>
-                        <div className="flex items-center justify-between mb-3">
-                          <label className="text-xs font-semibold text-gray-400">Milestone</label>
-                          <button type="button" className="text-gray-500 hover:text-gray-400">
-                            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
-                              <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" />
-                            </svg>
-                          </button>
-                        </div>
-                        <div className="text-xs text-gray-500">No milestone</div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="flex items-center justify-between gap-2 mt-6 pt-6 border-t border-[#30363d]">
-                    <div className="text-xs text-gray-500">{content.length}/2000 characters</div>
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowForm(false);
-                          setTitle('');
-                        }}
-                        className="rounded-lg border border-[#30363d] bg-[#21262d] px-4 py-2 text-sm text-gray-300 transition-colors hover:bg-[#30363d]"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="flex items-center gap-2 rounded-lg bg-[#238636] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2ea043] disabled:opacity-50"
-                      >
-                        {isSubmitting ? 'Creating...' : 'Create issue'}
-                      </button>
-                    </div>
-                  </div>
-                </form>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-      {/* Comments/Issues List - GitHub Style */}
-      <div className="rounded-lg border border-[#30363d] bg-[#0d1117] max-h-[85vh] flex flex-col min-h-0">
-        {/* GitHub-Style Navigation Bar */}
-        <div className="border-b border-[#30363d] bg-[#0d1117] px-4 py-3 flex items-center justify-between gap-4">
-          {/* Left: Search and Filters */}
-          <div className="flex items-center gap-3 flex-1 relative">
-            {/* Search Input */}
-            <div className="flex-1 flex items-center gap-2 bg-[#21262d] rounded-md px-3 py-2 border border-[#30363d] focus-within:border-[#58a6ff] max-w-2xl">
-              <Search className="h-4 w-4 text-gray-500" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={queryString}
-                onChange={(e) => handleSearchInput(e.target.value)}
-                onFocus={() => showSearchSuggestions && setShowSearchSuggestions(true)}
-                onKeyDown={(e) => {
-                  if (!showSearchSuggestions || searchSuggestions.length === 0) return;
-                  
-                  switch (e.key) {
-                    case 'ArrowDown':
-                      e.preventDefault();
-                      setSelectedSuggestionIndex(prev => 
-                        prev < searchSuggestions.length - 1 ? prev + 1 : prev
-                      );
-                      break;
-                    case 'ArrowUp':
-                      e.preventDefault();
-                      setSelectedSuggestionIndex(prev => prev > 0 ? prev - 1 : -1);
-                      break;
-                    case 'Enter':
-                      e.preventDefault();
-                      if (selectedSuggestionIndex >= 0) {
-                        const suggestion = searchSuggestions[selectedSuggestionIndex];
-                        const baseQuery = queryString.split(/\s+/).slice(0, -1).join(' ');
-                        const newQuery = baseQuery ? `${baseQuery} ${suggestion} ` : `${suggestion} `;
-                        handleSearchInput(newQuery);
-                        if (searchInputRef.current) {
-                          searchInputRef.current.value = newQuery;
-                        }
-                        setSelectedSuggestionIndex(-1);
-                      }
-                      break;
-                    case 'Escape':
-                      setShowSearchSuggestions(false);
-                      setSelectedSuggestionIndex(-1);
-                      break;
-                  }
-                }}
-                placeholder="is:issue label:bug"
-                className="flex-1 bg-transparent text-sm text-white placeholder-gray-500 focus:outline-none"
-              />
-              {queryString && (
-                <button
-                  onClick={() => {
-                    handleSearchInput('is:open');
-                    if (searchInputRef.current) searchInputRef.current.value = 'is:open';
-                  }}
-                  className="text-gray-400 hover:text-white"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                  <Label variant="success" className="flex items-center gap-1">
+                    <div className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    Live
+                  </Label>
+                </motion.div>
+              )}
+              {isAdmin && (
+                <Label variant="attention" className="flex items-center gap-1">
+                  <ShieldIcon size={12} />
+                  Admin
+                </Label>
               )}
             </div>
-
-            {/* Search Suggestions Dropdown */}
-            {showSearchSuggestions && searchSuggestions.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="absolute top-full mt-1 left-0 z-50 w-full max-w-2xl bg-[#161b22] border border-[#30363d] rounded-md shadow-lg"
-                onMouseLeave={() => setSelectedSuggestionIndex(-1)}
-              >
-                {searchSuggestions.map((suggestion, idx) => {
-                  // Filter out suggestions that are already in the query
-                  const lastWord = queryString.split(/\s+/).pop()?.toLowerCase() || '';
-                  if (lastWord.toLowerCase() === suggestion.toLowerCase()) {
-                    return null;
-                  }
-                  
-                  return (
-                    <button
-                      key={idx}
-                      onClick={() => {
-                        const words = queryString.split(/\s+/);
-                        const baseQuery = words.slice(0, -1).join(' ');
-                        const newQuery = baseQuery ? `${baseQuery} ${suggestion} ` : `${suggestion} `;
-                        handleSearchInput(newQuery);
-                        if (searchInputRef.current) {
-                          searchInputRef.current.value = newQuery;
-                          searchInputRef.current.focus();
-                        }
-                        // Keep suggestions open but reset index
-                        setSelectedSuggestionIndex(-1);
-                      }}
-                      onMouseEnter={() => setSelectedSuggestionIndex(idx)}
-                      className={`w-full text-left px-3 py-2 text-xs border-b border-[#30363d] last:border-0 transition-colors ${
-                        selectedSuggestionIndex === idx
-                          ? 'bg-[#21262d] text-white'
-                          : 'text-gray-300 hover:bg-[#21262d]'
-                      }`}
-                    >
-                      {suggestion}
-                    </button>
-                  );
-                })}
-              </motion.div>
-            )}
-
-          </div>
-
-          {/* Right: New Issue Button */}
-          <button
-            onClick={() => {
-              setReplyingTo(null);
-              setTitle('');
-              setContent('');
-              setShowForm(true);
-            }}
-            className="px-3 py-1.5 text-xs font-medium text-white bg-[#238636] border border-[#238636] rounded-md hover:bg-[#2ea043] transition-colors flex-shrink-0"
-          >
-            New issue
-          </button>
-        </div>
-
-        {/* Filter Toolbar - GitHub Style or Bulk Actions */}
-        <div className="border-b border-[#30363d] bg-[#0d1117] flex items-center px-4 py-3 gap-4">
-          {/* Permanent Selection Checkbox (Stays visible during bulk actions) */}
-          <div className="flex items-center">
-            {filteredComments.length > 0 && (
-              <input
-                type="checkbox"
-                checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
-                ref={(el) => {
-                  if (el) {
-                    el.indeterminate = selectedIssues.size > 0 && selectedIssues.size < displayedComments.length;
-                  }
+            <div className="flex items-center gap-4">
+              <Text className="text-xs text-gray-500">
+                {activeConnections > 0 && <span>{activeConnections} online · </span>}
+                {comments.length} issue{comments.length !== 1 ? 's' : ''}
+              </Text>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setReplyingTo(null);
+                  setTitle('');
+                  setContent('');
+                  setShowForm(true);
                 }}
-                onChange={toggleSelectAll}
-                className="w-4 h-4 rounded cursor-pointer accent-[#3fb950]"
-                title="Select all"
-              />
-            )}
+              >
+                <CommentIcon size={14} />
+                New Issue
+              </Button>
+              <UserMenu />
+            </div>
           </div>
 
-          {/* Dynamic Content: Filters or Bulk Actions */}
-          <div className="flex-1 min-w-0">
-            <AnimatePresence mode="wait">
-              {selectedIssues.size > 0 ? (
-                // Bulk Actions Bar - Right aligned
+          <Text className="mb-4 text-sm text-gray-400">
+            Report bugs, suggest features, or share your thoughts. Your feedback shapes this site!
+          </Text>
+
+          {/* Create Issue Modal */}
+          <AnimatePresence>
+            {showForm && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
                 <motion.div
-                  key="bulk-actions"
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  className="flex items-center justify-between"
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="w-full max-w-4xl"
                 >
-                  <span className="text-xs font-medium text-gray-300">{selectedIssues.size} selected</span>
-                  
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => handleBulkStatusUpdate('open')}
-                      className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-300 hover:border-[#58a6ff] hover:text-[#58a6ff] hover:bg-[#0d1117] transition-colors"
-                    >
-                      Mark as open
-                    </button>
-                    <button
-                      onClick={() => handleBulkStatusUpdate('closed')}
-                      className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-300 hover:border-[#8957e5] hover:text-[#8957e5] hover:bg-[#0d1117] transition-colors"
-                    >
-                      Mark as closed
-                    </button>
-                    <button
-                      onClick={() => setSelectedIssues(new Set())}
-                      className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-400 hover:text-gray-200 hover:bg-[#161b22] transition-colors"
-                    >
-                      Deselect
-                    </button>
+                  <div className="w-full max-h-[90vh] overflow-y-auto rounded-2xl border border-[#30363d] bg-[#0d1117] shadow-2xl">
+                    <div className="flex items-center justify-between border-b border-[#30363d] px-6 py-4">
+                      <Heading as="h3" className="text-lg font-semibold text-white">
+                        {replyingTo ? 'Reply to Issue' : 'Create New Issue'}
+                      </Heading>
+                      <IconButton
+                        icon={XIcon}
+                        aria-label="Close"
+                        variant="invisible"
+                        onClick={() => setShowForm(false)}
+                      />
+                    </div>
+
+                    <div className="p-6">
+                      <form onSubmit={(e) => handleSubmitComment(e)}>
+                        <div className="grid grid-cols-1 lg:grid-cols-[1fr_240px] gap-6">
+                          {/* Main Content Area */}
+                          <div className="space-y-4">
+                            {/* Author Info */}
+                            {!user ? (
+                              <div className="flex items-center justify-between rounded-lg border border-[#30363d] bg-[#0d1117] p-3">
+                                <Text className="text-sm text-gray-400">Please login to post</Text>
+                                <div className="flex gap-2">
+                                  <Button variant="default" onClick={() => login('github')}>
+                                    <MarkGithubIcon size={14} />
+                                    GitHub
+                                  </Button>
+                                  <Button variant="default" onClick={() => login('google')}>
+                                    <SignInIcon size={14} />
+                                    Google
+                                  </Button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="flex items-center justify-between rounded-lg border border-[#30363d] bg-[#0d1117] px-3 py-2">
+                                <div className="flex items-center gap-2">
+                                  <Avatar
+                                    src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
+                                    alt={user.name}
+                                    size={20}
+                                  />
+                                  <Text className="text-sm font-medium text-white">{user.name}</Text>
+                                </div>
+                                <Button variant="invisible" onClick={logout} className="text-gray-400 hover:text-[#f85149]">
+                                  <SignOutIcon size={14} />
+                                  Logout
+                                </Button>
+                              </div>
+                            )}
+
+                            {/* Title Field */}
+                            <FormControl>
+                              <TextInput
+                                placeholder="Title"
+                                value={title}
+                                onChange={(e) => setTitle(e.target.value)}
+                                className="w-full text-lg font-semibold"
+                                required
+                              />
+                            </FormControl>
+
+                            {/* Description with Toolbar */}
+                            <div>
+                              <MarkdownEditor
+                                value={content}
+                                onChange={setContent}
+                                placeholder="Leave a comment"
+                                minHeight="200px"
+                              />
+                            </div>
+                          </div>
+
+                          {/* Right Sidebar */}
+                          <div className="space-y-6">
+                            <AssigneeSelector
+                              selectedAssignee={selectedAssignee}
+                              onChange={setSelectedAssignee}
+                            />
+                            <LabelSelector
+                              selectedLabels={selectedLabels}
+                              onChange={setSelectedLabels}
+                            />
+                            <ProjectSelector
+                              selectedProjects={selectedProjects}
+                              onChange={setSelectedProjects}
+                            />
+                            <div>
+                              <div className="flex items-center justify-between mb-3">
+                                <Text className="text-xs font-semibold text-gray-400">Milestone</Text>
+                                <IconButton icon={GearIcon} aria-label="Settings" variant="invisible" size="small" />
+                              </div>
+                              <Text className="text-xs text-gray-500">No milestone</Text>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="flex items-center justify-between gap-2 mt-6 pt-6 border-t border-[#30363d]">
+                          <Text className="text-xs text-gray-500">{content.length}/2000 characters</Text>
+                          <div className="flex gap-2">
+                            <Button
+                              variant="default"
+                              onClick={() => {
+                                setShowForm(false);
+                                setTitle('');
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                            <Button variant="primary" type="submit" disabled={isSubmitting}>
+                              {isSubmitting ? 'Creating...' : 'Create issue'}
+                            </Button>
+                          </div>
+                        </div>
+                      </form>
+                    </div>
                   </div>
                 </motion.div>
-              ) : (
-                // Normal Filter Row
-                <motion.div
-                  key="filters"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  className="flex items-center justify-between gap-4"
-                >
-                  {/* Status Tabs - Left */}
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => {
-                        if (parsedQuery.status === 'open') {
-                          updateQuery(queryString.replace(/is:open\s*/g, '').trim() || 'is:open');
-                        } else {
-                          const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
-                          updateQuery(`${newQuery} is:open`.trim());
-                        }
-                      }}
-                      className={`flex items-center gap-2 px-3 py-1 text-sm rounded-full transition-colors ${parsedQuery.status === 'open'
-                          ? 'text-white bg-[#21262d] border border-[#30363d]'
-                          : 'text-gray-400 hover:text-gray-200 hover:bg-[#161b22]'
-                        }`}
-                    >
-                      <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="none" stroke="currentColor">
-                        <circle cx="8" cy="8" r="7" />
-                        <circle cx="8" cy="8" r="3" fill="currentColor" />
-                      </svg>
-                      <span className="font-medium">Open</span>
-                      <span className="text-xs text-gray-500">{comments.filter(c => c.status === 'open').length}</span>
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (parsedQuery.status === 'closed') {
-                          updateQuery(queryString.replace(/is:closed\s*/g, '').trim() || 'is:open');
-                        } else {
-                          const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
-                          updateQuery(`${newQuery} is:closed`.trim());
-                        }
-                      }}
-                      className={`flex items-center gap-2 px-3 py-1 text-sm rounded-full transition-colors ${parsedQuery.status === 'closed'
-                          ? 'text-white bg-[#21262d] border border-[#30363d]'
-                          : 'text-gray-400 hover:text-gray-200 hover:bg-[#161b22]'
-                        }`}
-                    >
-                      <CheckCircle className="h-4 w-4 text-[#8957e5]" />
-                      <span className="font-medium">Closed</span>
-                      <span className="text-xs text-gray-500">{comments.filter(c => c.status === 'closed').length}</span>
-                    </button>
-                  </div>
-                  
-                  {/* Filter Controls - Right */}
-                  <div className="flex items-center gap-2">
-              {/* Author Filter */}
-              <div className="relative">
-                <button
-                  onClick={() => setOpenDropdown(openDropdown === 'author' ? null : 'author')}
-                  className={`px-3 py-1.5 text-xs rounded-md border transition-colors flex items-center gap-1.5 ${parsedQuery.authors && parsedQuery.authors.length > 0
-                      ? 'border-[#3fb950] text-[#3fb950] bg-[#0d1117]'
-                      : 'border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff]'
-                    }`}
-                >
-                  Author
-                  <ChevronDown className="h-3 w-3" />
-                </button>
-                {openDropdown === 'author' && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -5 }}
-                    className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-48"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {getUniqueAuthors().map((author) => (
-                      <button
-                        key={author}
-                        onClick={() => {
-                          const hasAuthor = parsedQuery.authors?.includes(author);
-                          if (hasAuthor) {
-                            const newAuthors = (parsedQuery.authors || []).filter(a => a !== author);
-                            updateQuery(buildQueryString({ ...parsedQuery, authors: newAuthors || undefined }));
-                          } else {
-                            updateQuery(buildQueryString({ ...parsedQuery, authors: [...(parsedQuery.authors || []), author] }));
-                          }
-                        }}
-                        className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
-                      >
-                        {parsedQuery.authors?.includes(author) && <Check className="h-4 w-4 text-[#3fb950]" />}
-                        {!parsedQuery.authors?.includes(author) && <span className="h-4 w-4" />}
-                        {author}
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
               </div>
-
-              {/* Labels Filter */}
-              <div className="relative">
-                <button
-                  onClick={() => setOpenDropdown(openDropdown === 'labels' ? null : 'labels')}
-                  className={`px-3 py-1.5 text-xs rounded-md border transition-colors flex items-center gap-1.5 ${parsedQuery.labels && parsedQuery.labels.length > 0
-                      ? 'border-[#3fb950] text-[#3fb950] bg-[#0d1117]'
-                      : 'border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff]'
-                    }`}
-                >
-                  Labels
-                  <ChevronDown className="h-3 w-3" />
-                </button>
-                {openDropdown === 'labels' && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -5 }}
-                    className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-48 max-h-64 overflow-y-auto"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {getUniqueLabels().map((label) => (
-                      <button
-                        key={label}
-                        onClick={() => {
-                          const hasLabel = parsedQuery.labels?.includes(label);
-                          if (hasLabel) {
-                            const newLabels = (parsedQuery.labels || []).filter(l => l !== label);
-                            updateQuery(buildQueryString({ ...parsedQuery, labels: newLabels || undefined }));
-                          } else {
-                            updateQuery(buildQueryString({ ...parsedQuery, labels: [...(parsedQuery.labels || []), label] }));
-                          }
-                        }}
-                        className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
-                      >
-                        {parsedQuery.labels?.includes(label) && <Check className="h-4 w-4 text-[#3fb950]" />}
-                        {!parsedQuery.labels?.includes(label) && <span className="h-4 w-4" />}
-                        {label}
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-              </div>
-
-              {/* Projects Filter */}
-              <div className="relative">
-                <button
-                  onClick={() => setOpenDropdown(openDropdown === 'projects' ? null : 'projects')}
-                  className={`px-3 py-1.5 text-xs rounded-md border transition-colors flex items-center gap-1.5 ${parsedQuery.projects && parsedQuery.projects.length > 0
-                      ? 'border-[#3fb950] text-[#3fb950] bg-[#0d1117]'
-                      : 'border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff]'
-                    }`}
-                >
-                  Projects
-                  <ChevronDown className="h-3 w-3" />
-                </button>
-                {openDropdown === 'projects' && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -5 }}
-                    className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-48"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {getUniqueProjects().map((project) => (
-                      <button
-                        key={project}
-                        onClick={() => {
-                          const hasProject = parsedQuery.projects?.includes(project);
-                          if (hasProject) {
-                            const newProjects = (parsedQuery.projects || []).filter(p => p !== project);
-                            updateQuery(buildQueryString({ ...parsedQuery, projects: newProjects || undefined }));
-                          } else {
-                            updateQuery(buildQueryString({ ...parsedQuery, projects: [...(parsedQuery.projects || []), project] }));
-                          }
-                        }}
-                        className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
-                      >
-                        {parsedQuery.projects?.includes(project) && <Check className="h-4 w-4 text-[#3fb950]" />}
-                        {!parsedQuery.projects?.includes(project) && <span className="h-4 w-4" />}
-                        {project}
-                      </button>
-                    ))}
-                  </motion.div>
-                )}
-              </div>
-
-              {/* Assignees Filter */}
-              <div className="relative">
-                <button
-                  onClick={() => setOpenDropdown(openDropdown === 'assignees' ? null : 'assignees')}
-                  className={`px-3 py-1.5 text-xs rounded-md border transition-colors flex items-center gap-1.5 ${parsedQuery.assignees && parsedQuery.assignees.length > 0
-                      ? 'border-[#3fb950] text-[#3fb950] bg-[#0d1117]'
-                      : 'border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff]'
-                    }`}
-                >
-                  Assignees
-                  <ChevronDown className="h-3 w-3" />
-                </button>
-                {openDropdown === 'assignees' && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -5 }}
-                    className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-48"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {comments
-                      .map(c => c.assignee?.name)
-                      .filter(Boolean)
-                      .filter((v, i, a) => a.indexOf(v) === i)
-                      .sort()
-                      .map((assigneeName) => (
-                        <button
-                          key={assigneeName}
-                          onClick={() => {
-                            const hasAssignee = parsedQuery.assignees?.includes(assigneeName as string);
-                            if (hasAssignee) {
-                              const newAssignees = (parsedQuery.assignees || []).filter(a => a !== assigneeName);
-                              updateQuery(buildQueryString({ ...parsedQuery, assignees: newAssignees || undefined }));
-                            } else {
-                              updateQuery(buildQueryString({ ...parsedQuery, assignees: [...(parsedQuery.assignees || []), assigneeName as string] }));
-                            }
-                          }}
-                          className="w-full text-left px-3 py-2 text-sm text-gray-300 hover:bg-[#21262d] border-b border-[#30363d] last:border-0 transition-colors flex items-center gap-2"
-                        >
-                          {parsedQuery.assignees?.includes(assigneeName as string) && <Check className="h-4 w-4 text-[#3fb950]" />}
-                          {!parsedQuery.assignees?.includes(assigneeName as string) && <span className="h-4 w-4" />}
-                          {assigneeName}
-                        </button>
-                      ))}
-                  </motion.div>
-                )}
-              </div>
-
-              {/* Sort Filter - Advanced */}
-              <div className="relative">
-                <button
-                  onClick={() => setOpenDropdown(openDropdown === 'sort' ? null : 'sort')}
-                  className="px-3 py-1.5 text-xs rounded-md border border-[#30363d] text-gray-400 hover:border-[#58a6ff] hover:text-[#58a6ff] transition-colors flex items-center gap-1.5"
-                >
-                  <ArrowUpDown className="h-3.5 w-3.5" />
-                  {sortBy === 'created' ? 'Newest' : sortBy === 'updated' ? 'Last updated' : sortBy === 'comments' ? 'Comments' : sortBy === 'reactions' ? 'Reactions' : 'Best match'}
-                  <ChevronDown className="h-3 w-3" />
-                </button>
-                {openDropdown === 'sort' && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -5 }}
-                    className="absolute top-full mt-1 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg z-50 min-w-56"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {/* Sort By Section */}
-                    <div className="px-3 py-2 border-b border-[#30363d]">
-                      <div className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Sort by</div>
-                      {[
-                        { key: 'created', label: 'Created on' },
-                        { key: 'updated', label: 'Last updated' },
-                        { key: 'comments', label: 'Total comments' },
-                        { key: 'best', label: 'Best match' },
-                      ].map((option) => (
-                        <button
-                          key={option.key}
-                          onClick={() => {
-                            setSortBy(option.key as typeof sortBy);
-                            setReactionFilter(null);
-                          }}
-                          className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
-                            sortBy === option.key
-                              ? 'bg-[#21262d] text-white'
-                              : 'text-gray-300 hover:bg-[#21262d]'
-                          }`}
-                        >
-                          {sortBy === option.key && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
-                          {sortBy !== option.key && <span className="h-3.5 w-3.5" />}
-                          {option.label}
-                        </button>
-                      ))}
-
-                      {/* Reactions with Submenu on Hover */}
-                      <div className="relative group">
-                        <button
-                          onClick={() => {
-                            setSortBy('reactions');
-                            setReactionFilter(null);
-                          }}
-                          className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 ${
-                            sortBy === 'reactions'
-                              ? 'bg-[#21262d] text-white'
-                              : 'text-gray-300 hover:bg-[#21262d]'
-                          }`}
-                        >
-                          {sortBy === 'reactions' && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
-                          {sortBy !== 'reactions' && <span className="h-3.5 w-3.5" />}
-                          <span className="flex-1">Reactions</span>
-                          <ChevronDown className="h-3 w-3 rotate-[-90deg]" />
-                        </button>
-                        
-                        {/* Submenu - Left Aligned */}
-                        <div className="absolute right-full top-0 mr-2 w-56 bg-[#161b22] border border-[#30363d] rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[60]">
-                          <div className="p-2">
-                            <button
-                              onClick={() => {
-                                setSortBy('reactions');
-                                setReactionFilter(null);
-                                setOpenDropdown(null);
-                              }}
-                              className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
-                                sortBy === 'reactions' && reactionFilter === null
-                                  ? 'bg-[#21262d] text-white'
-                                  : 'text-gray-300 hover:bg-[#21262d]'
-                              }`}
-                            >
-                              {sortBy === 'reactions' && reactionFilter === null && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
-                              {!(sortBy === 'reactions' && reactionFilter === null) && <span className="h-3.5 w-3.5" />}
-                              Total reactions
-                            </button>
-                            {[
-                              { emoji: '👍', name: 'Thumbs up' },
-                              { emoji: '❤️', name: 'Heart' },
-                              { emoji: '😂', name: 'Laughing' },
-                              { emoji: '😮', name: 'Surprised' },
-                              { emoji: '😢', name: 'Sad' },
-                              { emoji: '🎉', name: 'Celebration' },
-                            ].map(({ emoji, name }) => (
-                              <button
-                                key={emoji}
-                                onClick={() => {
-                                  setSortBy('reactions');
-                                  setReactionFilter(emoji);
-                                  setOpenDropdown(null);
-                                }}
-                                className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
-                                  sortBy === 'reactions' && reactionFilter === emoji
-                                    ? 'bg-[#21262d] text-white'
-                                    : 'text-gray-300 hover:bg-[#21262d]'
-                                }`}
-                              >
-                                {sortBy === 'reactions' && reactionFilter === emoji && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
-                                {!(sortBy === 'reactions' && reactionFilter === emoji) && <span className="h-3.5 w-3.5" />}
-                                <span className="text-base">{emoji}</span>
-                                <span className="text-gray-500">{name}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Order Section */}
-                    <div className="px-3 py-2">
-                      <div className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-2">Order</div>
-                      {[
-                        { key: 'desc', label: 'Newest' },
-                        { key: 'asc', label: 'Oldest' },
-                      ].map((option) => (
-                        <button
-                          key={option.key}
-                          onClick={() => {
-                            setSortOrder(option.key as typeof sortOrder);
-                            setOpenDropdown(null);
-                          }}
-                          className={`w-full text-left px-2 py-1.5 text-xs rounded transition-colors flex items-center gap-2 mb-1 ${
-                            sortOrder === option.key
-                              ? 'bg-[#21262d] text-white'
-                              : 'text-gray-300 hover:bg-[#21262d]'
-                          }`}
-                        >
-                          {sortOrder === option.key && <Check className="h-3.5 w-3.5 text-[#3fb950]" />}
-                          {sortOrder !== option.key && <span className="h-3.5 w-3.5" />}
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
-              </div>
-                </div>
-              </motion.div>
             )}
           </AnimatePresence>
-          </div>
-        </div>
 
-        {filteredComments.length === 0 ? (
-          <div className="p-8 text-center">
-            <MessageSquare className="mx-auto mb-2 h-8 w-8 text-gray-600" />
-            <p className="text-sm text-gray-500">No issues found.</p>
-          </div>
-        ) : (
-          <div className="overflow-y-auto flex-1 scrollbar-thin scrollbar-thumb-[#30363d] min-h-0">
-            <AnimatePresence mode="sync" initial={false}>
-              {displayedComments.map((comment, index) => (
-                <CommentCard
-                  key={comment.id}
-                  comment={comment}
-                  formatDate={formatDate}
-                  isLast={index === displayedComments.length - 1}
-                  onClick={setSelectedIssue}
-                  isSelected={selectedIssues.has(comment.id)}
-                  onSelectChange={(selected) => {
-                    if (selected) {
-                      const newSelection = new Set(selectedIssues);
-                      newSelection.add(comment.id);
-                      setSelectedIssues(newSelection);
-                    } else {
-                      const newSelection = new Set(selectedIssues);
-                      newSelection.delete(comment.id);
-                      setSelectedIssues(newSelection);
+          {/* Comments/Issues List - GitHub Style */}
+          <div className="rounded-lg border border-[#30363d] bg-[#0d1117] max-h-[85vh] flex flex-col min-h-0">
+            {/* GitHub-Style Navigation Bar */}
+            <div className="border-b border-[#30363d] bg-[#0d1117] px-4 py-3 flex items-center justify-between gap-4">
+              {/* Left: Search */}
+              <div className="flex-1 relative max-w-[42rem]">
+                <TextInput
+                  ref={searchInputRef}
+                  leadingVisual={SearchIcon}
+                  trailingAction={
+                    queryString ? (
+                      <TextInput.Action
+                        onClick={() => {
+                          handleSearchInput('is:open');
+                          if (searchInputRef.current) searchInputRef.current.value = 'is:open';
+                        }}
+                        icon={XIcon}
+                        aria-label="Clear"
+                      />
+                    ) : undefined
+                  }
+                  value={queryString}
+                  onChange={(e) => handleSearchInput(e.target.value)}
+                  onFocus={() => showSearchSuggestions && setShowSearchSuggestions(true)}
+                  onKeyDown={(e) => {
+                    if (!showSearchSuggestions || searchSuggestions.length === 0) return;
+                    switch (e.key) {
+                      case 'ArrowDown':
+                        e.preventDefault();
+                        setSelectedSuggestionIndex((prev) =>
+                          prev < searchSuggestions.length - 1 ? prev + 1 : prev
+                        );
+                        break;
+                      case 'ArrowUp':
+                        e.preventDefault();
+                        setSelectedSuggestionIndex((prev) => (prev > 0 ? prev - 1 : -1));
+                        break;
+                      case 'Enter':
+                        e.preventDefault();
+                        if (selectedSuggestionIndex >= 0) {
+                          const suggestion = searchSuggestions[selectedSuggestionIndex];
+                          const baseQuery = queryString.split(/\s+/).slice(0, -1).join(' ');
+                          const newQuery = baseQuery ? `${baseQuery} ${suggestion} ` : `${suggestion} `;
+                          handleSearchInput(newQuery);
+                          if (searchInputRef.current) searchInputRef.current.value = newQuery;
+                          setSelectedSuggestionIndex(-1);
+                        }
+                        break;
+                      case 'Escape':
+                        setShowSearchSuggestions(false);
+                        setSelectedSuggestionIndex(-1);
+                        break;
                     }
                   }}
+                  placeholder="is:issue label:bug"
+                  className="w-full"
                 />
-              ))}
-            </AnimatePresence>
-          </div>
-        )}
 
-        {/* Load More Button */}
-        {hasMoreComments && (
-          <div className="border-t border-[#30363d] px-4 py-3">
-            <button
-              onClick={() => setShowAllComments(!showAllComments)}
-              className="w-full rounded-md border border-[#30363d] bg-[#21262d] px-4 py-2 text-sm text-gray-300 transition-colors hover:bg-[#30363d] hover:text-white flex items-center justify-center gap-2"
-            >
-              {showAllComments ? (
-                <>
-                  <ChevronUp className="h-4 w-4" />
-                  Show Less
-                </>
-              ) : (
-                <>
-                  <ChevronDown className="h-4 w-4" />
-                  Load {filteredComments.length - displayedComments.length} More
-                </>
-              )}
-            </button>
-          </div>
-        )}
-      </div>
+                {/* Search Suggestions Dropdown */}
+                {showSearchSuggestions && searchSuggestions.length > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    className="absolute top-full mt-1 left-0 right-0 z-50 bg-[#161b22] border border-[#30363d] rounded-lg shadow-lg"
+                  >
+                    <ActionList>
+                      {searchSuggestions.map((suggestion, idx) => {
+                        const lastWord = queryString.split(/\s+/).pop()?.toLowerCase() || '';
+                        if (lastWord.toLowerCase() === suggestion.toLowerCase()) return null;
+                        return (
+                          <ActionList.Item
+                            key={idx}
+                            onSelect={() => {
+                              const words = queryString.split(/\s+/);
+                              const baseQuery = words.slice(0, -1).join(' ');
+                              const newQuery = baseQuery ? `${baseQuery} ${suggestion} ` : `${suggestion} `;
+                              handleSearchInput(newQuery);
+                              if (searchInputRef.current) {
+                                searchInputRef.current.value = newQuery;
+                                searchInputRef.current.focus();
+                              }
+                              setSelectedSuggestionIndex(-1);
+                            }}
+                            active={selectedSuggestionIndex === idx}
+                          >
+                            {suggestion}
+                          </ActionList.Item>
+                        );
+                      })}
+                    </ActionList>
+                  </motion.div>
+                )}
+              </div>
 
-      {/* Issue Detail Modal */}
-      <AnimatePresence>
-        {selectedIssue && (
-          <IssueDetailModal
-            issue={selectedIssue}
-            isOpen={!!selectedIssue}
-            onClose={() => setSelectedIssue(null)}
-            onAddComment={handleModalComment}
-            onUpdateStatus={(status) => handleUpdateStatus(selectedIssue.id, status as CommentStatus)}
-            onUpdateIssue={(title, content, label, project, assigneeId) => handleUpdateIssue(selectedIssue.id, title, content, label, project, assigneeId)}
-            onDeleteIssue={() => handleDeleteIssue(selectedIssue.id)}
-            onDeleteComment={handleDeleteComment}
-            onTogglePin={() => handleTogglePin(selectedIssue.id)}
-            onReact={handleAddReaction}
-          />
-        )}
-      </AnimatePresence>
-    </div>
+              {/* Right: New Issue Button */}
+              <Button
+                variant="primary"
+                onClick={() => {
+                  setReplyingTo(null);
+                  setTitle('');
+                  setContent('');
+                  setShowForm(true);
+                }}
+              >
+                New issue
+              </Button>
+            </div>
+
+            {/* Filter Toolbar - GitHub Style or Bulk Actions */}
+            <div className="border-b border-[#30363d] bg-[#161b22] flex items-center px-4 py-3 gap-4">
+              {/* Selection Checkbox */}
+              <div className="flex items-center">
+                {filteredComments.length > 0 && (
+                  <Checkbox
+                    checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
+                    indeterminate={selectedIssues.size > 0 && selectedIssues.size < displayedComments.length}
+                    onChange={toggleSelectAll}
+                    aria-label="Select all"
+                  />
+                )}
+              </div>
+
+              {/* Dynamic Content: Filters or Bulk Actions */}
+              <div className="flex-1 min-w-0">
+                <AnimatePresence mode="wait">
+                  {selectedIssues.size > 0 ? (
+                    // Bulk Actions Bar
+                    <motion.div
+                      key="bulk-actions"
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <Text className="text-xs font-medium text-gray-400">
+                          {selectedIssues.size} selected
+                        </Text>
+                        <div className="flex items-center gap-2">
+                          <Button variant="default" size="small" onClick={() => handleBulkStatusUpdate('open')}>
+                            Mark as open
+                          </Button>
+                          <Button variant="default" size="small" onClick={() => handleBulkStatusUpdate('closed')}>
+                            Mark as closed
+                          </Button>
+                          <Button variant="invisible" size="small" onClick={() => setSelectedIssues(new Set())}>
+                            Deselect
+                          </Button>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    // Normal Filter Row
+                    <motion.div
+                      key="filters"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                    >
+                      <div className="flex items-center justify-between gap-4">
+                        {/* Status Tabs */}
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant={parsedQuery.status === 'open' ? 'default' : 'invisible'}
+                            size="small"
+                            onClick={() => {
+                              if (parsedQuery.status === 'open') {
+                                updateQuery(queryString.replace(/is:open\s*/g, '').trim() || 'is:open');
+                              } else {
+                                const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
+                                updateQuery(`${newQuery} is:open`.trim());
+                              }
+                            }}
+                          >
+                            <IssueOpenedIcon size={16} className="text-[#3fb950]" />
+                            <span className="ml-1">Open</span>
+                            <CounterLabel>{comments.filter((c) => c.status === 'open').length}</CounterLabel>
+                          </Button>
+                          <Button
+                            variant={parsedQuery.status === 'closed' ? 'default' : 'invisible'}
+                            size="small"
+                            onClick={() => {
+                              if (parsedQuery.status === 'closed') {
+                                updateQuery(queryString.replace(/is:closed\s*/g, '').trim() || 'is:open');
+                              } else {
+                                const newQuery = queryString.replace(/is:(open|closed)\s*/g, '').trim();
+                                updateQuery(`${newQuery} is:closed`.trim());
+                              }
+                            }}
+                          >
+                            <IssueClosedIcon size={16} className="text-[#8957e5]" />
+                            <span className="ml-1">Closed</span>
+                            <CounterLabel>{comments.filter((c) => c.status === 'closed').length}</CounterLabel>
+                          </Button>
+                        </div>
+
+                        {/* Filter Controls */}
+                        <div className="flex items-center gap-2">
+                          {/* Author Filter */}
+                          <ActionMenu>
+                            <ActionMenu.Button size="small" variant={parsedQuery.authors?.length ? 'primary' : 'default'}>
+                              <PersonIcon size={12} />
+                              Author
+                            </ActionMenu.Button>
+                            <ActionMenu.Overlay>
+                              <ActionList selectionVariant="multiple">
+                                {getUniqueAuthors().map((author) => (
+                                  <ActionList.Item
+                                    key={author}
+                                    selected={parsedQuery.authors?.includes(author)}
+                                    onSelect={() => {
+                                      const hasAuthor = parsedQuery.authors?.includes(author);
+                                      if (hasAuthor) {
+                                        const newAuthors = (parsedQuery.authors || []).filter((a) => a !== author);
+                                        updateQuery(buildQueryString({ ...parsedQuery, authors: newAuthors || undefined }));
+                                      } else {
+                                        updateQuery(buildQueryString({ ...parsedQuery, authors: [...(parsedQuery.authors || []), author] }));
+                                      }
+                                    }}
+                                  >
+                                    {author}
+                                  </ActionList.Item>
+                                ))}
+                              </ActionList>
+                            </ActionMenu.Overlay>
+                          </ActionMenu>
+
+                          {/* Labels Filter */}
+                          <ActionMenu>
+                            <ActionMenu.Button size="small" variant={parsedQuery.labels?.length ? 'primary' : 'default'}>
+                              <TagIcon size={12} />
+                              Labels
+                            </ActionMenu.Button>
+                            <ActionMenu.Overlay>
+                              <ActionList selectionVariant="multiple">
+                                {getUniqueLabels().map((label) => (
+                                  <ActionList.Item
+                                    key={label}
+                                    selected={parsedQuery.labels?.includes(label)}
+                                    onSelect={() => {
+                                      const hasLabel = parsedQuery.labels?.includes(label);
+                                      if (hasLabel) {
+                                        const newLabels = (parsedQuery.labels || []).filter((l) => l !== label);
+                                        updateQuery(buildQueryString({ ...parsedQuery, labels: newLabels || undefined }));
+                                      } else {
+                                        updateQuery(buildQueryString({ ...parsedQuery, labels: [...(parsedQuery.labels || []), label] }));
+                                      }
+                                    }}
+                                  >
+                                    {label}
+                                  </ActionList.Item>
+                                ))}
+                              </ActionList>
+                            </ActionMenu.Overlay>
+                          </ActionMenu>
+
+                          {/* Projects Filter */}
+                          <ActionMenu>
+                            <ActionMenu.Button size="small" variant={parsedQuery.projects?.length ? 'primary' : 'default'}>
+                              <ProjectIcon size={12} />
+                              Projects
+                            </ActionMenu.Button>
+                            <ActionMenu.Overlay>
+                              <ActionList selectionVariant="multiple">
+                                {getUniqueProjects().map((project) => (
+                                  <ActionList.Item
+                                    key={project}
+                                    selected={parsedQuery.projects?.includes(project)}
+                                    onSelect={() => {
+                                      const hasProject = parsedQuery.projects?.includes(project);
+                                      if (hasProject) {
+                                        const newProjects = (parsedQuery.projects || []).filter((p) => p !== project);
+                                        updateQuery(buildQueryString({ ...parsedQuery, projects: newProjects || undefined }));
+                                      } else {
+                                        updateQuery(buildQueryString({ ...parsedQuery, projects: [...(parsedQuery.projects || []), project] }));
+                                      }
+                                    }}
+                                  >
+                                    {project}
+                                  </ActionList.Item>
+                                ))}
+                              </ActionList>
+                            </ActionMenu.Overlay>
+                          </ActionMenu>
+
+                          {/* Assignees Filter */}
+                          <ActionMenu>
+                            <ActionMenu.Button size="small" variant={parsedQuery.assignees?.length ? 'primary' : 'default'}>
+                              <PersonIcon size={12} />
+                              Assignees
+                            </ActionMenu.Button>
+                            <ActionMenu.Overlay>
+                              <ActionList selectionVariant="multiple">
+                                {comments
+                                  .map((c) => c.assignee?.name)
+                                  .filter(Boolean)
+                                  .filter((v, i, a) => a.indexOf(v) === i)
+                                  .sort()
+                                  .map((assigneeName) => (
+                                    <ActionList.Item
+                                      key={assigneeName}
+                                      selected={parsedQuery.assignees?.includes(assigneeName as string)}
+                                      onSelect={() => {
+                                        const hasAssignee = parsedQuery.assignees?.includes(assigneeName as string);
+                                        if (hasAssignee) {
+                                          const newAssignees = (parsedQuery.assignees || []).filter((a) => a !== assigneeName);
+                                          updateQuery(buildQueryString({ ...parsedQuery, assignees: newAssignees || undefined }));
+                                        } else {
+                                          updateQuery(buildQueryString({ ...parsedQuery, assignees: [...(parsedQuery.assignees || []), assigneeName as string] }));
+                                        }
+                                      }}
+                                    >
+                                      {assigneeName}
+                                    </ActionList.Item>
+                                  ))}
+                              </ActionList>
+                            </ActionMenu.Overlay>
+                          </ActionMenu>
+
+                          {/* Sort Filter */}
+                          <ActionMenu>
+                            <ActionMenu.Button size="small">
+                              <SortDescIcon size={12} />
+                              {sortBy === 'created' ? 'Newest' : sortBy === 'updated' ? 'Last updated' : sortBy === 'comments' ? 'Comments' : sortBy === 'reactions' ? 'Reactions' : 'Best match'}
+                            </ActionMenu.Button>
+                            <ActionMenu.Overlay>
+                              <ActionList>
+                                <ActionList.Group title="Sort by">
+                                  {[
+                                    { key: 'created', label: 'Created on' },
+                                    { key: 'updated', label: 'Last updated' },
+                                    { key: 'comments', label: 'Total comments' },
+                                    { key: 'reactions', label: 'Reactions' },
+                                    { key: 'best', label: 'Best match' },
+                                  ].map((option) => (
+                                    <ActionList.Item
+                                      key={option.key}
+                                      selected={sortBy === option.key}
+                                      onSelect={() => {
+                                        setSortBy(option.key as typeof sortBy);
+                                        setReactionFilter(null);
+                                      }}
+                                    >
+                                      {option.label}
+                                    </ActionList.Item>
+                                  ))}
+                                </ActionList.Group>
+                                <ActionList.Divider />
+                                <ActionList.Group title="Order">
+                                  {[
+                                    { key: 'desc', label: 'Newest first' },
+                                    { key: 'asc', label: 'Oldest first' },
+                                  ].map((option) => (
+                                    <ActionList.Item
+                                      key={option.key}
+                                      selected={sortOrder === option.key}
+                                      onSelect={() => setSortOrder(option.key as typeof sortOrder)}
+                                    >
+                                      {option.label}
+                                    </ActionList.Item>
+                                  ))}
+                                </ActionList.Group>
+                              </ActionList>
+                            </ActionMenu.Overlay>
+                          </ActionMenu>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+
+            {filteredComments.length === 0 ? (
+              <div className="p-8 text-center">
+                <CommentIcon size={32} className="text-[#484f58] mx-auto" />
+                <Text className="mt-3 text-sm text-gray-400 block">No issues found.</Text>
+              </div>
+            ) : (
+              <div className="overflow-y-auto flex-1 min-h-0">
+                <AnimatePresence mode="sync" initial={false}>
+                  {displayedComments.map((comment, index) => (
+                    <CommentCard
+                      key={comment.id}
+                      comment={comment}
+                      formatDate={formatDate}
+                      isLast={index === displayedComments.length - 1}
+                      onClick={setSelectedIssue}
+                      isSelected={selectedIssues.has(comment.id)}
+                      onSelectChange={(selected) => {
+                        if (selected) {
+                          const newSelection = new Set(selectedIssues);
+                          newSelection.add(comment.id);
+                          setSelectedIssues(newSelection);
+                        } else {
+                          const newSelection = new Set(selectedIssues);
+                          newSelection.delete(comment.id);
+                          setSelectedIssues(newSelection);
+                        }
+                      }}
+                    />
+                  ))}
+                </AnimatePresence>
+              </div>
+            )}
+
+            {/* Load More Button */}
+            {hasMoreComments && (
+              <div className="border-t border-[#30363d] px-4 py-3">
+                <Button
+                  variant="default"
+                  className="w-full flex items-center justify-center gap-1"
+                  onClick={() => setShowAllComments(!showAllComments)}
+                >
+                  {showAllComments ? (
+                    <>
+                      <ChevronUpIcon size={16} />
+                      Show Less
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDownIcon size={16} />
+                      Load {filteredComments.length - displayedComments.length} More
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {/* Issue Detail Modal */}
+          <AnimatePresence>
+            {selectedIssue && (
+              <IssueDetailModal
+                issue={selectedIssue}
+                isOpen={!!selectedIssue}
+                onClose={() => setSelectedIssue(null)}
+                onAddComment={handleModalComment}
+                onUpdateStatus={(status) => handleUpdateStatus(selectedIssue.id, status as CommentStatus)}
+                onUpdateIssue={(title, content, label, project, assigneeId) => handleUpdateIssue(selectedIssue.id, title, content, label, project, assigneeId)}
+                onDeleteIssue={() => handleDeleteIssue(selectedIssue.id)}
+                onDeleteComment={handleDeleteComment}
+                onTogglePin={() => handleTogglePin(selectedIssue.id)}
+                onReact={handleAddReaction}
+              />
+            )}
+          </AnimatePresence>
+        </div>
+      </BaseStyles>
+    </ThemeProvider>
   );
 }
 
@@ -1562,99 +1392,97 @@ function CommentCard({
   isSelected = false,
   onSelectChange,
 }: CommentCardProps) {
-  const primaryLabel = comment.labels?.[0] || 'feedback';
-  const labelConfig = LABEL_CONFIG[primaryLabel as CommentLabel] || LABEL_CONFIG.feedback;
   const isOpen = comment.status === 'open';
 
-  // GitHub-style issue list item
+  // GitHub-style issue list item using Primer components
   return (
     <motion.div
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95 }}
       transition={{ duration: 0.3, ease: 'easeOut' }}
-      className={`group ${!isLast ? 'border-b border-[#30363d]' : ''} ${isSelected ? 'bg-[#161b22]' : ''}`}
     >
-      <div className="flex gap-2 px-3 py-3 hover:bg-[#161b22] transition-colors">
-        {/* Checkbox */}
-        <input
-          type="checkbox"
-          checked={isSelected}
-          onChange={(e) => onSelectChange?.(e.target.checked)}
-          className="flex-shrink-0 mt-1 w-4 h-4 rounded cursor-pointer"
-          onClick={(e) => e.stopPropagation()}
-        />
-
-        {/* Status Icon */}
-        <div className="flex-shrink-0 pt-0.5">
-          {isOpen ? (
-            <svg className="h-4 w-4 text-[#3fb950]" viewBox="0 0 16 16" fill="currentColor">
-              <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1" />
-              <circle cx="8" cy="8" r="3" fill="currentColor" />
-            </svg>
-          ) : (
-            <CheckCircle className="h-4 w-4 text-[#8957e5]" />
-          )}
-        </div>
-
-        {/* Issue Content */}
-        <div className="flex-1 min-w-0">
-          {/* Title and Labels */}
-          <div className="flex items-center gap-2 mb-0.5 flex-wrap">
-            <button
-              onClick={() => onClick(comment)}
-              className="text-xs font-semibold text-white hover:text-[#58a6ff] text-left flex items-center gap-2"
-            >
-              {comment.isPinned && <Pin className="h-3 w-3 text-gray-400 rotate-45" />}
-              {comment.title || (() => {
-                const lines = comment.content.split('\n');
-                const titleLine = lines[0] || 'Untitled Issue';
-                return titleLine.replace(/^Title:\s*/i, '').slice(0, 100);
-              })()}
-            </button>
-
-            {/* Labels - Show all */}
-            {comment.labels && comment.labels.map((label) => {
-              const config = LABEL_CONFIG[label as CommentLabel] || LABEL_CONFIG.feedback;
-              return (
-                <span key={label} className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] ${config.bgColor} ${config.color} border border-transparent`}>
-                  {LABEL_ICONS[label as CommentLabel]}
-                  <span className="capitalize">{label}</span>
-                </span>
-              );
-            })}
+      <div
+        className={`${!isLast ? 'border-b border-[#30363d]' : ''} ${isSelected ? 'bg-[#161b22]' : 'bg-transparent'} hover:bg-[#161b22] transition-colors duration-150`}
+      >
+        <div className="flex gap-3 px-4 py-3 items-start">
+          {/* Checkbox */}
+          <div className="flex-shrink-0 pt-0.5">
+            <Checkbox
+              checked={isSelected}
+              onChange={(e) => onSelectChange?.(e.target.checked)}
+              onClick={(e) => e.stopPropagation()}
+            />
           </div>
 
-          {/* Metadata */}
-          <div className="flex items-center gap-2 text-xs text-gray-500 flex-wrap justify-between">
-            <div className="flex items-center gap-1">
-              <span>#{comment.id}</span>
-              <span>opened {formatDate(comment.createdAt)} by</span>
-              <div className="flex items-center gap-1">
-                {comment.user?.avatarUrl ? (
-                  <img src={comment.user.avatarUrl} alt={comment.authorName} className="h-3.5 w-3.5 rounded-full" />
-                ) : null}
-                <span className="font-medium text-gray-400">{comment.authorName}</span>
-              </div>
+          {/* Status Icon */}
+          <div className="flex-shrink-0 pt-0.5">
+            {isOpen ? (
+              <IssueOpenedIcon size={16} className="text-[#3fb950]" />
+            ) : (
+              <IssueClosedIcon size={16} className="text-[#8957e5]" />
+            )}
+          </div>
+
+          {/* Issue Content */}
+          <div className="flex-1 min-w-0">
+            {/* Title and Labels */}
+            <div className="flex items-center gap-2 mb-1 flex-wrap">
+              <button
+                onClick={() => onClick(comment)}
+                className="text-sm font-semibold text-white text-left flex items-center gap-1 bg-transparent border-none cursor-pointer hover:text-[#58a6ff]"
+              >
+                {comment.isPinned && <PinIcon size={12} />}
+                {comment.title || (() => {
+                  const lines = comment.content.split('\n');
+                  const titleLine = lines[0] || 'Untitled Issue';
+                  return titleLine.replace(/^Title:\s*/i, '').slice(0, 100);
+                })()}
+              </button>
+
+              {/* Labels */}
+              {comment.labels && comment.labels.map((label) => {
+                const config = LABEL_CONFIG[label as CommentLabel] || LABEL_CONFIG.feedback;
+                return (
+                  <Label key={label} variant="accent" className="flex items-center gap-1">
+                    <TagIcon size={10} />
+                    <span style={{ textTransform: 'capitalize' }}>{label}</span>
+                  </Label>
+                );
+              })}
             </div>
 
-            {/* Comment Count & Reactions */}
-            <div className="flex items-center gap-3 text-gray-500 hover:text-[#58a6ff] flex-shrink-0 self-center">
-              {/* Reactions - Reverted to show in list */}
-              {comment.reactions && comment.reactions.length > 0 && (
-                 <div className="flex items-center gap-1 text-xs text-gray-400">
-                    <span className="hover:text-[#58a6ff]">☺</span>
-                    <span>{comment.reactions.length}</span>
-                 </div>
-              )}
-
-              {/* Comments */}
-              {comment.replies && comment.replies.length > 0 && (
+            {/* Metadata */}
+            <div className="flex items-center justify-between flex-wrap">
+              <div className="flex items-center gap-1 text-xs text-gray-400">
+                <Text>#{comment.id}</Text>
+                <Text>opened {formatDate(comment.createdAt)} by</Text>
                 <div className="flex items-center gap-1">
-                  <MessageSquare className="h-3 w-3" />
-                  <span>{comment.replies.length}</span>
+                  {comment.user?.avatarUrl && (
+                    <Avatar src={comment.user.avatarUrl} alt={comment.authorName} size={14} />
+                  )}
+                  <Text className="font-medium text-gray-400">{comment.authorName}</Text>
                 </div>
-              )}
+              </div>
+
+              {/* Comment Count & Reactions */}
+              <div className="flex items-center gap-4 flex-shrink-0">
+                {/* Reactions */}
+                {comment.reactions && comment.reactions.length > 0 && (
+                  <div className="flex items-center gap-1 text-xs text-gray-400">
+                    <SmileyIcon size={14} />
+                    <Text>{comment.reactions.length}</Text>
+                  </div>
+                )}
+
+                {/* Comments */}
+                {comment.replies && comment.replies.length > 0 && (
+                  <div className="flex items-center gap-1 text-xs text-gray-400">
+                    <CommentIcon size={14} />
+                    <Text>{comment.replies.length}</Text>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
