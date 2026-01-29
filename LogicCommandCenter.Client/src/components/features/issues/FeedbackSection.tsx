@@ -9,8 +9,7 @@ import type {
   Comment, CreateCommentRequest, AddReactionRequest,
   CommentLabel, CommentStatus, UpdateStatusRequest
 } from '../../../types/guestbook';
-import { LABEL_CONFIG } from '../../../types/guestbook';
-import { LabelSelector, LABEL_ICONS } from './selectors/LabelSelector';
+import { LabelSelector } from './selectors/LabelSelector';
 import { ProjectSelector } from './selectors/ProjectSelector';
 import { AssigneeSelector } from './selectors/AssigneeSelector';
 import { MarkdownEditor } from './MarkdownEditor';
@@ -1394,7 +1393,39 @@ function CommentCard({
 }: CommentCardProps) {
   const isOpen = comment.status === 'open';
 
-  // GitHub-style issue list item using Primer components
+  // Strip markdown from title for display
+  const stripMarkdown = (text: string): string => {
+    return text
+      .replace(/\*\*(.*?)\*\*/g, '$1')  // Bold **text**
+      .replace(/\*(.*?)\*/g, '$1')      // Italic *text*
+      .replace(/`(.*?)`/g, '$1')        // Code `text`
+      .replace(/\[(.*?)\]\(.*?\)/g, '$1') // Links [text](url)
+      .replace(/#{1,6}\s/g, '')         // Headers
+      .trim();
+  };
+
+  const getDisplayTitle = (): string => {
+    if (comment.title) {
+      return stripMarkdown(comment.title);
+    }
+    const lines = comment.content.split('\n');
+    const titleLine = lines[0] || 'Untitled Issue';
+    return stripMarkdown(titleLine.replace(/^Title:\s*/i, '')).slice(0, 100);
+  };
+
+  // GitHub label colors mapping
+  const getLabelStyle = (label: string) => {
+    const colors: Record<string, { bg: string; text: string; border: string }> = {
+      bug: { bg: '#d73a4a', text: '#ffffff', border: '#d73a4a' },
+      suggestion: { bg: '#a371f7', text: '#ffffff', border: '#a371f7' },
+      feedback: { bg: '#0969da', text: '#ffffff', border: '#0969da' },
+      question: { bg: '#d4a72c', text: '#ffffff', border: '#d4a72c' },
+      feature: { bg: '#238636', text: '#ffffff', border: '#238636' },
+    };
+    return colors[label.toLowerCase()] || { bg: '#6e7681', text: '#ffffff', border: '#6e7681' };
+  };
+
+  // GitHub-style issue list item
   return (
     <motion.div
       initial={{ opacity: 0, y: -20 }}
@@ -1405,9 +1436,9 @@ function CommentCard({
       <div
         className={`${!isLast ? 'border-b border-[#30363d]' : ''} ${isSelected ? 'bg-[#161b22]' : 'bg-transparent'} hover:bg-[#161b22] transition-colors duration-150`}
       >
-        <div className="flex gap-3 px-4 py-3 items-start">
+        <div className="flex gap-3 px-4 py-2 items-start">
           {/* Checkbox */}
-          <div className="flex-shrink-0 pt-0.5">
+          <div className="flex-shrink-0 pt-1">
             <Checkbox
               checked={isSelected}
               onChange={(e) => onSelectChange?.(e.target.checked)}
@@ -1416,7 +1447,7 @@ function CommentCard({
           </div>
 
           {/* Status Icon */}
-          <div className="flex-shrink-0 pt-0.5">
+          <div className="flex-shrink-0 pt-1">
             {isOpen ? (
               <IssueOpenedIcon size={16} className="text-[#3fb950]" />
             ) : (
@@ -1427,60 +1458,63 @@ function CommentCard({
           {/* Issue Content */}
           <div className="flex-1 min-w-0">
             {/* Title and Labels */}
-            <div className="flex items-center gap-2 mb-1 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap">
               <button
                 onClick={() => onClick(comment)}
                 className="text-sm font-semibold text-white text-left flex items-center gap-1 bg-transparent border-none cursor-pointer hover:text-[#58a6ff]"
               >
-                {comment.isPinned && <PinIcon size={12} />}
-                {comment.title || (() => {
-                  const lines = comment.content.split('\n');
-                  const titleLine = lines[0] || 'Untitled Issue';
-                  return titleLine.replace(/^Title:\s*/i, '').slice(0, 100);
-                })()}
+                {comment.isPinned && <PinIcon size={12} className="text-gray-400" />}
+                {getDisplayTitle()}
               </button>
 
-              {/* Labels */}
+              {/* GitHub-style Labels */}
               {comment.labels && comment.labels.map((label) => {
-                const config = LABEL_CONFIG[label as CommentLabel] || LABEL_CONFIG.feedback;
+                const style = getLabelStyle(label);
                 return (
-                  <Label key={label} variant="accent" className="flex items-center gap-1">
-                    <TagIcon size={10} />
-                    <span style={{ textTransform: 'capitalize' }}>{label}</span>
-                  </Label>
+                  <span
+                    key={label}
+                    className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium"
+                    style={{
+                      backgroundColor: style.bg,
+                      color: style.text,
+                      border: `1px solid ${style.border}`,
+                    }}
+                  >
+                    {label}
+                  </span>
                 );
               })}
             </div>
 
             {/* Metadata */}
-            <div className="flex items-center justify-between flex-wrap">
-              <div className="flex items-center gap-1 text-xs text-gray-400">
-                <Text>#{comment.id}</Text>
-                <Text>opened {formatDate(comment.createdAt)} by</Text>
-                <div className="flex items-center gap-1">
+            <div className="flex items-center justify-between flex-wrap mt-1">
+              <div className="flex items-center gap-1.5 text-xs text-[#7d8590]">
+                <span>#{comment.id}</span>
+                <span>opened {formatDate(comment.createdAt)} by</span>
+                <span className="flex items-center gap-1">
                   {comment.user?.avatarUrl && (
-                    <Avatar src={comment.user.avatarUrl} alt={comment.authorName} size={14} />
+                    <Avatar src={comment.user.avatarUrl} alt={comment.authorName} size={16} />
                   )}
-                  <Text className="font-medium text-gray-400">{comment.authorName}</Text>
-                </div>
+                  <span className="font-medium">{comment.authorName}</span>
+                </span>
               </div>
 
               {/* Comment Count & Reactions */}
-              <div className="flex items-center gap-4 flex-shrink-0">
+              <div className="flex items-center gap-3 flex-shrink-0 text-xs text-[#7d8590]">
                 {/* Reactions */}
                 {comment.reactions && comment.reactions.length > 0 && (
-                  <div className="flex items-center gap-1 text-xs text-gray-400">
+                  <span className="flex items-center gap-1">
                     <SmileyIcon size={14} />
-                    <Text>{comment.reactions.length}</Text>
-                  </div>
+                    {comment.reactions.length}
+                  </span>
                 )}
 
                 {/* Comments */}
                 {comment.replies && comment.replies.length > 0 && (
-                  <div className="flex items-center gap-1 text-xs text-gray-400">
+                  <span className="flex items-center gap-1">
                     <CommentIcon size={14} />
-                    <Text>{comment.replies.length}</Text>
-                  </div>
+                    {comment.replies.length}
+                  </span>
                 )}
               </div>
             </div>
