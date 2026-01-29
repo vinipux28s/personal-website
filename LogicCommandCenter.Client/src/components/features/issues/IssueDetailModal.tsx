@@ -425,7 +425,6 @@ interface CommentItemProps {
 function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpdateComment, onDelete, onDeleteComment, currentUserId, showReplies = true }: CommentItemProps) {
   const { user } = useAuth();
   const [visibleReplies, setVisibleReplies] = useState(5);
-  const [showMenu, setShowMenu] = useState(false);
   const [isReplying, setIsReplying] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [replyContent, setReplyContent] = useState('');
@@ -449,18 +448,6 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
 
     return comment.content;
   });
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  // Close menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setShowMenu(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   const handleReplySubmit = async () => {
     if (!replyContent.trim() || !onReply) return;
@@ -489,7 +476,6 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
     } else if (onDeleteComment) {
       onDeleteComment(comment.id);
     }
-    setShowMenu(false);
   };
 
   return (
