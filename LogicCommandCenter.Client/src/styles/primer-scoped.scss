@@ -9,6 +9,20 @@
   // This prefixes every Primer selector with .primer-wrapper
   @import "@primer/css/index.scss";
 
+  // GitHub Dark High Contrast Theme Overrides
+  // Using the exact colors from GitHub's dark dimmed theme (#0d1117)
+  --bgColor-canvas-default: #0d1117;
+  --bgColor-canvas-subtle: #161b22;
+  --bgColor-canvas-inset: #010409;
+  --fgColor-default: #e6edf3;
+  --fgColor-muted: #7d8590;
+  --fgColor-accent: #58a6ff;
+  --borderColor-default: #30363d;
+  --borderColor-muted: #21262d;
+  --fgColor-success: #3fb950;
+  --fgColor-done: #a371f7;
+  --fgColor-danger: #f85149;
+  
   // Re-apply base styles that Primer normally sets on body
   // Since we are inside a div, the body selectors in Primer won't match effectively
   background-color: var(--bgColor-canvas-default);
@@ -21,4 +35,28 @@
     margin-top: 0;
     margin-bottom: 0;
   }
+
+  // GitHub-style scrollbar for scoped containers
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(99, 110, 123, 0.4);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(99, 110, 123, 0.6);
+  }
+
+  // Firefox scrollbar
+  scrollbar-width: thin;
+  scrollbar-color: rgba(99, 110, 123, 0.4) transparent;
 }
+
