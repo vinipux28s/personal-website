@@ -1509,6 +1509,29 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
               )}
             </div>
 
+            {/* Select All Banner - Shows when all visible items are selected */}
+            {selectedIssues.size > 0 && selectedIssues.size === displayedComments.length && displayedComments.length < filteredComments.length && (
+              <div
+                className="px-4 py-2 text-sm bg-[var(--bgColor-attention-subtle)] border-b border-[var(--borderColor-default)] flex items-center justify-between flex-shrink-0"
+              >
+                <Text className="text-[var(--fgColor-default)]">
+                  All <strong>{displayedComments.length}</strong> visible issues on this page are selected.
+                </Text>
+                <Button
+                  variant="invisible"
+                  size="small"
+                  onClick={() => {
+                    // Select all filtered items (simulating "select all in database")
+                    setSelectedIssues(new Set(filteredComments.map(c => c.id)));
+                    toast.success(`Selected all ${filteredComments.length} issues matching current filters`);
+                  }}
+                  className="text-[var(--fgColor-accent)] hover:underline"
+                >
+                  Select all <strong>{filteredComments.length}</strong> issues matching filters
+                </Button>
+              </div>
+            )}
+
             {/* Scrollable Content Area */}
             <div className="flex-1 overflow-y-auto">
               {filteredComments.length === 0 ? (
