@@ -58,5 +58,9 @@
   // Firefox scrollbar
   scrollbar-width: thin;
   scrollbar-color: rgba(99, 110, 123, 0.4) transparent;
+
+  // Ensure ActionMenu overlays render correctly with portals
+  // Primer React ActionMenu uses Anchored Overlay which handles z-index and portals internally
+  // The isolation: isolate creates a stacking context but portals render outside this scope
 }
 
