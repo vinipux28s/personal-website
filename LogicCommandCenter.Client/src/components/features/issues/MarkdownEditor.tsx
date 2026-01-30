@@ -1,8 +1,8 @@
 import { useState, useRef } from 'react';
 import { 
-  Bold, Italic, Code, Link as LinkIcon,
-  List, ListOrdered, Heading1, Heading2, Heading3
-} from 'lucide-react';
+  BoldIcon, ItalicIcon, CodeIcon, LinkIcon,
+  ListUnorderedIcon, ListOrderedIcon
+} from '@primer/octicons-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -88,15 +88,15 @@ export function MarkdownEditor({
   };
 
   return (
-    <div className={`border border-[#30363d] rounded-lg overflow-hidden bg-[#0d1117] ${className}`}>
-      <div className="flex items-center border-b border-[#30363d] bg-[#161b22]">
+    <div className={`border border-[var(--borderColor-default)] rounded-lg overflow-hidden bg-[var(--bgColor-canvas-default)] ${className}`}>
+      <div className="flex items-center border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-subtle)]">
         <button
           type="button"
           onClick={() => setShowPreview(false)}
           className={`px-4 py-2 text-sm transition-colors border-b-2 ${
             !showPreview 
-              ? 'border-[#fd8c73] text-white' 
-              : 'border-transparent text-gray-400 hover:text-white'
+              ? 'border-[var(--underlineNav-borderColor-active)] text-[var(--fgColor-default)]' 
+              : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
           }`}
         >
           Write
@@ -106,8 +106,8 @@ export function MarkdownEditor({
           onClick={() => setShowPreview(true)}
           className={`px-4 py-2 text-sm transition-colors border-b-2 ${
             showPreview 
-              ? 'border-[#fd8c73] text-white' 
-              : 'border-transparent text-gray-400 hover:text-white'
+              ? 'border-[var(--underlineNav-borderColor-active)] text-[var(--fgColor-default)]' 
+              : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
           }`}
         >
           Preview
@@ -117,17 +117,17 @@ export function MarkdownEditor({
       {!showPreview ? (
         <>
           {/* Formatting Toolbar */}
-          <div className="flex items-center gap-0.5 p-2 border-b border-[#30363d] bg-[#0d1117] flex-wrap">
-            <button type="button" onClick={handleBold} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors" title="Bold"><Bold className="h-4 w-4" /></button>
-            <button type="button" onClick={handleItalic} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors" title="Italic"><Italic className="h-4 w-4" /></button>
-            <button type="button" onClick={handleCode} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors" title="Code"><Code className="h-4 w-4" /></button>
-            <button type="button" onClick={handleLink} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors" title="Link"><LinkIcon className="h-4 w-4" /></button>
-            <div className="w-px h-5 bg-[#30363d] mx-1" />
-            <button type="button" onClick={handleHeading1} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors font-bold text-xs" title="Heading 1">H1</button>
-            <button type="button" onClick={handleHeading2} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors font-bold text-xs" title="Heading 2">H2</button>
-            <button type="button" onClick={handleHeading3} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors font-bold text-xs" title="Heading 3">H3</button>
-            <button type="button" onClick={handleUnorderedList} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors" title="Unordered List"><List className="h-4 w-4" /></button>
-            <button type="button" onClick={handleOrderedList} className="p-1.5 rounded hover:bg-[#21262d] text-gray-400 hover:text-white transition-colors" title="Ordered List"><ListOrdered className="h-4 w-4" /></button>
+          <div className="flex items-center gap-0.5 p-2 border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-default)] flex-wrap">
+            <button type="button" onClick={handleBold} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors" title="Bold"><BoldIcon className="h-4 w-4" /></button>
+            <button type="button" onClick={handleItalic} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors" title="Italic"><ItalicIcon className="h-4 w-4" /></button>
+            <button type="button" onClick={handleCode} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors" title="Code"><CodeIcon className="h-4 w-4" /></button>
+            <button type="button" onClick={handleLink} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors" title="Link"><LinkIcon className="h-4 w-4" /></button>
+            <div className="w-px h-5 bg-[var(--borderColor-default)] mx-1" />
+            <button type="button" onClick={handleHeading1} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors font-bold text-xs" title="Heading 1">H1</button>
+            <button type="button" onClick={handleHeading2} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors font-bold text-xs" title="Heading 2">H2</button>
+            <button type="button" onClick={handleHeading3} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors font-bold text-xs" title="Heading 3">H3</button>
+            <button type="button" onClick={handleUnorderedList} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors" title="Unordered List"><ListUnorderedIcon className="h-4 w-4" /></button>
+            <button type="button" onClick={handleOrderedList} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors" title="Ordered List"><ListOrderedIcon className="h-4 w-4" /></button>
           </div>
           <textarea
             ref={textareaRef}
@@ -136,20 +136,20 @@ export function MarkdownEditor({
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={handleKeyDownInternal}
             style={{ minHeight }}
-            className="w-full bg-[#0d1117] px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none resize-y font-mono"
+            className="w-full bg-[var(--bgColor-canvas-default)] px-3 py-2 text-sm text-[var(--fgColor-default)] placeholder-[var(--fgColor-muted)] focus:outline-none resize-y font-mono"
           />
         </>
       ) : (
-        <div className="p-4 prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[#161b22] prose-pre:border prose-pre:border-[#30363d] prose-ul:list-disc prose-ol:list-decimal prose-ul:pl-4 prose-ol:pl-4" style={{ minHeight }}>
+        <div className="p-4 prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[var(--bgColor-canvas-subtle)] prose-pre:border prose-pre:border-[var(--borderColor-default)] prose-ul:list-disc prose-ol:list-decimal prose-ul:pl-4 prose-ol:pl-4" style={{ minHeight }}>
           {value ? (
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{value}</ReactMarkdown>
           ) : (
-            <span className="text-gray-500 italic">Nothing to preview</span>
+            <span className="text-[var(--fgColor-muted)] italic">Nothing to preview</span>
           )}
         </div>
       )}
-      <div className="bg-[#0d1117] px-2 py-1 border-t border-[#30363d] flex justify-end">
-         <a href="https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax" target="_blank" rel="noopener noreferrer" className="text-xs text-gray-500 hover:text-[#58a6ff]">
+      <div className="bg-[var(--bgColor-canvas-default)] px-2 py-1 border-t border-[var(--borderColor-default)] flex justify-end">
+         <a href="https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax" target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--fgColor-muted)] hover:text-[var(--fgColor-accent)]">
             Markdown supported
          </a>
       </div>
