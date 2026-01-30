@@ -60,10 +60,6 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-interface FeedbackSectionProps {
-  maxInitialComments?: number;
-}
-
 // Helper to parse search query
 interface ParsedQuery {
   status?: 'open' | 'closed';
@@ -120,7 +116,7 @@ const buildQueryString = (query: ParsedQuery): string => {
   return parts.join(' ');
 };
 
-export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps) {
+export function FeedbackSection() {
   const { isAdmin } = useAdmin();
   const { user, login, logout, token } = useAuth();
 
@@ -136,7 +132,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [content, setContent] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showForm, setShowForm] = useState(false);
-  const [showAllComments, setShowAllComments] = useState(false);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>(['feedback']);
 
@@ -1364,12 +1359,12 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                             </ActionMenu.Button>
                             <ActionMenu.Overlay>
                               <ActionList>
-                                {projectsData.map(project => (
+                                {getUniqueProjects().map(project => (
                                   <ActionList.Item 
-                                    key={project.id} 
-                                    onSelect={() => handleBulkProjectUpdate(project.title)}
+                                    key={project} 
+                                    onSelect={() => handleBulkProjectUpdate(project)}
                                   >
-                                    {project.title}
+                                    {project}
                                   </ActionList.Item>
                                 ))}
                               </ActionList>
