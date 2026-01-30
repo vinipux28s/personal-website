@@ -1504,6 +1504,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                       key={comment.id}
                       comment={comment}
                       formatDate={formatDate}
+                      isFirst={index === 0}
                       isLast={index === displayedComments.length - 1}
                       onClick={setSelectedIssue}
                       isSelected={selectedIssues.has(comment.id)}
@@ -1555,6 +1556,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 interface CommentCardProps {
   comment: Comment;
   formatDate: (date: string) => string;
+  isFirst?: boolean;
   isLast?: boolean;
   onClick: (comment: Comment) => void;
   isSelected?: boolean;
@@ -1564,6 +1566,7 @@ interface CommentCardProps {
 function CommentCard({
   comment,
   formatDate,
+  isFirst = false,
   isLast = false,
   onClick,
   isSelected = false,
@@ -1616,7 +1619,8 @@ function CommentCard({
         className="transition-colors duration-150 relative"
         style={{
           backgroundColor: isSelected ? 'var(--bgColor-canvas-subtle)' : 'var(--bgColor-canvas-default)',
-          borderBottom: '1px solid var(--borderColor-muted)'
+          border: '1px solid var(--borderColor-default)',
+          borderTop: isFirst ? '1px solid var(--borderColor-default)' : 'none'
         }}
         onMouseEnter={(e) => {
             if (!isSelected) e.currentTarget.style.backgroundColor = 'var(--bgColor-canvas-subtle)';
