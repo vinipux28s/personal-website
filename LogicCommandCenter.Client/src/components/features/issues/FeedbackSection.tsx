@@ -1602,36 +1602,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
                       </div>
 
-                      {/* Milestones (Placeholder) */}
-                      <div className="relative">
-                          <ActionMenu>
-                            <ActionMenu.Button
-                              as="button"
-                              className="text-sm text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] bg-transparent border-none cursor-pointer flex items-center gap-1"
-                            >
-                              Milestones
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay width="medium">
-                              <div className="flex flex-col">
-                                <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
-                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by milestone</div>
-                                  <TextInput
-                                    placeholder="Filter milestones"
-                                    aria-label="Filter milestones"
-                                    block
-                                    style={{ width: '100%' }}
-                                  />
-                                </div>
-                                <ActionList>
-                                  <ActionList.Item disabled>No milestones found</ActionList.Item>
-                                </ActionList>
-                              </div>
-                            </ActionMenu.Overlay>
-                          </ActionMenu>
-
-                      </div>
-
                       {/* Assignee */}
                       <div className="relative">
                           <ActionMenu>
