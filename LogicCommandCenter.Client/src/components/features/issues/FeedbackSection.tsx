@@ -13,7 +13,6 @@ import {
   ActionList,
   FormControl,
   Checkbox,
-  Pagination,
 } from '@primer/react';
 import {
   SearchIcon,
@@ -23,21 +22,13 @@ import {
   SmileyIcon,
   IssueOpenedIcon,
   IssueClosedIcon,
-  SignInIcon,
   SignOutIcon,
-  PinIcon,
-  TriangleDownIcon,
-  GearIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
 } from '@primer/octicons-react';
 import '@primer/css/dist/markdown.css';
 
 import { useState, useRef, useEffect, useCallback, createContext, useContext } from 'react';
 import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { apiConfig } from '../../../api';
 import { useAuth } from '../../../context/AuthContext';
 
@@ -145,7 +136,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [showForm, setShowForm] = useState(false);
   const [showAllComments, setShowAllComments] = useState(false);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
-  const [selectedAssignee, setSelectedAssignee] = useState<string>('');
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>(['feedback']);
 
@@ -155,7 +145,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [selectedIssues, setSelectedIssues] = useState<Set<number>>(new Set());
   const [sortBy, setSortBy] = useState<'created' | 'updated' | 'comments' | 'reactions' | 'best'>('created');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [reactionFilter, setReactionFilter] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -173,7 +162,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
   const sectionRef = useRef<HTMLDivElement>(null);
 
-  const { comments, setComments, activeConnections, isConnected } = useGuestbookHub({
+  const { comments, setComments } = useGuestbookHub({
     autoConnect: true,
   });
 
@@ -1491,7 +1480,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                     handleSearchInput('');
                     setQueryString('');
                   }}
-                  variant="outline"
+                  variant="default"
                 >
                   Clear current search
                 </Button>
