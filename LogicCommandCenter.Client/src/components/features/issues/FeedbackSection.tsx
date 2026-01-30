@@ -287,39 +287,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     }
   }, [openDropdown]);
 
-  // Infinite scroll with IntersectionObserver
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const target = entries[0];
-        if (target.isIntersecting && !isLoadingMore && visibleCount < filteredComments.length) {
-          setIsLoadingMore(true);
-          // Simulate loading delay for smooth UX
-          setTimeout(() => {
-            setVisibleCount(prev => Math.min(prev + 20, filteredComments.length));
-            setIsLoadingMore(false);
-          }, 300);
-        }
-      },
-      { threshold: 0.1, rootMargin: '100px' }
-    );
-
-    if (loadMoreRef.current) {
-      observer.observe(loadMoreRef.current);
-    }
-
-    return () => {
-      if (loadMoreRef.current) {
-        observer.unobserve(loadMoreRef.current);
-      }
-    };
-  }, [visibleCount, filteredComments.length, isLoadingMore]);
-
-  // Reset visible count when filters change
-  useEffect(() => {
-    setVisibleCount(20);
-  }, [queryString, sortBy, sortOrder]);
-
   // Close menus when clicking outside
   // useEffect(() => {
   //   const handleClickOutside = (event: MouseEvent) => {
@@ -810,6 +777,39 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   // Use visibleCount for infinite scroll instead of showAllComments toggle
   const displayedComments = filteredComments.slice(0, visibleCount);
   const hasMoreComments = filteredComments.length > visibleCount;
+
+  // Infinite scroll with IntersectionObserver
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const target = entries[0];
+        if (target.isIntersecting && !isLoadingMore && visibleCount < filteredComments.length) {
+          setIsLoadingMore(true);
+          // Simulate loading delay for smooth UX
+          setTimeout(() => {
+            setVisibleCount(prev => Math.min(prev + 20, filteredComments.length));
+            setIsLoadingMore(false);
+          }, 300);
+        }
+      },
+      { threshold: 0.1, rootMargin: '100px' }
+    );
+
+    if (loadMoreRef.current) {
+      observer.observe(loadMoreRef.current);
+    }
+
+    return () => {
+      if (loadMoreRef.current) {
+        observer.unobserve(loadMoreRef.current);
+      }
+    };
+  }, [visibleCount, filteredComments.length, isLoadingMore]);
+
+  // Reset visible count when filters change
+  useEffect(() => {
+    setVisibleCount(20);
+  }, [queryString, sortBy, sortOrder]);
 
   return (
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
