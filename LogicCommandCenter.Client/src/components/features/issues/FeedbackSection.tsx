@@ -951,7 +951,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                 <TextInput
                   ref={searchInputRef}
                   leadingVisual={SearchIcon}
-                  sx={{
+                  style={{
                     borderRadius: '6px',
                     backgroundColor: 'var(--bgColor-canvas-inset)'
                   }}
@@ -1176,7 +1176,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                                     block
                                     onChange={(e) => setAuthorFilter(e.target.value)}
                                     value={authorFilter}
-                                    sx={{ width: '100%' }}
+                                    style={{ width: '100%' }}
                                   />
                                 </div>
                                 <ActionList selectionVariant="multiple">
@@ -1235,7 +1235,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                                     block
                                     onChange={(e) => setLabelFilter(e.target.value)}
                                     value={labelFilter}
-                                    sx={{ width: '100%' }}
+                                    style={{ width: '100%' }}
                                   />
                                 </div>
                                 <ActionList selectionVariant="multiple">
@@ -1297,7 +1297,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                                     block
                                     onChange={(e) => setProjectFilter(e.target.value)}
                                     value={projectFilter}
-                                    sx={{ width: '100%' }}
+                                    style={{ width: '100%' }}
                                   />
                                 </div>
                                 <ActionList selectionVariant="multiple">
@@ -1351,7 +1351,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                                     placeholder="Filter milestones"
                                     aria-label="Filter milestones"
                                     block
-                                    sx={{ width: '100%' }}
+                                    style={{ width: '100%' }}
                                   />
                                 </div>
                                 <ActionList>
@@ -1383,7 +1383,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                                     block
                                     onChange={(e) => setAssigneeFilter(e.target.value)}
                                     value={assigneeFilter}
-                                    sx={{ width: '100%' }}
+                                    style={{ width: '100%' }}
                                   />
                                 </div>
                                 <ActionList selectionVariant="multiple">
