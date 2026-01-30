@@ -927,10 +927,17 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
             )}
           </AnimatePresence>
 
-          {/* Comments/Issues List - GitHub Style */}
-          <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--borderColor-default)', backgroundColor: 'var(--bgColor-canvas-default)' }}>
-            {/* GitHub-Style Search Bar */}
-            <div style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: 'var(--bgColor-canvas-default)' }}>
+          {/* Feedback Section Title */}
+          <Heading as="h2" className="text-3xl font-bold text-[var(--fgColor-default)] mb-6">
+            Feedback
+          </Heading>
+
+          {/* Fixed Height Container with Internal Scrolling */}
+          <div className="h-[600px] max-h-[80vh] flex flex-col">
+            {/* Comments/Issues List - GitHub Style */}
+            <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--borderColor-default)', backgroundColor: 'var(--bgColor-canvas-default)', display: 'flex', flexDirection: 'column', height: '100%' }}>
+              {/* GitHub-Style Search Bar */}
+              <div style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: 'var(--bgColor-canvas-default)', flexShrink: 0 }}>
               {/* Search Input */}
               <div className="flex-1 relative">
                 <TextInput
@@ -1463,9 +1470,11 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
               )}
             </div>
 
-            {filteredComments.length === 0 ? (
-              /* No Results View - GitHub Style */
-              <div className="py-16 px-8 text-center bg-[#0d1117]">
+            {/* Scrollable Content Area */}
+            <div className="flex-1 overflow-y-auto">
+              {filteredComments.length === 0 ? (
+                /* No Results View - GitHub Style */
+                <div className="py-16 px-8 text-center bg-[#0d1117]">
                 <SearchIcon size={48} className="text-[#484f58] mx-auto mb-4" />
                 <Heading as="h3" className="text-2xl mb-2 text-white">No results matched your search.</Heading>
                 <Text className="text-[#7d8590] block mb-6">
@@ -1506,12 +1515,14 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
 
             {/* Load More Button */}
             {hasMoreComments && (
-              <div className="border-t border-[#30363d] px-4 py-3">
+              <div className="border-t border-[#30363d] px-4 py-3 flex-shrink-0">
                 <Button variant="invisible" className="w-full text-[#58a6ff] hover:underline text-sm" onClick={() => setShowAllComments(true)}>
                   View all issues
                 </Button>
               </div>
             )}
+            </div>
+          </div>
           </div>
 
           {/* Issue Detail Modal */}
