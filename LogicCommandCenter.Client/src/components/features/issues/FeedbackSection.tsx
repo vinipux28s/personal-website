@@ -23,6 +23,8 @@ import {
   IssueOpenedIcon,
   IssueClosedIcon,
   SignOutIcon,
+  TriangleDownIcon,
+  PinIcon,
 } from '@primer/octicons-react';
 import '@primer/css/dist/markdown.css';
 
@@ -136,7 +138,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [showForm, setShowForm] = useState(false);
   const [showAllComments, setShowAllComments] = useState(false);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
-  const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
   const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>(['feedback']);
 
   // Search/Filter state  
@@ -754,13 +755,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
           comparison = (a.replies?.length || 0) - (b.replies?.length || 0);
           break;
         case 'reactions':
-          if (reactionFilter) {
-            const aCount = (a.reactions?.filter(r => r.emoji === reactionFilter).length || 0);
-            const bCount = (b.reactions?.filter(r => r.emoji === reactionFilter).length || 0);
-            comparison = aCount - bCount;
-          } else {
-            comparison = (a.reactions?.length || 0) - (b.reactions?.length || 0);
-          }
+          comparison = (a.reactions?.length || 0) - (b.reactions?.length || 0);
           break;
         case 'best':
           // Best match: combination of recent and comments
