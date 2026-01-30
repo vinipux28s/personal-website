@@ -1,6 +1,5 @@
 // Primer React imports
 import {
-  Box,
   Heading,
   Text,
   Button,
@@ -38,11 +37,13 @@ import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { apiConfig } from '../../../config/api';
-import { useAuth } from '../../../contexts/AuthContext';
+import { apiConfig } from '../../../api';
+import { useAuth } from '../../../context/AuthContext';
+
+
 import { IssueDetailModal } from './IssueDetailModal';
-import { useGuestbookHub } from '../../../hooks/useGuestbookHub';
-import { Comment, CreateCommentRequest, AddReactionRequest, UpdateStatusRequest, CommentStatus, CommentLabel } from '../../../types/guestbook';
+import type { Comment, CreateCommentRequest, AddReactionRequest, UpdateStatusRequest, CommentStatus, CommentLabel } from '../../../types/guestbook';
+import { useGuestbookHub } from '../../../api/guestbookHub';
 
 // Admin context
 interface AdminContextType {
