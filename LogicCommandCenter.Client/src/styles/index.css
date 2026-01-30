@@ -1,4 +1,5 @@
 @import './fonts.css';
+@import '@primer/css/dist/primer.css';
 @import './tailwind.css';
 @import './theme.css';
 
