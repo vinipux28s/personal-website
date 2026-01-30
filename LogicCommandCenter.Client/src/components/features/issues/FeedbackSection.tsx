@@ -1489,7 +1489,6 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                       comment={comment}
                       formatDate={formatDate}
                       isFirst={index === 0}
-                      isLast={index === displayedComments.length - 1}
                       onClick={setSelectedIssue}
                       isSelected={selectedIssues.has(comment.id)}
                       onSelectChange={(checked) => {
@@ -1541,7 +1540,6 @@ interface CommentCardProps {
   comment: Comment;
   formatDate: (date: string) => string;
   isFirst?: boolean;
-  isLast?: boolean;
   onClick: (comment: Comment) => void;
   isSelected?: boolean;
   onSelectChange?: (selected: boolean) => void;
@@ -1551,7 +1549,6 @@ function CommentCard({
   comment,
   formatDate,
   isFirst = false,
-  isLast = false,
   onClick,
   isSelected = false,
   onSelectChange,
