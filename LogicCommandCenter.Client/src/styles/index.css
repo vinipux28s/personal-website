@@ -1,5 +1,10 @@
 @import './fonts.css';
-@import '@primer/css/dist/primer.css';
+
+/* Primer CSS in its own layer to prevent conflicts with Tailwind */
+@layer primer {
+  @import '@primer/css/dist/primer.css';
+}
+
 @import './tailwind.css';
 @import './theme.css';
 
