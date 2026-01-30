@@ -161,6 +161,11 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const [projectFilter, setProjectFilter] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState('');
 
+  // Infinite scroll state
+  const [visibleCount, setVisibleCount] = useState(20);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+
   const sectionRef = useRef<HTMLDivElement>(null);
 
   const { comments, setComments } = useGuestbookHub({
@@ -281,6 +286,39 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
       return () => document.removeEventListener('mousedown', handleClickOutside);
     }
   }, [openDropdown]);
+
+  // Infinite scroll with IntersectionObserver
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const target = entries[0];
+        if (target.isIntersecting && !isLoadingMore && visibleCount < filteredComments.length) {
+          setIsLoadingMore(true);
+          // Simulate loading delay for smooth UX
+          setTimeout(() => {
+            setVisibleCount(prev => Math.min(prev + 20, filteredComments.length));
+            setIsLoadingMore(false);
+          }, 300);
+        }
+      },
+      { threshold: 0.1, rootMargin: '100px' }
+    );
+
+    if (loadMoreRef.current) {
+      observer.observe(loadMoreRef.current);
+    }
+
+    return () => {
+      if (loadMoreRef.current) {
+        observer.unobserve(loadMoreRef.current);
+      }
+    };
+  }, [visibleCount, filteredComments.length, isLoadingMore]);
+
+  // Reset visible count when filters change
+  useEffect(() => {
+    setVisibleCount(20);
+  }, [queryString, sortBy, sortOrder]);
 
   // Close menus when clicking outside
   // useEffect(() => {
@@ -769,8 +807,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
       return sortOrder === 'asc' ? comparison : -comparison;
     });
 
-  const displayedComments = showAllComments ? filteredComments : filteredComments.slice(0, maxInitialComments);
-  const hasMoreComments = filteredComments.length > maxInitialComments;
+  // Use visibleCount for infinite scroll instead of showAllComments toggle
+  const displayedComments = filteredComments.slice(0, visibleCount);
+  const hasMoreComments = filteredComments.length > visibleCount;
 
   return (
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
@@ -1510,15 +1549,17 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                     />
                   ))}
                 </AnimatePresence>
-              </div>
-            )}
-
-            {/* Load More Button */}
-            {hasMoreComments && (
-              <div className="border-t border-[#30363d] px-4 py-3 flex-shrink-0">
-                <Button variant="invisible" className="w-full text-[#58a6ff] hover:underline text-sm" onClick={() => setShowAllComments(true)}>
-                  View all issues
-                </Button>
+                
+                {/* Intersection Observer Target for Infinite Scroll */}
+                {hasMoreComments && (
+                  <div ref={loadMoreRef} className="py-4 text-center">
+                    {isLoadingMore && (
+                      <Text className="text-sm text-[var(--fgColor-muted)]">
+                        Loading more issues...
+                      </Text>
+                    )}
+                  </div>
+                )}
               </div>
             )}
             </div>
