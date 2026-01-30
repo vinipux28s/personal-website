@@ -15,7 +15,6 @@ import {
   Checkbox,
   Pagination,
 } from '@primer/react';
-import { Box } from '@primer/react/deprecated';
 import {
   SearchIcon,
   XIcon,
@@ -944,9 +943,9 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
           </AnimatePresence>
 
           {/* Comments/Issues List - GitHub Style */}
-          <Box sx={{ borderRadius: 2, overflow: 'hidden', borderWidth: 1, borderStyle: 'solid', borderColor: 'border.default', bg: 'canvas.default' }}>
+          <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--borderColor-default)', backgroundColor: 'var(--bgColor-canvas-default)' }}>
             {/* GitHub-Style Search Bar */}
-            <Box sx={{ px: 3, py: 3, display: 'flex', alignItems: 'center', gap: 2, bg: 'canvas.default' }}>
+            <div style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: 'var(--bgColor-canvas-default)' }}>
               {/* Search Input */}
               <div className="flex-1 relative">
                 <TextInput
@@ -1049,22 +1048,17 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
               >
                 New issue
               </Button>
-            </Box>
+            </div>
 
             {/* Filter Toolbar - GitHub Grey Header */}
-            <Box
-              sx={{
-                px: 3,
-                py: 2,
+            <div
+              style={{
+                padding: '8px 16px',
                 display: 'flex',
                 alignItems: 'center',
-                bg: 'canvas.subtle',
-                borderBottomWidth: 1,
-                borderBottomStyle: 'solid',
-                borderBottomColor: 'border.default',
-                borderTopWidth: 1,
-                borderTopStyle: 'solid',
-                borderTopColor: 'border.default'
+                backgroundColor: 'var(--bgColor-canvas-subtle)',
+                borderBottom: '1px solid var(--borderColor-default)',
+                borderTop: '1px solid var(--borderColor-default)'
               }}
             >
               {/* Selection Checkbox */}
@@ -1503,7 +1497,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                 </Button>
               </div>
             ) : (
-              <div className="bg-[#0d1117]">
+              <div style={{ backgroundColor: 'var(--bgColor-canvas-default)' }}>
                 <AnimatePresence>
                   {displayedComments.map((comment, index) => (
                     <CommentCard
@@ -1619,15 +1613,16 @@ function CommentCard({
       transition={{ duration: 0.3, ease: 'easeOut' }}
     >
       <div
-        className={`${!isLast ? 'border-b border-[var(--borderColor-muted)]' : ''} transition-colors duration-150 relative`}
+        className="transition-colors duration-150 relative"
         style={{
-          backgroundColor: isSelected ? 'var(--bgColor-canvas-subtle)' : 'transparent',
+          backgroundColor: isSelected ? 'var(--bgColor-canvas-subtle)' : 'var(--bgColor-canvas-default)',
+          borderBottom: '1px solid var(--borderColor-muted)'
         }}
         onMouseEnter={(e) => {
             if (!isSelected) e.currentTarget.style.backgroundColor = 'var(--bgColor-canvas-subtle)';
         }}
         onMouseLeave={(e) => {
-            if (!isSelected) e.currentTarget.style.backgroundColor = 'transparent';
+            if (!isSelected) e.currentTarget.style.backgroundColor = 'var(--bgColor-canvas-default)';
         }}
       >
         <div className="flex gap-2 px-4 py-2 items-start">
