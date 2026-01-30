@@ -971,8 +971,8 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
             Feedback
           </Heading>
 
-          {/* Fixed Height Container with Internal Scrolling */}
-          <div className="h-[600px] max-h-[80vh] flex flex-col">
+          {/* Fixed Height Container with Internal Scrolling - Responsive */}
+          <div className="h-[400px] sm:h-[500px] md:h-[600px] max-h-[80vh] flex flex-col">
             {/* Comments/Issues List - GitHub Style */}
             <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--borderColor-default)', backgroundColor: 'var(--bgColor-canvas-default)', display: 'flex', flexDirection: 'column', height: '100%' }}>
               {/* GitHub-Style Search Bar */}
