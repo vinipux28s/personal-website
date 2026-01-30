@@ -62,5 +62,13 @@
   // Ensure ActionMenu overlays render correctly with portals
   // Primer React ActionMenu uses Anchored Overlay which handles z-index and portals internally
   // The isolation: isolate creates a stacking context but portals render outside this scope
+  
+  // Fix ActionMenu overlay backgrounds
+  [role="menu"],
+  [data-overlay-container="true"] {
+    background-color: var(--bgColor-canvas-default) !important;
+    border: 1px solid var(--borderColor-default) !important;
+    box-shadow: 0 8px 24px rgba(140, 149, 159, 0.2) !important;
+  }
 }
 

@@ -287,6 +287,33 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     }
   }, [openDropdown]);
 
+  // Scroll-to-anchor functionality
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash;
+      if (hash === '#feedback-section' || hash === '#feedback') {
+        setTimeout(() => {
+          const element = document.getElementById('feedback-section');
+          if (element) {
+            const offset = 80;
+            const elementPosition = element.getBoundingClientRect().top;
+            const offsetPosition = elementPosition + window.pageYOffset - offset;
+
+            window.scrollTo({
+              top: offsetPosition,
+              behavior: 'smooth'
+            });
+          }
+        }, 100);
+      }
+    };
+
+    handleHashChange();
+    window.addEventListener('hashchange', handleHashChange);
+    
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
   // Close menus when clicking outside
   // useEffect(() => {
   //   const handleClickOutside = (event: MouseEvent) => {
@@ -579,10 +606,10 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   };
 
   const toggleSelectAll = () => {
-    if (selectedIssues.size === displayedComments.length) {
+    if (selectedIssues.size === filteredComments.length) {
       setSelectedIssues(new Set());
     } else {
-      setSelectedIssues(new Set(displayedComments.map(c => c.id)));
+      setSelectedIssues(new Set(filteredComments.map(c => c.id)));
     }
   };
 
@@ -619,6 +646,114 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
     } catch (error: any) {
       console.error('Failed to bulk update issues:', error);
       toast.error(error.message || 'Failed to update issues');
+    }
+  };
+
+  const handleBulkLabelUpdate = async (action: 'add' | 'remove', label: CommentLabel) => {
+    const issueIds = Array.from(selectedIssues);
+    try {
+      for (const issueId of issueIds) {
+        const issue = comments.find(c => c.id === issueId);
+        if (!issue) continue;
+        
+        let newLabels = [...(issue.labels || [])];
+        if (action === 'add' && !newLabels.includes(label)) {
+          newLabels.push(label);
+        } else if (action === 'remove') {
+          newLabels = newLabels.filter(l => l !== label);
+        }
+        
+        const response = await fetch(`${apiConfig.baseUrl}/api/comments/${issueId}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ labels: newLabels })
+        });
+
+        if (!response.ok) throw new Error('Failed to update labels');
+      }
+
+      const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
+      if (commentsResponse.ok) {
+        const data = await commentsResponse.json();
+        setComments(data);
+      }
+
+      toast.success(`Labels ${action === 'add' ? 'added to' : 'removed from'} ${issueIds.length} issues`);
+      setSelectedIssues(new Set());
+    } catch (error: any) {
+      console.error('Failed to update labels:', error);
+      toast.error('Failed to update labels');
+    }
+  };
+
+  const handleBulkAssigneeUpdate = async (assigneeId: string, assigneeName: string) => {
+    const issueIds = Array.from(selectedIssues);
+    try {
+      for (const issueId of issueIds) {
+        const response = await fetch(`${apiConfig.baseUrl}/api/comments/${issueId}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ assigneeId, assigneeName })
+        });
+
+        if (!response.ok) throw new Error('Failed to update assignee');
+      }
+
+      const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
+      if (commentsResponse.ok) {
+        const data = await commentsResponse.json();
+        setComments(data);
+      }
+
+      toast.success(`Assignee updated for ${issueIds.length} issues`);
+      setSelectedIssues(new Set());
+    } catch (error: any) {
+      console.error('Failed to update assignee:', error);
+      toast.error('Failed to update assignee');
+    }
+  };
+
+  const handleBulkProjectUpdate = async (project: string) => {
+    const issueIds = Array.from(selectedIssues);
+    try {
+      for (const issueId of issueIds) {
+        const issue = comments.find(c => c.id === issueId);
+        if (!issue) continue;
+        
+        const newProjects = [...(issue.projects || [])];
+        if (!newProjects.includes(project)) {
+          newProjects.push(project);
+        }
+        
+        const response = await fetch(`${apiConfig.baseUrl}/api/comments/${issueId}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ projects: newProjects })
+        });
+
+        if (!response.ok) throw new Error('Failed to update project');
+      }
+
+      const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
+      if (commentsResponse.ok) {
+        const data = await commentsResponse.json();
+        setComments(data);
+      }
+
+      toast.success(`Project added to ${issueIds.length} issues`);
+      setSelectedIssues(new Set());
+    } catch (error: any) {
+      console.error('Failed to update project:', error);
+      toast.error('Failed to update project');
     }
   };
 
@@ -966,10 +1101,31 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
             )}
           </AnimatePresence>
 
-          {/* Feedback Section Title */}
-          <Heading as="h2" className="text-3xl font-bold text-[var(--fgColor-default)] mb-6">
-            Feedback
-          </Heading>
+          {/* Feedback Section Header with Title and Login/Avatar */}
+          <div className="flex items-center justify-between mb-6">
+            <Heading as="h2" className="text-3xl font-bold text-[var(--fgColor-default)]">
+              Feedback
+            </Heading>
+            
+            {/* Login/Avatar Section */}
+            <div className="flex items-center gap-3">
+              {!user ? (
+                <Button variant="default" size="small" onClick={() => login('github')}>
+                  <MarkGithubIcon size={16} />
+                  Sign in with GitHub
+                </Button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Avatar
+                    src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
+                    alt={user.name}
+                    size={32}
+                  />
+                  <Text className="text-sm font-medium text-[var(--fgColor-default)]">{user.name}</Text>
+                </div>
+              )}
+            </div>
+          </div>
 
           {/* Fixed Height Container with Internal Scrolling - Responsive */}
           <div className="h-[400px] sm:h-[500px] md:h-[600px] max-h-[80vh] flex flex-col">
@@ -1096,8 +1252,8 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
               <div className="flex items-center mr-4">
                 {filteredComments.length > 0 && (
                   <Checkbox
-                     checked={selectedIssues.size > 0 && selectedIssues.size === displayedComments.length}
-                     indeterminate={selectedIssues.size > 0 && selectedIssues.size < displayedComments.length}
+                     checked={selectedIssues.size > 0 && selectedIssues.size === filteredComments.length}
+                     indeterminate={selectedIssues.size > 0 && selectedIssues.size < filteredComments.length}
                      onChange={toggleSelectAll}
                      aria-label="Select all issues"
                   />
@@ -1119,6 +1275,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                           {selectedIssues.size} selected
                         </Text>
                         <div className="flex items-center gap-2">
+                          {/* Mark as (Status) */}
                           <ActionMenu>
                             <ActionMenu.Button size="small">
                               Mark as
@@ -1134,6 +1291,87 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
                                   <IssueClosedIcon size={16} className="text-[var(--fgColor-done)]" />
                                   <span className="ml-2">Closed</span>
                                 </ActionList.Item>
+                              </ActionList>
+                            </ActionMenu.Overlay>
+                          </ActionMenu>
+
+                          {/* Label */}
+                          <ActionMenu>
+                            <ActionMenu.Button size="small">
+                              Label
+                              <TriangleDownIcon size={12} />
+                            </ActionMenu.Button>
+                            <ActionMenu.Overlay>
+                              <ActionList>
+                                <ActionList.Group title="Apply labels">
+                                  {(['bug', 'feature', 'question', 'feedback', 'suggestion', 'enhancement'] as CommentLabel[]).map(label => (
+                                    <ActionList.Item 
+                                      key={`add-${label}`} 
+                                      onSelect={() => handleBulkLabelUpdate('add', label)}
+                                    >
+                                      <span className="capitalize">{label}</span>
+                                    </ActionList.Item>
+                                  ))}
+                                </ActionList.Group>
+                                <ActionList.Divider />
+                                <ActionList.Group title="Remove labels">
+                                  {(['bug', 'feature', 'question', 'feedback', 'suggestion', 'enhancement'] as CommentLabel[]).map(label => (
+                                    <ActionList.Item 
+                                      key={`remove-${label}`} 
+                                      onSelect={() => handleBulkLabelUpdate('remove', label)}
+                                    >
+                                      <span className="capitalize text-[var(--fgColor-muted)]">Remove {label}</span>
+                                    </ActionList.Item>
+                                  ))}
+                                </ActionList.Group>
+                              </ActionList>
+                            </ActionMenu.Overlay>
+                          </ActionMenu>
+
+                          {/* Assign */}
+                          <ActionMenu>
+                            <ActionMenu.Button size="small">
+                              Assign
+                              <TriangleDownIcon size={12} />
+                            </ActionMenu.Button>
+                            <ActionMenu.Overlay>
+                              <ActionList>
+                                {comments
+                                  .map(c => c.assignee)
+                                  .filter(a => a?.name)
+                                  .filter((v, i, a) => a.findIndex(item => item?.name === v?.name) === i)
+                                  .map(assignee => (
+                                    <ActionList.Item 
+                                      key={assignee!.name} 
+                                      onSelect={() => handleBulkAssigneeUpdate(assignee!.id || '', assignee!.name)}
+                                    >
+                                      <Avatar 
+                                        src={assignee?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(assignee!.name)}&background=random`} 
+                                        size={20} 
+                                      />
+                                      <span className="ml-2">{assignee!.name}</span>
+                                    </ActionList.Item>
+                                  ))}
+                              </ActionList>
+                            </ActionMenu.Overlay>
+                          </ActionMenu>
+
+                          {/* Project */}
+                          <ActionMenu>
+                            <ActionMenu.Button size="small">
+                              Project
+                              <TriangleDownIcon size={12} />
+                            </ActionMenu.Button>
+                            <ActionMenu.Overlay>
+                              <ActionList>
+                                {projectsData.map(project => (
+                                  <ActionList.Item 
+                                    key={project.id} 
+                                    onSelect={() => handleBulkProjectUpdate(project.title)}
+                                  >
+                                    {project.title}
+                                  </ActionList.Item>
+                                ))}
                               </ActionList>
                             </ActionMenu.Overlay>
                           </ActionMenu>
@@ -1652,18 +1890,26 @@ function CommentCard({
     return stripMarkdown(titleLine.replace(/^Title:\s*/i, '')).slice(0, 100);
   };
 
-  // GitHub label colors mapping
+  // GitHub label colors mapping with opacity variations
   const getLabelStyle = (label: string) => {
-    // GitHub's exact label colors for dark theme
-    const colors: Record<string, { bg: string; text: string; border: string }> = {
-      bug: { bg: '#da3633', text: '#ffffff', border: 'transparent' },
-      suggestion: { bg: '#a371f7', text: '#ffffff', border: 'transparent' },
-      feedback: { bg: '#1f6feb', text: '#ffffff', border: 'transparent' },
-      question: { bg: '#d29922', text: '#ffffff', border: 'transparent' },
-      feature: { bg: '#2da44e', text: '#ffffff', border: 'transparent' },
-      enhancement: { bg: '#54aeff', text: '#000000', border: 'transparent' },
+    // GitHub's base colors for dark theme
+    const baseColors: Record<string, string> = {
+      bug: '#da3633',
+      enhancement: '#1a7f37',
+      feedback: '#0969da',
+      question: '#bf8700',
+      suggestion: '#8250df',
+      feature: '#1a7f37',
     };
-    return colors[label.toLowerCase()] || { bg: 'var(--bgColor-neutral-emphasis)', text: 'var(--fgColor-onEmphasis)', border: 'var(--borderColor-neutral-emphasis)' };
+    
+    const color = baseColors[label.toLowerCase()] || '#6e7681';
+    
+    // Return colors with proper opacity variations
+    return {
+      bg: `${color}15`,   // 15% opacity for background
+      text: color,         // Full color for text
+      border: `${color}40`, // 40% opacity for border
+    };
   };
 
   // GitHub-style issue list item
@@ -1688,9 +1934,9 @@ function CommentCard({
             if (!isSelected) e.currentTarget.style.backgroundColor = 'var(--bgColor-canvas-default)';
         }}
       >
-        <div className="flex gap-2 px-4 py-2 items-start">
+        <div className="flex gap-3 px-4 py-3 items-start">
           {/* Checkbox */}
-          <div className="flex-shrink-0 pt-1">
+          <div className="flex-shrink-0 pt-0.5">
             <Checkbox
               checked={isSelected}
               onChange={(e) => onSelectChange?.(e.target.checked)}
@@ -1699,7 +1945,7 @@ function CommentCard({
           </div>
 
           {/* Status Icon */}
-          <div className="flex-shrink-0 pt-1">
+          <div className="flex-shrink-0 pt-0.5">
             {isOpen ? (
               <IssueOpenedIcon size={16} className="text-[var(--fgColor-success)]" />
             ) : (

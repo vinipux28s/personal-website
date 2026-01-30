@@ -175,7 +175,7 @@ export function IssueDetailModal({
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="bg-[var(--bgColor-canvas-default)] w-full max-w-6xl rounded-xl border border-[var(--borderColor-default)] shadow-2xl flex flex-col max-h-[95vh]"
+            className="bg-[var(--bgColor-canvas-default)] w-full max-w-7xl rounded-xl border border-[var(--borderColor-default)] shadow-2xl flex flex-col max-h-[95vh]"
           >
             {/* Header */}
             <div className="px-6 pt-6 pb-4 bg-[var(--bgColor-canvas-default)] rounded-t-xl">
