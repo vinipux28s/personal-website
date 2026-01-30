@@ -44,6 +44,7 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   GearIcon,
+  TriangleDownIcon,
 } from '@primer/octicons-react';
 import '@primer/css/dist/markdown.css';
 
