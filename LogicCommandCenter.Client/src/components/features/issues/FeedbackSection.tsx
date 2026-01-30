@@ -1631,13 +1631,14 @@ function CommentCard({
 
   // GitHub label colors mapping
   const getLabelStyle = (label: string) => {
+    // GitHub's exact label colors for dark theme
     const colors: Record<string, { bg: string; text: string; border: string }> = {
-      bug: { bg: '#d73a4a', text: '#ffffff', border: '#d73a4a' },
-      suggestion: { bg: '#a371f7', text: '#ffffff', border: '#a371f7' },
-      feedback: { bg: '#0969da', text: '#ffffff', border: '#0969da' },
-      question: { bg: '#d4a72c', text: '#ffffff', border: '#d4a72c' },
-      feature: { bg: '#238636', text: '#ffffff', border: '#238636' },
-      enhancement: { bg: '#a2eeef', text: '#000000', border: '#a2eeef' },
+      bug: { bg: '#da3633', text: '#ffffff', border: 'transparent' },
+      suggestion: { bg: '#a371f7', text: '#ffffff', border: 'transparent' },
+      feedback: { bg: '#1f6feb', text: '#ffffff', border: 'transparent' },
+      question: { bg: '#d29922', text: '#ffffff', border: 'transparent' },
+      feature: { bg: '#2da44e', text: '#ffffff', border: 'transparent' },
+      enhancement: { bg: '#54aeff', text: '#000000', border: 'transparent' },
     };
     return colors[label.toLowerCase()] || { bg: 'var(--bgColor-neutral-emphasis)', text: 'var(--fgColor-onEmphasis)', border: 'var(--borderColor-neutral-emphasis)' };
   };
