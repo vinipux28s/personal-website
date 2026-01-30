@@ -1,0 +1,24 @@
+// Scoped wrapper for Primer CSS to preventing style leakage
+// This allows using Primer components only within .primer-wrapper
+
+.primer-wrapper {
+  // Isolate stacking context to protect outer styles from Primer resets
+  isolation: isolate;
+  
+  // Import the full Primer CSS bundle inside this selector
+  // This prefixes every Primer selector with .primer-wrapper
+  @import "@primer/css/index.scss";
+
+  // Re-apply base styles that Primer normally sets on body
+  // Since we are inside a div, the body selectors in Primer won't match effectively
+  background-color: var(--bgColor-canvas-default);
+  color: var(--fgColor-default);
+  line-height: 1.5;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  
+  // Reset typography for this section to prevent inheritance from main app
+  h1, h2, h3, h4, h5, h6 {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+}
