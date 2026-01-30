@@ -775,11 +775,12 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   return (
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
       <BaseStyles>
-        <div
-          ref={sectionRef}
-          id="feedback-section"
-          className="w-full"
-        >
+        <div className="primer-wrapper">
+          <div
+            ref={sectionRef}
+            id="feedback-section"
+            className="w-full"
+          >
           {/* Create Issue Modal */}
           <AnimatePresence>
             {showForm && (
@@ -1530,6 +1531,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
               />
             )}
           </AnimatePresence>
+          </div>
         </div>
       </BaseStyles>
     </ThemeProvider>

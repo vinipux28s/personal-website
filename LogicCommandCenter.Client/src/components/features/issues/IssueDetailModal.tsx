@@ -43,6 +43,7 @@ import {
   CheckIcon,
   SearchIcon,
 } from '@primer/octicons-react';
+import '../../../styles/primer-scoped.scss';
 
 interface IssueDetailModalProps {
   issue: Comment;
@@ -167,7 +168,8 @@ export function IssueDetailModal({
   return (
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
       <BaseStyles>
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto" onClick={handleBackdropClick}>
+        <div className="primer-wrapper">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto" onClick={handleBackdropClick}>
           <motion.div
             ref={modalRef}
             initial={{ opacity: 0, scale: 0.95 }}
@@ -445,6 +447,7 @@ export function IssueDetailModal({
             </div>
 
           </motion.div>
+          </div>
         </div>
       </BaseStyles>
     </ThemeProvider>
