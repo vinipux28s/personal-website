@@ -10,6 +10,8 @@ import { LabelSelector } from './selectors/LabelSelector';
 import { ProjectSelector } from './selectors/ProjectSelector';
 import { AssigneeSelector } from './selectors/AssigneeSelector';
 import { MarkdownEditor } from './MarkdownEditor';
+import { LABEL_CONFIG } from '../../../types/guestbook';
+import { projectsData } from '../projects/ProjectSlider';
 
 // Primer React imports
 import {
@@ -23,6 +25,9 @@ import {
   TextInput,
   Heading,
   Text,
+  Timeline,
+  StateLabel,
+  UnderlineNav,
 } from '@primer/react';
 import {
   XIcon,
@@ -34,6 +39,9 @@ import {
   TrashIcon,
   PinIcon,
   PersonIcon,
+  GearIcon,
+  CheckIcon,
+  SearchIcon,
 } from '@primer/octicons-react';
 
 interface IssueDetailModalProps {
@@ -70,6 +78,10 @@ export function IssueDetailModal({
   const [editingSidebar, setEditingSidebar] = useState<'status' | null>(null);
 
   const [editTitle, setEditTitle] = useState('');
+  const [assigneeFilter, setAssigneeFilter] = useState('');
+  const [labelFilter, setLabelFilter] = useState('');
+  const [projectFilter, setProjectFilter] = useState('');
+  const [sidebarTab, setSidebarTab] = useState<'write' | 'preview'>('write');
   const modalRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -161,13 +173,13 @@ export function IssueDetailModal({
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="bg-[#0d1117] w-full max-w-5xl rounded-xl border border-[#30363d] shadow-2xl flex flex-col max-h-[90vh]"
+            className="bg-[var(--bgColor-canvas-default)] w-full max-w-6xl rounded-xl border border-[var(--borderColor-default)] shadow-2xl flex flex-col max-h-[95vh]"
           >
             {/* Header */}
-            <div className="px-6 pt-6 pb-4 border-b border-[#30363d]">
+            <div className="px-6 pt-6 pb-4 bg-[var(--bgColor-canvas-default)] rounded-t-xl">
               <div className="flex justify-between items-start gap-4">
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-3">
+                  <div className="flex items-center gap-2 mb-2">
                     {isEditingTitle ? (
                       <div className="flex items-center gap-2 w-full">
                         <TextInput
@@ -175,232 +187,263 @@ export function IssueDetailModal({
                           onChange={(e) => setEditTitle(e.target.value)}
                           onBlur={handleUpdateTitle}
                           onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              handleUpdateTitle();
-                            }
+                            if (e.key === 'Enter') handleUpdateTitle();
                           }}
-                          className="flex-1 text-xl font-semibold"
+                          className="flex-1 text-xl font-semibold bg-[var(--bgColor-canvas-default)] text-[var(--fgColor-default)]"
                           autoFocus
+                          sx={{ fontSize: '24px', lineHeight: '1.5' }}
                         />
                       </div>
                     ) : (
                       <Heading
-                        as="h2"
-                        className={`text-2xl font-normal text-white ${user?.id === issue.user?.id || user?.isAdmin ? 'cursor-pointer hover:text-[#58a6ff] transition-colors' : ''}`}
-                        onClick={() => (user?.id === issue.user?.id || user?.isAdmin) && setIsEditingTitle(true)}
+                        as="h1"
+                        className="text-[32px] font-normal text-[var(--fgColor-default)] flex items-center gap-2"
                       >
-                        {issue.title || issue.content.split('\n')[0].replace(/^Title:\s*/i, '') || 'Untitled Issue'}
-                        <span className="font-light text-[#7d8590] ml-2">#{issue.id}</span>
+                        {issue.title || 'Untitled Issue'}
+                        <span className="font-light text-[var(--fgColor-muted)]">#{issue.id}</span>
                       </Heading>
                     )}
-                  </div>
-                  <div className="flex items-center gap-2 text-sm flex-wrap">
-                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium ${isOpenStatus ? 'bg-[#238636] text-white' : 'bg-[#8957e5] text-white'}`}>
-                      {isOpenStatus ? (
-                        <IssueOpenedIcon size={16} />
-                      ) : (
-                        <IssueClosedIcon size={16} />
-                      )}
-                      <span className="capitalize">{issue.status}</span>
-                    </span>
-                    <Text className="text-[#7d8590]">
-                      <span className="font-semibold text-[#adbac7]">{issue.authorName}</span>
-                      {' '}opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })}
-                      {' · '}{issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
-                    </Text>
-                  </div>
-                </div>
-                <IconButton
-                  icon={XIcon}
-                  aria-label="Close"
-                  variant="invisible"
-                  onClick={onClose}
-                />
-              </div>
-            </div>
-
-            {/* Content */}
-            <div className="flex-1 overflow-y-auto p-6">
-              <div className="flex flex-col lg:flex-row gap-8">
-                {/* Main Timeline */}
-                <div className="flex-1 space-y-6">
-                  {/* Original Issue Body */}
-                  <CommentItem
-                    comment={issue}
-                    isOriginalPost={true}
-                    onReact={onReact}
-                    currentUserId={user?.id}
-                    showReplies={false}
-                    onUpdateComment={
-                      (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin))
-                        ? handleUpdateDescription
-                        : undefined
-                    }
-                    onDelete={
-                      (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin))
-                        ? onDeleteIssue
-                        : undefined
-                    }
-                  />
-
-                  {/* Timeline Divider */}
-                  <div className="relative py-2">
-                    <div className="absolute inset-0 flex items-center" aria-hidden="true">
-                      <div className="w-full border-t border-[#30363d]"></div>
-                    </div>
-              </div>
-
-              {/* Comments */}
-              {issue.replies?.map((reply) => (
-                <CommentItem
-                  key={reply.id}
-                  comment={reply}
-                  onReact={onReact}
-                  onReply={onAddComment}
-                  currentUserId={user?.id}
-                  onDeleteComment={onDeleteComment}
-                />
-              ))}
-
-              {/* New Comment Box */}
-              <div className="flex gap-4 pt-4">
-                <div className="flex-shrink-0">
-                  {user?.avatarUrl ? (
-                    <Avatar src={user.avatarUrl} alt={user.name} size={40} />
-                  ) : (
-                    <div className="h-10 w-10 rounded-full bg-[#21262d] border border-[#30363d] flex items-center justify-center">
-                      <PersonIcon size={20} className="text-[#7d8590]" />
-                    </div>
-                  )}
-                </div>
-                <div className="flex-1">
-                  <MarkdownEditor
-                    value={newComment}
-                    onChange={setNewComment}
-                    placeholder="Leave a comment"
-                    minHeight="120px"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                        handleSubmitComment();
-                      }
-                    }}
-                  />
-
-                  <div className="mt-3 flex justify-end items-center gap-2">
-                    {isOpenStatus && (
-                      <Button
-                        variant="danger"
-                        onClick={() => onUpdateStatus?.('closed')}
-                      >
-                        <IssueClosedIcon size={16} />
-                        Close issue
-                      </Button>
+                    {(user?.id === issue.user?.id || user?.isAdmin) && !isEditingTitle && (
+                       <Button variant="invisible" size="small" onClick={() => setIsEditingTitle(true)}>Edit</Button>
                     )}
-                    <Button
-                      variant="primary"
-                      onClick={handleSubmitComment}
-                      disabled={!newComment.trim() || isSubmitting}
-                    >
-                      {isSubmitting ? 'Commenting...' : 'Comment'}
-                    </Button>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-[var(--fgColor-muted)] pb-4 border-b border-[var(--borderColor-muted)] mb-4">
+                     <StateLabel status={issue.status === 'open' ? 'issueOpened' : 'issueClosed'}>
+                        {issue.status === 'open' ? 'Open' : 'Closed'}
+                     </StateLabel>
+                     <Text className="ml-2">
+                        <span className="font-bold text-[var(--fgColor-default)]">{issue.authorName}</span> opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })} · {issue.replies?.length || 0} comments
+                     </Text>
                   </div>
                 </div>
+                <IconButton icon={XIcon} aria-label="Close" variant="invisible" onClick={onClose} />
               </div>
             </div>
 
-            {/* Sidebar */}
-            <div className="w-full lg:w-72 space-y-4">
-              {/* Assignees */}
-              <div className="border-b border-[#30363d] pb-4">
-                <AssigneeSelector
-                  selectedAssignee={issue.assignee?.name || ''}
-                  onChange={(name) => {
-                    onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], name);
-                  }}
-                />
-              </div>
+            {/* Content Body */}
+            <div className="flex-1 overflow-y-auto bg-[var(--bgColor-canvas-default)]">
+               <div className="flex flex-col lg:flex-row h-full">
+                  
+                  {/* Left Column: Timeline */}
+                  <div className="flex-1 p-4 lg:p-8 lg:border-r border-[var(--borderColor-muted)] max-w-full lg:max-w-[75%]">
+                     <Timeline>
+                        {/* Original Issue Body */}
+                        <Timeline.Item>
+                           <Timeline.Badge>
+                              <Avatar src={issue.user?.avatarUrl} size={40} className="border border-[var(--borderColor-default)]" />
+                           </Timeline.Badge>
+                           <Timeline.Body>
+                              <CommentItem 
+                                 comment={issue} 
+                                 isOriginalPost={true} 
+                                 onReact={onReact} 
+                                 currentUserId={user?.id}
+                                 showReplies={false}
+                                 onUpdateComment={
+                                    (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin))
+                                      ? handleUpdateDescription
+                                      : undefined
+                                  }
+                                  onDelete={
+                                    (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin))
+                                      ? onDeleteIssue
+                                      : undefined
+                                  }
+                               />
+                              {/* Replicating the Divider Logic from previous component but cleaner */}
+                              <div className="w-full border-t border-[var(--borderColor-muted)] my-6" />
+                           </Timeline.Body>
+                        </Timeline.Item>
 
-              {/* Labels */}
-              <div className="border-b border-[#30363d] pb-4">
-                <LabelSelector
-                  selectedLabels={issue.labels || []}
-                  onChange={(labels) => {
-                    onUpdateIssue?.(issue.title, issue.content, labels, issue.projects || [], issue.assignee?.id);
-                  }}
-                />
-              </div>
+                        {/* Comments */}
+                        {issue.replies?.map((reply) => (
+                           <Timeline.Item key={reply.id}>
+                              <Timeline.Badge>
+                                 <Avatar src={reply.user?.avatarUrl} size={40} className="border border-[var(--borderColor-default)]" />
+                              </Timeline.Badge>
+                              <Timeline.Body>
+                                 <CommentItem 
+                                    comment={reply}
+                                    onReact={onReact}
+                                    currentUserId={user?.id}
+                                    onReply={onAddComment}
+                                    onDeleteComment={onDeleteComment}
+                                 />
+                              </Timeline.Body>
+                           </Timeline.Item>
+                        ))}
 
-              {/* Projects */}
-              <div className="border-b border-[#30363d] pb-4">
-                <ProjectSelector
-                  selectedProjects={issue.projects || []}
-                  onChange={(projects) => {
-                    onUpdateIssue?.(issue.title, issue.content, issue.labels || [], projects, issue.assignee?.id);
-                  }}
-                />
-              </div>
-
-              {/* Status (Admin Only) */}
-              {user?.isAdmin && (
-                <div className="border-b border-[#30363d] pb-4">
-                  <div className="flex justify-between items-center mb-2">
-                    <Text className="text-xs font-semibold text-[#7d8590]">Status</Text>
+                        {/* New Comment */}
+                        <Timeline.Item>
+                           <Timeline.Badge>
+                              <Avatar src={user?.avatarUrl} size={40} className="border border-[var(--borderColor-default)]" />
+                           </Timeline.Badge>
+                           <Timeline.Body>
+                              <div className="border border-[var(--borderColor-default)] rounded-md bg-[var(--bgColor-canvas-subtle)]">
+                                 <div className="border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-subtle)] rounded-t-md px-2 pt-2">
+                                     <UnderlineNav aria-label="Comment editor">
+                                        <UnderlineNav.Item aria-current={sidebarTab === 'write' ? 'page' : undefined} onSelect={() => setSidebarTab('write')}>Write</UnderlineNav.Item>
+                                        <UnderlineNav.Item aria-current={sidebarTab === 'preview' ? 'page' : undefined} onSelect={() => setSidebarTab('preview')}>Preview</UnderlineNav.Item>
+                                     </UnderlineNav>
+                                 </div>
+                                 <div className="p-2 bg-[var(--bgColor-canvas-default)] rounded-b-md">
+                                    {sidebarTab === 'write' ? (
+                                        <MarkdownEditor value={newComment} onChange={setNewComment} placeholder="Leave a comment" minHeight="120px" 
+                                           onKeyDown={(e) => {
+                                              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmitComment();
+                                           }}
+                                        />
+                                    ) : (
+                                        <div className="p-4 prose prose-invert max-w-none min-h-[120px]"><ReactMarkdown remarkPlugins={[remarkGfm]}>{newComment || 'Nothing to preview'}</ReactMarkdown></div>
+                                    )}
+                                    <div className="flex justify-end gap-2 mt-2 p-2">
+                                       {isOpenStatus && <Button variant="danger" onClick={() => onUpdateStatus?.('closed')}><IssueClosedIcon /> Close issue</Button>}
+                                       {!isOpenStatus && issue.status !== 'open' && <Button onClick={() => onUpdateStatus?.('open')}>Reopen issue</Button>}
+                                       <Button variant="primary" onClick={handleSubmitComment} disabled={!newComment.trim() || isSubmitting}>Comment</Button>
+                                    </div>
+                                 </div>
+                              </div>
+                           </Timeline.Body>
+                        </Timeline.Item>
+                     </Timeline>
                   </div>
-                  <ActionMenu>
-                    <ActionMenu.Button variant="invisible" className="w-full justify-between text-sm text-white">
-                      <span className="capitalize">{issue.status}</span>
-                    </ActionMenu.Button>
-                    <ActionMenu.Overlay>
-                      <ActionList>
-                        <ActionList.Item
-                          selected={issue.status === 'open'}
-                          onSelect={() => onUpdateStatus?.('open')}
-                        >
-                          <IssueOpenedIcon size={16} className="text-[#3fb950]" />
-                          <span className="ml-2">Open</span>
-                        </ActionList.Item>
-                        <ActionList.Item
-                          selected={issue.status === 'closed'}
-                          onSelect={() => onUpdateStatus?.('closed')}
-                        >
-                          <IssueClosedIcon size={16} className="text-[#8957e5]" />
-                          <span className="ml-2">Closed</span>
-                        </ActionList.Item>
-                      </ActionList>
-                    </ActionMenu.Overlay>
-                  </ActionMenu>
-                </div>
-              )}
 
-              {/* Admin Actions */}
-              {(user?.isAdmin || user?.id === issue.user?.id) && (
-                <div className="pt-4 space-y-2">
-                  {user?.isAdmin && onTogglePin && (
-                    <Button
-                      variant={issue.isPinned ? 'default' : 'invisible'}
-                      onClick={onTogglePin}
-                      className="w-full justify-start"
-                    >
-                      <PinIcon size={16} className={issue.isPinned ? 'text-white' : 'text-[#7d8590]'} />
-                      {issue.isPinned ? 'Unpin Issue' : 'Pin Issue'}
-                    </Button>
-                  )}
+                  {/* Right Column: Sidebar */}
+                  <div className="w-full lg:w-72 p-6 space-y-6">
+                     
+                     {/* Assignees */}
+                     <div className="border-b border-[var(--borderColor-muted)] pb-4">
+                        <div className="flex items-center justify-between mb-2 group">
+                           <span className="text-xs font-semibold text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] cursor-pointer">Assignees</span>
+                           <ActionMenu>
+                              <ActionMenu.Anchor>
+                                 <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage assignees" className="text-[var(--fgColor-muted)] opacity-0 group-hover:opacity-100 transition-opacity" />
+                              </ActionMenu.Anchor>
+                              <ActionMenu.Overlay width="small">
+                                 <div className="p-2 border-b border-[var(--borderColor-muted)]">
+                                    <TextInput aria-label="Filter" placeholder="Filter people" block onChange={(e) => setAssigneeFilter(e.target.value)} autoFocus />
+                                 </div>
+                                 <ActionList selectionVariant="multiple">
+                                   <ActionList.Item onSelect={() => onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], undefined)}>
+                                      Clear assignees
+                                   </ActionList.Item>
+                                   {user && user.name.toLowerCase().includes(assigneeFilter.toLowerCase()) && (
+                                      <ActionList.Item selected={issue.assignee?.id === user.id} onSelect={() => onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], user.id)}>
+                                         <ActionList.LeadingVisual><Avatar src={user.avatarUrl} /></ActionList.LeadingVisual>
+                                         {user.name}
+                                      </ActionList.Item>
+                                   )}
+                                 </ActionList>
+                              </ActionMenu.Overlay>
+                           </ActionMenu>
+                        </div>
+                        {issue.assignee ? (
+                           <div className="flex items-center gap-2 mt-1">
+                              <Avatar src={issue.assignee.avatarUrl} size={20} />
+                              <span className="text-sm font-semibold text-[var(--fgColor-default)]">{issue.assignee.name}</span>
+                           </div>
+                        ) : (
+                           <span className="text-sm text-[var(--fgColor-muted)]">No one—<Button variant="link" size="small" onClick={() => onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], user?.id)}>assign yourself</Button></span>
+                        )}
+                     </div>
 
-                  {onDeleteIssue && (
-                    <Button
-                      variant="danger"
-                      onClick={onDeleteIssue}
-                      className="w-full justify-start"
-                    >
-                      <TrashIcon size={16} />
-                      Delete Issue
-                    </Button>
-                  )}
-                </div>
-              )}
+                     {/* Labels */}
+                     <div className="border-b border-[var(--borderColor-muted)] pb-4">
+                        <div className="flex items-center justify-between mb-2 group">
+                           <span className="text-xs font-semibold text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] cursor-pointer">Labels</span>
+                           <ActionMenu>
+                              <ActionMenu.Anchor>
+                                 <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage labels" className="text-[var(--fgColor-muted)] opacity-0 group-hover:opacity-100 transition-opacity" />
+                              </ActionMenu.Anchor>
+                              <ActionMenu.Overlay width="small">
+                                 <div className="p-2 border-b border-[var(--borderColor-muted)]">
+                                    <TextInput aria-label="Filter" placeholder="Filter labels" block onChange={(e) => setLabelFilter(e.target.value)} autoFocus />
+                                 </div>
+                                 <ActionList selectionVariant="multiple">
+                                    {(Object.keys(LABEL_CONFIG) as CommentLabel[]).filter(l => l.includes(labelFilter)).map(label => (
+                                       <ActionList.Item 
+                                          key={label}
+                                          selected={issue.labels?.includes(label)} 
+                                          onSelect={() => {
+                                             const newLabels = issue.labels?.includes(label) 
+                                                ? issue.labels.filter(l => l !== label)
+                                                : [...(issue.labels || []), label];
+                                             onUpdateIssue?.(issue.title, issue.content, newLabels, issue.projects || [], issue.assignee?.id);
+                                          }}
+                                       >
+                                          <ActionList.LeadingVisual>
+                                             <div className="w-3 h-3 rounded-full" style={{ backgroundColor: LABEL_CONFIG[label].color }} />
+                                          </ActionList.LeadingVisual>
+                                          {LABEL_CONFIG[label].label}
+                                       </ActionList.Item>
+                                    ))}
+                                 </ActionList>
+                              </ActionMenu.Overlay>
+                           </ActionMenu>
+                        </div>
+                         <div className="flex flex-wrap gap-1">
+                           {issue.labels?.length ? issue.labels.map(label => (
+                              <span key={label} className="px-2 py-0.5 rounded-full text-xs font-medium border" style={{ backgroundColor: `${LABEL_CONFIG[label].color}20`, borderColor: `${LABEL_CONFIG[label].color}40`, color: LABEL_CONFIG[label].color }}>
+                                 {LABEL_CONFIG[label].label}
+                              </span>
+                           )) : (
+                              <span className="text-sm text-[var(--fgColor-muted)]">None yet</span>
+                           )}
+                         </div>
+                     </div>
+                     
+                     {/* Projects */}
+                     <div className="border-b border-[var(--borderColor-muted)] pb-4">
+                        <div className="flex items-center justify-between mb-2 group">
+                           <span className="text-xs font-semibold text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] cursor-pointer">Projects</span>
+                           <ActionMenu>
+                              <ActionMenu.Anchor>
+                                 <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage projects" className="text-[var(--fgColor-muted)] opacity-0 group-hover:opacity-100 transition-opacity" />
+                              </ActionMenu.Anchor>
+                              <ActionMenu.Overlay width="small">
+                                 <div className="p-2 border-b border-[var(--borderColor-muted)]">
+                                    <TextInput aria-label="Filter" placeholder="Filter projects" block onChange={(e) => setProjectFilter(e.target.value)} autoFocus />
+                                 </div>
+                                 <ActionList selectionVariant="multiple">
+                                    {projectsData.filter(p => p.title.toLowerCase().includes(projectFilter.toLowerCase())).map(project => (
+                                       <ActionList.Item 
+                                          key={project.id}
+                                          selected={issue.projects?.includes(project.id)} 
+                                          onSelect={() => {
+                                             const newProjects = issue.projects?.includes(project.id)
+                                                ? issue.projects.filter(p => p !== project.id)
+                                                : [...(issue.projects || []), project.id];
+                                             onUpdateIssue?.(issue.title, issue.content, issue.labels || [], newProjects, issue.assignee?.id);
+                                          }}
+                                       >
+                                          <ActionList.LeadingVisual><div className="w-3 h-3 bg-gray-500 rounded-sm" /></ActionList.LeadingVisual>
+                                          {project.title}
+                                       </ActionList.Item>
+                                    ))}
+                                 </ActionList>
+                              </ActionMenu.Overlay>
+                           </ActionMenu>
+                        </div>
+                         <div className="space-y-1">
+                           {issue.projects?.length ? issue.projects.map(pid => {
+                              const proj = projectsData.find(p => p.id === pid);
+                              if (!proj) return null;
+                              return (
+                                 <div key={pid} className="flex items-center gap-2 text-sm text-[var(--fgColor-default)]">
+                                     <div className="w-3 h-3 bg-gray-500 rounded-sm" />
+                                     {proj.title}
+                                 </div>
+                              );
+                           }) : (
+                              <span className="text-sm text-[var(--fgColor-muted)]">None yet</span>
+                           )}
+                         </div>
+                     </div>
+
+                  </div>
+               </div>
             </div>
-          </div>
-        </div>
+
           </motion.div>
         </div>
       </BaseStyles>
@@ -419,9 +462,10 @@ interface CommentItemProps {
   onDelete?: () => void; // Keep for backward compatibility or specific use cases like the main issue
   currentUserId?: string;
   showReplies?: boolean;
+  showAvatar?: boolean;
 }
 
-function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpdateComment, onDelete, onDeleteComment, currentUserId, showReplies = true }: CommentItemProps) {
+function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpdateComment, onDelete, onDeleteComment, currentUserId, showReplies = true, showAvatar = false }: CommentItemProps) {
   const { user } = useAuth();
   const [visibleReplies, setVisibleReplies] = useState(5);
   const [isReplying, setIsReplying] = useState(false);
@@ -478,32 +522,30 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
   };
 
   return (
-    <div className="group relative">
+    <div className="group relative w-full">
       <div className={`relative ${!isOriginalPost ? 'ml-0' : ''}`}>
-        {/* Timeline connector line */}
-        {!isOriginalPost && (
-          <div className="absolute left-5 top-0 bottom-0 w-0.5 bg-[#30363d] -z-10"></div>
-        )}
-
+        
         <div className="flex gap-4">
           {/* Avatar */}
-          <div className="flex-shrink-0 relative z-10">
-            <Avatar
-              src={comment.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(comment.authorName)}&background=random`}
-              alt={comment.authorName}
-              size={40}
-            />
-          </div>
+          {showAvatar && (
+            <div className="flex-shrink-0 relative z-10">
+              <Avatar
+                src={comment.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(comment.authorName)}&background=random`}
+                alt={comment.authorName}
+                size={40}
+              />
+            </div>
+          )}
 
           {/* Comment Box */}
-          <div className={`flex-1 min-w-0 border rounded-md ${isOriginalPost ? 'border-[#30363d] bg-[#0d1117]' : 'border-[#30363d] bg-[#0d1117]'}`}>
+          <div className={`flex-1 min-w-0 border rounded-md border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-default)]`}>
             {/* Header */}
-            <div className="px-4 py-2 border-b border-[#30363d] bg-[#161b22] rounded-t-md flex items-center justify-between">
-              <div className="flex items-center gap-2 text-sm text-[#7d8590]">
-                <span className="font-semibold text-[#adbac7]">{comment.authorName}</span>
+            <div className="px-4 py-2 border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-subtle)] rounded-t-md flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm text-[var(--fgColor-muted)]">
+                <span className="font-semibold text-[var(--fgColor-default)]">{comment.authorName}</span>
                 <span>commented {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}</span>
                 {comment.user?.isAdmin && (
-                  <span className="px-1.5 py-0.5 rounded-full border border-[#30363d] text-xs font-medium text-[#7d8590]">
+                  <span className="px-1.5 py-0.5 rounded-full border border-[var(--borderColor-default)] text-xs font-medium text-[var(--fgColor-muted)]">
                     Owner
                   </span>
                 )}
@@ -518,15 +560,15 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                     size="small"
                   />
                   {/* Emoji Picker Popup */}
-                  <div className="absolute right-0 top-full mt-0.5 w-64 bg-[#161b22] border border-[#30363d] rounded-lg shadow-xl p-2 hidden group-hover/reactions:grid grid-cols-4 gap-1 z-50 before:content-[''] before:absolute before:top-[-10px] before:left-0 before:right-0 before:h-[10px] before:bg-transparent">
+                  <div className="absolute right-0 top-full mt-0.5 w-64 bg-[var(--bgColor-canvas-overlay)] border border-[var(--borderColor-default)] rounded-lg shadow-xl p-2 hidden group-hover/reactions:grid grid-cols-4 gap-1 z-50">
                     {REACTION_EMOJIS.map(emoji => (
                       <motion.button
                         key={emoji}
                         whileHover={{ scale: 1.1 }}
                         whileTap={{ scale: 0.9 }}
                         onClick={() => onReact(comment.id, emoji)}
-                        className={`p-2 hover:bg-[#30363d] rounded text-lg flex justify-center items-center ${comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId)
-                            ? 'bg-[#1f6feb]/20 border border-[#1f6feb]/50'
+                        className={`p-2 hover:bg-[var(--bgColor-neutral-muted)] rounded text-lg flex justify-center items-center ${comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId)
+                            ? 'bg-[var(--bgColor-accent-muted)] border border-[var(--borderColor-accent-muted)]'
                             : ''
                           }`}
                       >
@@ -588,7 +630,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
             </div>
 
             {/* Body */}
-            <div className="p-4 text-sm text-white overflow-hidden">
+            <div className="p-4 text-sm text-[var(--fgColor-default)] overflow-hidden">
               {isEditing ? (
                 <div className="space-y-3">
                   <MarkdownEditor
@@ -614,7 +656,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                   </div>
                 </div>
               ) : (
-                <div className="prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[#161b22] prose-pre:border prose-pre:border-[#30363d] prose-ul:list-disc prose-ol:list-decimal prose-ul:pl-4 prose-ol:pl-4">
+                <div className="prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[var(--bgColor-canvas-subtle)] prose-pre:border prose-pre:border-[var(--borderColor-default)] prose-ul:list-disc prose-ol:list-decimal prose-ul:pl-4 prose-ol:pl-4">
                   <ReactMarkdown
                     remarkPlugins={[remarkGfm]}
                   >
@@ -664,8 +706,8 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                         transition={{ duration: 0.2 }}
                         onClick={() => onReact(comment.id, emoji)}
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors ${hasReacted
-                            ? 'bg-[#1f6feb]/20 border-[#1f6feb]/50 text-[#58a6ff]'
-                            : 'bg-[#21262d] border-transparent text-gray-400 hover:bg-[#30363d]'
+                            ? 'bg-[var(--bgColor-accent-muted)] border-[var(--borderColor-accent-muted)] text-[var(--fgColor-accent)]'
+                            : 'bg-[var(--bgColor-neutral-muted)] border-transparent text-[var(--fgColor-muted)] hover:bg-[var(--bgColor-neutral-emphasis)]'
                           }`}
                       >
                         <span>{emoji}</span>
@@ -682,7 +724,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
         {/* Inline Reply Box */}
         {isReplying && (
           <div className="ml-14 mt-3 mb-4">
-            <div className="bg-[#0d1117] border border-[#30363d] rounded-md p-3">
+            <div className="bg-[var(--bgColor-canvas-subtle)] border border-[var(--borderColor-default)] rounded-md p-3">
               <MarkdownEditor
                 value={replyContent}
                 onChange={setReplyContent}
@@ -714,8 +756,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
         {hasReplies && (
           <div className="mt-4 ml-10 space-y-4">
             <div className="relative">
-              {/* Vertical line for thread */}
-              <div className="absolute left-[-20px] top-0 bottom-0 w-0.5 bg-[#30363d]"></div>
+              <div className="absolute left-[-20px] top-0 bottom-0 w-0.5 bg-[var(--borderColor-muted)]"></div>
 
               {comment.replies.slice(0, visibleReplies).map(reply => (
                 <CommentItem
@@ -725,6 +766,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                   onReply={onReply}
                   currentUserId={currentUserId}
                   onDeleteComment={onDeleteComment}
+                  showAvatar={true}
                 />
               ))}
 
