@@ -788,7 +788,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
   const hasMoreComments = filteredComments.length > maxInitialComments;
 
   return (
-    <ThemeProvider colorMode="dark">
+    <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
       <BaseStyles>
         <div
           ref={sectionRef}
@@ -942,7 +942,7 @@ export function FeedbackSection({ maxInitialComments = 3 }: FeedbackSectionProps
           </AnimatePresence>
 
           {/* Comments/Issues List - GitHub Style */}
-          <div className="rounded-md overflow-hidden border border-[var(--borderColor-default)]">
+          <div className="rounded-md overflow-hidden border border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-default)]">
             {/* GitHub-Style Search Bar */}
             <div
               className="px-4 py-4 flex items-center gap-4 bg-[var(--bgColor-canvas-default)]"
