@@ -175,10 +175,10 @@ export function IssueDetailModal({
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="bg-[var(--bgColor-canvas-default)] w-full max-w-7xl rounded-xl border border-[var(--borderColor-default)] shadow-2xl flex flex-col max-h-[95vh]"
+            className="bg-[var(--bgColor-canvas-default)] w-full max-w-7xl rounded-lg border border-[var(--borderColor-default)] shadow-2xl flex flex-col max-h-[95vh]"
           >
             {/* Header */}
-            <div className="px-6 pt-6 pb-4 bg-[var(--bgColor-canvas-default)] rounded-t-xl">
+            <div className="px-8 pt-6 pb-0 bg-[var(--bgColor-canvas-default)] rounded-t-lg flex-shrink-0">
               <div className="flex justify-between items-start gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
@@ -209,16 +209,16 @@ export function IssueDetailModal({
                        <Button variant="invisible" size="small" onClick={() => setIsEditingTitle(true)}>Edit</Button>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-[var(--fgColor-muted)] pb-4 border-b border-[var(--borderColor-muted)] mb-4">
+                  <div className="flex items-center gap-2 text-sm text-[var(--fgColor-muted)] mt-2 pb-4 border-b border-[var(--borderColor-muted)]">
                      <StateLabel status={issue.status === 'open' ? 'issueOpened' : 'issueClosed'}>
                         {issue.status === 'open' ? 'Open' : 'Closed'}
                      </StateLabel>
-                     <Text className="ml-2">
-                        <span className="font-bold text-[var(--fgColor-default)]">{issue.authorName}</span> opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })} · {issue.replies?.length || 0} comments
+                     <Text className="ml-1">
+                        <span className="font-semibold text-[var(--fgColor-default)]">{issue.authorName}</span> opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })} · {issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
                      </Text>
                   </div>
                 </div>
-                <IconButton icon={XIcon} aria-label="Close" variant="invisible" onClick={onClose} />
+                <IconButton icon={XIcon} aria-label="Close" variant="invisible" onClick={onClose} className="flex-shrink-0" />
               </div>
             </div>
 
@@ -227,7 +227,7 @@ export function IssueDetailModal({
                <div className="flex flex-col lg:flex-row h-full">
                   
                   {/* Left Column: Timeline */}
-                  <div className="flex-1 p-4 lg:p-8 lg:border-r border-[var(--borderColor-muted)] max-w-full lg:max-w-[75%]">
+                  <div className="flex-1 px-4 py-4 lg:px-8 lg:py-6 lg:border-r border-[var(--borderColor-muted)] max-w-full lg:max-w-[75%]">
                      <Timeline>
                         {/* Original Issue Body */}
                         <Timeline.Item>
@@ -282,8 +282,8 @@ export function IssueDetailModal({
                            </Timeline.Badge>
                            <Timeline.Body>
                               <div className="border border-[var(--borderColor-default)] rounded-md bg-[var(--bgColor-canvas-subtle)]">
-                                 <div className="border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-subtle)] rounded-t-md px-2 pt-2">
-                                     <UnderlineNav aria-label="Comment editor">
+                                 <div className="border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-subtle)] rounded-t-md">
+                                     <UnderlineNav aria-label="Comment editor" sx={{ borderBottom: 'none', pl: 2, pt: 1 }}>
                                         <UnderlineNav.Item aria-current={sidebarTab === 'write' ? 'page' : undefined} onSelect={() => setSidebarTab('write')}>Write</UnderlineNav.Item>
                                         <UnderlineNav.Item aria-current={sidebarTab === 'preview' ? 'page' : undefined} onSelect={() => setSidebarTab('preview')}>Preview</UnderlineNav.Item>
                                      </UnderlineNav>
@@ -298,9 +298,21 @@ export function IssueDetailModal({
                                     ) : (
                                         <div className="p-4 prose prose-invert max-w-none min-h-[120px]"><ReactMarkdown remarkPlugins={[remarkGfm]}>{newComment || 'Nothing to preview'}</ReactMarkdown></div>
                                     )}
-                                    <div className="flex justify-end gap-2 mt-2 p-2">
-                                       {isOpenStatus && <Button variant="danger" onClick={() => onUpdateStatus?.('closed')}><IssueClosedIcon /> Close issue</Button>}
-                                       {!isOpenStatus && issue.status !== 'open' && <Button onClick={() => onUpdateStatus?.('open')}>Reopen issue</Button>}
+                                    <div className="flex items-center justify-between mt-2 px-2 pb-2">
+                                       <div>
+                                          {isOpenStatus && (
+                                             <Button variant="default" onClick={() => onUpdateStatus?.('closed')}>
+                                                <IssueClosedIcon size={16} className="text-[var(--fgColor-done)]" />
+                                                <span className="ml-1">{newComment.trim() ? 'Close with comment' : 'Close issue'}</span>
+                                             </Button>
+                                          )}
+                                          {!isOpenStatus && issue.status !== 'open' && (
+                                             <Button variant="default" onClick={() => onUpdateStatus?.('open')}>
+                                                <IssueOpenedIcon size={16} className="text-[var(--fgColor-success)]" />
+                                                <span className="ml-1">{newComment.trim() ? 'Reopen with comment' : 'Reopen issue'}</span>
+                                             </Button>
+                                          )}
+                                       </div>
                                        <Button variant="primary" onClick={handleSubmitComment} disabled={!newComment.trim() || isSubmitting}>Comment</Button>
                                     </div>
                                  </div>
@@ -311,7 +323,7 @@ export function IssueDetailModal({
                   </div>
 
                   {/* Right Column: Sidebar */}
-                  <div className="w-full lg:w-72 p-6 space-y-6">
+                  <div className="w-full lg:w-80 px-6 py-6 space-y-1">
                      
                      {/* Assignees */}
                      <div className="border-b border-[var(--borderColor-muted)] pb-4">
