@@ -1127,14 +1127,41 @@ export function FeedbackSection() {
                 Sign in with GitHub
               </Button>
             ) : (
-              <div className="flex items-center gap-2">
-                <Avatar
-                  src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
-                  alt={user.name}
-                  size={28}
-                />
-                <Text className="text-sm font-medium text-[var(--fgColor-default)]">{user.name}</Text>
-              </div>
+              <ActionMenu>
+                <ActionMenu.Button
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    cursor: 'pointer',
+                    padding: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    boxShadow: 'none',
+                  }}
+                >
+                  <Avatar
+                    src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
+                    alt={user.name}
+                    size={28}
+                  />
+                  <Text className="text-sm font-medium text-[var(--fgColor-default)]">{user.name}</Text>
+                </ActionMenu.Button>
+                <ActionMenu.Overlay width="auto">
+                  <ActionList>
+                    <ActionList.Item disabled>
+                      Signed in as <strong>{user.name}</strong>
+                    </ActionList.Item>
+                    <ActionList.Divider />
+                    <ActionList.Item variant="danger" onSelect={logout}>
+                      <ActionList.LeadingVisual>
+                        <SignOutIcon size={16} />
+                      </ActionList.LeadingVisual>
+                      Sign out
+                    </ActionList.Item>
+                  </ActionList>
+                </ActionMenu.Overlay>
+              </ActionMenu>
             )}
           </div>
 

@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Github, Linkedin, Mail, Code2, Layers, Sparkles, Download, Calendar, Clock, Zap, Coffee } from 'lucide-react';
+import { Github, Linkedin, Mail, Code2, Layers, Sparkles, Download, Calendar, Clock, Zap } from 'lucide-react';
 import { Toaster } from 'sonner';
 import { useState, useRef } from 'react';
 import { ParticleMesh } from './components/ui/ParticleMesh';
@@ -79,19 +79,19 @@ export default function App() {
             {/* Main Bento Grid - More Compact */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-4">
 
-              {/* Main Hero Card with Profile - Spans 8 columns */}
+              {/* Main Hero Card with Profile - Spans 9 columns */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6 }}
-                className="lg:col-span-8 rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-6 md:p-8 backdrop-blur-xl relative overflow-hidden"
+                className="lg:col-span-9 rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-6 md:p-8 backdrop-blur-xl relative overflow-hidden"
               >
                 <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#0070f3]/20 rounded-full blur-3xl" />
 
                 <div className="relative flex flex-col md:flex-row gap-6">
                   {/* Profile Image - Inline */}
                   <div className="shrink-0">
-                    <div className="relative w-24 h-24 md:w-28 md:h-28 rounded-2xl overflow-hidden bg-gradient-to-br from-[#0070f3] to-purple-500 border-2 border-white/10 shadow-xl">
+                    <div className="relative w-28 h-28 md:w-36 md:h-36 rounded-2xl overflow-hidden bg-gradient-to-br from-[#0070f3] to-purple-500 border-2 border-white/10 shadow-xl">
                       <img
                         src="/profile.jpg"
                         alt="Oleksandr Vinichenko"
@@ -173,93 +173,51 @@ export default function App() {
                 </div>
               </motion.div>
 
-              {/* Available for Work - Creative Activity Card - 4 columns */}
+              {/* Available for Work - Compact Card - 3 columns */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.1 }}
-                className="lg:col-span-4 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent p-4 backdrop-blur-xl relative overflow-hidden flex flex-col"
+                className="lg:col-span-3 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent p-4 backdrop-blur-xl relative overflow-hidden flex flex-col"
               >
-                {/* Ambient glow effects */}
-                <div className="absolute -bottom-16 -right-16 w-40 h-40 bg-emerald-500/15 rounded-full blur-3xl" />
-                <div className="absolute -top-8 -left-8 w-24 h-24 bg-emerald-400/10 rounded-full blur-2xl" />
+                {/* Ambient glow */}
+                <div className="absolute -bottom-12 -right-12 w-32 h-32 bg-emerald-500/15 rounded-full blur-3xl" />
 
                 <div className="relative flex-1 flex flex-col">
-                  {/* Header row: badge + response time */}
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-1.5">
-                      <motion.div
-                        animate={{ scale: [1, 1.3, 1], opacity: [1, 0.7, 1] }}
-                        transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                        className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
-                      />
-                      <span className="text-emerald-400 text-[10px] font-semibold uppercase tracking-widest">Available</span>
-                    </div>
-                    <div className="flex items-center gap-1 text-[10px] text-gray-500">
-                      <Zap className="h-2.5 w-2.5 text-amber-400" />
-                      <span>&lt; 24h reply</span>
-                    </div>
+                  {/* Badge */}
+                  <div className="flex items-center gap-1.5 mb-3">
+                    <motion.div
+                      animate={{ scale: [1, 1.3, 1], opacity: [1, 0.7, 1] }}
+                      transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                      className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
+                    />
+                    <span className="text-emerald-400 text-[10px] font-semibold uppercase tracking-widest">Available</span>
                   </div>
 
-                  {/* Main headline */}
+                  {/* Headline */}
                   <p className="text-sm font-semibold text-white mb-1">Open to opportunities</p>
-                  <p className="text-[11px] text-gray-400 mb-3 leading-relaxed">
-                    Full-stack dev · .NET & React · AI-native infra
+                  <p className="text-[11px] text-gray-400 mb-1 leading-relaxed">
+                    Full-stack · .NET & React
                   </p>
-
-                  {/* Activity visualization - mini coding heatmap */}
-                  <div className="mb-3 p-2.5 rounded-lg bg-white/[0.03] border border-white/5">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[9px] text-gray-500 uppercase tracking-wider">Activity</span>
-                      <span className="text-[9px] text-emerald-400/80 font-medium">This week</span>
-                    </div>
-                    <div className="flex items-end gap-[3px] h-[32px]">
-                      {[40, 65, 30, 85, 55, 95, 70, 45, 80, 60, 90, 35, 75, 50, 88, 42, 72, 58, 82, 48, 92, 38, 68, 78, 55, 85, 62].map((height, i) => (
-                        <motion.div
-                          key={i}
-                          initial={{ height: 0 }}
-                          animate={{ height: `${height}%` }}
-                          transition={{ delay: 0.4 + i * 0.02, duration: 0.4, ease: "easeOut" }}
-                          className="flex-1 rounded-[1px] min-w-[2px]"
-                          style={{
-                            backgroundColor: height > 75
-                              ? 'rgba(52, 211, 153, 0.7)'
-                              : height > 50
-                              ? 'rgba(52, 211, 153, 0.4)'
-                              : 'rgba(52, 211, 153, 0.15)',
-                          }}
-                        />
-                      ))}
-                    </div>
+                  <div className="flex items-center gap-1 text-[10px] text-gray-500 mb-4">
+                    <Zap className="h-2.5 w-2.5 text-amber-400" />
+                    <span>&lt; 24h reply</span>
                   </div>
 
-                  {/* Quick stats row */}
-                  <div className="grid grid-cols-3 gap-2 mb-3">
-                    {[
-                      { value: '3+', label: 'Years', icon: Coffee },
-                      { value: '15+', label: 'Projects', icon: Code2 },
-                      { value: '5★', label: 'Rating', icon: Sparkles },
-                    ].map((stat) => (
-                      <div key={stat.label} className="text-center p-1.5 rounded-md bg-white/[0.03] border border-white/5">
-                        <stat.icon className="h-2.5 w-2.5 text-emerald-400/60 mx-auto mb-0.5" />
-                        <p className="text-xs font-bold text-white">{stat.value}</p>
-                        <p className="text-[8px] text-gray-500 uppercase tracking-wider">{stat.label}</p>
-                      </div>
-                    ))}
-                  </div>
+                  {/* CV download */}
+                  <motion.a
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    href="/cv.pdf"
+                    download
+                    className="flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/30 px-3 py-2 text-[11px] font-medium text-emerald-400 transition-all hover:bg-emerald-500/30 hover:border-emerald-400/50 mb-2"
+                  >
+                    <Download className="h-3 w-3" />
+                    Download CV
+                  </motion.a>
 
-                  {/* Actions: CV + Social in one row */}
-                  <div className="flex gap-1.5 mt-auto">
-                    <motion.a
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      href="/cv.pdf"
-                      download
-                      className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/30 px-2 py-1.5 text-[11px] font-medium text-emerald-400 transition-all hover:bg-emerald-500/30 hover:border-emerald-400/50"
-                    >
-                      <Download className="h-3 w-3" />
-                      CV
-                    </motion.a>
+                  {/* Social links */}
+                  <div className="flex justify-center gap-2 mt-auto">
                     {[
                       { icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub' },
                       { icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: 'LinkedIn' },
@@ -271,7 +229,7 @@ export default function App() {
                         href={social.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex h-[30px] w-[30px] items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 transition-all hover:border-emerald-400/50 hover:bg-emerald-400/10 hover:text-emerald-400"
+                        className="flex h-[28px] w-[28px] items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 transition-all hover:border-emerald-400/50 hover:bg-emerald-400/10 hover:text-emerald-400"
                         title={social.label}
                       >
                         <social.icon className="h-3 w-3" />
