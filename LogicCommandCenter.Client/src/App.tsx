@@ -339,7 +339,7 @@ export default function App() {
 
             {/* Feedback Section */}
             <div className="w-full mb-12">
-              <FeedbackSection maxInitialComments={3} />
+              <FeedbackSection />
             </div>
 
             {/* Contact Grid */}
