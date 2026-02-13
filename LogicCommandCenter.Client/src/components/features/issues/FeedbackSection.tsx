@@ -31,6 +31,7 @@ import '@primer/css/dist/markdown.css';
 import { useState, useRef, useEffect, useCallback, createContext, useContext } from 'react';
 import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
+import { MessageSquare } from 'lucide-react';
 import { apiConfig } from '../../../api';
 import { useAuth } from '../../../context/AuthContext';
 
@@ -1096,34 +1097,49 @@ export function FeedbackSection() {
             )}
           </AnimatePresence>
 
-          {/* Feedback Section Header with Title and Login/Avatar */}
-          <div className="flex items-center justify-between mb-6">
-            <Heading as="h2" className="text-3xl font-bold text-[var(--fgColor-default)]">
-              Feedback
-            </Heading>
-            
-            {/* Login/Avatar Section */}
-            <div className="flex items-center gap-3">
-              {!user ? (
-                <Button variant="default" size="small" onClick={() => login('github')}>
-                  <MarkGithubIcon size={16} />
-                  Sign in with GitHub
-                </Button>
-              ) : (
-                <div className="flex items-center gap-2">
-                  <Avatar
-                    src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
-                    alt={user.name}
-                    size={32}
-                  />
-                  <Text className="text-sm font-medium text-[var(--fgColor-default)]">{user.name}</Text>
+          {/* Feedback Section Header - Matches site-wide heading pattern */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="mb-6"
+          >
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-4">
+                <h2 className="text-white text-3xl md:text-4xl font-bold">
+                  Feedback
+                </h2>
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
+                  <MessageSquare className="h-4 w-4 text-[#0070f3]" />
+                  <span className="text-xs text-gray-400 font-medium">Issues & Discussion</span>
                 </div>
-              )}
+              </div>
+              {/* Login/Avatar Section */}
+              <div className="flex items-center gap-3">
+                {!user ? (
+                  <Button variant="default" size="small" onClick={() => login('github')}>
+                    <MarkGithubIcon size={16} />
+                    Sign in with GitHub
+                  </Button>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <Avatar
+                      src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
+                      alt={user.name}
+                      size={32}
+                    />
+                    <Text className="text-sm font-medium text-[var(--fgColor-default)]">{user.name}</Text>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+            <p className="text-gray-400 max-w-2xl text-base">
+              Found a bug? Have a suggestion? Open an issue and let me know.
+            </p>
+          </motion.div>
 
-          {/* Fixed Height Container with Internal Scrolling - Responsive */}
-          <div className="h-[400px] sm:h-[500px] md:h-[600px] max-h-[80vh] flex flex-col">
+          {/* Issues Container - GitHub Style */}
+          <div className="flex flex-col max-h-[80vh]">
             {/* Comments/Issues List - GitHub Style */}
             <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--borderColor-default)', backgroundColor: 'var(--bgColor-canvas-default)', display: 'flex', flexDirection: 'column', height: '100%' }}>
               {/* GitHub-Style Search Bar */}
@@ -1739,7 +1755,7 @@ export function FeedbackSection() {
             <div className="flex-1 overflow-y-auto">
               {filteredComments.length === 0 ? (
                 /* No Results View - GitHub Style */
-                <div className="py-16 px-8 text-center bg-[#0d1117]">
+                <div className="py-16 px-8 text-center" style={{ backgroundColor: 'var(--bgColor-canvas-default)' }}>
                 <SearchIcon size={48} className="text-[#484f58] mx-auto mb-4" />
                 <Heading as="h3" className="text-2xl mb-2 text-white">No results matched your search.</Heading>
                 <Text className="text-[#7d8590] block mb-6">
@@ -1757,13 +1773,11 @@ export function FeedbackSection() {
               </div>
             ) : (
               <div style={{ backgroundColor: 'var(--bgColor-canvas-default)' }}>
-                <AnimatePresence>
-                  {displayedComments.map((comment, index) => (
+                  {displayedComments.map((comment) => (
                     <CommentCard
                       key={comment.id}
                       comment={comment}
                       formatDate={formatDate}
-                      isFirst={index === 0}
                       onClick={setSelectedIssue}
                       isSelected={selectedIssues.has(comment.id)}
                       onSelectChange={(checked) => {
@@ -1774,7 +1788,6 @@ export function FeedbackSection() {
                       }}
                     />
                   ))}
-                </AnimatePresence>
                 
                 {/* Intersection Observer Target for Infinite Scroll */}
                 {hasMoreComments && (
@@ -1819,7 +1832,6 @@ export function FeedbackSection() {
 interface CommentCardProps {
   comment: Comment;
   formatDate: (date: string) => string;
-  isFirst?: boolean;
   onClick: (comment: Comment) => void;
   isSelected?: boolean;
   onSelectChange?: (selected: boolean) => void;
@@ -1828,7 +1840,6 @@ interface CommentCardProps {
 function CommentCard({
   comment,
   formatDate,
-  isFirst = false,
   onClick,
   isSelected = false,
   onSelectChange,
@@ -1877,20 +1888,13 @@ function CommentCard({
     };
   };
 
-  // GitHub-style issue list item
+  // GitHub-style issue list item - no animation, border-bottom only (like real GitHub)
   return (
-    <motion.div
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      transition={{ duration: 0.3, ease: 'easeOut' }}
-    >
       <div
         className="transition-colors duration-150 relative"
         style={{
           backgroundColor: isSelected ? 'var(--bgColor-canvas-subtle)' : 'var(--bgColor-canvas-default)',
-          border: '1px solid var(--borderColor-default)',
-          borderTop: isFirst ? '1px solid var(--borderColor-default)' : 'none'
+          borderBottom: '1px solid var(--borderColor-default)',
         }}
         onMouseEnter={(e) => {
             if (!isSelected) e.currentTarget.style.backgroundColor = 'var(--bgColor-canvas-subtle)';
@@ -1899,7 +1903,7 @@ function CommentCard({
             if (!isSelected) e.currentTarget.style.backgroundColor = 'var(--bgColor-canvas-default)';
         }}
       >
-        <div className="flex gap-3 px-4 py-3 items-start">
+        <div className="flex gap-3 px-4 py-2 items-start">
           {/* Checkbox */}
           <div className="flex-shrink-0 pt-0.5">
             <Checkbox
@@ -1924,7 +1928,7 @@ function CommentCard({
             <div className="flex items-center gap-2 flex-wrap mb-0.5">
               <button
                 onClick={() => onClick(comment)}
-                className="text-base font-bold text-[var(--fgColor-default)] text-left bg-transparent border-none cursor-pointer hover:text-[var(--fgColor-accent)]"
+                className="text-base font-semibold text-[var(--fgColor-default)] text-left bg-transparent border-none cursor-pointer p-0 hover:text-[var(--fgColor-accent)]"
               >
                 {comment.isPinned && <PinIcon size={14} className="text-[var(--fgColor-muted)] mr-1.5 align-text-bottom" />}
                 {getDisplayTitle()}
@@ -1935,11 +1939,11 @@ function CommentCard({
                 return (
                   <span
                     key={label}
-                    className="inline-flex items-center px-2 py-0.5 rounded-3xl text-xs font-medium border"
+                    className="inline-flex items-center px-[7px] py-0 rounded-full text-xs font-medium leading-[18px] border"
                     style={{
                       backgroundColor: style.bg,
                       color: style.text,
-                      borderColor: 'transparent', // GitHub pills usually have transparent border if colored background
+                      borderColor: style.border,
                     }}
                   >
                     {label}
@@ -1983,7 +1987,6 @@ function CommentCard({
           </div>
         </div>
       </div>
-    </motion.div>
   );
 }
 
