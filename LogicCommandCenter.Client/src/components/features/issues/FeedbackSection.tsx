@@ -1140,10 +1140,8 @@ export function FeedbackSection() {
 
           {/* Issues Container - GitHub Style */}
           <div className="flex flex-col max-h-[80vh]">
-            {/* Comments/Issues List - GitHub Style */}
-            <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--borderColor-default)', backgroundColor: 'var(--bgColor-canvas-default)', display: 'flex', flexDirection: 'column', height: '100%' }}>
-              {/* GitHub-Style Search Bar */}
-              <div style={{ padding: '16px', display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: 'var(--bgColor-canvas-default)', flexShrink: 0 }}>
+            {/* GitHub-Style Search Bar - Outside the bordered table like real GitHub */}
+            <div style={{ padding: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
               {/* Search Input */}
               <div className="flex-1 relative">
                 <TextInput
@@ -1248,6 +1246,9 @@ export function FeedbackSection() {
               </Button>
             </div>
 
+            {/* Bordered Issue Table - starts with filter header like GitHub */}
+            <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--borderColor-default)', backgroundColor: 'var(--bgColor-canvas-default)', display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0 }}>
+
             {/* Filter Toolbar - GitHub Grey Header */}
             <div
               style={{
@@ -1256,7 +1257,6 @@ export function FeedbackSection() {
                 alignItems: 'center',
                 backgroundColor: 'var(--bgColor-canvas-subtle)',
                 borderBottom: '1px solid var(--borderColor-default)',
-                borderTop: '1px solid var(--borderColor-default)'
               }}
             >
               {/* Selection Checkbox */}
