@@ -943,6 +943,28 @@ export function FeedbackSection() {
   }, [queryString, sortBy, sortOrder]);
 
   return (
+    <>
+      {/* Feedback Section Header - Outside Primer to avoid style overrides */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        className="mb-4"
+      >
+        <div className="flex items-center gap-4 mb-2">
+          <h2 className="text-white text-3xl md:text-4xl font-bold">
+            Feedback
+          </h2>
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
+            <MessageSquare className="h-4 w-4 text-[#0070f3]" />
+            <span className="text-xs text-gray-400 font-medium">Issues & Discussion</span>
+          </div>
+        </div>
+        <p className="text-gray-400 max-w-2xl text-base">
+          Found a bug? Have a suggestion? Open an issue and let me know.
+        </p>
+      </motion.div>
+
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
       <BaseStyles>
         <div className="primer-wrapper">
@@ -1097,49 +1119,27 @@ export function FeedbackSection() {
             )}
           </AnimatePresence>
 
-          {/* Feedback Section Header - Matches site-wide heading pattern */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="mb-6"
-          >
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-4">
-                <h2 className="text-white text-3xl md:text-4xl font-bold">
-                  Feedback
-                </h2>
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
-                  <MessageSquare className="h-4 w-4 text-[#0070f3]" />
-                  <span className="text-xs text-gray-400 font-medium">Issues & Discussion</span>
-                </div>
+          {/* Login/Avatar - Inside Primer for proper button styling */}
+          <div className="flex items-center justify-end mb-4">
+            {!user ? (
+              <Button variant="default" size="small" onClick={() => login('github')}>
+                <MarkGithubIcon size={16} />
+                Sign in with GitHub
+              </Button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Avatar
+                  src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
+                  alt={user.name}
+                  size={28}
+                />
+                <Text className="text-sm font-medium text-[var(--fgColor-default)]">{user.name}</Text>
               </div>
-              {/* Login/Avatar Section */}
-              <div className="flex items-center gap-3">
-                {!user ? (
-                  <Button variant="default" size="small" onClick={() => login('github')}>
-                    <MarkGithubIcon size={16} />
-                    Sign in with GitHub
-                  </Button>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <Avatar
-                      src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
-                      alt={user.name}
-                      size={32}
-                    />
-                    <Text className="text-sm font-medium text-[var(--fgColor-default)]">{user.name}</Text>
-                  </div>
-                )}
-              </div>
-            </div>
-            <p className="text-gray-400 max-w-2xl text-base">
-              Found a bug? Have a suggestion? Open an issue and let me know.
-            </p>
-          </motion.div>
+            )}
+          </div>
 
           {/* Issues Container - GitHub Style */}
-          <div className="flex flex-col max-h-[80vh]">
+          <div className="flex flex-col" style={{ height: '600px', maxHeight: '70vh' }}>
             {/* GitHub-Style Search Bar - Outside the bordered table like real GitHub */}
             <div style={{ padding: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
               {/* Search Input */}
@@ -1826,6 +1826,7 @@ export function FeedbackSection() {
         </div>
       </BaseStyles>
     </ThemeProvider>
+    </>
   );
 }
 
