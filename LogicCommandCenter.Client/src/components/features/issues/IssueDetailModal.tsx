@@ -175,13 +175,13 @@ export function IssueDetailModal({
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="bg-[var(--bgColor-canvas-default)] w-full max-w-7xl rounded-lg border border-[var(--borderColor-default)] shadow-2xl flex flex-col max-h-[95vh]"
+            className="bg-[#0d1117] w-full max-w-7xl rounded-lg border border-[#30363d] shadow-2xl flex flex-col max-h-[95vh] overflow-hidden"
           >
-            {/* Header */}
-            <div className="px-8 pt-6 pb-0 bg-[var(--bgColor-canvas-default)] rounded-t-lg flex-shrink-0">
-              <div className="flex justify-between items-start gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
+            {/* Header - Exact GitHub Issue Header */}
+            <div className="px-8 pt-6 pb-0 bg-[#0d1117] flex-shrink-0 z-10">
+              <div className="flex justify-between items-start gap-4 mb-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-2 flex-wrap">
                     {isEditingTitle ? (
                       <div className="flex items-center gap-2 w-full">
                         <TextInput
@@ -191,50 +191,85 @@ export function IssueDetailModal({
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') handleUpdateTitle();
                           }}
-                          className="flex-1 text-xl font-semibold bg-[var(--bgColor-canvas-default)] text-[var(--fgColor-default)]"
+                          sx={{
+                            flex: 1,
+                            fontSize: '24px',
+                            fontWeight: 600,
+                            backgroundColor: '#010409',
+                            borderColor: '#30363d',
+                            color: '#e6edf3',
+                            padding: '8px 12px',
+                          }}
                           autoFocus
-                          sx={{ fontSize: '24px', lineHeight: '1.5' }}
                         />
                       </div>
                     ) : (
                       <Heading
                         as="h1"
-                        className="text-[32px] font-normal text-[var(--fgColor-default)] flex items-center gap-2"
+                        sx={{
+                          fontSize: '32px',
+                          fontWeight: 400,
+                          color: '#e6edf3',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '8px',
+                          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif'
+                        }}
                       >
-                        {issue.title || 'Untitled Issue'}
-                        <span className="font-light text-[var(--fgColor-muted)]">#{issue.id}</span>
+                        <span className="font-semibold">{issue.title || 'Untitled Issue'}</span>
+                        <span className="font-light text-[#7d8590]">#{issue.id}</span>
                       </Heading>
                     )}
                     {(user?.id === issue.user?.id || user?.isAdmin) && !isEditingTitle && (
-                       <Button variant="invisible" size="small" onClick={() => setIsEditingTitle(true)}>Edit</Button>
+                       <Button variant="default" size="small" onClick={() => setIsEditingTitle(true)} sx={{ ml: 2, bg: '#21262d', border: '1px solid #30363d' }}>Edit</Button>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-[var(--fgColor-muted)] mt-2 pb-4 border-b border-[var(--borderColor-muted)]">
-                     <StateLabel status={issue.status === 'open' ? 'issueOpened' : 'issueClosed'}>
+                  
+                  <div className="flex items-center gap-2 text-sm text-[#7d8590] pb-4 border-b border-[#30363d] flex-wrap">
+                     <StateLabel 
+                        status={issue.status === 'open' ? 'issueOpened' : 'issueClosed'}
+                        sx={{ 
+                            backgroundColor: issue.status === 'open' ? '#238636' : '#a371f7',
+                            color: 'white',
+                            borderRadius: '2em',
+                            px: 3,
+                            py: 1.5,
+                            fontSize: '14px',
+                            fontWeight: 600
+                        }}
+                     >
+                        {issue.status === 'open' ? <IssueOpenedIcon size={16} className="mr-1.5" /> : <IssueClosedIcon size={16} className="mr-1.5" />}
                         {issue.status === 'open' ? 'Open' : 'Closed'}
                      </StateLabel>
-                     <Text className="ml-1">
-                        <span className="font-semibold text-[var(--fgColor-default)]">{issue.authorName}</span> opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })} · {issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
+                     <Text sx={{ ml: 1, color: '#7d8590', fontSize: '14px' }}>
+                        <span className="font-semibold text-[#e6edf3]">{issue.authorName}</span> opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })} · {issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
                      </Text>
                   </div>
                 </div>
-                <IconButton icon={XIcon} aria-label="Close" variant="invisible" onClick={onClose} className="flex-shrink-0" />
+                <IconButton 
+                    icon={XIcon} 
+                    aria-label="Close" 
+                    variant="invisible" 
+                    onClick={onClose} 
+                    className="flex-shrink-0" 
+                    sx={{ color: '#7d8590', '&:hover': { color: '#c9d1d9' } }}
+                />
               </div>
             </div>
 
             {/* Content Body */}
-            <div className="flex-1 overflow-y-auto bg-[var(--bgColor-canvas-default)]">
-               <div className="flex flex-col lg:flex-row h-full">
+            <div className="flex-1 overflow-y-auto bg-[#0d1117]">
+               <div className="flex flex-col lg:flex-row min-h-full">
                   
                   {/* Left Column: Timeline */}
-                  <div className="flex-1 px-4 py-4 lg:px-8 lg:py-6 lg:border-r border-[var(--borderColor-muted)] max-w-full lg:max-w-[75%]">
-                     <Timeline>
+                  <div className="flex-1 px-4 py-4 lg:pl-10 lg:pr-6 lg:py-6 max-w-full lg:max-w-[75%] border-r border-[#30363d]">
+                     <Timeline sx={{ ml: 6 }}>
                         {/* Original Issue Body */}
                         <Timeline.Item>
-                           <Timeline.Badge>
-                              <Avatar src={issue.user?.avatarUrl} size={40} className="border border-[var(--borderColor-default)]" />
+                           <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
+                              <Avatar src={issue.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(issue.authorName)}&background=random`} size={40} className="border border-[#30363d]" />
                            </Timeline.Badge>
-                           <Timeline.Body>
+                           <Timeline.Body sx={{ ml: -2 }}>
                               <CommentItem 
                                  comment={issue} 
                                  isOriginalPost={true} 
@@ -253,17 +288,17 @@ export function IssueDetailModal({
                                   }
                                />
                               {/* Replicating the Divider Logic from previous component but cleaner */}
-                              <div className="w-full border-t border-[var(--borderColor-muted)] my-6" />
+                              <div className="w-full h-[1px] bg-[#30363d] my-8" />
                            </Timeline.Body>
                         </Timeline.Item>
 
                         {/* Comments */}
                         {issue.replies?.map((reply) => (
                            <Timeline.Item key={reply.id}>
-                              <Timeline.Badge>
-                                 <Avatar src={reply.user?.avatarUrl} size={40} className="border border-[var(--borderColor-default)]" />
+                              <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
+                                 <Avatar src={reply.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(reply.authorName)}&background=random`} size={40} className="border border-[#30363d]" />
                               </Timeline.Badge>
-                              <Timeline.Body>
+                              <Timeline.Body sx={{ ml: -2 }}>
                                  <CommentItem 
                                     comment={reply}
                                     onReact={onReact}
@@ -275,45 +310,86 @@ export function IssueDetailModal({
                            </Timeline.Item>
                         ))}
 
-                        {/* New Comment */}
+                        {/* New Comment Box - GitHub Style */}
                         <Timeline.Item>
-                           <Timeline.Badge>
-                              <Avatar src={user?.avatarUrl} size={40} className="border border-[var(--borderColor-default)]" />
+                           <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
+                              <Avatar src={user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'Guest')}&background=random`} size={40} className="border border-[#30363d]" />
                            </Timeline.Badge>
-                           <Timeline.Body>
-                              <div className="border border-[var(--borderColor-default)] rounded-md bg-[var(--bgColor-canvas-subtle)]">
-                                 <div className="border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-subtle)] rounded-t-md">
-                                     <UnderlineNav aria-label="Comment editor" sx={{ borderBottom: 'none', pl: 2, pt: 1 }}>
-                                        <UnderlineNav.Item aria-current={sidebarTab === 'write' ? 'page' : undefined} onSelect={() => setSidebarTab('write')}>Write</UnderlineNav.Item>
-                                        <UnderlineNav.Item aria-current={sidebarTab === 'preview' ? 'page' : undefined} onSelect={() => setSidebarTab('preview')}>Preview</UnderlineNav.Item>
+                           <Timeline.Body sx={{ ml: -2 }}>
+                              <div className="border border-[#30363d] rounded-md overflow-hidden bg-[#0d1117] focus-within:border-[#1f6feb] transition-colors shadow-sm">
+                                 <div className="border-b border-[#30363d] bg-[#161b22] px-1">
+                                     <UnderlineNav aria-label="Comment editor" sx={{ borderBottom: 'none' }}>
+                                        <UnderlineNav.Item 
+                                            aria-current={sidebarTab === 'write' ? 'page' : undefined} 
+                                            onSelect={() => setSidebarTab('write')}
+                                            sx={{ fontSize: '14px', py: 2 }}
+                                        >
+                                            Write
+                                        </UnderlineNav.Item>
+                                        <UnderlineNav.Item 
+                                            aria-current={sidebarTab === 'preview' ? 'page' : undefined} 
+                                            onSelect={() => setSidebarTab('preview')}
+                                            sx={{ fontSize: '14px', py: 2 }}
+                                        >
+                                            Preview
+                                        </UnderlineNav.Item>
                                      </UnderlineNav>
                                  </div>
-                                 <div className="p-2 bg-[var(--bgColor-canvas-default)] rounded-b-md">
+                                 <div className="p-2">
                                     {sidebarTab === 'write' ? (
-                                        <MarkdownEditor value={newComment} onChange={setNewComment} placeholder="Leave a comment" minHeight="120px" 
-                                           onKeyDown={(e) => {
+                                        <MarkdownEditor 
+                                            value={newComment} 
+                                            onChange={setNewComment} 
+                                            placeholder="Leave a comment" 
+                                            minHeight="150px" 
+                                            onKeyDown={(e) => {
                                               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmitComment();
                                            }}
                                         />
                                     ) : (
-                                        <div className="p-4 prose prose-invert max-w-none min-h-[120px]"><ReactMarkdown remarkPlugins={[remarkGfm]}>{newComment || 'Nothing to preview'}</ReactMarkdown></div>
+                                        <div className="p-4 prose prose-invert max-w-none min-h-[150px] markdown-body">
+                                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{newComment || 'Nothing to preview'}</ReactMarkdown>
+                                        </div>
                                     )}
                                     <div className="flex items-center justify-between mt-2 px-2 pb-2">
-                                       <div>
+                                       <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
+                                          <SmileyIcon size={14} />
+                                          <span>Styling with Markdown is supported</span>
+                                       </div>
+                                       <div className="flex items-center gap-2">
                                           {isOpenStatus && (
-                                             <Button variant="default" onClick={() => onUpdateStatus?.('closed')}>
-                                                <IssueClosedIcon size={16} className="text-[var(--fgColor-done)]" />
-                                                <span className="ml-1">{newComment.trim() ? 'Close with comment' : 'Close issue'}</span>
+                                             <Button 
+                                                variant="default" 
+                                                onClick={() => onUpdateStatus?.('closed')}
+                                                sx={{ bg: '#21262d', border: '1px solid #30363d', color: '#e6edf3' }}
+                                             >
+                                                <IssueClosedIcon size={16} className="text-[#a371f7] mr-1.5" />
+                                                <span>{newComment.trim() ? 'Close with comment' : 'Close issue'}</span>
                                              </Button>
                                           )}
                                           {!isOpenStatus && issue.status !== 'open' && (
-                                             <Button variant="default" onClick={() => onUpdateStatus?.('open')}>
-                                                <IssueOpenedIcon size={16} className="text-[var(--fgColor-success)]" />
-                                                <span className="ml-1">{newComment.trim() ? 'Reopen with comment' : 'Reopen issue'}</span>
+                                             <Button 
+                                                variant="default" 
+                                                onClick={() => onUpdateStatus?.('open')}
+                                                sx={{ bg: '#21262d', border: '1px solid #30363d', color: '#e6edf3' }}
+                                             >
+                                                <IssueOpenedIcon size={16} className="text-[#3fb950] mr-1.5" />
+                                                <span>{newComment.trim() ? 'Reopen with comment' : 'Reopen issue'}</span>
                                              </Button>
                                           )}
+                                          <Button 
+                                            variant="primary" 
+                                            onClick={handleSubmitComment} 
+                                            disabled={!newComment.trim() || isSubmitting}
+                                            sx={{ 
+                                                backgroundColor: '#238636', 
+                                                color: 'white',
+                                                '&:hover:not(:disabled)': { backgroundColor: '#2ea043' }
+                                            }}
+                                          >
+                                            Comment
+                                          </Button>
                                        </div>
-                                       <Button variant="primary" onClick={handleSubmitComment} disabled={!newComment.trim() || isSubmitting}>Comment</Button>
                                     </div>
                                  </div>
                               </div>
@@ -322,20 +398,26 @@ export function IssueDetailModal({
                      </Timeline>
                   </div>
 
-                  {/* Right Column: Sidebar */}
-                  <div className="w-full lg:w-80 px-6 py-6 space-y-1">
+                  {/* Right Column: Sidebar - Exact GitHub Copy */}
+                  <div className="w-full lg:w-80 px-8 py-6 space-y-6">
                      
                      {/* Assignees */}
-                     <div className="border-b border-[var(--borderColor-muted)] pb-4">
+                     <div className="border-b border-[#30363d] pb-4">
                         <div className="flex items-center justify-between mb-2 group">
-                           <span className="text-xs font-semibold text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] cursor-pointer">Assignees</span>
+                           <span className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Assignees</span>
                            <ActionMenu>
                               <ActionMenu.Anchor>
-                                 <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage assignees" className="text-[var(--fgColor-muted)] opacity-0 group-hover:opacity-100 transition-opacity" />
+                                 <IconButton 
+                                    icon={GearIcon} 
+                                    variant="invisible" 
+                                    size="small" 
+                                    aria-label="Manage assignees" 
+                                    sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }} 
+                                 />
                               </ActionMenu.Anchor>
                               <ActionMenu.Overlay width="small">
-                                 <div className="p-2 border-b border-[var(--borderColor-muted)]">
-                                    <TextInput aria-label="Filter" placeholder="Filter people" block onChange={(e) => setAssigneeFilter(e.target.value)} autoFocus />
+                                 <div className="p-2 border-b border-[#30363d] bg-[#161b22]">
+                                    <TextInput aria-label="Filter" placeholder="Filter people" block onChange={(e) => setAssigneeFilter(e.target.value)} autoFocus size="small" />
                                  </div>
                                  <ActionList selectionVariant="multiple">
                                    <ActionList.Item onSelect={() => onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], undefined)}>
@@ -352,26 +434,32 @@ export function IssueDetailModal({
                            </ActionMenu>
                         </div>
                         {issue.assignee ? (
-                           <div className="flex items-center gap-2 mt-1">
+                           <div className="flex items-center gap-2 mt-2">
                               <Avatar src={issue.assignee.avatarUrl} size={20} />
-                              <span className="text-sm font-semibold text-[var(--fgColor-default)]">{issue.assignee.name}</span>
+                              <span className="text-sm font-semibold text-[#e6edf3]">{issue.assignee.name}</span>
                            </div>
                         ) : (
-                           <span className="text-sm text-[var(--fgColor-muted)]">No one—<Button variant="link" size="small" onClick={() => onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], user?.id)}>assign yourself</Button></span>
+                           <span className="text-sm text-[#7d8590]">No one—<Button variant="link" size="small" onClick={() => onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], user?.id)} sx={{ px: 0, fontSize: '14px', color: '#7d8590', '&:hover': { color: '#58a6ff', textDecoration: 'none' } }}>assign yourself</Button></span>
                         )}
                      </div>
 
                      {/* Labels */}
-                     <div className="border-b border-[var(--borderColor-muted)] pb-4">
+                     <div className="border-b border-[#30363d] pb-4">
                         <div className="flex items-center justify-between mb-2 group">
-                           <span className="text-xs font-semibold text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] cursor-pointer">Labels</span>
+                           <span className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Labels</span>
                            <ActionMenu>
                               <ActionMenu.Anchor>
-                                 <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage labels" className="text-[var(--fgColor-muted)] opacity-0 group-hover:opacity-100 transition-opacity" />
+                                 <IconButton 
+                                    icon={GearIcon} 
+                                    variant="invisible" 
+                                    size="small" 
+                                    aria-label="Manage labels" 
+                                    sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }} 
+                                 />
                               </ActionMenu.Anchor>
                               <ActionMenu.Overlay width="small">
-                                 <div className="p-2 border-b border-[var(--borderColor-muted)]">
-                                    <TextInput aria-label="Filter" placeholder="Filter labels" block onChange={(e) => setLabelFilter(e.target.value)} autoFocus />
+                                 <div className="p-2 border-b border-[#30363d] bg-[#161b22]">
+                                    <TextInput aria-label="Filter" placeholder="Filter labels" block onChange={(e) => setLabelFilter(e.target.value)} autoFocus size="small" />
                                  </div>
                                  <ActionList selectionVariant="multiple">
                                     {(Object.keys(LABEL_CONFIG) as CommentLabel[]).filter(l => l.includes(labelFilter)).map(label => (
@@ -395,28 +483,34 @@ export function IssueDetailModal({
                               </ActionMenu.Overlay>
                            </ActionMenu>
                         </div>
-                         <div className="flex flex-wrap gap-1">
+                         <div className="flex flex-wrap gap-1 mt-2">
                            {issue.labels?.length ? issue.labels.map(label => (
                               <span key={label} className="px-2 py-0.5 rounded-full text-xs font-medium border" style={{ backgroundColor: `${LABEL_CONFIG[label].color}20`, borderColor: `${LABEL_CONFIG[label].color}40`, color: LABEL_CONFIG[label].color }}>
                                  {LABEL_CONFIG[label].label}
                               </span>
                            )) : (
-                              <span className="text-sm text-[var(--fgColor-muted)]">None yet</span>
+                              <span className="text-sm text-[#7d8590]">None yet</span>
                            )}
                          </div>
                      </div>
                      
                      {/* Projects */}
-                     <div className="border-b border-[var(--borderColor-muted)] pb-4">
+                     <div className="border-b border-[#30363d] pb-4">
                         <div className="flex items-center justify-between mb-2 group">
-                           <span className="text-xs font-semibold text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] cursor-pointer">Projects</span>
+                           <span className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Projects</span>
                            <ActionMenu>
                               <ActionMenu.Anchor>
-                                 <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage projects" className="text-[var(--fgColor-muted)] opacity-0 group-hover:opacity-100 transition-opacity" />
+                                 <IconButton 
+                                    icon={GearIcon} 
+                                    variant="invisible" 
+                                    size="small" 
+                                    aria-label="Manage projects" 
+                                    sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }} 
+                                 />
                               </ActionMenu.Anchor>
                               <ActionMenu.Overlay width="small">
-                                 <div className="p-2 border-b border-[var(--borderColor-muted)]">
-                                    <TextInput aria-label="Filter" placeholder="Filter projects" block onChange={(e) => setProjectFilter(e.target.value)} autoFocus />
+                                 <div className="p-2 border-b border-[#30363d] bg-[#161b22]">
+                                    <TextInput aria-label="Filter" placeholder="Filter projects" block onChange={(e) => setProjectFilter(e.target.value)} autoFocus size="small" />
                                  </div>
                                  <ActionList selectionVariant="multiple">
                                     {projectsData.filter(p => p.title.toLowerCase().includes(projectFilter.toLowerCase())).map(project => (
@@ -430,7 +524,7 @@ export function IssueDetailModal({
                                              onUpdateIssue?.(issue.title, issue.content, issue.labels || [], newProjects, issue.assignee?.id);
                                           }}
                                        >
-                                          <ActionList.LeadingVisual><div className="w-3 h-3 bg-gray-500 rounded-sm" /></ActionList.LeadingVisual>
+                                          <ActionList.LeadingVisual><div className="w-3 h-3 bg-[#6e7681] rounded-sm" /></ActionList.LeadingVisual>
                                           {project.title}
                                        </ActionList.Item>
                                     ))}
@@ -438,18 +532,18 @@ export function IssueDetailModal({
                               </ActionMenu.Overlay>
                            </ActionMenu>
                         </div>
-                         <div className="space-y-1">
+                         <div className="space-y-1 mt-2">
                            {issue.projects?.length ? issue.projects.map(pid => {
                               const proj = projectsData.find(p => p.id === pid);
-                              if (!proj) return null;
+                              const title = proj ? proj.title : pid;
                               return (
-                                 <div key={pid} className="flex items-center gap-2 text-sm text-[var(--fgColor-default)]">
-                                     <div className="w-3 h-3 bg-gray-500 rounded-sm" />
-                                     {proj.title}
+                                 <div key={pid} className="flex items-center gap-2 text-sm text-[#e6edf3]">
+                                     <div className="w-3 h-3 bg-[#6e7681] rounded-sm flex-shrink-0" />
+                                     <span className="truncate">{title}</span>
                                  </div>
                               );
                            }) : (
-                              <span className="text-sm text-[var(--fgColor-muted)]">None yet</span>
+                              <span className="text-sm text-[#7d8590]">None yet</span>
                            )}
                          </div>
                      </div>
@@ -459,6 +553,7 @@ export function IssueDetailModal({
             </div>
 
           </motion.div>
+
           </div>
         </div>
       </BaseStyles>
