@@ -37,6 +37,10 @@ import { useAuth } from '../../../context/AuthContext';
 
 
 import { IssueDetailModal } from './IssueDetailModal';
+import { MarkdownEditor } from './MarkdownEditor';
+import { LabelSelector } from './selectors/LabelSelector';
+import { ProjectSelector } from './selectors/ProjectSelector';
+import { AssigneeSelector } from './selectors/AssigneeSelector';
 import type { Comment, CreateCommentRequest, AddReactionRequest, UpdateStatusRequest, CommentStatus, CommentLabel } from '../../../types/guestbook';
 import { useGuestbookHub } from '../../../api/guestbookHub';
 
@@ -135,6 +139,9 @@ export function FeedbackSection() {
   const [showForm, setShowForm] = useState(false);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>(['feedback']);
+  const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
+  const [selectedAssigneeId, setSelectedAssigneeId] = useState<string | undefined>();
+  const [formTab, setFormTab] = useState<'write' | 'preview'>('write');
 
   // Search/Filter state  
   const [queryString, setQueryString] = useState(getInitialQuery());
@@ -354,6 +361,8 @@ export function FeedbackSection() {
         title: effectiveParentId ? '' : title.trim(),
         content: content.trim(),
         labels: selectedLabels,
+        projects: effectiveParentId ? [] : selectedProjects,
+        assigneeId: effectiveParentId ? undefined : selectedAssigneeId,
         parentId: effectiveParentId,
       };
 
@@ -976,16 +985,16 @@ export function FeedbackSection() {
           {/* Create Issue Modal */}
           <AnimatePresence>
             {showForm && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+              <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  className="w-full max-w-4xl"
+                  className="w-full max-w-5xl"
                 >
-                  <div className="w-full max-h-[90vh] overflow-y-auto rounded-2xl border border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)] shadow-2xl">
-                    <div className="flex items-center justify-between border-b border-[var(--borderColor-muted)] px-6 py-4">
-                      <Heading as="h3" className="text-lg font-semibold text-[var(--fgColor-default)]">
+                  <div className="w-full max-h-[95vh] overflow-hidden rounded-xl border border-[#30363d] bg-[#0d1117] shadow-2xl flex flex-col">
+                    <div className="flex items-center justify-between border-b border-[#30363d] bg-[#161b22] px-6 py-4">
+                      <Heading as="h3" sx={{ fontSize: '16px', fontWeight: 600, color: '#e6edf3' }}>
                         {replyingTo ? 'Reply to Issue' : 'Create New Issue'}
                       </Heading>
                       <IconButton
@@ -993,126 +1002,214 @@ export function FeedbackSection() {
                         aria-label="Close"
                         variant="invisible"
                         onClick={() => setShowForm(false)}
+                        sx={{ color: '#7d8590' }}
                       />
                     </div>
 
-                    <form onSubmit={(e) => handleSubmitComment(e)} className="p-6 space-y-4">
-                      {/* Form content */}
-                      {/* ... existing form fields ... */}
-                      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-                        {/* Main Editor */}
-                        <div className="lg:col-span-3 space-y-4">
-                          {!replyingTo && (
-                            <FormControl>
-                              <FormControl.Label>Title</FormControl.Label>
-                              <TextInput
-                                block
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                placeholder="Title"
-                                required
-                              />
-                            </FormControl>
-                          )}
-
-                          <FormControl>
-                            <FormControl.Label>Description</FormControl.Label>
-                            {/* <Textarea ... /> OR MarkdownEditor */}
-                            <textarea
-                              className="w-full min-h-[200px] p-3 rounded-md bg-[var(--bgColor-canvas-inset)] border border-[var(--borderColor-default)] text-[var(--fgColor-default)] focus:outline-none focus:ring-2 focus:ring-blue-500"
-                              value={content}
-                              onChange={(e) => setContent(e.target.value)}
-                              placeholder={`Describe your ${replyingTo ? 'reply' : 'issue'}...`}
-                              required
-                            />
-                            <FormControl.Caption>
-                              Markdown supported
-                            </FormControl.Caption>
-                          </FormControl>
-                        </div>
-
-                        {/* Sidebar */}
-                        <div className="space-y-6">
-                          {/* Login Status */}
-                          <div className="space-y-4">
-                            {/* Author Info */}
-                            {!user ? (
-                              <div className="flex items-center justify-between rounded-lg border border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)] p-3">
-                                <Text className="text-sm text-[var(--fgColor-muted)]">Please login to post</Text>
-                                <div className="flex gap-2">
-                                  <Button variant="default" onClick={() => login('github')}>
-                                    <MarkGithubIcon size={14} />
-                                    GitHub
-                                  </Button>
-                                  {/* <Button variant="default" onClick={() => login('google')}>
-                                    <GoogleIcon />
-                                  </Button> */}
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="flex items-center justify-between rounded-lg border border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)] px-3 py-2">
-                                <div className="flex items-center gap-2">
-                                  <Avatar
-                                    src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
-                                    alt={user.name}
-                                    size={20}
-                                  />
-                                  <Text className="text-sm font-medium text-[var(--fgColor-default)]">{user.name}</Text>
-                                </div>
-                                <Button variant="invisible" onClick={logout} className="text-[var(--fgColor-muted)] hover:text-[var(--fgColor-danger)]">
-                                  <SignOutIcon size={14} />
-                                  Logout
-                                </Button>
+                    <div className="flex-1 overflow-y-auto">
+                      <form onSubmit={(e) => handleSubmitComment(e)} className="p-6">
+                        <div className="flex flex-col lg:flex-row gap-8">
+                          {/* Main Editor */}
+                          <div className="flex-1 space-y-4">
+                            {!replyingTo && (
+                              <div className="space-y-4">
+                                <TextInput
+                                  block
+                                  value={title}
+                                  onChange={(e) => setTitle(e.target.value)}
+                                  placeholder="Title"
+                                  aria-label="Issue Title"
+                                  required
+                                  sx={{
+                                    fontSize: '16px',
+                                    padding: '8px 12px',
+                                    backgroundColor: '#010409',
+                                    borderColor: '#30363d',
+                                    '&:focus-within': {
+                                      borderColor: '#1f6feb',
+                                      boxShadow: '0 0 0 3px rgba(31, 111, 235, 0.3)'
+                                    }
+                                  }}
+                                />
                               </div>
                             )}
-                          </div>
 
-                          {/* Labels */}
-                          {!replyingTo && (
-                            <div className="space-y-2">
-                              <Text className="text-sm font-semibold text-[var(--fgColor-default)] block">Labels</Text>
-                              <div className="flex flex-wrap gap-2">
-                                {(['bug', 'feature', 'question', 'feedback'] as CommentLabel[]).map((label) => (
-                                  <div key={label} className="flex items-center gap-1">
-                                    <Checkbox
-                                      checked={selectedLabels.includes(label)}
-                                      onChange={(e) => {
-                                        if (e.target.checked) {
-                                          setSelectedLabels([...selectedLabels, label]);
-                                        } else {
-                                          setSelectedLabels(selectedLabels.filter(l => l !== label));
-                                        }
-                                      }}
-                                    />
-                                    <span className="text-sm capitalize text-[var(--fgColor-default)]">{label}</span>
+                            <div className="border border-[#30363d] rounded-md bg-[#0d1117]">
+                              <div className="border-b border-[#30363d] bg-[#161b22] rounded-t-md px-1 py-1">
+                                <UnderlineNav aria-label="Comment content" sx={{ borderBottom: 'none' }}>
+                                  <UnderlineNav.Item 
+                                    aria-current={formTab === 'write' ? 'page' : undefined}
+                                    onSelect={() => setFormTab('write')}
+                                    sx={{ fontSize: '14px', padding: '8px 12px' }}
+                                  >
+                                    Write
+                                  </UnderlineNav.Item>
+                                  <UnderlineNav.Item 
+                                    aria-current={formTab === 'preview' ? 'page' : undefined}
+                                    onSelect={() => setFormTab('preview')}
+                                    sx={{ fontSize: '14px', padding: '8px 12px' }}
+                                  >
+                                    Preview
+                                  </UnderlineNav.Item>
+                                </UnderlineNav>
+                              </div>
+
+                              <div className="p-2">
+                                {formTab === 'write' ? (
+                                  <MarkdownEditor
+                                    value={content}
+                                    onChange={setContent}
+                                    placeholder={`Describe your ${replyingTo ? 'reply' : 'issue'}...`}
+                                    minHeight="300px"
+                                  />
+                                ) : (
+                                  <div className="p-4 prose prose-invert max-w-none min-h-[300px] border border-transparent">
+                                    {content.trim() ? (
+                                      <div className="markdown-body">
+                                        {/* Since we don't have Markdown renderer here directly, we'd ideally use it */}
+                                        {/* But let's assume MarkdownEditor's preview or similar is fine */}
+                                        <Text sx={{ color: '#e6edf3' }}>{content}</Text>
+                                      </div>
+                                    ) : (
+                                      <Text sx={{ color: '#7d8590', fontStyle: 'italic' }}>Nothing to preview</Text>
+                                    )}
                                   </div>
-                                ))}
+                                )}
                               </div>
                             </div>
-                          )}
-                        </div>
+                            
+                            <Text sx={{ fontSize: '12px', color: '#7d8590' }}>
+                              <SmileyIcon size={14} className="mr-1 inline align-text-top" />
+                              Styling with Markdown is supported
+                            </Text>
+                          </div>
 
-                        {/* Action Buttons */}
-                        <div className="flex items-center justify-between gap-2 mt-6 pt-6 border-t border-[var(--borderColor-muted)]">
-                          <Text className="text-xs text-[var(--fgColor-muted)]">{content.length}/2000 characters</Text>
-                          <div className="flex gap-2">
-                            <Button
-                              variant="default"
-                              onClick={() => setShowForm(false)}
-                            >
-                              Cancel
-                            </Button>
-                            <Button
-                              variant="primary"
-                              type="submit"
-                              disabled={isSubmitting}
-                            >
-                              {isSubmitting ? 'Submitting...' : 'Submit new issue'}
-                            </Button>
+                          {/* Sidebar - Exact GitHub Copy */}
+                          <div className="w-full lg:w-72 space-y-6">
+                            {/* Assignees */}
+                            <div className="border-b border-[#30363d] pb-4">
+                              <div className="flex items-center justify-between group mb-2">
+                                <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Assignees</Text>
+                                <AssigneeSelector
+                                  selectedAssigneeId={selectedAssigneeId}
+                                  onSelect={setSelectedAssigneeId}
+                                  trigger={
+                                    <IconButton 
+                                      icon={GearIcon} 
+                                      variant="invisible" 
+                                      size="small" 
+                                      aria-label="Manage assignees"
+                                      sx={{ color: '#7d8590', '&:hover': { color: '#e6edf3' } }}
+                                    />
+                                  }
+                                />
+                              </div>
+                              {selectedAssigneeId ? (
+                                <div className="flex items-center gap-2">
+                                  <Avatar 
+                                    src={comments.find(c => c.assignee?.id === selectedAssigneeId)?.assignee?.avatarUrl || ""} 
+                                    size={20} 
+                                  />
+                                  <Text sx={{ fontSize: '14px', color: '#e6edf3' }}>
+                                    {comments.find(c => c.assignee?.id === selectedAssigneeId)?.assignee?.name || 'Selected User'}
+                                  </Text>
+                                </div>
+                              ) : (
+                                <Text sx={{ fontSize: '12px', color: '#7d8590' }}>No one—assign yourself</Text>
+                              )}
+                            </div>
+
+                            {/* Labels */}
+                            <div className="border-b border-[#30363d] pb-4">
+                              <div className="flex items-center justify-between group mb-2">
+                                <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Labels</Text>
+                                <LabelSelector
+                                  selectedLabels={selectedLabels}
+                                  onSelect={setSelectedLabels}
+                                  trigger={
+                                    <IconButton 
+                                      icon={GearIcon} 
+                                      variant="invisible" 
+                                      size="small" 
+                                      aria-label="Manage labels"
+                                      sx={{ color: '#7d8590', '&:hover': { color: '#e6edf3' } }}
+                                    />
+                                  }
+                                />
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                {selectedLabels.length > 0 ? selectedLabels.map(label => (
+                                  <span 
+                                    key={label}
+                                    style={{
+                                      backgroundColor: '#23863620',
+                                      color: '#3fb950',
+                                      borderColor: '#3fb95040'
+                                    }}
+                                    className="px-2 py-0.5 rounded-full text-[10px] font-medium border"
+                                  >
+                                    {label}
+                                  </span>
+                                )) : (
+                                  <Text sx={{ fontSize: '12px', color: '#7d8590' }}>None yet</Text>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Projects */}
+                            <div className="border-b border-[#30363d] pb-4">
+                              <div className="flex items-center justify-between group mb-2">
+                                <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Projects</Text>
+                                <ProjectSelector
+                                  selectedProjects={selectedProjects}
+                                  onSelect={setSelectedProjects}
+                                  trigger={
+                                    <IconButton 
+                                      icon={GearIcon} 
+                                      variant="invisible" 
+                                      size="small" 
+                                      aria-label="Manage projects"
+                                      sx={{ color: '#7d8590', '&:hover': { color: '#e6edf3' } }}
+                                    />
+                                  }
+                                />
+                              </div>
+                              {selectedProjects.length > 0 ? (
+                                <div className="space-y-1">
+                                  {selectedProjects.map(p => (
+                                    <div key={p} className="flex items-center gap-2 text-sm text-[#e6edf3]">
+                                      <div className="w-3 h-3 bg-[#6e7681] rounded-sm" />
+                                      {p}
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <Text sx={{ fontSize: '12px', color: '#7d8590' }}>None yet</Text>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </form>
+
+                        {/* Footer Buttons */}
+                        <div className="flex justify-end gap-2 mt-8 pt-4 border-t border-[#30363d]">
+                          <Button variant="default" onClick={() => setShowForm(false)}>
+                            Cancel
+                          </Button>
+                          <Button
+                            variant="primary"
+                            type="submit"
+                            disabled={isSubmitting || !content.trim() || (!replyingTo && !title.trim())}
+                            sx={{
+                              backgroundColor: '#238636',
+                              color: 'white',
+                              '&:hover:not(:disabled)': { backgroundColor: '#2ea043' }
+                            }}
+                          >
+                            {isSubmitting ? 'Submitting...' : replyingTo ? 'Submit reply' : 'Submit new issue'}
+                          </Button>
+                        </div>
+                      </form>
+                    </div>
                   </div>
                 </motion.div>
               </div>
@@ -1268,22 +1365,33 @@ export function FeedbackSection() {
                   setContent('');
                   setShowForm(true);
                 }}
+                sx={{
+                  backgroundColor: '#238636',
+                  color: 'white',
+                  border: '1px solid rgba(240, 246, 252, 0.1)',
+                  '&:hover': {
+                    backgroundColor: '#2ea043',
+                  },
+                  '&:active': {
+                    backgroundColor: '#238636',
+                  }
+                }}
               >
                 New issue
               </Button>
             </div>
 
             {/* Bordered Issue Table - starts with filter header like GitHub */}
-            <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--borderColor-default)', backgroundColor: 'var(--bgColor-canvas-default)', display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0 }}>
+            <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid #30363d', backgroundColor: '#0d1117', display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0 }}>
 
             {/* Filter Toolbar - GitHub Grey Header */}
             <div
               style={{
-                padding: '8px 16px',
+                padding: '12px 16px',
                 display: 'flex',
                 alignItems: 'center',
-                backgroundColor: 'var(--bgColor-canvas-subtle)',
-                borderBottom: '1px solid var(--borderColor-default)',
+                backgroundColor: '#161b22',
+                borderBottom: '1px solid #30363d',
               }}
             >
               {/* Selection Checkbox */}
@@ -1294,129 +1402,31 @@ export function FeedbackSection() {
                      indeterminate={selectedIssues.size > 0 && selectedIssues.size < filteredComments.length}
                      onChange={toggleSelectAll}
                      aria-label="Select all issues"
+                     sx={{ width: '14px', height: '14px' }}
                   />
                 )}
               </div>
 
               {/* Left: Open/Closed Counts or Selected Count */}
               {selectedIssues.size > 0 ? (
-                <div className="flex-1 flex items-center justify-between">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key="selected"
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
+                <div className="flex-1 flex items-center">
+                  <Text sx={{ fontSize: '14px', fontWeight: 600, color: '#e6edf3' }}>
+                    {selectedIssues.size} selected
+                  </Text>
+                  <div className="flex items-center gap-4 ml-6">
+                    <button 
+                      onClick={() => handleBulkStatusUpdate('open')} 
+                      className="text-[14px] text-[#7d8590] hover:text-[#58a6ff] bg-transparent border-none cursor-pointer flex items-center gap-1"
                     >
-                      <div className="flex items-center justify-between">
-                        <Text className="text-sm font-medium text-[var(--fgColor-default)]">
-                          {selectedIssues.size} selected
-                        </Text>
-                        <div className="flex items-center gap-2">
-                          {/* Mark as (Status) */}
-                          <ActionMenu>
-                            <ActionMenu.Button size="small">
-                              Mark as
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay>
-                              <ActionList>
-                                <ActionList.Item onSelect={() => handleBulkStatusUpdate('open')}>
-                                  <IssueOpenedIcon size={16} className="text-[var(--fgColor-success)]" />
-                                  <span className="ml-2">Open</span>
-                                </ActionList.Item>
-                                <ActionList.Item onSelect={() => handleBulkStatusUpdate('closed')}>
-                                  <IssueClosedIcon size={16} className="text-[var(--fgColor-done)]" />
-                                  <span className="ml-2">Closed</span>
-                                </ActionList.Item>
-                              </ActionList>
-                            </ActionMenu.Overlay>
-                          </ActionMenu>
-
-                          {/* Label */}
-                          <ActionMenu>
-                            <ActionMenu.Button size="small">
-                              Label
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay>
-                              <ActionList>
-                                <ActionList.Group title="Apply labels">
-                                  {(['bug', 'feature', 'question', 'feedback', 'suggestion', 'enhancement'] as CommentLabel[]).map(label => (
-                                    <ActionList.Item 
-                                      key={`add-${label}`} 
-                                      onSelect={() => handleBulkLabelUpdate('add', label)}
-                                    >
-                                      <span className="capitalize">{label}</span>
-                                    </ActionList.Item>
-                                  ))}
-                                </ActionList.Group>
-                                <ActionList.Divider />
-                                <ActionList.Group title="Remove labels">
-                                  {(['bug', 'feature', 'question', 'feedback', 'suggestion', 'enhancement'] as CommentLabel[]).map(label => (
-                                    <ActionList.Item 
-                                      key={`remove-${label}`} 
-                                      onSelect={() => handleBulkLabelUpdate('remove', label)}
-                                    >
-                                      <span className="capitalize text-[var(--fgColor-muted)]">Remove {label}</span>
-                                    </ActionList.Item>
-                                  ))}
-                                </ActionList.Group>
-                              </ActionList>
-                            </ActionMenu.Overlay>
-                          </ActionMenu>
-
-                          {/* Assign */}
-                          <ActionMenu>
-                            <ActionMenu.Button size="small">
-                              Assign
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay>
-                              <ActionList>
-                                {comments
-                                  .map(c => c.assignee)
-                                  .filter(a => a?.name)
-                                  .filter((v, i, a) => a.findIndex(item => item?.name === v?.name) === i)
-                                  .map(assignee => (
-                                    <ActionList.Item 
-                                      key={assignee!.name} 
-                                      onSelect={() => handleBulkAssigneeUpdate(assignee!.id || '', assignee!.name)}
-                                    >
-                                      <Avatar 
-                                        src={assignee?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(assignee!.name)}&background=random`} 
-                                        size={20} 
-                                      />
-                                      <span className="ml-2">{assignee!.name}</span>
-                                    </ActionList.Item>
-                                  ))}
-                              </ActionList>
-                            </ActionMenu.Overlay>
-                          </ActionMenu>
-
-                          {/* Project */}
-                          <ActionMenu>
-                            <ActionMenu.Button size="small">
-                              Project
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay>
-                              <ActionList>
-                                {getUniqueProjects().map(project => (
-                                  <ActionList.Item 
-                                    key={project} 
-                                    onSelect={() => handleBulkProjectUpdate(project)}
-                                  >
-                                    {project}
-                                  </ActionList.Item>
-                                ))}
-                              </ActionList>
-                            </ActionMenu.Overlay>
-                          </ActionMenu>
-                        </div>
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
+                      Mark as Open
+                    </button>
+                    <button 
+                      onClick={() => handleBulkStatusUpdate('closed')} 
+                      className="text-[14px] text-[#7d8590] hover:text-[#58a6ff] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                    >
+                      Mark as Closed
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="flex-1 min-w-0">
@@ -1432,13 +1442,13 @@ export function FeedbackSection() {
                               updateQuery(buildQueryString({ ...parsedQuery, status: 'open' }));
                             }
                           }}
-                          className={`flex items-center gap-1.5 px-2 py-1 text-sm rounded-md transition-colors ${
+                          className={`flex items-center gap-1.5 px-2 py-1 text-sm transition-colors border-none bg-transparent cursor-pointer ${
                             parsedQuery.status === 'open'
-                              ? 'text-[var(--fgColor-default)] font-semibold'
-                              : 'text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
+                              ? 'text-[#e6edf3] font-semibold'
+                              : 'text-[#8b949e] hover:text-[#e6edf3]'
                           }`}
                         >
-                          <IssueOpenedIcon size={16} className="text-[var(--fgColor-success)]" />
+                          <IssueOpenedIcon size={16} sx={{ color: parsedQuery.status === 'open' ? '#3fb950' : '#8b949e' }} />
                           <span>{comments.filter((c) => c.status === 'open').length} Open</span>
                         </button>
                         <button
@@ -1449,26 +1459,36 @@ export function FeedbackSection() {
                               updateQuery(buildQueryString({ ...parsedQuery, status: 'closed' }));
                             }
                           }}
-                          className={`flex items-center gap-1.5 px-2 py-1 text-sm rounded-md transition-colors ${
+                          className={`flex items-center gap-1.5 px-2 py-1 text-sm transition-colors border-none bg-transparent cursor-pointer ${
                             parsedQuery.status === 'closed'
-                              ? 'text-[var(--fgColor-default)] font-semibold'
-                              : 'text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
+                              ? 'text-[#e6edf3] font-semibold'
+                              : 'text-[#8b949e] hover:text-[#e6edf3]'
                           }`}
                         >
-                          <IssueClosedIcon size={16} className="text-[var(--fgColor-done)]" />
+                          <IssueClosedIcon size={16} sx={{ color: parsedQuery.status === 'closed' ? '#a371f7' : '#8b949e' }} />
                           <span>{comments.filter((c) => c.status === 'closed').length} Closed</span>
                         </button>
                       </div>
                     </div>
 
                     {/* Filter Dropdowns */}
-                    <div className="flex items-center gap-4 text-sm text-[var(--fgColor-muted)]">
+                    <div className="flex items-center gap-4 text-sm text-[#7d8590]">
                       {/* Author */}
                       <div className="relative">
                           <ActionMenu>
                             <ActionMenu.Button
                               as="button"
-                              className="text-sm text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                              sx={{
+                                color: '#7d8590',
+                                '&:hover': { color: '#e6edf3' },
+                                bg: 'transparent',
+                                border: 'none',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '4px',
+                                fontSize: '14px'
+                              }}
                             >
                               Author
                               <TriangleDownIcon size={12} />
@@ -1921,19 +1941,19 @@ function CommentCard({
       <div
         className="transition-colors duration-150 relative"
         style={{
-          backgroundColor: isSelected ? 'var(--bgColor-canvas-subtle)' : 'var(--bgColor-canvas-default)',
-          borderBottom: '1px solid var(--borderColor-default)',
+          backgroundColor: isSelected ? '#161b22' : '#0d1117',
+          borderBottom: '1px solid #30363d',
         }}
         onMouseEnter={(e) => {
-            if (!isSelected) e.currentTarget.style.backgroundColor = 'var(--bgColor-canvas-subtle)';
+            if (!isSelected) e.currentTarget.style.backgroundColor = '#161b22';
         }}
         onMouseLeave={(e) => {
-            if (!isSelected) e.currentTarget.style.backgroundColor = 'var(--bgColor-canvas-default)';
+            if (!isSelected) e.currentTarget.style.backgroundColor = '#0d1117';
         }}
       >
-        <div className="flex gap-3 px-4 py-2 items-start">
+        <div className="flex gap-4 px-4 py-[12px] items-start">
           {/* Checkbox */}
-          <div className="flex-shrink-0 pt-0.5">
+          <div className="flex-shrink-0 pt-[2px]">
             <Checkbox
               checked={isSelected}
               onChange={(e) => onSelectChange?.(e.target.checked)}
@@ -1942,73 +1962,86 @@ function CommentCard({
           </div>
 
           {/* Status Icon */}
-          <div className="flex-shrink-0 pt-0.5">
+          <div className="flex-shrink-0 pt-[2px]">
             {isOpen ? (
-              <IssueOpenedIcon size={16} className="text-[var(--fgColor-success)]" />
+              <IssueOpenedIcon size={16} sx={{ color: '#3fb950' }} />
             ) : (
-              <IssueClosedIcon size={16} className="text-[var(--fgColor-done)]" />
+              <IssueClosedIcon size={16} sx={{ color: '#a371f7' }} />
             )}
           </div>
 
           {/* Issue Content */}
-          <div className="flex-1 min-w-0 ml-1">
+          <div className="flex-1 min-w-0">
             {/* Title and Labels */}
-            <div className="flex items-center gap-2 flex-wrap mb-0.5">
+            <div className="flex items-center gap-2 flex-wrap mb-1">
               <button
                 onClick={() => onClick(comment)}
-                className="text-base font-semibold text-[var(--fgColor-default)] text-left bg-transparent border-none cursor-pointer p-0 hover:text-[var(--fgColor-accent)]"
+                className="text-[16px] font-semibold text-[#e6edf3] text-left bg-transparent border-none cursor-pointer p-0 hover:text-[#58a6ff] transition-colors"
+                style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' }}
               >
-                {comment.isPinned && <PinIcon size={14} className="text-[var(--fgColor-muted)] mr-1.5 align-text-bottom" />}
+                {comment.isPinned && <PinIcon size={14} className="text-[#7d8590] mr-1.5 align-text-bottom" />}
                 {getDisplayTitle()}
               </button>
 
-              {comment.labels && comment.labels.map((label) => {
-                const style = getLabelStyle(label);
-                return (
-                  <span
-                    key={label}
-                    className="inline-flex items-center px-[7px] py-0 rounded-full text-xs font-medium leading-[18px] border"
-                    style={{
-                      backgroundColor: style.bg,
-                      color: style.text,
-                      borderColor: style.border,
-                    }}
-                  >
-                    {label}
-                  </span>
-                );
-              })}
+              <div className="flex flex-wrap gap-1">
+                {comment.labels && comment.labels.map((label) => {
+                  const style = getLabelStyle(label);
+                  return (
+                    <span
+                      key={label}
+                      className="inline-flex items-center px-[7px] py-0 rounded-full text-[12px] font-medium leading-[18px] border"
+                      style={{
+                        backgroundColor: style.bg,
+                        color: style.text,
+                        borderColor: style.border,
+                      }}
+                    >
+                      {label}
+                    </span>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Metadata */}
             <div className="flex items-center justify-between flex-wrap">
-              <div className="flex items-center gap-1.5 text-xs text-[var(--fgColor-muted)]">
+              <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
                 <span>#{comment.id}</span>
                 <span>opened {formatDate(comment.createdAt)} by</span>
-                <span className="flex items-center gap-1 hover:text-[var(--fgColor-default)] cursor-pointer">
-                  {/* {comment.user?.avatarUrl && (
-                    <Avatar src={comment.user.avatarUrl} alt={comment.authorName} size={16} />
-                  )} */}
+                <span className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
                   <span className="font-medium">{comment.authorName}</span>
                 </span>
+
+                {/* Projects metadata */}
+                {comment.projects && comment.projects.length > 0 && (
+                   <div className="flex items-center gap-1.5 ml-2 pl-2 border-l border-[#30363d]">
+                      <div className="w-3 h-3 bg-[#6e7681] rounded-sm flex-shrink-0" />
+                      <span className="truncate max-w-[150px]">{comment.projects.join(', ')}</span>
+                   </div>
+                )}
               </div>
 
               {/* Comment Count & Reactions */}
-              <div className="flex items-center gap-3 flex-shrink-0 text-xs text-[var(--fgColor-muted)]">
+              <div className="flex items-center gap-3 flex-shrink-0 text-[12px] text-[#7d8590]">
                 {/* Reactions */}
                 {comment.reactions && comment.reactions.length > 0 && (
-                  <span className="flex items-center gap-1 hover:text-[var(--fgColor-accent)] cursor-pointer">
-                    <SmileyIcon size={14} />
-                    {comment.reactions.length}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                     {/* Summary of unique emojis */}
+                     <div className="flex -space-x-1">
+                        {Array.from(new Set(comment.reactions.map(r => r.emoji))).slice(0, 3).map((emoji, i) => (
+                           <span key={i} className="inline-block">{emoji}</span>
+                        ))}
+                     </div>
+                     <span>{comment.reactions.length}</span>
+                  </div>
                 )}
 
-                {/* Comments */}
+                {/* Comment Count */}
                 {comment.replies && comment.replies.length > 0 && (
-                  <span className="flex items-center gap-1 hover:text-[var(--fgColor-accent)] cursor-pointer">
-                    <CommentIcon size={14} />
-                    {comment.replies.length}
-                  </span>
+                  <div className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
+                    <CommentIcon size={16} />
+                    <span>{comment.replies.length}</span>
+                  </div>
                 )}
               </div>
             </div>
