@@ -1,0 +1,257 @@
+/**
+ * GitHub Dark Theme CSS
+ * Fine-tuned CSS variables and overrides for pixel-perfect GitHub dark theme
+ * Applied to the .github-issues-app wrapper on issue pages
+ */
+
+.github-issues-app {
+  /* Core background colors */
+  --bgColor-canvas-default: #0d1117;
+  --bgColor-canvas-subtle: #161b22;
+  --bgColor-canvas-inset: #010409;
+
+  /* Border colors */
+  --borderColor-default: #30363d;
+  --borderColor-muted: #21262d;
+  --borderColor-accent-emphasis: #1f6feb;
+
+  /* Text colors */
+  --fgColor-default: #e6edf3;
+  --fgColor-muted: #7d8590;
+  --fgColor-accent: #58a6ff;
+  --fgColor-danger: #f85149;
+  --fgColor-success: #3fb950;
+  --fgColor-attention: #d29922;
+
+  /* Status colors */
+  --bgColor-success-emphasis: #238636;
+  --bgColor-danger-emphasis: #da3633;
+  --bgColor-accent-emphasis: #1f6feb;
+  --bgColor-attention-emphasis: #9e6a03;
+  --bgColor-done-emphasis: #8957e5;
+
+  /* Syntax highlighting for code blocks */
+  --bgColor-neutral-muted: rgba(110, 118, 129, 0.4);
+
+  background-color: var(--bgColor-canvas-default);
+  color: var(--fgColor-default);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-size: 14px;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* Markdown body styling */
+.github-issues-app .markdown-body {
+  background-color: transparent;
+  color: var(--fgColor-default);
+}
+
+.github-issues-app .markdown-body h1,
+.github-issues-app .markdown-body h2,
+.github-issues-app .markdown-body h3,
+.github-issues-app .markdown-body h4,
+.github-issues-app .markdown-body h5,
+.github-issues-app .markdown-body h6 {
+  color: var(--fgColor-default);
+  border-bottom: 1px solid var(--borderColor-default);
+  padding-bottom: 0.3em;
+  margin-top: 24px;
+  margin-bottom: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.github-issues-app .markdown-body h1 { font-size: 2em; }
+.github-issues-app .markdown-body h2 { font-size: 1.5em; }
+.github-issues-app .markdown-body h3 { font-size: 1.25em; }
+
+.github-issues-app .markdown-body p {
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+
+.github-issues-app .markdown-body a {
+  color: var(--fgColor-accent);
+  text-decoration: none;
+}
+
+.github-issues-app .markdown-body a:hover {
+  text-decoration: underline;
+}
+
+.github-issues-app .markdown-body code {
+  padding: 0.2em 0.4em;
+  margin: 0;
+  font-size: 85%;
+  white-space: break-spaces;
+  background-color: var(--bgColor-neutral-muted);
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+.github-issues-app .markdown-body pre {
+  padding: 16px;
+  overflow: auto;
+  font-size: 85%;
+  line-height: 1.45;
+  background-color: var(--bgColor-canvas-subtle);
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+
+.github-issues-app .markdown-body pre code {
+  display: inline;
+  max-width: auto;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  line-height: inherit;
+  word-wrap: normal;
+  background-color: transparent;
+  border: 0;
+}
+
+.github-issues-app .markdown-body blockquote {
+  padding: 0 1em;
+  color: var(--fgColor-muted);
+  border-left: 0.25em solid var(--borderColor-default);
+  margin: 0 0 16px 0;
+}
+
+.github-issues-app .markdown-body ul,
+.github-issues-app .markdown-body ol {
+  padding-left: 2em;
+  margin-top: 0;
+  margin-bottom: 16px;
+}
+
+.github-issues-app .markdown-body li + li {
+  margin-top: 0.25em;
+}
+
+.github-issues-app .markdown-body hr {
+  height: 0.25em;
+  padding: 0;
+  margin: 24px 0;
+  background-color: var(--borderColor-default);
+  border: 0;
+}
+
+.github-issues-app .markdown-body table {
+  border-spacing: 0;
+  border-collapse: collapse;
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow: auto;
+  margin-bottom: 16px;
+}
+
+.github-issues-app .markdown-body table th,
+.github-issues-app .markdown-body table td {
+  padding: 6px 13px;
+  border: 1px solid var(--borderColor-default);
+}
+
+.github-issues-app .markdown-body table tr {
+  background-color: var(--bgColor-canvas-default);
+  border-top: 1px solid var(--borderColor-default);
+}
+
+.github-issues-app .markdown-body table tr:nth-child(2n) {
+  background-color: var(--bgColor-canvas-subtle);
+}
+
+.github-issues-app .markdown-body img {
+  max-width: 100%;
+  box-sizing: content-box;
+  border-radius: 6px;
+}
+
+/* Task list checkboxes */
+.github-issues-app .markdown-body input[type="checkbox"] {
+  margin: 0 0.2em 0.25em -1.4em;
+  vertical-align: middle;
+}
+
+/* Scrollbar styling */
+.github-issues-app ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.github-issues-app ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.github-issues-app ::-webkit-scrollbar-thumb {
+  background-color: var(--borderColor-default);
+  border-radius: 4px;
+}
+
+.github-issues-app ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--fgColor-muted);
+}
+
+/* Focus styles */
+.github-issues-app *:focus-visible {
+  outline: 2px solid var(--borderColor-accent-emphasis);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+/* Primer component overrides for dark theme */
+.github-issues-app [data-portal-root] {
+  color-scheme: dark;
+}
+
+/* Button hover states */
+.github-issues-app button:focus-visible {
+  box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.3);
+}
+
+/* Badge/Label shared styles */
+.github-issues-app .issue-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 7px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  border-radius: 2em;
+  white-space: nowrap;
+}
+
+/* Toast notification area */
+.github-issues-app .toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 1000;
+}
+
+/* Loading spinner */
+.github-issues-app .loading-spinner {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--borderColor-default);
+  border-radius: 50%;
+  border-top-color: var(--fgColor-accent);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Fade-in animation */
+.github-issues-app .fade-in {
+  animation: fadeIn 0.2s ease-in;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
