@@ -33,6 +33,7 @@ import { apiConfig } from '../../../../api/config';
 import { RepoHeader } from '../components/RepoHeader';
 import type { CommentStatus, UpdateStatusRequest } from '../../../../types/guestbook';
 import '../../../../styles/primer-scoped.scss';
+import '../github-dark-theme.css';
 
 // ─── Query Parsing ───────────────────────────────────────────────────────────
 interface ParsedQuery {
@@ -307,7 +308,7 @@ export function IssueListPage() {
   return (
     <ThemeProvider preventSSRMismatch nightScheme="dark_tritanopia" colorMode="night">
       <BaseStyles>
-        <div className="primer-wrapper" style={{ minHeight: '100vh' }}>
+        <div className="primer-wrapper github-issues-app" style={{ minHeight: '100vh' }}>
           {/* Repository Header */}
           <RepoHeader activeTab="issues" issueCount={openCount} />
 

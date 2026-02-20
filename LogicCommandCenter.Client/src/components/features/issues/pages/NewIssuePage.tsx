@@ -33,6 +33,7 @@ import { MarkdownEditor } from '../MarkdownEditor';
 import { LABEL_CONFIG } from '../../../../types/guestbook';
 import type { CommentLabel, CreateCommentRequest } from '../../../../types/guestbook';
 import '../../../../styles/primer-scoped.scss';
+import '../github-dark-theme.css';
 
 export function NewIssuePage() {
   const navigate = useNavigate();
@@ -128,7 +129,7 @@ export function NewIssuePage() {
   return (
     <ThemeProvider preventSSRMismatch nightScheme="dark_tritanopia" colorMode="night">
       <BaseStyles>
-        <div className="primer-wrapper" style={{ minHeight: '100vh' }}>
+        <div className="primer-wrapper github-issues-app" style={{ minHeight: '100vh' }}>
           <RepoHeader activeTab="issues" />
 
           {/* Content */}

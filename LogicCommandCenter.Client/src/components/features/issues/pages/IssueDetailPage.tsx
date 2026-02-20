@@ -40,6 +40,7 @@ import { MarkdownEditor } from '../MarkdownEditor';
 import { LABEL_CONFIG } from '../../../../types/guestbook';
 import type { Comment, CommentLabel, CommentStatus } from '../../../../types/guestbook';
 import '../../../../styles/primer-scoped.scss';
+import '../github-dark-theme.css';
 
 // ─── Emoji Picker ────────────────────────────────────────────────────────────
 const REACTION_EMOJIS = ['👍', '👎', '😄', '🎉', '😕', '❤️', '🚀', '👀'];
@@ -93,7 +94,7 @@ export function IssueDetailPage() {
     return (
       <ThemeProvider preventSSRMismatch nightScheme="dark_tritanopia" colorMode="night">
         <BaseStyles>
-          <div className="primer-wrapper" style={{ minHeight: '100vh' }}>
+          <div className="primer-wrapper github-issues-app" style={{ minHeight: '100vh' }}>
             <RepoHeader activeTab="issues" />
             <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '64px 32px', textAlign: 'center' }}>
               <span style={{ color: 'var(--fgColor-muted)', fontSize: '16px' }}>Loading issue...</span>
@@ -233,7 +234,7 @@ export function IssueDetailPage() {
   return (
     <ThemeProvider preventSSRMismatch nightScheme="dark_tritanopia" colorMode="night">
       <BaseStyles>
-        <div className="primer-wrapper" style={{ minHeight: '100vh' }}>
+        <div className="primer-wrapper github-issues-app" style={{ minHeight: '100vh' }}>
           <RepoHeader activeTab="issues" issueCount={openCount} />
 
           {/* Content */}
