@@ -1,7 +1,10 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { 
   BoldIcon, ItalicIcon, CodeIcon, LinkIcon,
-  ListUnorderedIcon, ListOrderedIcon
+  ListUnorderedIcon, ListOrderedIcon,
+  QuoteIcon, TasklistIcon, MentionIcon, TableIcon,
+  TypographyIcon, ImageIcon, CrossReferenceIcon,
+  DiffIcon
 } from '@primer/octicons-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -11,8 +14,11 @@ interface MarkdownEditorProps {
   onChange: (value: string) => void;
   placeholder?: string;
   minHeight?: string;
+  maxHeight?: string;
   className?: string;
   onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+  autoResize?: boolean;
+  showFooter?: boolean;
 }
 
 export function MarkdownEditor({ 
@@ -20,11 +26,30 @@ export function MarkdownEditor({
   onChange, 
   placeholder = "Leave a comment", 
   minHeight = "200px",
+  maxHeight = "500px",
   className = "",
-  onKeyDown
+  onKeyDown,
+  autoResize = true,
+  showFooter = true,
 }: MarkdownEditorProps) {
   const [showPreview, setShowPreview] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Auto-resize textarea based on content
+  const adjustHeight = useCallback(() => {
+    const textarea = textareaRef.current;
+    if (!textarea || !autoResize) return;
+    textarea.style.height = 'auto';
+    const minH = parseInt(minHeight, 10) || 200;
+    const maxH = parseInt(maxHeight, 10) || 500;
+    const scrollH = textarea.scrollHeight;
+    textarea.style.height = `${Math.min(Math.max(scrollH, minH), maxH)}px`;
+    textarea.style.overflowY = scrollH > maxH ? 'auto' : 'hidden';
+  }, [autoResize, minHeight, maxHeight]);
+
+  useEffect(() => {
+    adjustHeight();
+  }, [value, adjustHeight]);
 
   const insertMarkdown = (prefix: string, suffix: string = '') => {
     const textarea = textareaRef.current;
@@ -56,6 +81,14 @@ export function MarkdownEditor({
   const handleHeading1 = () => insertMarkdown('# ');
   const handleHeading2 = () => insertMarkdown('## ');
   const handleHeading3 = () => insertMarkdown('### ');
+  const handleQuote = () => insertMarkdown('> ');
+  const handleTaskList = () => insertMarkdown('- [ ] ');
+  const handleMention = () => insertMarkdown('@');
+  const handleTable = () => insertMarkdown('\n| Column 1 | Column 2 | Column 3 |\n| -------- | -------- | -------- |\n| Cell     | Cell     | Cell     |\n');
+  const handleCodeBlock = () => insertMarkdown('\n```\n', '\n```\n');
+  const handleStrikethrough = () => insertMarkdown('~~', '~~');
+  const handleImage = () => insertMarkdown('![alt text](', ')');
+  const handleHorizontalRule = () => insertMarkdown('\n---\n');
 
   const handleKeyDownInternal = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (onKeyDown) {
@@ -73,8 +106,13 @@ export function MarkdownEditor({
       // Check for list pattern
       const unorderedMatch = currentLine.match(/^(\s*)[-*+]\s/);
       const orderedMatch = currentLine.match(/^(\s*)(\d+)\.\s/);
+      const taskMatch = currentLine.match(/^(\s*)- \[[ x]\]\s/);
 
-      if (unorderedMatch) {
+      if (taskMatch) {
+        e.preventDefault();
+        const indent = taskMatch[1];
+        insertMarkdown(`\n${indent}- [ ] `);
+      } else if (unorderedMatch) {
         e.preventDefault();
         const indent = unorderedMatch[1];
         insertMarkdown(`\n${indent}- `);
@@ -83,6 +121,16 @@ export function MarkdownEditor({
         const indent = orderedMatch[1];
         const num = parseInt(orderedMatch[2]);
         insertMarkdown(`\n${indent}${num + 1}. `);
+      }
+    }
+
+    // Keyboard shortcuts
+    if (e.ctrlKey || e.metaKey) {
+      switch (e.key) {
+        case 'b': e.preventDefault(); handleBold(); break;
+        case 'i': e.preventDefault(); handleItalic(); break;
+        case 'e': e.preventDefault(); handleCode(); break;
+        case 'k': e.preventDefault(); handleLink(); break;
       }
     }
   };
@@ -118,16 +166,27 @@ export function MarkdownEditor({
         <>
           {/* Formatting Toolbar */}
           <div className="flex items-center gap-0.5 p-2 border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-default)] flex-wrap">
-            <button type="button" onClick={handleBold} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors" title="Bold"><BoldIcon className="h-4 w-4" /></button>
-            <button type="button" onClick={handleItalic} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors" title="Italic"><ItalicIcon className="h-4 w-4" /></button>
-            <button type="button" onClick={handleCode} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors" title="Code"><CodeIcon className="h-4 w-4" /></button>
-            <button type="button" onClick={handleLink} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors" title="Link"><LinkIcon className="h-4 w-4" /></button>
-            <div className="w-px h-5 bg-[var(--borderColor-default)] mx-1" />
-            <button type="button" onClick={handleHeading1} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors font-bold text-xs" title="Heading 1">H1</button>
-            <button type="button" onClick={handleHeading2} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors font-bold text-xs" title="Heading 2">H2</button>
-            <button type="button" onClick={handleHeading3} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors font-bold text-xs" title="Heading 3">H3</button>
-            <button type="button" onClick={handleUnorderedList} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors" title="Unordered List"><ListUnorderedIcon className="h-4 w-4" /></button>
-            <button type="button" onClick={handleOrderedList} className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors" title="Ordered List"><ListOrderedIcon className="h-4 w-4" /></button>
+            <ToolbarButton onClick={handleHeading1} title="Heading 1"><span className="font-bold text-xs">H1</span></ToolbarButton>
+            <ToolbarButton onClick={handleHeading2} title="Heading 2"><span className="font-bold text-xs">H2</span></ToolbarButton>
+            <ToolbarButton onClick={handleHeading3} title="Heading 3"><span className="font-bold text-xs">H3</span></ToolbarButton>
+            <ToolbarDivider />
+            <ToolbarButton onClick={handleBold} title="Bold (Ctrl+B)"><BoldIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleItalic} title="Italic (Ctrl+I)"><ItalicIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleStrikethrough} title="Strikethrough"><DiffIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarDivider />
+            <ToolbarButton onClick={handleCode} title="Inline code (Ctrl+E)"><CodeIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleCodeBlock} title="Code block"><TypographyIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleLink} title="Link (Ctrl+K)"><LinkIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleImage} title="Image"><ImageIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarDivider />
+            <ToolbarButton onClick={handleUnorderedList} title="Unordered list"><ListUnorderedIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleOrderedList} title="Ordered list"><ListOrderedIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleTaskList} title="Task list"><TasklistIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarDivider />
+            <ToolbarButton onClick={handleQuote} title="Blockquote"><QuoteIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleTable} title="Table"><TableIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleMention} title="Mention someone"><MentionIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleHorizontalRule} title="Horizontal rule"><CrossReferenceIcon className="h-4 w-4" /></ToolbarButton>
           </div>
           <textarea
             ref={textareaRef}
@@ -148,11 +207,41 @@ export function MarkdownEditor({
           )}
         </div>
       )}
-      <div className="bg-[var(--bgColor-canvas-default)] px-2 py-1 border-t border-[var(--borderColor-default)] flex justify-end">
-         <a href="https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax" target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--fgColor-muted)] hover:text-[var(--fgColor-accent)]">
-            Markdown supported
-         </a>
+      <div className="bg-[var(--bgColor-canvas-default)] px-2 py-1 border-t border-[var(--borderColor-default)] flex justify-between items-center">
+         <span className="text-xs text-[var(--fgColor-muted)]">
+           <kbd className="px-1 py-0.5 bg-[var(--bgColor-canvas-subtle)] border border-[var(--borderColor-default)] rounded text-[10px]">Ctrl</kbd>
+           {' + '}
+           <kbd className="px-1 py-0.5 bg-[var(--bgColor-canvas-subtle)] border border-[var(--borderColor-default)] rounded text-[10px]">B</kbd>
+           {' Bold  '}
+           <kbd className="px-1 py-0.5 bg-[var(--bgColor-canvas-subtle)] border border-[var(--borderColor-default)] rounded text-[10px]">Ctrl</kbd>
+           {' + '}
+           <kbd className="px-1 py-0.5 bg-[var(--bgColor-canvas-subtle)] border border-[var(--borderColor-default)] rounded text-[10px]">I</kbd>
+           {' Italic'}
+         </span>
+         {showFooter && (
+           <a href="https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax" target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--fgColor-muted)] hover:text-[var(--fgColor-accent)]">
+              Markdown supported
+           </a>
+         )}
       </div>
     </div>
   );
+}
+
+/* Toolbar helper components */
+function ToolbarButton({ onClick, title, children }: { onClick: () => void; title: string; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors"
+    >
+      {children}
+    </button>
+  );
+}
+
+function ToolbarDivider() {
+  return <div className="w-px h-5 bg-[var(--borderColor-default)] mx-1" />;
 }
