@@ -156,6 +156,8 @@ public class CommentsController : ControllerBase
             Title = request.Title?.Trim() ?? string.Empty,
             Content = request.Content.Trim(),
             Labels = labels,
+            Projects = request.Projects ?? new List<string>(),
+            AssigneeId = request.AssigneeId,
             Status = "open",
             ParentId = request.ParentId,
             IpAddress = ipAddress,
@@ -628,6 +630,8 @@ public record CreateCommentRequest
     public string? AuthorEmail { get; init; }
     public string Content { get; init; } = string.Empty;
     public List<string>? Labels { get; init; }
+    public List<string>? Projects { get; init; }
+    public Guid? AssigneeId { get; init; }
     public int? ParentId { get; init; }
 }
 

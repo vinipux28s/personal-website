@@ -173,68 +173,96 @@ export default function App() {
                 </div>
               </motion.div>
 
-              {/* Available for Work - Compact Card - 3 columns */}
+              {/* Available for Work - Expanded Card - 3 columns */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.1 }}
-                className="lg:col-span-3 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent p-4 backdrop-blur-xl relative overflow-hidden flex flex-col"
+                className="lg:col-span-3 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent p-5 backdrop-blur-xl relative overflow-hidden flex flex-col min-h-[300px]"
               >
                 {/* Ambient glow */}
                 <div className="absolute -bottom-12 -right-12 w-32 h-32 bg-emerald-500/15 rounded-full blur-3xl" />
 
                 <div className="relative flex-1 flex flex-col">
-                  {/* Badge */}
-                  <div className="flex items-center gap-1.5 mb-3">
-                    <motion.div
-                      animate={{ scale: [1, 1.3, 1], opacity: [1, 0.7, 1] }}
-                      transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                      className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
-                    />
-                    <span className="text-emerald-400 text-[10px] font-semibold uppercase tracking-widest">Available</span>
+                  <div className="flex justify-between items-start mb-6">
+                    <div className="flex flex-col gap-1">
+                      {/* Badge */}
+                      <div className="flex items-center gap-1.5 mb-2">
+                        <motion.div
+                          animate={{ scale: [1, 1.3, 1], opacity: [1, 0.7, 1] }}
+                          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                          className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
+                        />
+                        <span className="text-emerald-400 text-[10px] font-semibold uppercase tracking-widest">Available</span>
+                      </div>
+
+                      {/* Headline */}
+                      <p className="text-base font-bold text-white leading-tight">Open to<br />opportunities</p>
+                      <p className="text-[12px] text-gray-400 mt-1">Full-stack</p>
+                      <p className="text-[11px] text-gray-500">& .NET & React</p>
+                      
+                      <div className="flex items-center gap-1.5 text-[10px] text-gray-400 mt-2">
+                        <Zap className="h-3 w-3 text-amber-400" />
+                        <span>&lt; 24h reply</span>
+                      </div>
+                    </div>
+
+                    {/* Social links - Clustered on the right as per sketch */}
+                    <div className="flex flex-col gap-2 pt-1">
+                      {[
+                        { icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub' },
+                        { icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: 'LinkedIn' },
+                        { icon: Mail, href: 'mailto:viniwell2807@gmail.com', label: 'Email' },
+                      ].map((social) => (
+                        <motion.a
+                          key={social.label}
+                          whileHover={{ scale: 1.1, x: -2 }}
+                          href={social.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-gray-400 transition-all hover:border-emerald-400/50 hover:bg-emerald-400/10 hover:text-emerald-400 shadow-sm"
+                          title={social.label}
+                        >
+                          <social.icon className="h-3.5 w-3.5" />
+                        </motion.a>
+                      ))}
+                    </div>
                   </div>
 
-                  {/* Headline */}
-                  <p className="text-sm font-semibold text-white mb-1">Open to opportunities</p>
-                  <p className="text-[11px] text-gray-400 mb-1 leading-relaxed">
-                    Full-stack · .NET & React
-                  </p>
-                  <div className="flex items-center gap-1 text-[10px] text-gray-500 mb-4">
-                    <Zap className="h-2.5 w-2.5 text-amber-400" />
-                    <span>&lt; 24h reply</span>
-                  </div>
+                  {/* Vertically Stacked Action Buttons */}
+                  <div className="flex flex-col gap-2 mt-auto">
+                    <motion.a
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      href="/cv.pdf"
+                      download
+                      className="flex items-center justify-center gap-2 rounded-full bg-emerald-500/10 border border-emerald-400/20 px-4 py-2 text-[12px] font-semibold text-emerald-400 transition-all hover:bg-emerald-500/20 hover:border-emerald-400/40"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Download CV
+                    </motion.a>
+                    
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => setIsQuickContactOpen(true)}
+                      className="flex items-center justify-center gap-2 rounded-full bg-white/5 border border-white/10 px-4 py-2 text-[12px] font-semibold text-white transition-all hover:bg-white/10 hover:border-white/20"
+                    >
+                      <Mail className="h-3.5 w-3.5" />
+                      Quick Contact
+                    </motion.button>
 
-                  {/* CV download */}
-                  <motion.a
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    href="/cv.pdf"
-                    download
-                    className="flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/30 px-3 py-2 text-[11px] font-medium text-emerald-400 transition-all hover:bg-emerald-500/30 hover:border-emerald-400/50 mb-2"
-                  >
-                    <Download className="h-3 w-3" />
-                    Download CV
-                  </motion.a>
-
-                  {/* Social links */}
-                  <div className="flex justify-center gap-2 mt-auto">
-                    {[
-                      { icon: Github, href: 'https://github.com/vinipux28', label: 'GitHub' },
-                      { icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: 'LinkedIn' },
-                      { icon: Mail, href: 'mailto:viniwell2807@gmail.com', label: 'Email' },
-                    ].map((social) => (
-                      <motion.a
-                        key={social.label}
-                        whileHover={{ scale: 1.1 }}
-                        href={social.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex h-[28px] w-[28px] items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 transition-all hover:border-emerald-400/50 hover:bg-emerald-400/10 hover:text-emerald-400"
-                        title={social.label}
-                      >
-                        <social.icon className="h-3 w-3" />
-                      </motion.a>
-                    ))}
+                    <motion.a
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      href="https://calendly.com/oleksandr-vinichenko?text=Let%27s%20turn%20your%20ideas%20into%20reality%21%20%F0%9F%9A%80%20Pick%20a%20time%20that%20works%20for%20you%2C%20and%20I%27ll%20bring%20the%20coffee%20%28virtually%29"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 rounded-full bg-white/5 border border-white/10 px-4 py-2 text-[12px] font-semibold text-white transition-all hover:bg-white/10 hover:border-white/20"
+                    >
+                      <Calendar className="h-3.5 w-3.5" />
+                      Schedule Meeting
+                    </motion.a>
                   </div>
                 </div>
               </motion.div>

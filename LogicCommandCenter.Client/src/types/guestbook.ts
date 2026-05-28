@@ -48,6 +48,8 @@ export interface CreateCommentRequest {
   authorEmail?: string;
   content: string;
   labels?: CommentLabel[];
+  projects?: string[];
+  assigneeId?: string;
   parentId?: number;
 }
 
