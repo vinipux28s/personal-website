@@ -5,8 +5,6 @@
  */
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { formatDistanceToNow } from 'date-fns';
 import {
   ThemeProvider,
@@ -37,6 +35,7 @@ import { useGuestbookHub } from '../../../../api/guestbookHub';
 import { apiConfig } from '../../../../api/config';
 import { RepoHeader } from '../components/RepoHeader';
 import { MarkdownEditor } from '../MarkdownEditor';
+import { IssueMarkdown } from '../IssueMarkdown';
 import { LABEL_CONFIG } from '../../../../types/guestbook';
 import type { Comment, CommentLabel, CommentStatus } from '../../../../types/guestbook';
 import '../github-dark-theme.css';
@@ -423,18 +422,17 @@ export function IssueDetailPage() {
                               onChange={setNewComment}
                               placeholder="Leave a comment"
                               minHeight="150px"
+                              showTabs={false}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmitComment();
                               }}
                             />
                           ) : (
-                            <div style={{ padding: '16px', minHeight: '150px' }} className="markdown-body">
-                              {newComment.trim() ? (
-                                <ReactMarkdown remarkPlugins={[remarkGfm]}>{newComment}</ReactMarkdown>
-                              ) : (
-                                <span style={{ color: 'var(--fgColor-muted)', fontStyle: 'italic' }}>Nothing to preview</span>
-                              )}
-                            </div>
+                            <IssueMarkdown
+                              content={newComment}
+                              className="p-4 min-h-[150px]"
+                              emptyState={<span style={{ color: 'var(--fgColor-muted)', fontStyle: 'italic' }}>Nothing to preview</span>}
+                            />
                           )}
                         </div>
 
@@ -491,13 +489,32 @@ export function IssueDetailPage() {
                 {/* Assignees */}
                 <SidebarSection title="Assignees">
                   {canManageMetadata ? <ActionMenu>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <ActionMenu.Anchor>
+                        <button className="text-xs font-semibold text-white/50 hover:text-white">Assignees</button>
+                      </ActionMenu.Anchor>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <ActionMenu.Anchor>
+                          <button className="text-xs font-medium text-white/50 hover:text-white">
+                            {issue.assignee ? issue.assignee.name : 'Edit'}
+                          </button>
+                        </ActionMenu.Anchor>
+                        <ActionMenu.Anchor>
+                          <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage assignees" style={{ color: 'var(--fgColor-muted)' }} className="group-hover-visible" />
+                        </ActionMenu.Anchor>
+                      </div>
+                    </div>
                     <ActionMenu.Anchor>
-                      <button className="text-xs font-medium text-white/50 hover:text-white">
-                        {issue.assignee ? issue.assignee.name : 'Edit'}
+                      <button style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px', width: '100%', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '14px', background: 'rgba(255,255,255,0.03)', padding: '10px 12px', textAlign: 'left', cursor: 'pointer' }}>
+                        {issue.assignee ? (
+                          <>
+                            <Avatar src={issue.assignee.avatarUrl} size={20} />
+                            <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--fgColor-default)' }}>{issue.assignee.name}</span>
+                          </>
+                        ) : (
+                          <span style={{ fontSize: '12px', color: 'var(--fgColor-muted)' }}>No one assigned</span>
+                        )}
                       </button>
-                    </ActionMenu.Anchor>
-                    <ActionMenu.Anchor>
-                      <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage assignees" style={{ position: 'absolute', top: 0, right: 0, color: 'var(--fgColor-muted)' }} className="group-hover-visible" />
                     </ActionMenu.Anchor>
                     <ActionMenu.Overlay width="small">
                       <div style={{ padding: '8px', borderBottom: '1px solid var(--borderColor-muted)' }}>
@@ -514,7 +531,7 @@ export function IssueDetailPage() {
                       </ActionList>
                     </ActionMenu.Overlay>
                   </ActionMenu> : null}
-                  {issue.assignee ? (
+                  {!canManageMetadata && (issue.assignee ? (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px' }}>
                       <Avatar src={issue.assignee.avatarUrl} size={20} />
                       <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--fgColor-default)' }}>{issue.assignee.name}</span>
@@ -531,7 +548,7 @@ export function IssueDetailPage() {
                         assign yourself
                       </button>
                     </span>
-                  )}
+                  ))}
                 </SidebarSection>
 
                 {/* Labels */}
@@ -767,7 +784,7 @@ function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, on
       <div style={{ padding: '16px' }}>
         {onEdit ? (
           <div>
-            <MarkdownEditor value={onEdit.content} onChange={onEdit.setContent} minHeight="150px" />
+            <MarkdownEditor value={onEdit.content} onChange={onEdit.setContent} minHeight="150px" showTabs={false} />
             <div style={{ display: 'flex', gap: '8px', marginTop: '8px', justifyContent: 'flex-end' }}>
               <Button variant="default" onClick={onEdit.onCancel}>Cancel</Button>
               <button onClick={onEdit.onSave} style={{ backgroundColor: '#238636', color: 'white', border: 'none', borderRadius: '6px', padding: '5px 16px', fontWeight: 500, fontSize: '14px', cursor: 'pointer' }}>
@@ -776,9 +793,7 @@ function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, on
             </div>
           </div>
         ) : (
-          <div className="markdown-body" style={{ fontSize: '14px', lineHeight: 1.5 }}>
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{comment.content || '_No description provided._'}</ReactMarkdown>
-          </div>
+          <IssueMarkdown content={comment.content || '_No description provided._'} className="text-sm leading-[1.5]" />
         )}
       </div>
 

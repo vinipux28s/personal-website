@@ -1,7 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { formatDistanceToNow } from 'date-fns';
 import type { Comment, CommentLabel } from '../../../types/guestbook';
 import { useAuth } from '../../../context/AuthContext';
@@ -10,6 +8,7 @@ import { LabelSelector } from './selectors/LabelSelector';
 import { ProjectSelector } from './selectors/ProjectSelector';
 import { AssigneeSelector } from './selectors/AssigneeSelector';
 import { MarkdownEditor } from './MarkdownEditor';
+import { IssueMarkdown } from './IssueMarkdown';
 import { LABEL_CONFIG } from '../../../types/guestbook';
 import { projectsData } from '../projects/ProjectSlider';
 import './github-dark-theme.css';
@@ -349,14 +348,17 @@ export function IssueDetailModal({
                                             onChange={setNewComment} 
                                             placeholder="Leave a comment" 
                                             minHeight="150px" 
+                                            showTabs={false}
                                             onKeyDown={(e) => {
                                               if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmitComment();
                                            }}
                                         />
                                     ) : (
-                                        <div className="p-4 prose prose-invert max-w-none min-h-[150px] markdown-body">
-                                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{newComment || 'Nothing to preview'}</ReactMarkdown>
-                                        </div>
+                                        <IssueMarkdown
+                                           content={newComment}
+                                           className="p-4 max-w-none min-h-[150px]"
+                                           emptyState="Nothing to preview"
+                                        />
                                     )}
                                     <div className="flex items-center justify-between mt-2 px-2 pb-2">
                                        <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
@@ -410,22 +412,39 @@ export function IssueDetailModal({
                      
                      {/* Assignees */}
                      <div className="border-b border-[#30363d] pb-4">
-                        <div className="flex items-center justify-between mb-2 group">
-                           <span className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Assignees</span>
-                           {canManageMetadata ? <ActionMenu>
+                        {canManageMetadata ? <ActionMenu>
+                              <div className="flex items-center justify-between mb-2 group">
+                                 <ActionMenu.Anchor>
+                                    <button className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Assignees</button>
+                                 </ActionMenu.Anchor>
+                                 <div className="flex items-center gap-2">
+                                    <ActionMenu.Anchor>
+                                       <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                          {issue.assignee ? issue.assignee.name : 'Edit'}
+                                       </button>
+                                    </ActionMenu.Anchor>
+                                    <ActionMenu.Anchor>
+                                       <IconButton 
+                                          icon={GearIcon} 
+                                          variant="invisible" 
+                                          size="small" 
+                                          aria-label="Manage assignees" 
+                                          sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }} 
+                                       />
+                                    </ActionMenu.Anchor>
+                                 </div>
+                              </div>
                               <ActionMenu.Anchor>
-                                 <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
-                                    {issue.assignee ? issue.assignee.name : 'Edit'}
+                                 <button className="mt-2 flex w-full items-center gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
+                                    {issue.assignee ? (
+                                       <>
+                                          <Avatar src={issue.assignee.avatarUrl} size={20} />
+                                          <span className="text-sm font-semibold text-[#e6edf3]">{issue.assignee.name}</span>
+                                       </>
+                                    ) : (
+                                       <span className="text-sm text-[#7d8590]">No one assigned</span>
+                                    )}
                                  </button>
-                              </ActionMenu.Anchor>
-                              <ActionMenu.Anchor>
-                                 <IconButton 
-                                    icon={GearIcon} 
-                                    variant="invisible" 
-                                    size="small" 
-                                    aria-label="Manage assignees" 
-                                    sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }} 
-                                 />
                               </ActionMenu.Anchor>
                               <ActionMenu.Overlay width="small">
                                  <div className="p-2 border-b border-[#30363d] bg-[#161b22]">
@@ -444,42 +463,56 @@ export function IssueDetailModal({
                                  </ActionList>
                               </ActionMenu.Overlay>
                            </ActionMenu> : null}
-                        </div>
-                        {issue.assignee ? (
+                        {!canManageMetadata && (issue.assignee ? (
                            <div className="flex items-center gap-2 mt-2">
                               <Avatar src={issue.assignee.avatarUrl} size={20} />
                               <span className="text-sm font-semibold text-[#e6edf3]">{issue.assignee.name}</span>
                            </div>
                         ) : (
                            <span className="text-sm text-[#7d8590]">No one—<Button variant="link" size="small" onClick={() => onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], user?.id)} sx={{ px: 0, fontSize: '14px', color: '#7d8590', '&:hover': { color: '#58a6ff', textDecoration: 'none' } }}>assign yourself</Button></span>
-                        )}
+                        ))}
                      </div>
 
                      {/* Labels */}
                      <div className="border-b border-[#30363d] pb-4">
-                        <div className="flex items-center justify-between mb-2 group">
-                           <span className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Labels</span>
-                           {canManageMetadata ? <ActionMenu>
+                        {canManageMetadata ? (
+                           <ActionMenu>
+                              <div className="flex items-center justify-between mb-2 group">
+                                 <ActionMenu.Anchor>
+                                    <button className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Labels</button>
+                                 </ActionMenu.Anchor>
+                                 <div className="flex items-center gap-2">
+                                    <ActionMenu.Anchor>
+                                       <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                          {issue.labels?.length ? `${issue.labels.length} selected` : 'Edit'}
+                                       </button>
+                                    </ActionMenu.Anchor>
+                                    <ActionMenu.Anchor>
+                                       <IconButton 
+                                          icon={GearIcon} 
+                                          variant="invisible" 
+                                          size="small" 
+                                          aria-label="Manage labels" 
+                                          sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }} 
+                                       />
+                                    </ActionMenu.Anchor>
+                                 </div>
+                              </div>
                               <ActionMenu.Anchor>
-                                 <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
-                                    {issue.labels?.length ? `${issue.labels.length} selected` : 'Edit'}
+                                 <button className="mt-2 flex min-h-11 w-full flex-wrap gap-1 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
+                                    {issue.labels?.length ? issue.labels.map(label => (
+                                       <LabelBadge key={label} label={label} size="small" />
+                                    )) : (
+                                       <span className="text-sm text-[#7d8590]">None yet</span>
+                                    )}
                                  </button>
-                              </ActionMenu.Anchor>
-                              <ActionMenu.Anchor>
-                                 <IconButton 
-                                    icon={GearIcon} 
-                                    variant="invisible" 
-                                    size="small" 
-                                    aria-label="Manage labels" 
-                                    sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }} 
-                                 />
                               </ActionMenu.Anchor>
                               <ActionMenu.Overlay width="small">
                                  <div className="p-2 border-b border-[#30363d] bg-[#161b22]">
                                     <TextInput aria-label="Filter" placeholder="Filter labels" block onChange={(e) => setLabelFilter(e.target.value)} autoFocus size="small" />
                                  </div>
                                  <ActionList selectionVariant="multiple">
-                                    {(Object.keys(LABEL_CONFIG) as CommentLabel[]).filter(l => l.includes(labelFilter)).map(label => (
+                                    {(Object.keys(LABEL_CONFIG) as CommentLabel[]).filter(l => l.includes(labelFilter.toLowerCase())).map(label => (
                                        <ActionList.Item 
                                           key={label}
                                           selected={issue.labels?.includes(label)} 
@@ -498,35 +531,58 @@ export function IssueDetailModal({
                                     ))}
                                  </ActionList>
                               </ActionMenu.Overlay>
-                           </ActionMenu> : null}
-                        </div>
-                         <div className="flex flex-wrap gap-1 mt-2">
-                           {issue.labels?.length ? issue.labels.map(label => (
-                              <LabelBadge key={label} label={label} size="small" />
-                           )) : (
-                              <span className="text-sm text-[#7d8590]">None yet</span>
-                           )}
-                         </div>
+                           </ActionMenu>
+                        ) : (
+                           <div className="flex flex-wrap gap-1 mt-2">
+                              {issue.labels?.length ? issue.labels.map(label => (
+                                 <LabelBadge key={label} label={label} size="small" />
+                              )) : (
+                                 <span className="text-sm text-[#7d8590]">None yet</span>
+                              )}
+                           </div>
+                        )}
                      </div>
                      
                      {/* Projects */}
                      <div className="border-b border-[#30363d] pb-4">
-                        <div className="flex items-center justify-between mb-2 group">
-                           <span className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Projects</span>
-                           {canManageMetadata ? <ActionMenu>
+                        {canManageMetadata ? (
+                           <ActionMenu>
+                              <div className="flex items-center justify-between mb-2 group">
+                                 <ActionMenu.Anchor>
+                                    <button className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Projects</button>
+                                 </ActionMenu.Anchor>
+                                 <div className="flex items-center gap-2">
+                                    <ActionMenu.Anchor>
+                                       <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                          {issue.projects?.length ? `${issue.projects.length} linked` : 'Edit'}
+                                       </button>
+                                    </ActionMenu.Anchor>
+                                    <ActionMenu.Anchor>
+                                       <IconButton 
+                                          icon={GearIcon} 
+                                          variant="invisible" 
+                                          size="small" 
+                                          aria-label="Manage projects" 
+                                          sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }} 
+                                       />
+                                    </ActionMenu.Anchor>
+                                 </div>
+                              </div>
                               <ActionMenu.Anchor>
-                                 <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
-                                    {issue.projects?.length ? `${issue.projects.length} linked` : 'Edit'}
+                                 <button className="mt-2 flex min-h-11 w-full flex-col items-start gap-1 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
+                                    {issue.projects?.length ? issue.projects.map(pid => {
+                                       const proj = projectsData.find(p => p.id === pid);
+                                       const title = proj ? proj.title : pid;
+                                       return (
+                                          <span key={pid} className="flex items-center gap-2 text-sm text-[#e6edf3]">
+                                             <span className="w-3 h-3 bg-[#6e7681] rounded-sm flex-shrink-0" />
+                                             <span className="truncate">{title}</span>
+                                          </span>
+                                       );
+                                    }) : (
+                                       <span className="text-sm text-[#7d8590]">None yet</span>
+                                    )}
                                  </button>
-                              </ActionMenu.Anchor>
-                              <ActionMenu.Anchor>
-                                 <IconButton 
-                                    icon={GearIcon} 
-                                    variant="invisible" 
-                                    size="small" 
-                                    aria-label="Manage projects" 
-                                    sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }} 
-                                 />
                               </ActionMenu.Anchor>
                               <ActionMenu.Overlay width="small">
                                  <div className="p-2 border-b border-[#30363d] bg-[#161b22]">
@@ -550,22 +606,23 @@ export function IssueDetailModal({
                                     ))}
                                  </ActionList>
                               </ActionMenu.Overlay>
-                           </ActionMenu> : null}
-                        </div>
-                         <div className="space-y-1 mt-2">
-                           {issue.projects?.length ? issue.projects.map(pid => {
-                              const proj = projectsData.find(p => p.id === pid);
-                              const title = proj ? proj.title : pid;
-                              return (
-                                 <div key={pid} className="flex items-center gap-2 text-sm text-[#e6edf3]">
-                                     <div className="w-3 h-3 bg-[#6e7681] rounded-sm flex-shrink-0" />
-                                     <span className="truncate">{title}</span>
-                                 </div>
-                              );
-                           }) : (
-                              <span className="text-sm text-[#7d8590]">None yet</span>
-                           )}
-                         </div>
+                           </ActionMenu>
+                        ) : (
+                           <div className="space-y-1 mt-2">
+                              {issue.projects?.length ? issue.projects.map(pid => {
+                                 const proj = projectsData.find(p => p.id === pid);
+                                 const title = proj ? proj.title : pid;
+                                 return (
+                                    <div key={pid} className="flex items-center gap-2 text-sm text-[#e6edf3]">
+                                        <div className="w-3 h-3 bg-[#6e7681] rounded-sm flex-shrink-0" />
+                                        <span className="truncate">{title}</span>
+                                    </div>
+                                 );
+                              }) : (
+                                 <span className="text-sm text-[#7d8590]">None yet</span>
+                              )}
+                           </div>
+                        )}
                      </div>
 
                   </div>
@@ -764,6 +821,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                     value={editContent}
                     onChange={setEditContent}
                     minHeight="100px"
+                    showTabs={false}
                   />
                   <div className="flex justify-end gap-2">
                     <Button
@@ -783,32 +841,26 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                   </div>
                 </div>
               ) : (
-                <div className="prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[var(--bgColor-canvas-subtle)] prose-pre:border prose-pre:border-[var(--borderColor-default)] prose-ul:list-disc prose-ol:list-decimal prose-ul:pl-4 prose-ol:pl-4">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                  >
-                    {(() => {
-                      if (!isOriginalPost) return comment.content;
+                <IssueMarkdown
+                  content={(() => {
+                    if (!isOriginalPost) return comment.content;
 
-                      const lines = comment.content.split('\n');
-                      if (lines.length === 0) return comment.content;
+                    const lines = comment.content.split('\n');
+                    if (lines.length === 0) return comment.content;
 
-                      const firstLine = lines[0].trim();
+                    const firstLine = lines[0].trim();
 
-                      // Check for "Title: [Title]" format
-                      if (firstLine.startsWith('Title:')) {
-                        return lines.slice(1).join('\n').trim();
-                      }
+                    if (firstLine.startsWith('Title:')) {
+                      return lines.slice(1).join('\n').trim();
+                    }
 
-                      // Check if first line is exactly the title
-                      if (comment.title && firstLine.toLowerCase() === comment.title.toLowerCase()) {
-                        return lines.slice(1).join('\n').trim();
-                      }
+                    if (comment.title && firstLine.toLowerCase() === comment.title.toLowerCase()) {
+                      return lines.slice(1).join('\n').trim();
+                    }
 
-                      return comment.content;
-                    })()}
-                  </ReactMarkdown>
-                </div>
+                    return comment.content;
+                  })()}
+                />
               )}
             </div>
 
@@ -857,6 +909,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                 onChange={setReplyContent}
                 placeholder="Write a reply..."
                 minHeight="80px"
+                showTabs={false}
               />
               <div className="flex justify-end gap-2 mt-3">
                 <Button
