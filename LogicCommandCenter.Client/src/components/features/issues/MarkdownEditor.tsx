@@ -2,12 +2,11 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { 
   BoldIcon, ItalicIcon, CodeIcon, LinkIcon,
   ListUnorderedIcon, ListOrderedIcon,
-  QuoteIcon, TasklistIcon, MentionIcon, TableIcon,
+  QuoteIcon, TasklistIcon, TableIcon,
   TypographyIcon, ImageIcon, CrossReferenceIcon,
   DiffIcon
 } from '@primer/octicons-react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { IssueMarkdown } from './IssueMarkdown';
 
 interface MarkdownEditorProps {
   value: string;
@@ -19,6 +18,7 @@ interface MarkdownEditorProps {
   onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
   autoResize?: boolean;
   showFooter?: boolean;
+  showTabs?: boolean;
 }
 
 export function MarkdownEditor({ 
@@ -31,6 +31,7 @@ export function MarkdownEditor({
   onKeyDown,
   autoResize = true,
   showFooter = true,
+  showTabs = true,
 }: MarkdownEditorProps) {
   const [showPreview, setShowPreview] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -83,7 +84,6 @@ export function MarkdownEditor({
   const handleHeading3 = () => insertMarkdown('### ');
   const handleQuote = () => insertMarkdown('> ');
   const handleTaskList = () => insertMarkdown('- [ ] ');
-  const handleMention = () => insertMarkdown('@');
   const handleTable = () => insertMarkdown('\n| Column 1 | Column 2 | Column 3 |\n| -------- | -------- | -------- |\n| Cell     | Cell     | Cell     |\n');
   const handleCodeBlock = () => insertMarkdown('\n```\n', '\n```\n');
   const handleStrikethrough = () => insertMarkdown('~~', '~~');
@@ -137,30 +137,32 @@ export function MarkdownEditor({
 
   return (
     <div className={`feedback-panel overflow-hidden rounded-2xl ${className}`}>
-      <div className="feedback-toolbar flex items-center">
-        <button
-          type="button"
-          onClick={() => setShowPreview(false)}
-          className={`px-4 py-3 text-sm transition-colors border-b-2 ${
-            !showPreview 
-              ? 'border-[var(--underlineNav-borderColor-active)] text-[var(--fgColor-default)]' 
-              : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
-          }`}
-        >
-          Write
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowPreview(true)}
-          className={`px-4 py-3 text-sm transition-colors border-b-2 ${
-            showPreview 
-              ? 'border-[var(--underlineNav-borderColor-active)] text-[var(--fgColor-default)]' 
-              : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
-          }`}
-        >
-          Preview
-        </button>
-      </div>
+      {showTabs ? (
+        <div className="feedback-toolbar flex items-center">
+          <button
+            type="button"
+            onClick={() => setShowPreview(false)}
+            className={`px-4 py-3 text-sm transition-colors border-b-2 ${
+              !showPreview 
+                ? 'border-[var(--underlineNav-borderColor-active)] text-[var(--fgColor-default)]' 
+                : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
+            }`}
+          >
+            Write
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPreview(true)}
+            className={`px-4 py-3 text-sm transition-colors border-b-2 ${
+              showPreview 
+                ? 'border-[var(--underlineNav-borderColor-active)] text-[var(--fgColor-default)]' 
+                : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
+            }`}
+          >
+            Preview
+          </button>
+        </div>
+      ) : null}
 
       {!showPreview ? (
         <>
@@ -185,7 +187,6 @@ export function MarkdownEditor({
             <ToolbarDivider />
             <ToolbarButton onClick={handleQuote} title="Blockquote"><QuoteIcon className="h-4 w-4" /></ToolbarButton>
             <ToolbarButton onClick={handleTable} title="Table"><TableIcon className="h-4 w-4" /></ToolbarButton>
-            <ToolbarButton onClick={handleMention} title="Mention someone"><MentionIcon className="h-4 w-4" /></ToolbarButton>
             <ToolbarButton onClick={handleHorizontalRule} title="Horizontal rule"><CrossReferenceIcon className="h-4 w-4" /></ToolbarButton>
           </div>
           <textarea
@@ -199,13 +200,11 @@ export function MarkdownEditor({
           />
         </>
       ) : (
-        <div className="markdown-body p-5 max-w-none text-sm leading-relaxed" style={{ minHeight }}>
-          {value ? (
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{value}</ReactMarkdown>
-          ) : (
-            <span className="text-[var(--fgColor-muted)] italic">Nothing to preview</span>
-          )}
-        </div>
+        <IssueMarkdown
+          content={value}
+          className="p-5 max-w-none text-sm leading-relaxed"
+          emptyState={<span className="text-[var(--fgColor-muted)] italic">Nothing to preview</span>}
+        />
       )}
       <div className="feedback-toolbar flex items-center justify-between px-3 py-2">
          <span className="text-xs text-[var(--fgColor-muted)]">
