@@ -124,6 +124,21 @@ const buildQueryString = (query: ParsedQuery): string => {
   return parts.join(' ');
 };
 
+const SEARCH_QUALIFIERS = ['author', 'label', 'project', 'assignee', 'is'] as const;
+
+const getActiveSearchToken = (query: string) => {
+  const withoutTrailingWhitespace = query.replace(/\s+$/, '');
+  if (!withoutTrailingWhitespace) {
+    return { token: '', prefix: '' };
+  }
+
+  const lastWhitespaceIndex = withoutTrailingWhitespace.lastIndexOf(' ');
+  return {
+    token: withoutTrailingWhitespace.slice(lastWhitespaceIndex + 1),
+    prefix: lastWhitespaceIndex >= 0 ? `${withoutTrailingWhitespace.slice(0, lastWhitespaceIndex + 1)}` : '',
+  };
+};
+
 export function FeedbackSection() {
   const { isAdmin } = useAdmin();
   const { user, login, logout, token } = useAuth();
@@ -229,14 +244,11 @@ export function FeedbackSection() {
   };
 
   const applySearchSuggestion = (suggestion: string) => {
-    const words = queryString.trimEnd().split(/\s+/).filter(Boolean);
-    if (words.length === 0) {
-      handleSearchInput(`${suggestion} `);
-    } else {
-      words.pop();
-      const nextValue = `${words.length > 0 ? `${words.join(' ')} ` : ''}${suggestion} `;
-      handleSearchInput(nextValue);
-    }
+    const { prefix } = getActiveSearchToken(queryString);
+    const shouldAppendSpace = !suggestion.endsWith(':');
+    const nextValue = `${prefix}${suggestion}${shouldAppendSpace ? ' ' : ''}`;
+
+    handleSearchInput(nextValue);
     setShowSearchSuggestions(false);
     setSelectedSuggestionIndex(-1);
     requestAnimationFrame(() => searchInputRef.current?.focus());
@@ -833,7 +845,8 @@ export function FeedbackSection() {
   // Generate search suggestions based on current query
   const generateSearchSuggestions = (query: string) => {
     const suggestions: string[] = [];
-    const lastWord = query.split(/\s+/).pop()?.toLowerCase() || '';
+    const { token } = getActiveSearchToken(query);
+    const lastWord = token.toLowerCase();
 
     // If user is typing a qualifier
     if (lastWord.includes(':')) {
@@ -854,15 +867,22 @@ export function FeedbackSection() {
           .filter(p => p.toLowerCase().includes(value))
           .slice(0, 5)
           .forEach(p => suggestions.push(`project:${p}`));
+      } else if (key === 'assignee') {
+        comments
+          .map((comment) => comment.assignee?.name)
+          .filter((name): name is string => Boolean(name))
+          .filter((name, index, all) => all.indexOf(name) === index)
+          .filter((name) => name.toLowerCase().includes(value))
+          .slice(0, 5)
+          .forEach((name) => suggestions.push(`assignee:${name}`));
       } else if (key === 'is') {
         ['open', 'closed'].filter(s => s.startsWith(value)).forEach(s => suggestions.push(`is:${s}`));
       }
     } else if (lastWord.length > 0) {
       // Suggest available qualifiers
-      if ('author'.startsWith(lastWord)) suggestions.push('author:');
-      if ('label'.startsWith(lastWord)) suggestions.push('label:');
-      if ('project'.startsWith(lastWord)) suggestions.push('project:');
-      if ('is'.startsWith(lastWord)) suggestions.push('is:');
+      SEARCH_QUALIFIERS
+        .filter((qualifier) => qualifier.startsWith(lastWord))
+        .forEach((qualifier) => suggestions.push(`${qualifier}:`));
     }
 
     return suggestions.slice(0, 5);
@@ -1380,6 +1400,7 @@ export function FeedbackSection() {
                           <ActionList.Item
                             key={suggestion}
                             active={isSelected}
+                            onMouseDown={(event) => event.preventDefault()}
                             onSelect={() => applySearchSuggestion(suggestion)}
                           >
                             {suggestion}
@@ -2010,15 +2031,15 @@ function CommentCard({
           {/* Issue Content */}
           <div className="flex-1 min-w-0">
             {/* Title and Labels */}
-            <div className="flex items-start gap-2 flex-wrap mb-1">
+            <div className="mb-1 flex flex-wrap items-center gap-2">
               {comment.isPinned && (
-                <span className="inline-flex mt-[3px] shrink-0">
+                <span className="inline-flex shrink-0">
                   <PinIcon size={14} className="text-[#7d8590]" />
                 </span>
               )}
               <button
                 onClick={() => onClick(comment)}
-                className="text-[16px] font-semibold text-[#e6edf3] text-left bg-transparent border-none cursor-pointer p-0 hover:text-[#58a6ff] transition-colors"
+                className="bg-transparent border-none cursor-pointer p-0 text-left text-[16px] font-semibold leading-5 text-[#e6edf3] transition-colors hover:text-[#58a6ff]"
                 style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' }}
               >
                 {getDisplayTitle()}
@@ -2030,7 +2051,7 @@ function CommentCard({
                 </span>
               )}
 
-              <div className="flex flex-wrap gap-1">
+              <div className="flex flex-wrap items-center gap-1">
                 {comment.labels && comment.labels.map((label) => {
                   const style = getLabelStyle(label);
                   return (
