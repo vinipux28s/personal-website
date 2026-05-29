@@ -43,6 +43,7 @@ import '../github-dark-theme.css';
 import { isAdminAuthor } from '../admin-utils';
 import { OwnerBadge } from '../components/OwnerBadge';
 import { projectsData } from '../../projects/ProjectSlider';
+import { mergeCommentCollection, mergeCommentState } from '../comment-state';
 
 // ─── Emoji Picker ────────────────────────────────────────────────────────────
 const REACTION_EMOJIS = ['👍', '👎', '😄', '🎉', '😕', '❤️', '🚀', '👀'];
@@ -68,6 +69,11 @@ export function IssueDetailPage() {
   // Sidebar
   const [assigneeFilter, setAssigneeFilter] = useState('');
   const [labelFilter, setLabelFilter] = useState('');
+
+  const applyMergedIssue = (incoming: Partial<Comment> & Pick<Comment, 'id'>) => {
+    setIssue((current) => mergeCommentState(current ?? issue ?? undefined, incoming));
+    setComments((currentComments) => mergeCommentCollection(currentComments, incoming));
+  };
 
   // ─── Load Issue ───────────────────────────────────────────────────────────
   useEffect(() => {
@@ -121,6 +127,7 @@ export function IssueDetailPage() {
         body: JSON.stringify({ title: editTitle, content: issue.content, labels: issue.labels, projects: issue.projects, assigneeId: issue.assignee?.id }),
       });
       if (!response.ok) throw new Error('Failed to update title');
+      applyMergedIssue(await response.json());
       setIsEditingTitle(false);
     } catch { toast.error('Failed to update title'); }
   };
@@ -133,6 +140,7 @@ export function IssueDetailPage() {
         body: JSON.stringify({ title: issue.title, content, labels: issue.labels, projects: issue.projects, assigneeId: issue.assignee?.id }),
       });
       if (!response.ok) throw new Error('Failed');
+      applyMergedIssue(await response.json());
       setEditingBodyCommentId(null);
     } catch { toast.error('Failed to update description'); }
   };
@@ -145,8 +153,8 @@ export function IssueDetailPage() {
         body: JSON.stringify({ status }),
       });
       if (!response.ok) throw new Error('Failed');
-      const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments`);
-      if (commentsResponse.ok) setComments(await commentsResponse.json());
+      const updatedIssue = await response.json();
+      applyMergedIssue(updatedIssue);
     } catch { toast.error('Failed to update status'); }
   };
 
@@ -208,6 +216,7 @@ export function IssueDetailPage() {
         headers: { 'Authorization': `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed');
+      applyMergedIssue(await response.json());
     } catch { toast.error('Failed to toggle pin'); }
   };
 
@@ -219,6 +228,7 @@ export function IssueDetailPage() {
         body: JSON.stringify({ title: issue.title, content: issue.content, labels: newLabels, projects: issue.projects, assigneeId: issue.assignee?.id }),
       });
       if (!response.ok) throw new Error('Failed');
+      applyMergedIssue(await response.json());
     } catch { toast.error('Failed to update labels'); }
   };
 
@@ -227,9 +237,10 @@ export function IssueDetailPage() {
       const response = await fetch(`${apiConfig.baseUrl}/api/comments/${issue.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ title: issue.title, content: issue.content, labels: issue.labels, projects: issue.projects, assigneeId: assigneeId || null }),
+        body: JSON.stringify({ title: issue.title, content: issue.content, labels: issue.labels, projects: issue.projects, assigneeId: assigneeId ?? null }),
       });
       if (!response.ok) throw new Error('Failed');
+      applyMergedIssue(await response.json());
     } catch { toast.error('Failed to update assignee'); }
   };
 
@@ -241,6 +252,7 @@ export function IssueDetailPage() {
         body: JSON.stringify({ title: issue.title, content: issue.content, labels: issue.labels, projects, assigneeId: issue.assignee?.id }),
       });
       if (!response.ok) throw new Error('Failed');
+      applyMergedIssue(await response.json());
     } catch { toast.error('Failed to update projects'); }
   };
 

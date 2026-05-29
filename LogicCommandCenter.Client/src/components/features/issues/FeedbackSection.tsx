@@ -45,6 +45,7 @@ import { AssigneeSelector } from './selectors/AssigneeSelector';
 import type { Comment, CreateCommentRequest, AddReactionRequest, UpdateStatusRequest, CommentStatus, CommentLabel } from '../../../types/guestbook';
 import { useGuestbookHub } from '../../../api/guestbookHub';
 import { isAdminAuthor } from './admin-utils';
+import { mergeCommentCollection, mergeCommentState } from './comment-state';
 
 // Admin context
 interface AdminContextType {
@@ -122,15 +123,6 @@ const buildQueryString = (query: ParsedQuery): string => {
   if (query.searchText) parts.push(query.searchText);
   return parts.join(' ');
 };
-
-const mergeCommentState = (existing: Comment | undefined, incoming: Comment): Comment => ({
-  ...(existing || incoming),
-  ...incoming,
-  reactions: incoming.reactions ?? existing?.reactions ?? [],
-  replies: incoming.replies ?? existing?.replies ?? [],
-  user: incoming.user ?? existing?.user,
-  assignee: incoming.assignee ?? existing?.assignee,
-});
 
 export function FeedbackSection() {
   const { isAdmin } = useAdmin();
@@ -285,6 +277,17 @@ export function FeedbackSection() {
 
     return () => window.removeEventListener('popstate', handlePopState);
   }, [comments]);
+
+  useEffect(() => {
+    if (!selectedIssue) {
+      return;
+    }
+
+    const latestIssue = comments.find((comment) => comment.id === selectedIssue.id);
+    if (latestIssue) {
+      setSelectedIssueState((current) => mergeCommentState(current ?? latestIssue, latestIssue));
+    }
+  }, [comments, selectedIssue]);
 
   // Load initial comments
   useEffect(() => {
@@ -548,7 +551,7 @@ export function FeedbackSection() {
       const currentComment = comments.find(c => c.id === commentId);
       const mergedComment = mergeCommentState(currentComment, updatedComment);
 
-      setComments(prev => prev.map(c => (c.id === commentId ? mergeCommentState(c, updatedComment) : c)));
+      setComments(prev => mergeCommentCollection(prev, mergedComment));
 
       // Update selected issue if it's the one being edited
       if (selectedIssue && selectedIssue.id === commentId) {
@@ -576,10 +579,13 @@ export function FeedbackSection() {
 
       const updatedComment = await response.json();
 
+      const currentComment = comments.find((comment) => comment.id === commentId);
+      const mergedComment = mergeCommentState(currentComment, updatedComment);
+
       // Update local state
-      setComments(prev => prev.map(c => c.id === commentId ? updatedComment : c));
+      setComments(prev => mergeCommentCollection(prev, mergedComment));
       if (selectedIssue?.id === commentId) {
-        setSelectedIssueState(updatedComment);
+        setSelectedIssueState(mergeCommentState(selectedIssue, mergedComment));
       }
 
       // toast.success(updatedComment.isPinned ? 'Issue pinned' : 'Issue unpinned');
