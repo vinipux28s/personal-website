@@ -167,6 +167,7 @@ export function IssueDetailModal({
   const isOpenStatus = issue.status === 'open';
   const createdDate = new Date(issue.createdAt);
   const issueAuthoredByAdmin = isAdminAuthor(issue);
+  const canManageMetadata = Boolean(user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin));
 
   return (
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
@@ -410,7 +411,12 @@ export function IssueDetailModal({
                      <div className="border-b border-[#30363d] pb-4">
                         <div className="flex items-center justify-between mb-2 group">
                            <span className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Assignees</span>
-                           <ActionMenu>
+                           {canManageMetadata ? <ActionMenu>
+                              <ActionMenu.Anchor>
+                                 <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                    {issue.assignee ? issue.assignee.name : 'Edit'}
+                                 </button>
+                              </ActionMenu.Anchor>
                               <ActionMenu.Anchor>
                                  <IconButton 
                                     icon={GearIcon} 
@@ -436,7 +442,7 @@ export function IssueDetailModal({
                                    )}
                                  </ActionList>
                               </ActionMenu.Overlay>
-                           </ActionMenu>
+                           </ActionMenu> : null}
                         </div>
                         {issue.assignee ? (
                            <div className="flex items-center gap-2 mt-2">
@@ -452,7 +458,12 @@ export function IssueDetailModal({
                      <div className="border-b border-[#30363d] pb-4">
                         <div className="flex items-center justify-between mb-2 group">
                            <span className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Labels</span>
-                           <ActionMenu>
+                           {canManageMetadata ? <ActionMenu>
+                              <ActionMenu.Anchor>
+                                 <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                    {issue.labels?.length ? `${issue.labels.length} selected` : 'Edit'}
+                                 </button>
+                              </ActionMenu.Anchor>
                               <ActionMenu.Anchor>
                                  <IconButton 
                                     icon={GearIcon} 
@@ -486,7 +497,7 @@ export function IssueDetailModal({
                                     ))}
                                  </ActionList>
                               </ActionMenu.Overlay>
-                           </ActionMenu>
+                           </ActionMenu> : null}
                         </div>
                          <div className="flex flex-wrap gap-1 mt-2">
                            {issue.labels?.length ? issue.labels.map(label => (
@@ -503,7 +514,12 @@ export function IssueDetailModal({
                      <div className="border-b border-[#30363d] pb-4">
                         <div className="flex items-center justify-between mb-2 group">
                            <span className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Projects</span>
-                           <ActionMenu>
+                           {canManageMetadata ? <ActionMenu>
+                              <ActionMenu.Anchor>
+                                 <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                    {issue.projects?.length ? `${issue.projects.length} linked` : 'Edit'}
+                                 </button>
+                              </ActionMenu.Anchor>
                               <ActionMenu.Anchor>
                                  <IconButton 
                                     icon={GearIcon} 
@@ -535,7 +551,7 @@ export function IssueDetailModal({
                                     ))}
                                  </ActionList>
                               </ActionMenu.Overlay>
-                           </ActionMenu>
+                           </ActionMenu> : null}
                         </div>
                          <div className="space-y-1 mt-2">
                            {issue.projects?.length ? issue.projects.map(pid => {

@@ -42,6 +42,7 @@ import type { Comment, CommentLabel, CommentStatus } from '../../../../types/gue
 import '../github-dark-theme.css';
 import { isAdminAuthor } from '../admin-utils';
 import { OwnerBadge } from '../components/OwnerBadge';
+import { projectsData } from '../../projects/ProjectSlider';
 
 // ─── Emoji Picker ────────────────────────────────────────────────────────────
 const REACTION_EMOJIS = ['👍', '👎', '😄', '🎉', '😕', '❤️', '🚀', '👀'];
@@ -108,6 +109,7 @@ export function IssueDetailPage() {
 
   const isOpen = issue.status === 'open';
   const issueAuthoredByAdmin = isAdminAuthor(issue);
+  const canManageMetadata = Boolean(user && (user.id === issue.user?.id || user.isAdmin));
 
   // ─── Handlers ─────────────────────────────────────────────────────────────
   const handleUpdateTitle = async () => {
@@ -229,6 +231,17 @@ export function IssueDetailPage() {
       });
       if (!response.ok) throw new Error('Failed');
     } catch { toast.error('Failed to update assignee'); }
+  };
+
+  const handleUpdateProjects = async (projects: string[]) => {
+    try {
+      const response = await fetch(`${apiConfig.baseUrl}/api/comments/${issue.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ title: issue.title, content: issue.content, labels: issue.labels, projects, assigneeId: issue.assignee?.id }),
+      });
+      if (!response.ok) throw new Error('Failed');
+    } catch { toast.error('Failed to update projects'); }
   };
 
   const openCount = comments.filter(c => c.status === 'open').length;
@@ -465,7 +478,12 @@ export function IssueDetailPage() {
               <div style={{ width: '296px', flexShrink: 0 }}>
                 {/* Assignees */}
                 <SidebarSection title="Assignees">
-                  <ActionMenu>
+                  {canManageMetadata ? <ActionMenu>
+                    <ActionMenu.Anchor>
+                      <button className="text-xs font-medium text-white/50 hover:text-white">
+                        {issue.assignee ? issue.assignee.name : 'Edit'}
+                      </button>
+                    </ActionMenu.Anchor>
                     <ActionMenu.Anchor>
                       <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage assignees" style={{ position: 'absolute', top: 0, right: 0, color: 'var(--fgColor-muted)' }} className="group-hover-visible" />
                     </ActionMenu.Anchor>
@@ -483,7 +501,7 @@ export function IssueDetailPage() {
                         )}
                       </ActionList>
                     </ActionMenu.Overlay>
-                  </ActionMenu>
+                  </ActionMenu> : null}
                   {issue.assignee ? (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px' }}>
                       <Avatar src={issue.assignee.avatarUrl} size={20} />
@@ -506,7 +524,12 @@ export function IssueDetailPage() {
 
                 {/* Labels */}
                 <SidebarSection title="Labels">
-                  <ActionMenu>
+                  {canManageMetadata ? <ActionMenu>
+                    <ActionMenu.Anchor>
+                      <button className="text-xs font-medium text-white/50 hover:text-white">
+                        {issue.labels?.length ? `${issue.labels.length} selected` : 'Edit'}
+                      </button>
+                    </ActionMenu.Anchor>
                     <ActionMenu.Anchor>
                       <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage labels" style={{ position: 'absolute', top: 0, right: 0, color: 'var(--fgColor-muted)' }} className="group-hover-visible" />
                     </ActionMenu.Anchor>
@@ -534,7 +557,7 @@ export function IssueDetailPage() {
                         ))}
                       </ActionList>
                     </ActionMenu.Overlay>
-                  </ActionMenu>
+                  </ActionMenu> : null}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '8px' }}>
                     {issue.labels?.length ? issue.labels.map(label => {
                       const color = getLabelHexColor(label);
@@ -555,6 +578,39 @@ export function IssueDetailPage() {
 
                 {/* Projects */}
                 <SidebarSection title="Projects">
+                  {canManageMetadata ? (
+                    <ActionMenu>
+                      <ActionMenu.Anchor>
+                        <button className="text-xs font-medium text-white/50 hover:text-white">
+                          {issue.projects?.length ? `${issue.projects.length} linked` : 'Edit'}
+                        </button>
+                      </ActionMenu.Anchor>
+                      <ActionMenu.Anchor>
+                        <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage projects" style={{ position: 'absolute', top: 0, right: 0, color: 'var(--fgColor-muted)' }} className="group-hover-visible" />
+                      </ActionMenu.Anchor>
+                      <ActionMenu.Overlay width="small">
+                        <ActionList selectionVariant="multiple">
+                          {projectsData.map(project => (
+                            <ActionList.Item
+                              key={project.id}
+                              selected={issue.projects?.includes(project.id)}
+                              onSelect={() => {
+                                const nextProjects = issue.projects?.includes(project.id)
+                                  ? issue.projects.filter(p => p !== project.id)
+                                  : [...(issue.projects || []), project.id];
+                                handleUpdateProjects(nextProjects);
+                              }}
+                            >
+                              <ActionList.LeadingVisual>
+                                <div className="h-3 w-3 rounded-sm bg-white/40" />
+                              </ActionList.LeadingVisual>
+                              {project.title}
+                            </ActionList.Item>
+                          ))}
+                        </ActionList>
+                      </ActionMenu.Overlay>
+                    </ActionMenu>
+                  ) : null}
                   <div style={{ marginTop: '8px' }}>
                     {issue.projects?.length ? issue.projects.map(p => (
                       <div key={p} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: 'var(--fgColor-default)', marginBottom: '4px' }}>
