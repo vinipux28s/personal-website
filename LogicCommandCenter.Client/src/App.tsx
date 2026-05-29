@@ -79,12 +79,12 @@ export default function App() {
             {/* Main Bento Grid - More Compact */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-4">
 
-              {/* Main Hero Card with Profile - Spans 9 columns */}
+              {/* Main Hero Card with Profile - Spans 8 columns */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6 }}
-                className="lg:col-span-9 rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-6 md:p-8 backdrop-blur-xl relative overflow-hidden"
+                className="lg:col-span-8 rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-6 md:p-8 backdrop-blur-xl relative overflow-hidden"
               >
                 <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#0070f3]/20 rounded-full blur-3xl" />
 
@@ -93,7 +93,7 @@ export default function App() {
                   <div className="shrink-0">
                     <div className="relative w-28 h-28 md:w-36 md:h-36 rounded-2xl overflow-hidden bg-gradient-to-br from-[#0070f3] to-purple-500 border-2 border-white/10 shadow-xl">
                       <img
-                        src="/profile.jpg"
+                        src="/profile_pic.jpg"
                         alt="Oleksandr Vinichenko"
                         className="w-full h-full object-cover relative z-10"
                         onError={(e) => {
@@ -173,12 +173,12 @@ export default function App() {
                 </div>
               </motion.div>
 
-              {/* Available for Work - Expanded Card - 3 columns */}
+              {/* Available for Work - Expanded Card - 4 columns */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.1 }}
-                className="lg:col-span-3 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent p-5 backdrop-blur-xl relative overflow-hidden flex flex-col min-h-[300px]"
+                className="lg:col-span-4 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent p-5 backdrop-blur-xl relative overflow-hidden flex flex-col min-h-[300px]"
               >
                 {/* Ambient glow */}
                 <div className="absolute -bottom-12 -right-12 w-32 h-32 bg-emerald-500/15 rounded-full blur-3xl" />
@@ -267,22 +267,22 @@ export default function App() {
                 </div>
               </motion.div>
 
-              {/* Interactive Map Card - 5 columns */}
+              {/* Interactive Map Card - 4 columns */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.2 }}
-                className="lg:col-span-5 min-h-[180px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent backdrop-blur-xl overflow-hidden"
+                className="lg:col-span-4 min-h-[180px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent backdrop-blur-xl overflow-hidden"
               >
                 <InteractiveMap />
               </motion.div>
 
-              {/* Tech Stack + Highlights Combined - 7 columns */}
+              {/* Tech Stack + Highlights Combined - 8 columns */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.25 }}
-                className="lg:col-span-7 min-h-[180px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent p-4 backdrop-blur-xl"
+                className="lg:col-span-8 min-h-[180px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent p-4 backdrop-blur-xl"
               >
                 {/* Tech Stack */}
                 <div className="flex items-center gap-1.5 mb-2.5">
