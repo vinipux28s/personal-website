@@ -14,6 +14,7 @@ import { LABEL_CONFIG } from '../../../types/guestbook';
 import { projectsData } from '../projects/ProjectSlider';
 import './github-dark-theme.css';
 import { isAdminAuthor } from './admin-utils';
+import { OwnerBadge } from './components/OwnerBadge';
 
 // Primer React imports
 import {
@@ -245,11 +246,7 @@ export function IssueDetailModal({
                      </StateLabel>
                      <Text sx={{ ml: 1, color: '#7d8590', fontSize: '14px' }}>
                         <span className="font-semibold text-[#e6edf3]">{issue.authorName}</span>
-                        {issueAuthoredByAdmin && (
-                          <span className="ml-2 inline-flex items-center rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-300">
-                            Admin
-                          </span>
-                        )}
+                        {issueAuthoredByAdmin && <span className="ml-2"><OwnerBadge /></span>}
                         {' '}opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })} · {issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
                      </Text>
                   </div>
@@ -663,11 +660,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
               <div className="flex items-center gap-2 text-sm text-[var(--fgColor-muted)]">
                 <span className="font-semibold text-[var(--fgColor-default)]">{comment.authorName}</span>
                 <span>commented {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}</span>
-                {authoredByAdmin && (
-                  <span className="px-2 py-0.5 rounded-full border border-cyan-400/20 bg-cyan-400/10 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-300">
-                    Admin
-                  </span>
-                )}
+                {authoredByAdmin && <OwnerBadge />}
               </div>
               <div className="flex items-center gap-1">
                 {/* Emoji Picker */}

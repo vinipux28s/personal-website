@@ -1,6 +1,7 @@
 import { CircleDot, CheckCircle2, MessageSquare, Pin } from 'lucide-react';
 import type { Comment } from '../../../../types/guestbook';
 import { LabelBadge } from './LabelBadge';
+import { OwnerBadge } from './OwnerBadge';
 import { isAdminAuthor } from '../admin-utils';
 
 interface IssueRowProps {
@@ -58,9 +59,7 @@ export function IssueRow({ issue, isSelected, onSelect, onClick, onLabelClick, f
               {title}
             </button>
             {authoredByAdmin && (
-              <span className="inline-flex items-center rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-300">
-                Admin
-              </span>
+              <OwnerBadge />
             )}
             {issue.labels?.map(label => (
               <LabelBadge

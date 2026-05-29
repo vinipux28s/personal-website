@@ -41,6 +41,7 @@ import { LABEL_CONFIG } from '../../../../types/guestbook';
 import type { Comment, CommentLabel, CommentStatus } from '../../../../types/guestbook';
 import '../github-dark-theme.css';
 import { isAdminAuthor } from '../admin-utils';
+import { OwnerBadge } from '../components/OwnerBadge';
 
 // ─── Emoji Picker ────────────────────────────────────────────────────────────
 const REACTION_EMOJIS = ['👍', '👎', '😄', '🎉', '😕', '❤️', '🚀', '👀'];
@@ -285,11 +286,7 @@ export function IssueDetailPage() {
               </StateLabel>
               <span style={{ color: 'var(--fgColor-muted)', fontSize: '14px' }}>
                 <span style={{ fontWeight: 600, color: 'var(--fgColor-default)' }}>{issue.authorName}</span>
-                {issueAuthoredByAdmin && (
-                  <span className="ml-2 inline-flex items-center rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-300">
-                    Admin
-                  </span>
-                )}
+                {issueAuthoredByAdmin && <span className="ml-2"><OwnerBadge /></span>}
                 {' '}opened this issue {formatDistanceToNow(new Date(issue.createdAt), { addSuffix: true })} · {issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
               </span>
             </div>
@@ -653,11 +650,7 @@ function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, on
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <span style={{ fontWeight: 600, color: 'var(--fgColor-default)' }}>{comment.authorName}</span>
           <span style={{ color: 'var(--fgColor-muted)' }}>commented {createdAt}</span>
-          {authoredByAdmin && (
-            <span className="inline-flex items-center rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-300">
-              Admin
-            </span>
-          )}
+          {authoredByAdmin && <OwnerBadge />}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
           {isOriginalPost && (
