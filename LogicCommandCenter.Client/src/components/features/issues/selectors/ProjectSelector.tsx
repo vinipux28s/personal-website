@@ -6,9 +6,10 @@ import { projectsData } from '../../projects/ProjectSlider';
 interface ProjectSelectorProps {
   selectedProjects: string[];
   onChange: (projectIds: string[]) => void;
+  trigger?: React.ReactNode;
 }
 
-export function ProjectSelector({ selectedProjects, onChange }: ProjectSelectorProps) {
+export function ProjectSelector({ selectedProjects, onChange, trigger }: ProjectSelectorProps) {
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const [filter, setFilter] = useState('');
@@ -47,15 +48,21 @@ export function ProjectSelector({ selectedProjects, onChange }: ProjectSelectorP
         >
           Projects
         </button>
-        <button 
-          type="button" 
-          onClick={() => setShowMenu(!showMenu)}
-          className="text-gray-500 hover:text-gray-400"
-        >
-          <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
-            <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
-          </svg>
-        </button>
+        {trigger ? (
+          <div onClick={() => setShowMenu(!showMenu)} className="cursor-pointer">
+            {trigger}
+          </div>
+        ) : (
+          <button 
+            type="button" 
+            onClick={() => setShowMenu(!showMenu)}
+            className="text-gray-500 hover:text-gray-400"
+          >
+            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
+            </svg>
+          </button>
+        )}
       </div>
       
       {/* Selected Projects Display */}

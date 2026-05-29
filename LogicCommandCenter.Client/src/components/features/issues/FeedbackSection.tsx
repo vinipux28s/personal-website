@@ -1091,8 +1091,8 @@ export function FeedbackSection() {
                               <div className="flex items-center justify-between group mb-2">
                                 <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Assignees</Text>
                                 <AssigneeSelector
-                                  selectedAssigneeId={selectedAssigneeId}
-                                  onSelect={setSelectedAssigneeId}
+                                  selectedAssignee={selectedAssigneeId ?? ''}
+                                  onChange={(assigneeId) => setSelectedAssigneeId(assigneeId || undefined)}
                                   trigger={
                                     <IconButton 
                                       icon={GearIcon} 
@@ -1125,7 +1125,7 @@ export function FeedbackSection() {
                                 <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Labels</Text>
                                 <LabelSelector
                                   selectedLabels={selectedLabels}
-                                  onSelect={setSelectedLabels}
+                                  onChange={setSelectedLabels}
                                   trigger={
                                     <IconButton 
                                       icon={GearIcon} 
@@ -1162,7 +1162,7 @@ export function FeedbackSection() {
                                 <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Projects</Text>
                                 <ProjectSelector
                                   selectedProjects={selectedProjects}
-                                  onSelect={setSelectedProjects}
+                                  onChange={setSelectedProjects}
                                   trigger={
                                     <IconButton 
                                       icon={GearIcon} 

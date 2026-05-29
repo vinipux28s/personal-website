@@ -15,9 +15,10 @@ export const LABEL_ICONS: Record<CommentLabel, React.ReactNode> = {
 interface LabelSelectorProps {
   selectedLabels: CommentLabel[];
   onChange: (labels: CommentLabel[]) => void;
+  trigger?: React.ReactNode;
 }
 
-export function LabelSelector({ selectedLabels, onChange }: LabelSelectorProps) {
+export function LabelSelector({ selectedLabels, onChange, trigger }: LabelSelectorProps) {
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -53,15 +54,21 @@ export function LabelSelector({ selectedLabels, onChange }: LabelSelectorProps) 
         >
           Labels
         </button>
-        <button 
-          type="button" 
-          onClick={() => setShowMenu(!showMenu)}
-          className="text-gray-500 hover:text-gray-400"
-        >
-          <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
-            <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
-          </svg>
-        </button>
+        {trigger ? (
+          <div onClick={() => setShowMenu(!showMenu)} className="cursor-pointer">
+            {trigger}
+          </div>
+        ) : (
+          <button 
+            type="button" 
+            onClick={() => setShowMenu(!showMenu)}
+            className="text-gray-500 hover:text-gray-400"
+          >
+            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
+            </svg>
+          </button>
+        )}
       </div>
       
       {/* Selected Labels Display */}
