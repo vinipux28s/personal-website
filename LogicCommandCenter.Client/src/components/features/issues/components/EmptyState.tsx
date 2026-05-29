@@ -1,8 +1,4 @@
-/**
- * EmptyState - GitHub-style empty state for no search results
- * Matches the "No results matched your search" screen
- */
-import { SearchIcon, IssueOpenedIcon } from '@primer/octicons-react';
+import { Search, CircleDot } from 'lucide-react';
 
 interface EmptyStateProps {
   type?: 'no-results' | 'no-issues' | 'error';
@@ -14,17 +10,17 @@ interface EmptyStateProps {
 export function EmptyState({ type = 'no-results', title, description, onClear }: EmptyStateProps) {
   const configs = {
     'no-results': {
-      icon: <SearchIcon size={48} fill="#484f58" />,
+      icon: <Search className="w-12 h-12 text-white/20" />,
       defaultTitle: 'No results matched your search.',
       defaultDescription: 'You could search all of GitHub or try an advanced search.',
     },
     'no-issues': {
-      icon: <IssueOpenedIcon size={48} fill="#484f58" />,
+      icon: <CircleDot className="w-12 h-12 text-white/20" />,
       defaultTitle: 'Welcome to issues!',
       defaultDescription: 'Issues are used to track todos, bugs, feature requests, and more.',
     },
     error: {
-      icon: <SearchIcon size={48} fill="#484f58" />,
+      icon: <Search className="w-12 h-12 text-red-500/50" />,
       defaultTitle: 'Something went wrong',
       defaultDescription: 'We had trouble loading the issues. Try refreshing the page.',
     },
@@ -33,36 +29,20 @@ export function EmptyState({ type = 'no-results', title, description, onClear }:
   const config = configs[type];
 
   return (
-    <div style={{ padding: '64px 32px', textAlign: 'center' }}>
-      <div style={{ marginBottom: '16px' }}>
+    <div className="py-16 px-8 text-center flex flex-col items-center justify-center">
+      <div className="mb-4 text-white/20">
         {config.icon}
       </div>
-      <h3 style={{
-        fontSize: '24px', fontWeight: 600,
-        color: 'var(--fgColor-default)',
-        marginTop: '16px', marginBottom: '8px',
-      }}>
+      <h3 className="text-2xl font-semibold text-white/90 mb-2">
         {title || config.defaultTitle}
       </h3>
-      <p style={{
-        color: 'var(--fgColor-muted)',
-        fontSize: '16px',
-        marginBottom: '24px',
-      }}>
+      <p className="text-base text-white/50 mb-6">
         {description || config.defaultDescription}
       </p>
       {onClear && (
         <button
           onClick={onClear}
-          style={{
-            padding: '5px 16px', borderRadius: '6px', fontSize: '14px',
-            fontWeight: 500, cursor: 'pointer',
-            backgroundColor: 'var(--bgColor-canvas-subtle)',
-            border: '1px solid var(--borderColor-default)',
-            color: 'var(--fgColor-default)',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bgColor-neutral-muted)'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'var(--bgColor-canvas-subtle)'; }}
+          className="px-4 py-1.5 rounded-md text-sm font-medium bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 transition-colors"
         >
           Clear current search query, filters, and sorts
         </button>

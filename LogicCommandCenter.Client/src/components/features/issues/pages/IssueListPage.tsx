@@ -32,7 +32,6 @@ import { useGuestbookHub } from '../../../../api/guestbookHub';
 import { apiConfig } from '../../../../api/config';
 import { RepoHeader } from '../components/RepoHeader';
 import type { CommentStatus, UpdateStatusRequest } from '../../../../types/guestbook';
-import '../../../../styles/primer-scoped.scss';
 import '../github-dark-theme.css';
 
 // ─── Query Parsing ───────────────────────────────────────────────────────────

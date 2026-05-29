@@ -14,7 +14,6 @@ import { QuickContactModal } from './components/features/contact/QuickContactMod
 import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContactGlow';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
-import { ThemeProvider, BaseStyles } from '@primer/react';
 
 // Tech stack with real icons
 const techStack = [
@@ -41,10 +40,8 @@ export default function App() {
   };
 
   return (
-    <ThemeProvider colorMode="dark">
-      <BaseStyles>
-        <AdminProvider>
-          <div className="h-screen overflow-y-scroll snap-y snap-mandatory bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif', scrollbarGutter: 'stable' }}>
+    <AdminProvider>
+      <div className="h-screen overflow-y-scroll snap-y snap-mandatory bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif', scrollbarGutter: 'stable' }}>
             {/* Glowing particles for contact animation */}
             <GlowingParticles particles={particles} lightningBolts={lightningBolts} />
         {/* Contact Modal */}
@@ -532,8 +529,5 @@ export default function App() {
         </footer>
       </div>
     </AdminProvider>
-    
-      </BaseStyles>
-    </ThemeProvider>
   );
 }

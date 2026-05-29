@@ -32,7 +32,6 @@ import { RepoHeader } from '../components/RepoHeader';
 import { MarkdownEditor } from '../MarkdownEditor';
 import { LABEL_CONFIG } from '../../../../types/guestbook';
 import type { CommentLabel, CreateCommentRequest } from '../../../../types/guestbook';
-import '../../../../styles/primer-scoped.scss';
 import '../github-dark-theme.css';
 
 export function NewIssuePage() {

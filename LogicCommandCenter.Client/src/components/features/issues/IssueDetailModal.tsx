@@ -43,7 +43,6 @@ import {
   CheckIcon,
   SearchIcon,
 } from '@primer/octicons-react';
-import '../../../styles/primer-scoped.scss';
 
 interface IssueDetailModalProps {
   issue: Comment;

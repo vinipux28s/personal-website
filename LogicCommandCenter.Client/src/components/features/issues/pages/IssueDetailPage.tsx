@@ -39,7 +39,6 @@ import { RepoHeader } from '../components/RepoHeader';
 import { MarkdownEditor } from '../MarkdownEditor';
 import { LABEL_CONFIG } from '../../../../types/guestbook';
 import type { Comment, CommentLabel, CommentStatus } from '../../../../types/guestbook';
-import '../../../../styles/primer-scoped.scss';
 import '../github-dark-theme.css';
 
 // ─── Emoji Picker ────────────────────────────────────────────────────────────

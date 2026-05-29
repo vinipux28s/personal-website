@@ -1,9 +1,5 @@
-/**
- * ReactionPicker - GitHub-style emoji reaction picker
- * Shows a floating panel with common reaction emojis
- */
 import { useState, useRef, useEffect } from 'react';
-import { SmileyIcon } from '@primer/octicons-react';
+import { SmilePlus } from 'lucide-react';
 
 interface ReactionPickerProps {
   onReact: (emoji: string) => void;
@@ -11,13 +7,12 @@ interface ReactionPickerProps {
   compact?: boolean;
 }
 
-const REACTION_EMOJIS = ['👍', '👎', '😄', '🎉', '😕', '❤️', '🚀', '👀'];
+const REACTION_EMOJIS = ['??', '??', '??', '??', '??', '??', '??', '??'];
 
 export function ReactionPicker({ onReact, existingReactions = [], compact = false }: ReactionPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
 
-  // Close on outside click
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e: MouseEvent) => {
@@ -30,57 +25,27 @@ export function ReactionPicker({ onReact, existingReactions = [], compact = fals
   }, [isOpen]);
 
   return (
-    <div ref={pickerRef} style={{ position: 'relative', display: 'inline-flex' }}>
+    <div ref={pickerRef} className="relative inline-flex items-center gap-1.5 flex-wrap">
       {/* Trigger Button */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        style={{
-          display: 'flex', alignItems: 'center', gap: '4px',
-          padding: compact ? '2px 6px' : '4px 8px',
-          borderRadius: '20px',
-          border: '1px solid var(--borderColor-default)',
-          backgroundColor: 'var(--bgColor-canvas-default)',
-          color: 'var(--fgColor-muted)',
-          cursor: 'pointer',
-          fontSize: '12px',
-          transition: 'all 0.15s',
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.borderColor = 'var(--fgColor-muted)';
-          e.currentTarget.style.color = 'var(--fgColor-default)';
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = 'var(--borderColor-default)';
-          e.currentTarget.style.color = 'var(--fgColor-muted)';
-        }}
+        className={`flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 text-white/50 hover:bg-white/10 hover:text-white/80 transition-colors ${compact ? 'px-2 py-0.5' : 'px-2.5 py-1'} text-xs font-medium`}
       >
-        <SmileyIcon size={compact ? 14 : 16} />
+        <SmilePlus className={compact ? "w-3.5 h-3.5" : "w-4 h-4"} />
         {!compact && '+'}
       </button>
 
       {/* Existing Reactions */}
       {existingReactions.length > 0 && (
-        <div style={{ display: 'flex', gap: '4px', marginLeft: '4px', flexWrap: 'wrap' }}>
+        <div className="flex gap-1 flex-wrap">
           {existingReactions.map((reaction) => (
             <button
               key={reaction.emoji}
               onClick={() => onReact(reaction.emoji)}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '4px',
-                padding: '2px 8px', borderRadius: '20px',
-                border: `1px solid ${reaction.hasReacted ? '#1f6feb' : 'var(--borderColor-default)'}`,
-                backgroundColor: reaction.hasReacted ? 'rgba(31, 111, 235, 0.1)' : 'var(--bgColor-canvas-default)',
-                color: 'var(--fgColor-default)',
-                cursor: 'pointer', fontSize: '12px',
-                transition: 'all 0.15s',
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bgColor-canvas-subtle)'; }}
-              onMouseLeave={(e) => { 
-                e.currentTarget.style.backgroundColor = reaction.hasReacted ? 'rgba(31, 111, 235, 0.1)' : 'var(--bgColor-canvas-default)';
-              }}
+              className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-xs transition-colors ${reaction.hasReacted ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-400' : 'border-white/10 bg-white/5 text-white/70 hover:bg-white/10'}`}
             >
               <span>{reaction.emoji}</span>
-              <span style={{ fontWeight: 500, color: reaction.hasReacted ? '#58a6ff' : 'var(--fgColor-muted)' }}>
+              <span className={`font-medium ${reaction.hasReacted ? 'text-cyan-400' : 'text-white/40'}`}>
                 {reaction.count}
               </span>
             </button>
@@ -90,38 +55,12 @@ export function ReactionPicker({ onReact, existingReactions = [], compact = fals
 
       {/* Emoji Picker Dropdown */}
       {isOpen && (
-        <div style={{
-          position: 'absolute',
-          bottom: '100%',
-          left: 0,
-          marginBottom: '4px',
-          padding: '8px',
-          backgroundColor: 'var(--bgColor-canvas-default)',
-          border: '1px solid var(--borderColor-default)',
-          borderRadius: '6px',
-          boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: '4px',
-          zIndex: 100,
-          minWidth: '160px',
-        }}>
+        <div className="absolute bottom-full left-0 mb-2 p-2 bg-[#0a0a0f] border border-white/10 rounded-lg shadow-xl grid grid-cols-4 gap-1 z-[100] min-w-[160px] animate-in fade-in slide-in-from-bottom-2">
           {REACTION_EMOJIS.map((emoji) => (
             <button
               key={emoji}
               onClick={() => { onReact(emoji); setIsOpen(false); }}
-              style={{
-                padding: '6px',
-                borderRadius: '6px',
-                border: 'none',
-                backgroundColor: 'transparent',
-                cursor: 'pointer',
-                fontSize: '20px',
-                lineHeight: 1,
-                transition: 'background-color 0.1s',
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bgColor-canvas-subtle)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+              className="p-1.5 rounded hover:bg-white/10 transition-colors text-xl leading-none"
             >
               {emoji}
             </button>

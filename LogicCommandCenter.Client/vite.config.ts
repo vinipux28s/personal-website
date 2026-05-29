@@ -24,6 +24,9 @@ export default defineConfig({
     alias: {
       // Alias @ to the src directory
       '@': path.resolve(__dirname, './src'),
+      '@primer/react': path.resolve(__dirname, './src/components/ui/primer-mock/react.tsx'),
+      '@primer/octicons-react': path.resolve(__dirname, './src/components/ui/primer-mock/octicons.tsx'),
+      '@primer/css/dist/markdown.css': path.resolve(__dirname, './src/components/ui/primer-mock/markdown.css'),
     },
   },
 })
