@@ -123,6 +123,15 @@ const buildQueryString = (query: ParsedQuery): string => {
   return parts.join(' ');
 };
 
+const mergeCommentState = (existing: Comment | undefined, incoming: Comment): Comment => ({
+  ...(existing || incoming),
+  ...incoming,
+  reactions: incoming.reactions ?? existing?.reactions ?? [],
+  replies: incoming.replies ?? existing?.replies ?? [],
+  user: incoming.user ?? existing?.user,
+  assignee: incoming.assignee ?? existing?.assignee,
+});
+
 export function FeedbackSection() {
   const { isAdmin } = useAdmin();
   const { user, login, logout, token } = useAuth();
@@ -520,10 +529,14 @@ export function FeedbackSection() {
       }
 
       const updatedComment = await response.json();
+      const currentComment = comments.find(c => c.id === commentId);
+      const mergedComment = mergeCommentState(currentComment, updatedComment);
+
+      setComments(prev => prev.map(c => (c.id === commentId ? mergeCommentState(c, updatedComment) : c)));
 
       // Update selected issue if it's the one being edited
       if (selectedIssue && selectedIssue.id === commentId) {
-        setSelectedIssueState(updatedComment);
+        setSelectedIssueState(mergeCommentState(selectedIssue, mergedComment));
       }
 
       // toast.success('Issue updated');
