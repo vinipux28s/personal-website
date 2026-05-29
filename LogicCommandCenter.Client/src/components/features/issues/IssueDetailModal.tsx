@@ -393,9 +393,9 @@ export function IssueDetailModal({
                   <div className="w-full lg:w-80 px-8 py-6 space-y-6">
                      
                      {/* Assignees */}
-                     <div className="border-b border-[#30363d] pb-4">
+                     <div className="w-full border-b border-[#30363d] pb-4 [&>div]:w-full">
                         {canManageMetadata ? <ActionMenu>
-                              <div className="group mb-2 flex items-center gap-2">
+                              <div className="w-full group mb-2 flex items-center gap-2">
                                  <ActionMenu.Anchor>
                                     <button className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Assignees</button>
                                  </ActionMenu.Anchor>
@@ -417,7 +417,7 @@ export function IssueDetailModal({
                                  </div>
                               </div>
                               <ActionMenu.Anchor>
-                                 <button className="mt-2 flex w-full items-center gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
+                                 <button className="w-full mt-2 flex items-center gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
                                     {issue.assignee ? (
                                        <>
                                           <Avatar src={issue.assignee.avatarUrl} size={20} />
@@ -456,7 +456,7 @@ export function IssueDetailModal({
                      </div>
 
                      {/* Labels */}
-                     <div className="border-b border-[#30363d] pb-4">
+                     <div className="border-b border-[#30363d] pb-4 [&>div]:w-full">
                         {canManageMetadata ? (
                            <ActionMenu>
                               <div className="group mb-2 flex items-center gap-2">
@@ -526,7 +526,7 @@ export function IssueDetailModal({
                      </div>
                      
                      {/* Projects */}
-                     <div className="border-b border-[#30363d] pb-4">
+                     <div className="border-b border-[#30363d] pb-4 [&>div]:w-full">
                         {canManageMetadata ? (
                            <ActionMenu>
                               <div className="group mb-2 flex items-center gap-2">
