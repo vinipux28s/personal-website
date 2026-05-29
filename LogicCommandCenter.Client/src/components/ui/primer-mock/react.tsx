@@ -105,12 +105,23 @@ ActionMenu.Anchor = ({ children, ...props }: any) => {
 };
 ActionMenu.Overlay = ({ children, sx, width = 'auto', className = '', ...props }: any) => {
   const ctx = useContext(ActionMenuContext);
-  if (!ctx?.open) return null;
   const widthClass = width === 'small' ? 'w-52' : width === 'medium' ? 'w-72' : width === 'auto' ? 'w-auto min-w-56' : 'w-56';
   return (
-    <div className={`absolute right-0 mt-2 ${widthClass} origin-top-right rounded-xl bg-[#0a0a0f] border border-white/10 shadow-lg z-[100] ${className}`.trim()} {...props}>
-      <div className="py-1">{children}</div>
-    </div>
+    <AnimatePresence>
+      {ctx?.open ? (
+        <motion.div
+          initial={{ opacity: 0, y: -8, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -6, scale: 0.98 }}
+          transition={{ duration: 0.18, ease: 'easeOut' }}
+          className={`absolute right-0 mt-2 ${widthClass} origin-top-right overflow-hidden rounded-2xl border border-cyan-400/20 bg-[linear-gradient(180deg,rgba(18,24,39,0.98),rgba(8,11,19,0.98))] shadow-[0_24px_80px_rgba(0,0,0,0.45),0_0_0_1px_rgba(103,232,249,0.08)] backdrop-blur-xl z-[100] ${className}`.trim()}
+          {...props}
+        >
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_40%)] pointer-events-none" />
+          <div className="relative py-1">{children}</div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 };
 export const ActionList = ({ children }: any) => <div className="flex flex-col">{children}</div>;
@@ -124,17 +135,20 @@ ActionList.Item = ({ children, onSelect, selected, disabled, variant, className 
         ctx?.setOpen(false);
       }}
       disabled={disabled}
-      className={`text-left flex items-center gap-2 px-4 py-2 text-sm w-full ${
+      className={`text-left flex items-center gap-3 px-4 py-2.5 text-sm w-full transition-colors ${
         disabled
           ? 'cursor-not-allowed text-white/30'
           : variant === 'danger'
             ? 'text-red-400 hover:bg-red-500/10'
             : selected
-              ? 'bg-white/10 text-white'
+              ? 'bg-cyan-400/10 text-white'
               : 'text-white/70 hover:bg-white/10 hover:text-white'
       } ${className}`}
       {...props}
     >
+      <span className={`flex h-4 w-4 shrink-0 items-center justify-center text-[11px] ${selected ? 'text-cyan-300' : 'text-transparent'}`}>
+        ✓
+      </span>
       {children}
     </button>
   );
@@ -145,7 +159,7 @@ ActionList.Group = ({ children, title }: any) => (
     {children}
   </div>
 );
-ActionList.LeadingVisual = ({ children }: any) => <span className="mr-2.5 text-white/50">{children}</span>;
+ActionList.LeadingVisual = ({ children }: any) => <span className="mr-1.5 flex shrink-0 items-center text-white/50">{children}</span>;
 ActionList.TrailingVisual = ({ children }: any) => <span className="ml-auto text-white/50">{children}</span>;
 ActionList.Description = ({ children }: any) => <span className="block text-xs text-white/45">{children}</span>;
 ActionList.Divider = () => <div className="my-1 border-t border-white/10" />;
