@@ -75,7 +75,7 @@ export default function App() {
         <section className="relative min-h-screen flex items-center justify-center overflow-hidden border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
           <ParticleMesh />
 
-          <div className="relative z-10 container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
+          <div className="relative z-10 container mx-auto px-4 md:px-6 lg:px-8 max-w-[1600px] w-full">
             {/* Main Bento Grid - More Compact */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-4">
 
@@ -340,7 +340,7 @@ export default function App() {
 
         {/* Projects Section */}
         <section id="projects" className="relative min-h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden py-12 sm:py-16 md:py-10">
-          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
+          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1600px] w-full">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -367,14 +367,14 @@ export default function App() {
 
         {/* Achievement Vault Section */}
         <section className="relative min-h-screen flex items-center border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
-          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
+          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1600px] w-full">
             <AchievementVault />
           </div>
         </section>
 
         {/* Footer */}
         <footer id="contact" className="border-t border-white/5 min-h-screen flex flex-col justify-between snap-start snap-always py-16 sm:py-20 md:py-12">
-          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full flex-1 flex flex-col justify-between">
+          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1600px] w-full flex-1 flex flex-col justify-between">
 
             {/* Feedback Section */}
             <div className="w-full mb-12">
