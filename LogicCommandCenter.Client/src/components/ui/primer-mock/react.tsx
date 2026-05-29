@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 export const Box = ({ children, style, className, leadingVisual, trailingAction, block, sx, ...props }: any) => <div className={className} {...props}>{children}</div>;
 
-export const Button = ({ children, variant, size, sx, leadingVisual, trailingAction, block, ...props }: any) => {
+export const Button = ({ children, variant, size, sx, leadingVisual, trailingAction, block, className = '', ...props }: any) => {
   let baseClass = "inline-flex items-center justify-center font-medium transition-colors rounded-md focus:outline-none focus:ring-2 focus:ring-cyan-500/50 ";
   if (variant === 'primary') baseClass += "bg-cyan-500 text-white hover:bg-cyan-600 ";
   else if (variant === 'danger') baseClass += "bg-red-500/10 text-red-500 hover:bg-red-500/20 ";
@@ -15,7 +15,7 @@ export const Button = ({ children, variant, size, sx, leadingVisual, trailingAct
   if (block) baseClass += "w-full ";
   
   return (
-    <button className={baseClass} {...props}>
+    <button className={`${baseClass} ${className}`.trim()} {...props}>
       {leadingVisual && <span className="mr-2">{leadingVisual}</span>}
       {children}
       {trailingAction && <span className="ml-2">{trailingAction}</span>}
@@ -23,8 +23,8 @@ export const Button = ({ children, variant, size, sx, leadingVisual, trailingAct
   );
 };
 
-export const IconButton = ({ icon: Icon, sx, leadingVisual, trailingAction, block, ...props }: any) => (
-  <button {...props} className="p-1.5 inline-flex items-center justify-center bg-transparent hover:bg-white/10 text-white/60 hover:text-white rounded-md transition-colors">
+export const IconButton = ({ icon: Icon, sx, leadingVisual, trailingAction, block, className = '', ...props }: any) => (
+  <button {...props} className={`p-1.5 inline-flex items-center justify-center bg-transparent hover:bg-white/10 text-white/60 hover:text-white rounded-md transition-colors ${className}`.trim()}>
     {Icon && <Icon className="w-4 h-4" />}
   </button>
 );
@@ -32,8 +32,8 @@ export const IconButton = ({ icon: Icon, sx, leadingVisual, trailingAction, bloc
 export const Heading = ({ children, as: Component = 'h2', sx, ...props }: any) => <Component className="font-semibold text-white/90" {...props}>{children}</Component>;
 export const Text = ({ children, sx, className, ...props }: any) => <span className={`text-white/80 ${className || ''}`} {...props}>{children}</span>;
 export const Avatar = ({ src, size = 20, sx, ...props }: any) => <img src={src} width={size} height={size} className="rounded-full shrink-0 bg-white/10" {...props} />;
-export const TextInput = ({ value, onChange, placeholder, sx, leadingVisual, trailingAction, block, ...props }: any) => (
-  <input type="text" value={value} onChange={onChange} placeholder={placeholder} className="w-full px-3 py-1.5 bg-[#0a0a0f] border border-white/20 rounded-md text-white text-sm placeholder:text-white/30 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-colors" {...props} />
+export const TextInput = ({ value, onChange, placeholder, sx, leadingVisual, trailingAction, block, className = '', ...props }: any) => (
+  <input type="text" value={value} onChange={onChange} placeholder={placeholder} className={`w-full px-3 py-1.5 bg-[#0a0a0f] border border-white/20 rounded-md text-white text-sm placeholder:text-white/30 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-colors ${className}`.trim()} {...props} />
 );
 TextInput.Action = ({ children, icon: Icon, ...props }: any) => (
   <button

@@ -12,6 +12,7 @@ import { AssigneeSelector } from './selectors/AssigneeSelector';
 import { MarkdownEditor } from './MarkdownEditor';
 import { LABEL_CONFIG } from '../../../types/guestbook';
 import { projectsData } from '../projects/ProjectSlider';
+import './github-dark-theme.css';
 
 // Primer React imports
 import {
@@ -167,17 +168,17 @@ export function IssueDetailModal({
   return (
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
       <BaseStyles>
-        <div className="primer-wrapper">
+        <div className="primer-wrapper github-issues-app feedback-ui">
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto" onClick={handleBackdropClick}>
           <motion.div
             ref={modalRef}
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="bg-[#0d1117] w-full max-w-7xl rounded-lg border border-[#30363d] shadow-2xl flex flex-col max-h-[95vh] overflow-hidden"
+            className="feedback-modal-card flex max-h-[95vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px]"
           >
             {/* Header - Exact GitHub Issue Header */}
-            <div className="px-8 pt-6 pb-0 bg-[#0d1117] flex-shrink-0 z-10">
+            <div className="feedback-modal-header z-10 flex-shrink-0 px-8 pb-0 pt-6">
               <div className="flex justify-between items-start gap-4 mb-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -224,7 +225,7 @@ export function IssueDetailModal({
                     )}
                   </div>
                   
-                  <div className="flex items-center gap-2 text-sm text-[#7d8590] pb-4 border-b border-[#30363d] flex-wrap">
+                  <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-4 text-sm text-white/45">
                      <StateLabel 
                         status={issue.status === 'open' ? 'issueOpened' : 'issueClosed'}
                         sx={{ 
@@ -257,7 +258,7 @@ export function IssueDetailModal({
             </div>
 
             {/* Content Body */}
-            <div className="flex-1 overflow-y-auto bg-[#0d1117]">
+            <div className="flex-1 overflow-y-auto">
                <div className="flex flex-col lg:flex-row min-h-full">
                   
                   {/* Left Column: Timeline */}

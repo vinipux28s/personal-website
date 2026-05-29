@@ -1,13 +1,5 @@
-/**
- * RepoHeader - GitHub repository header with navigation tabs
- * Matches GitHub's exact layout: owner/repo, tabs (Code, Issues, Pull requests, etc.)
- */
 import { useNavigate } from 'react-router-dom';
-import {
-  Avatar,
-  ActionMenu,
-  ActionList,
-} from '@primer/react';
+import { Avatar, ActionMenu, ActionList } from '@primer/react';
 import {
   RepoIcon,
   CodeIcon,
@@ -47,180 +39,133 @@ export function RepoHeader({ activeTab = 'issues', issueCount = 0 }: RepoHeaderP
     { id: 'security', label: 'Security', icon: ShieldIcon, path: '#' },
     { id: 'insights', label: 'Insights', icon: GraphIcon, path: '#' },
     { id: 'settings', label: 'Settings', icon: GearIcon, path: '#' },
-  ];
+  ] as const;
 
   return (
     <>
-      {/* ─── Global Nav Bar ─────────────────────────────────────────────── */}
-      <div style={{
-        backgroundColor: '#010409',
-        borderBottom: '1px solid var(--borderColor-muted)',
-        padding: '0 16px',
-        height: '48px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <button
-            onClick={() => navigate('/')}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center' }}
-          >
-            <MarkGithubIcon size={32} fill="#e6edf3" />
-          </button>
-          <span style={{ color: 'var(--fgColor-default)', fontSize: '14px', fontWeight: 600 }}>
-            Dashboard
-          </span>
-        </div>
-        
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {user ? (
-            <ActionMenu>
-              <ActionMenu.Anchor>
-                <button style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <Avatar src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`} size={20} />
-                  <TriangleDownIcon size={12} fill="#7d8590" />
-                </button>
-              </ActionMenu.Anchor>
-              <ActionMenu.Overlay width="auto">
-                <ActionList>
-                  <ActionList.Item disabled>
-                    Signed in as <strong>{user.name}</strong>
-                  </ActionList.Item>
-                  <ActionList.Divider />
-                  <ActionList.Item variant="danger" onSelect={logout}>
-                    <ActionList.LeadingVisual><SignOutIcon size={16} /></ActionList.LeadingVisual>
-                    Sign out
-                  </ActionList.Item>
-                </ActionList>
-              </ActionMenu.Overlay>
-            </ActionMenu>
-          ) : (
+      <div className="border-b border-white/10 bg-[#0a0a0f]/95 backdrop-blur-xl">
+        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-4">
             <button
-              onClick={() => login('github')}
-              style={{
-                fontSize: '12px', padding: '3px 12px', borderRadius: '6px',
-                border: '1px solid var(--borderColor-default)',
-                backgroundColor: 'var(--bgColor-canvas-subtle)', color: 'var(--fgColor-default)',
-                cursor: 'pointer',
-              }}
+              onClick={() => navigate('/')}
+              className="flex items-center rounded-lg border border-white/10 bg-white/5 p-2 text-white/80 transition-colors hover:border-[#0070f3]/40 hover:bg-[#0070f3]/10 hover:text-white"
             >
-              Sign in
+              <MarkGithubIcon size={20} />
             </button>
-          )}
+            <div className="flex flex-col">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#66c7ff]">Feedback Grid</span>
+              <span className="text-sm font-medium text-white/90">Community signals and issue tracking</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {user ? (
+              <ActionMenu>
+                <ActionMenu.Anchor>
+                  <button className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-2.5 py-1.5 text-white/80 transition-colors hover:border-[#0070f3]/35 hover:bg-white/10">
+                    <Avatar src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`} size={22} />
+                    <span className="hidden text-xs font-medium sm:inline">{user.name}</span>
+                    <TriangleDownIcon size={12} />
+                  </button>
+                </ActionMenu.Anchor>
+                <ActionMenu.Overlay width="auto">
+                  <ActionList>
+                    <ActionList.Item disabled>
+                      Signed in as <strong>{user.name}</strong>
+                    </ActionList.Item>
+                    <ActionList.Divider />
+                    <ActionList.Item variant="danger" onSelect={logout}>
+                      <ActionList.LeadingVisual><SignOutIcon size={16} /></ActionList.LeadingVisual>
+                      Sign out
+                    </ActionList.Item>
+                  </ActionList>
+                </ActionMenu.Overlay>
+              </ActionMenu>
+            ) : (
+              <button
+                onClick={() => login('github')}
+                className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:border-[#0070f3]/35 hover:bg-[#0070f3]/10"
+              >
+                Sign in
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* ─── Repo Header ─────────────────────────────────────────────────── */}
-      <div style={{
-        backgroundColor: 'var(--bgColor-canvas-default)',
-        borderBottom: '1px solid var(--borderColor-default)',
-        padding: '16px 32px 0',
-      }}>
-        {/* Repo Name Row */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px', maxWidth: '1280px', margin: '0 auto 16px' }}>
-          <RepoIcon size={16} fill="var(--fgColor-muted)" />
-          <span style={{ fontSize: '20px' }}>
-            <button
-              onClick={() => navigate('/')}
-              style={{
-                color: 'var(--fgColor-accent)', fontWeight: 400,
-                background: 'none', border: 'none', cursor: 'pointer', fontSize: '20px', padding: 0,
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.textDecoration = 'underline'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.textDecoration = 'none'; }}
-            >
-              vinipux28
-            </button>
-            <span style={{ color: 'var(--fgColor-muted)', margin: '0 4px' }}>/</span>
-            <button
-              onClick={() => navigate('/')}
-              style={{
-                color: 'var(--fgColor-accent)', fontWeight: 600,
-                background: 'none', border: 'none', cursor: 'pointer', fontSize: '20px', padding: 0,
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.textDecoration = 'underline'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.textDecoration = 'none'; }}
-            >
-              personal-website
-            </button>
-          </span>
-          <span style={{
-            fontSize: '12px', color: 'var(--fgColor-muted)',
-            border: '1px solid var(--borderColor-default)',
-            borderRadius: '2em', padding: '0 7px', lineHeight: '18px',
-          }}>
-            Public
-          </span>
+      <div className="border-b border-white/10 bg-gradient-to-b from-white/[0.03] to-transparent">
+        <div className="mx-auto max-w-7xl px-4 pb-1 pt-6 sm:px-6 lg:px-8">
+          <div className="mb-5 flex flex-wrap items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-[#0070f3]/10 text-[#66c7ff]">
+              <RepoIcon size={16} />
+            </div>
+            <span className="text-xl">
+              <button
+                onClick={() => navigate('/')}
+                className="bg-transparent p-0 font-normal text-[#66c7ff] transition-colors hover:text-white"
+              >
+                vinipux28
+              </button>
+              <span className="mx-1 text-white/30">/</span>
+              <button
+                onClick={() => navigate('/')}
+                className="bg-transparent p-0 font-semibold text-white transition-colors hover:text-[#66c7ff]"
+              >
+                personal-website
+              </button>
+            </span>
+            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-white/50">
+              Public
+            </span>
 
-          {/* Right side: Watch, Fork, Star */}
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <button style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: 'var(--fgColor-muted)', padding: '3px 12px', borderRadius: '6px', border: '1px solid var(--borderColor-default)', backgroundColor: 'var(--bgColor-canvas-subtle)', cursor: 'pointer' }}>
-              <EyeIcon size={16} /> Watch
-            </button>
-            <button style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: 'var(--fgColor-muted)', padding: '3px 12px', borderRadius: '6px', border: '1px solid var(--borderColor-default)', backgroundColor: 'var(--bgColor-canvas-subtle)', cursor: 'pointer' }}>
-              <RepoForkedIcon size={16} /> Fork
-            </button>
-            <button style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', color: 'var(--fgColor-muted)', padding: '3px 12px', borderRadius: '6px', border: '1px solid var(--borderColor-default)', backgroundColor: 'var(--bgColor-canvas-subtle)', cursor: 'pointer' }}>
-              <StarIcon size={16} /> Star
-            </button>
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <ActionPill icon={<EyeIcon size={16} />} label="Watch" />
+              <ActionPill icon={<RepoForkedIcon size={16} />} label="Fork" />
+              <ActionPill icon={<StarIcon size={16} />} label="Star" />
+            </div>
           </div>
+
+          <nav className="overflow-x-auto">
+            <div className="flex min-w-max items-center gap-1">
+              {tabs.map(tab => {
+                const isActive = tab.id === activeTab;
+                const Icon = tab.icon;
+
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => {
+                      if (tab.path !== '#') navigate(tab.path);
+                    }}
+                    className={`flex items-center gap-2 rounded-t-2xl border px-4 py-3 text-sm transition-all ${
+                      isActive
+                        ? 'border-white/10 border-b-transparent bg-white/[0.06] font-semibold text-white shadow-[0_-1px_0_rgba(255,255,255,0.06)]'
+                        : 'border-transparent text-white/50 hover:bg-white/[0.04] hover:text-white/80'
+                    } ${tab.path === '#' ? 'cursor-default opacity-45' : ''}`}
+                  >
+                    <Icon size={16} />
+                    {tab.label}
+                    {tab.count !== undefined && tab.count > 0 && (
+                      <span className="min-w-5 rounded-full bg-[#0070f3]/15 px-2 py-0.5 text-[11px] font-semibold text-[#8bd6ff]">
+                        {tab.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
         </div>
-
-        {/* Navigation Tabs */}
-        <nav style={{ maxWidth: '1280px', margin: '0 auto', overflow: 'auto' }}>
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: '0',
-          }}>
-            {tabs.map(tab => {
-              const isActive = tab.id === activeTab;
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => {
-                    if (tab.path !== '#') navigate(tab.path);
-                  }}
-                  style={{
-                    display: 'flex', alignItems: 'center', gap: '6px',
-                    padding: '8px 16px',
-                    fontSize: '14px',
-                    color: isActive ? 'var(--fgColor-default)' : 'var(--fgColor-muted)',
-                    fontWeight: isActive ? 600 : 400,
-                    background: 'none',
-                    border: 'none',
-                    borderBottom: isActive ? '2px solid #f78166' : '2px solid transparent',
-                    cursor: tab.path !== '#' ? 'pointer' : 'default',
-                    whiteSpace: 'nowrap',
-                    borderRadius: 0,
-                    marginBottom: '-1px',
-                    transition: 'color 0.1s',
-                    opacity: tab.path === '#' ? 0.5 : 1,
-                  }}
-                  onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.color = 'var(--fgColor-default)'; }}
-                  onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.color = 'var(--fgColor-muted)'; }}
-                >
-                  <Icon size={16} />
-                  {tab.label}
-                  {tab.count !== undefined && tab.count > 0 && (
-                    <span style={{
-                      fontSize: '12px',
-                      backgroundColor: 'var(--bgColor-neutral-muted)',
-                      borderRadius: '2em',
-                      padding: '0 6px',
-                      minWidth: '20px',
-                      textAlign: 'center',
-                      lineHeight: '18px',
-                    }}>
-                      {tab.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </nav>
       </div>
     </>
+  );
+}
+
+function ActionPill({ icon, label }: { icon: React.ReactNode; label: string }) {
+  return (
+    <button className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3.5 py-2 text-xs font-medium text-white/65 transition-colors hover:border-[#0070f3]/35 hover:bg-[#0070f3]/10 hover:text-white">
+      {icon}
+      {label}
+    </button>
   );
 }

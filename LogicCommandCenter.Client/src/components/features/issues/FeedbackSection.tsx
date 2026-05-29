@@ -27,6 +27,7 @@ import {
   PinIcon,
 } from '@primer/octicons-react';
 import '@primer/css/dist/markdown.css';
+import './github-dark-theme.css';
 
 import { useState, useRef, useEffect, useCallback, createContext, useContext } from 'react';
 import { toast } from 'sonner';
@@ -976,7 +977,7 @@ export function FeedbackSection() {
 
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
       <BaseStyles>
-        <div className="primer-wrapper">
+        <div className="primer-wrapper github-issues-app feedback-ui">
           <div
             ref={sectionRef}
             id="feedback-section"
@@ -992,8 +993,8 @@ export function FeedbackSection() {
                   exit={{ opacity: 0, scale: 0.95 }}
                   className="w-full max-w-5xl"
                 >
-                  <div className="w-full max-h-[95vh] overflow-hidden rounded-xl border border-[#30363d] bg-[#0d1117] shadow-2xl flex flex-col">
-                    <div className="flex items-center justify-between border-b border-[#30363d] bg-[#161b22] px-6 py-4">
+                  <div className="feedback-modal-card flex max-h-[95vh] w-full flex-col overflow-hidden rounded-[32px]">
+                    <div className="feedback-modal-header flex items-center justify-between px-6 py-4">
                       <Heading as="h3" sx={{ fontSize: '16px', fontWeight: 600, color: '#e6edf3' }}>
                         {replyingTo ? 'Reply to Issue' : 'Create New Issue'}
                       </Heading>
@@ -1034,8 +1035,8 @@ export function FeedbackSection() {
                               </div>
                             )}
 
-                            <div className="border border-[#30363d] rounded-md bg-[#0d1117]">
-                              <div className="border-b border-[#30363d] bg-[#161b22] rounded-t-md px-1 py-1">
+                            <div className="feedback-panel overflow-hidden rounded-2xl">
+                              <div className="feedback-toolbar rounded-t-2xl px-1 py-1">
                                 <UnderlineNav aria-label="Comment content" sx={{ borderBottom: 'none' }}>
                                   <UnderlineNav.Item 
                                     aria-current={formTab === 'write' ? 'page' : undefined}
@@ -1087,7 +1088,7 @@ export function FeedbackSection() {
                           {/* Sidebar - Exact GitHub Copy */}
                           <div className="w-full lg:w-72 space-y-6">
                             {/* Assignees */}
-                            <div className="border-b border-[#30363d] pb-4">
+                            <div className="border-b border-white/10 pb-4">
                               <div className="flex items-center justify-between group mb-2">
                                 <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Assignees</Text>
                                 <AssigneeSelector
@@ -1120,7 +1121,7 @@ export function FeedbackSection() {
                             </div>
 
                             {/* Labels */}
-                            <div className="border-b border-[#30363d] pb-4">
+                            <div className="border-b border-white/10 pb-4">
                               <div className="flex items-center justify-between group mb-2">
                                 <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Labels</Text>
                                 <LabelSelector
@@ -1157,7 +1158,7 @@ export function FeedbackSection() {
                             </div>
 
                             {/* Projects */}
-                            <div className="border-b border-[#30363d] pb-4">
+                            <div className="border-b border-white/10 pb-4">
                               <div className="flex items-center justify-between group mb-2">
                                 <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Projects</Text>
                                 <ProjectSelector
@@ -1191,7 +1192,7 @@ export function FeedbackSection() {
                         </div>
 
                         {/* Footer Buttons */}
-                        <div className="flex justify-end gap-2 mt-8 pt-4 border-t border-[#30363d]">
+                        <div className="mt-8 flex justify-end gap-2 border-t border-white/10 pt-4">
                           <Button variant="default" onClick={() => setShowForm(false)}>
                             Cancel
                           </Button>

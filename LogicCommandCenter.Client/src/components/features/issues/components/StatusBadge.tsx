@@ -18,7 +18,7 @@ export function StatusBadge({ status, size = 'medium', className = '' }: StatusB
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full font-semibold whitespace-nowrap text-white ${isOpen ? 'bg-green-600' : 'bg-purple-600'} ${cls} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border font-semibold whitespace-nowrap ${isOpen ? 'border-emerald-400/20 bg-emerald-400/15 text-emerald-300' : 'border-white/10 bg-white/10 text-white/70'} ${cls} ${className}`}
     >
       {isOpen ? (
         <CircleDot className={iconCls} />
@@ -34,14 +34,14 @@ export function StatusIcon({ status, size = 16 }: { status: 'open' | 'closed'; s
   return status === 'open' ? (
     <CircleDot size={size} className="text-green-500" />
   ) : (
-    <CheckCircle2 size={size} className="text-purple-500" />
+    <CheckCircle2 size={size} className="text-white/45" />
   );
 }
 
 export function StatusDot({ status }: { status: 'open' | 'closed' }) {
   return (
     <span
-      className={`inline-block w-2 h-2 rounded-full shrink-0 ${status === 'open' ? 'bg-green-500' : 'bg-purple-500'}`}
+      className={`inline-block w-2 h-2 rounded-full shrink-0 ${status === 'open' ? 'bg-green-500' : 'bg-white/40'}`}
     />
   );
 }

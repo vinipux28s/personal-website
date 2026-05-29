@@ -7,7 +7,7 @@ interface ReactionPickerProps {
   compact?: boolean;
 }
 
-const REACTION_EMOJIS = ['??', '??', '??', '??', '??', '??', '??', '??'];
+const REACTION_EMOJIS = ['👍', '🎯', '🔥', '🚀', '💡', '👏', '🤝', '👀'];
 
 export function ReactionPicker({ onReact, existingReactions = [], compact = false }: ReactionPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -25,24 +25,26 @@ export function ReactionPicker({ onReact, existingReactions = [], compact = fals
   }, [isOpen]);
 
   return (
-    <div ref={pickerRef} className="relative inline-flex items-center gap-1.5 flex-wrap">
-      {/* Trigger Button */}
+    <div ref={pickerRef} className="relative inline-flex flex-wrap items-center gap-1.5">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 text-white/50 hover:bg-white/10 hover:text-white/80 transition-colors ${compact ? 'px-2 py-0.5' : 'px-2.5 py-1'} text-xs font-medium`}
+        className={`flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 text-white/50 transition-colors hover:border-[#0070f3]/25 hover:bg-white/10 hover:text-white/80 ${compact ? 'px-2 py-0.5' : 'px-2.5 py-1'} text-xs font-medium`}
       >
-        <SmilePlus className={compact ? "w-3.5 h-3.5" : "w-4 h-4"} />
+        <SmilePlus className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
         {!compact && '+'}
       </button>
 
-      {/* Existing Reactions */}
       {existingReactions.length > 0 && (
-        <div className="flex gap-1 flex-wrap">
+        <div className="flex flex-wrap gap-1">
           {existingReactions.map((reaction) => (
             <button
               key={reaction.emoji}
               onClick={() => onReact(reaction.emoji)}
-              className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-xs transition-colors ${reaction.hasReacted ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-400' : 'border-white/10 bg-white/5 text-white/70 hover:bg-white/10'}`}
+              className={`flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs transition-colors ${
+                reaction.hasReacted
+                  ? 'border-cyan-500/50 bg-cyan-500/10 text-cyan-400'
+                  : 'border-white/10 bg-white/5 text-white/70 hover:border-[#0070f3]/25 hover:bg-white/10'
+              }`}
             >
               <span>{reaction.emoji}</span>
               <span className={`font-medium ${reaction.hasReacted ? 'text-cyan-400' : 'text-white/40'}`}>
@@ -53,14 +55,13 @@ export function ReactionPicker({ onReact, existingReactions = [], compact = fals
         </div>
       )}
 
-      {/* Emoji Picker Dropdown */}
       {isOpen && (
-        <div className="absolute bottom-full left-0 mb-2 p-2 bg-[#0a0a0f] border border-white/10 rounded-lg shadow-xl grid grid-cols-4 gap-1 z-[100] min-w-[160px] animate-in fade-in slide-in-from-bottom-2">
+        <div className="feedback-panel absolute bottom-full left-0 z-[100] mb-2 grid min-w-[180px] grid-cols-4 gap-1 rounded-2xl p-2">
           {REACTION_EMOJIS.map((emoji) => (
             <button
               key={emoji}
               onClick={() => { onReact(emoji); setIsOpen(false); }}
-              className="p-1.5 rounded hover:bg-white/10 transition-colors text-xl leading-none"
+              className="rounded-xl p-1.5 text-xl leading-none transition-colors hover:bg-white/10"
             >
               {emoji}
             </button>

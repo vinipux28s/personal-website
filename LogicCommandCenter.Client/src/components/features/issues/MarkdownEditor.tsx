@@ -136,12 +136,12 @@ export function MarkdownEditor({
   };
 
   return (
-    <div className={`border border-[var(--borderColor-default)] rounded-lg overflow-hidden bg-[var(--bgColor-canvas-default)] ${className}`}>
-      <div className="flex items-center border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-subtle)]">
+    <div className={`feedback-panel overflow-hidden rounded-2xl ${className}`}>
+      <div className="feedback-toolbar flex items-center">
         <button
           type="button"
           onClick={() => setShowPreview(false)}
-          className={`px-4 py-2 text-sm transition-colors border-b-2 ${
+          className={`px-4 py-3 text-sm transition-colors border-b-2 ${
             !showPreview 
               ? 'border-[var(--underlineNav-borderColor-active)] text-[var(--fgColor-default)]' 
               : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
@@ -152,7 +152,7 @@ export function MarkdownEditor({
         <button
           type="button"
           onClick={() => setShowPreview(true)}
-          className={`px-4 py-2 text-sm transition-colors border-b-2 ${
+          className={`px-4 py-3 text-sm transition-colors border-b-2 ${
             showPreview 
               ? 'border-[var(--underlineNav-borderColor-active)] text-[var(--fgColor-default)]' 
               : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
@@ -165,7 +165,7 @@ export function MarkdownEditor({
       {!showPreview ? (
         <>
           {/* Formatting Toolbar */}
-          <div className="flex items-center gap-0.5 p-2 border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-default)] flex-wrap">
+          <div className="feedback-toolbar flex items-center gap-0.5 p-2 flex-wrap">
             <ToolbarButton onClick={handleHeading1} title="Heading 1"><span className="font-bold text-xs">H1</span></ToolbarButton>
             <ToolbarButton onClick={handleHeading2} title="Heading 2"><span className="font-bold text-xs">H2</span></ToolbarButton>
             <ToolbarButton onClick={handleHeading3} title="Heading 3"><span className="font-bold text-xs">H3</span></ToolbarButton>
@@ -195,11 +195,11 @@ export function MarkdownEditor({
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={handleKeyDownInternal}
             style={{ minHeight }}
-            className="w-full bg-[var(--bgColor-canvas-default)] px-3 py-2 text-sm text-[var(--fgColor-default)] placeholder-[var(--fgColor-muted)] focus:outline-none resize-y font-mono"
+            className="w-full bg-transparent px-4 py-4 text-sm text-[var(--fgColor-default)] placeholder-[var(--fgColor-muted)] focus:outline-none resize-y font-mono"
           />
         </>
       ) : (
-        <div className="p-4 prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[var(--bgColor-canvas-subtle)] prose-pre:border prose-pre:border-[var(--borderColor-default)] prose-ul:list-disc prose-ol:list-decimal prose-ul:pl-4 prose-ol:pl-4" style={{ minHeight }}>
+        <div className="markdown-body p-5 max-w-none text-sm leading-relaxed" style={{ minHeight }}>
           {value ? (
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{value}</ReactMarkdown>
           ) : (
@@ -207,7 +207,7 @@ export function MarkdownEditor({
           )}
         </div>
       )}
-      <div className="bg-[var(--bgColor-canvas-default)] px-2 py-1 border-t border-[var(--borderColor-default)] flex justify-between items-center">
+      <div className="feedback-toolbar flex items-center justify-between px-3 py-2">
          <span className="text-xs text-[var(--fgColor-muted)]">
            <kbd className="px-1 py-0.5 bg-[var(--bgColor-canvas-subtle)] border border-[var(--borderColor-default)] rounded text-[10px]">Ctrl</kbd>
            {' + '}

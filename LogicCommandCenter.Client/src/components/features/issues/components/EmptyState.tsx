@@ -10,17 +10,17 @@ interface EmptyStateProps {
 export function EmptyState({ type = 'no-results', title, description, onClear }: EmptyStateProps) {
   const configs = {
     'no-results': {
-      icon: <Search className="w-12 h-12 text-white/20" />,
+      icon: <Search className="h-12 w-12 text-white/20" />,
       defaultTitle: 'No results matched your search.',
-      defaultDescription: 'You could search all of GitHub or try an advanced search.',
+      defaultDescription: 'Try widening the filters or clear the current query to surface more feedback.',
     },
     'no-issues': {
-      icon: <CircleDot className="w-12 h-12 text-white/20" />,
-      defaultTitle: 'Welcome to issues!',
-      defaultDescription: 'Issues are used to track todos, bugs, feature requests, and more.',
+      icon: <CircleDot className="h-12 w-12 text-white/20" />,
+      defaultTitle: 'The feedback queue is quiet.',
+      defaultDescription: 'New bug reports, ideas, and discussion threads will appear here.',
     },
     error: {
-      icon: <Search className="w-12 h-12 text-red-500/50" />,
+      icon: <Search className="h-12 w-12 text-red-500/50" />,
       defaultTitle: 'Something went wrong',
       defaultDescription: 'We had trouble loading the issues. Try refreshing the page.',
     },
@@ -29,20 +29,14 @@ export function EmptyState({ type = 'no-results', title, description, onClear }:
   const config = configs[type];
 
   return (
-    <div className="py-16 px-8 text-center flex flex-col items-center justify-center">
-      <div className="mb-4 text-white/20">
-        {config.icon}
-      </div>
-      <h3 className="text-2xl font-semibold text-white/90 mb-2">
-        {title || config.defaultTitle}
-      </h3>
-      <p className="text-base text-white/50 mb-6">
-        {description || config.defaultDescription}
-      </p>
+    <div className="feedback-panel mx-auto flex max-w-2xl flex-col items-center justify-center rounded-[28px] px-8 py-16 text-center">
+      <div className="mb-4 text-white/20">{config.icon}</div>
+      <h3 className="mb-2 text-2xl font-semibold text-white/90">{title || config.defaultTitle}</h3>
+      <p className="mb-6 text-base text-white/50">{description || config.defaultDescription}</p>
       {onClear && (
         <button
           onClick={onClear}
-          className="px-4 py-1.5 rounded-md text-sm font-medium bg-white/5 border border-white/10 text-white/80 hover:bg-white/10 transition-colors"
+          className="feedback-button-secondary rounded-full px-4 py-2 text-sm font-medium transition-colors"
         >
           Clear current search query, filters, and sorts
         </button>
