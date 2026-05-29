@@ -219,8 +219,10 @@ export function FeedbackSection() {
       const suggestions = generateSearchSuggestions(value);
       setSearchSuggestions(suggestions);
       setShowSearchSuggestions(suggestions.length > 0);
+      setSelectedSuggestionIndex(suggestions.length > 0 ? 0 : -1);
     } else {
       setShowSearchSuggestions(false);
+      setSelectedSuggestionIndex(-1);
     }
 
     // Clear existing debounce timer
@@ -232,6 +234,20 @@ export function FeedbackSection() {
     debounceTimerRef.current = setTimeout(() => {
       updateQuery(value);
     }, 300);
+  };
+
+  const applySearchSuggestion = (suggestion: string) => {
+    const words = queryString.trimEnd().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      handleSearchInput(`${suggestion} `);
+    } else {
+      words.pop();
+      const nextValue = `${words.length > 0 ? `${words.join(' ')} ` : ''}${suggestion} `;
+      handleSearchInput(nextValue);
+    }
+    setShowSearchSuggestions(false);
+    setSelectedSuggestionIndex(-1);
+    requestAnimationFrame(() => searchInputRef.current?.focus());
   };
 
   // Sync URL on mount
@@ -1304,33 +1320,38 @@ export function FeedbackSection() {
                   }
                   value={queryString}
                   onChange={(e) => handleSearchInput(e.target.value)}
-                  onFocus={() => showSearchSuggestions && setShowSearchSuggestions(true)}
+                  onFocus={() => {
+                    const suggestions = generateSearchSuggestions(queryString);
+                    setSearchSuggestions(suggestions);
+                    setShowSearchSuggestions(suggestions.length > 0);
+                    setSelectedSuggestionIndex(suggestions.length > 0 ? 0 : -1);
+                  }}
                   onKeyDown={(e) => {
+                    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && searchSuggestions.length > 0) {
+                      e.preventDefault();
+                      setShowSearchSuggestions(true);
+                    }
+
                     if (!showSearchSuggestions || searchSuggestions.length === 0) return;
-                    
+
                     if (e.key === 'ArrowDown') {
                       e.preventDefault();
-                      setSelectedSuggestionIndex(prev => 
+                      setSelectedSuggestionIndex(prev =>
                         prev < searchSuggestions.length - 1 ? prev + 1 : 0
                       );
                     } else if (e.key === 'ArrowUp') {
                       e.preventDefault();
-                      setSelectedSuggestionIndex(prev => 
+                      setSelectedSuggestionIndex(prev =>
                         prev > 0 ? prev - 1 : searchSuggestions.length - 1
                       );
-                    } else if (e.key === 'Enter') {
+                    } else if (e.key === 'Enter' || e.key === 'Tab') {
                       if (selectedSuggestionIndex >= 0) {
                         e.preventDefault();
-                        const suggestion = searchSuggestions[selectedSuggestionIndex];
-                        // Replace last word
-                        const words = queryString.split(/\s+/);
-                        words.pop();
-                        words.push(suggestion);
-                        handleSearchInput(words.join(' ') + ' ');
-                        setShowSearchSuggestions(false);
+                        applySearchSuggestion(searchSuggestions[selectedSuggestionIndex]);
                       }
                     } else if (e.key === 'Escape') {
                       setShowSearchSuggestions(false);
+                      setSelectedSuggestionIndex(-1);
                     }
                   }}
                   placeholder="is:issue label:bug"
@@ -1353,13 +1374,7 @@ export function FeedbackSection() {
                           <ActionList.Item
                             key={suggestion}
                             active={isSelected}
-                            onSelect={() => {
-                                const words = queryString.split(/\s+/);
-                                words.pop();
-                                words.push(suggestion);
-                                handleSearchInput(words.join(' ') + ' ');
-                                setShowSearchSuggestions(false);
-                            }}
+                            onSelect={() => applySearchSuggestion(suggestion)}
                           >
                             {suggestion}
                           </ActionList.Item>
