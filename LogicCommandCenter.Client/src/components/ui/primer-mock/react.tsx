@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const Box = ({ children, style, className, leadingVisual, trailingAction, block, sx, ...props }: any) => <div className={className} {...props}>{children}</div>;
@@ -31,7 +31,7 @@ export const IconButton = ({ icon: Icon, sx, leadingVisual, trailingAction, bloc
 
 export const Heading = ({ children, as: Component = 'h2', sx, ...props }: any) => <Component className="font-semibold text-white/90" {...props}>{children}</Component>;
 export const Text = ({ children, sx, className, ...props }: any) => <span className={`text-white/80 ${className || ''}`} {...props}>{children}</span>;
-export const Avatar = ({ src, size = 20, sx, ...props }: any) => <img src={src} width={size} height={size} className="rounded-full shrink-0 bg-white/10" {...props} />;
+export const Avatar = ({ src, size = 20, sx, className = '', ...props }: any) => <img src={src} width={size} height={size} className={`rounded-full shrink-0 bg-white/10 object-cover ${className}`.trim()} {...props} />;
 export const TextInput = ({ value, onChange, placeholder, sx, leadingVisual, trailingAction, block, className = '', ...props }: any) => (
   <input type="text" value={value} onChange={onChange} placeholder={placeholder} className={`w-full px-3 py-1.5 bg-[#0a0a0f] border border-white/20 rounded-md text-white text-sm placeholder:text-white/30 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-colors ${className}`.trim()} {...props} />
 );
@@ -53,34 +53,92 @@ export const Checkbox = ({ checked, onChange, sx, ...props }: any) => <input typ
 export const FormControl = ({ children }: any) => <div className="space-y-1">{children}</div>;
 FormControl.Label = ({ children, sx, ...props }: any) => <label className="block text-sm font-medium text-white/80" {...props}>{children}</label>;
 
-export const ActionMenu = ({ children }: any) => <div className="relative inline-block text-left">{children}</div>;
-ActionMenu.Button = ({ children, leadingVisual, trailingAction, block, ...props }: any) => <Button {...props}>{children}</Button>;
-ActionMenu.Anchor = ({ children, ...props }: any) => <div {...props}>{children}</div>;
-ActionMenu.Overlay = ({ children, sx, ...props }: any) => (
-  <div className="absolute right-0 mt-2 w-56 origin-top-right rounded-md bg-[#0a0a0f] border border-white/10 shadow-lg z-[100]" {...props}>
-    <div className="py-1">{children}</div>
-  </div>
-);
+const ActionMenuContext = createContext<any>(null);
+export const ActionMenu = ({ children }: any) => {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onMouseDown = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onMouseDown);
+    return () => document.removeEventListener('mousedown', onMouseDown);
+  }, [open]);
+
+  return (
+    <ActionMenuContext.Provider value={{ open, setOpen }}>
+      <div ref={ref} className="relative inline-block text-left">{children}</div>
+    </ActionMenuContext.Provider>
+  );
+};
+ActionMenu.Button = ({ children, leadingVisual, trailingAction, block, onClick, ...props }: any) => {
+  const ctx = useContext(ActionMenuContext);
+  return (
+    <Button
+      {...props}
+      onClick={(event: any) => {
+        onClick?.(event);
+        ctx?.setOpen((prev: boolean) => !prev);
+      }}
+    >
+      {children}
+    </Button>
+  );
+};
+ActionMenu.Anchor = ({ children, ...props }: any) => {
+  const ctx = useContext(ActionMenuContext);
+  if (React.isValidElement(children)) {
+    const childProps: any = (children as any).props || {};
+    return React.cloneElement(children, {
+      ...props,
+      onClick: (event: any) => {
+        childProps.onClick?.(event);
+        ctx?.setOpen((prev: boolean) => !prev);
+      },
+    });
+  }
+  return <div {...props}>{children}</div>;
+};
+ActionMenu.Overlay = ({ children, sx, width = 'auto', className = '', ...props }: any) => {
+  const ctx = useContext(ActionMenuContext);
+  if (!ctx?.open) return null;
+  const widthClass = width === 'small' ? 'w-52' : width === 'medium' ? 'w-72' : width === 'auto' ? 'w-auto min-w-56' : 'w-56';
+  return (
+    <div className={`absolute right-0 mt-2 ${widthClass} origin-top-right rounded-xl bg-[#0a0a0f] border border-white/10 shadow-lg z-[100] ${className}`.trim()} {...props}>
+      <div className="py-1">{children}</div>
+    </div>
+  );
+};
 export const ActionList = ({ children }: any) => <div className="flex flex-col">{children}</div>;
-ActionList.Item = ({ children, onSelect, selected, disabled, variant, className = '', sx, ...props }: any) => (
-  <button
-    type="button"
-    onClick={disabled ? undefined : onSelect}
-    disabled={disabled}
-    className={`text-left flex items-center gap-2 px-4 py-2 text-sm w-full ${
-      disabled
-        ? 'cursor-not-allowed text-white/30'
-        : variant === 'danger'
-          ? 'text-red-400 hover:bg-red-500/10'
-          : selected
-            ? 'bg-white/10 text-white'
-            : 'text-white/70 hover:bg-white/10 hover:text-white'
-    } ${className}`}
-    {...props}
-  >
-    {children}
-  </button>
-);
+ActionList.Item = ({ children, onSelect, selected, disabled, variant, className = '', sx, ...props }: any) => {
+  const ctx = useContext(ActionMenuContext);
+  return (
+    <button
+      type="button"
+      onClick={disabled ? undefined : (event) => {
+        onSelect?.(event);
+        ctx?.setOpen(false);
+      }}
+      disabled={disabled}
+      className={`text-left flex items-center gap-2 px-4 py-2 text-sm w-full ${
+        disabled
+          ? 'cursor-not-allowed text-white/30'
+          : variant === 'danger'
+            ? 'text-red-400 hover:bg-red-500/10'
+            : selected
+              ? 'bg-white/10 text-white'
+              : 'text-white/70 hover:bg-white/10 hover:text-white'
+      } ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+};
 ActionList.Group = ({ children, title }: any) => (
   <div className="flex flex-col">
     {title ? <div className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white/40">{title}</div> : null}

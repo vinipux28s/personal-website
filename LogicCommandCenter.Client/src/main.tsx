@@ -14,6 +14,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<App />} />
+          <Route path="/auth/callback" element={<App />} />
           <Route path="/issues" element={<IssueListPage />} />
           <Route path="/issues/new" element={<NewIssuePage />} />
           <Route path="/issues/:id" element={<IssueDetailPage />} />

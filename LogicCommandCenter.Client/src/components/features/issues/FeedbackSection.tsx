@@ -44,6 +44,7 @@ import { ProjectSelector } from './selectors/ProjectSelector';
 import { AssigneeSelector } from './selectors/AssigneeSelector';
 import type { Comment, CreateCommentRequest, AddReactionRequest, UpdateStatusRequest, CommentStatus, CommentLabel } from '../../../types/guestbook';
 import { useGuestbookHub } from '../../../api/guestbookHub';
+import { isAdminAuthor } from './admin-utils';
 
 // Admin context
 interface AdminContextType {
@@ -1894,6 +1895,7 @@ function CommentCard({
   onSelectChange,
 }: CommentCardProps) {
   const isOpen = comment.status === 'open';
+  const authoredByAdmin = isAdminAuthor(comment);
 
   // Strip markdown from title for display
   const stripMarkdown = (text: string): string => {
@@ -1974,15 +1976,25 @@ function CommentCard({
           {/* Issue Content */}
           <div className="flex-1 min-w-0">
             {/* Title and Labels */}
-            <div className="flex items-center gap-2 flex-wrap mb-1">
+            <div className="flex items-start gap-2 flex-wrap mb-1">
+              {comment.isPinned && (
+                <span className="inline-flex mt-[3px] shrink-0">
+                  <PinIcon size={14} className="text-[#7d8590]" />
+                </span>
+              )}
               <button
                 onClick={() => onClick(comment)}
                 className="text-[16px] font-semibold text-[#e6edf3] text-left bg-transparent border-none cursor-pointer p-0 hover:text-[#58a6ff] transition-colors"
                 style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' }}
               >
-                {comment.isPinned && <PinIcon size={14} className="text-[#7d8590] mr-1.5 align-text-bottom" />}
                 {getDisplayTitle()}
               </button>
+
+              {authoredByAdmin && (
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.16em] border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
+                  Admin
+                </span>
+              )}
 
               <div className="flex flex-wrap gap-1">
                 {comment.labels && comment.labels.map((label) => {
@@ -2012,6 +2024,9 @@ function CommentCard({
                 <span className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
                   <span className="font-medium">{comment.authorName}</span>
                 </span>
+                {authoredByAdmin && (
+                  <span className="text-cyan-300/90">staff note</span>
+                )}
 
                 {/* Projects metadata */}
                 {comment.projects && comment.projects.length > 0 && (

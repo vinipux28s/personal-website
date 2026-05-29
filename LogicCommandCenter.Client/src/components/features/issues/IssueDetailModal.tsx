@@ -13,6 +13,7 @@ import { MarkdownEditor } from './MarkdownEditor';
 import { LABEL_CONFIG } from '../../../types/guestbook';
 import { projectsData } from '../projects/ProjectSlider';
 import './github-dark-theme.css';
+import { isAdminAuthor } from './admin-utils';
 
 // Primer React imports
 import {
@@ -164,6 +165,7 @@ export function IssueDetailModal({
 
   const isOpenStatus = issue.status === 'open';
   const createdDate = new Date(issue.createdAt);
+  const issueAuthoredByAdmin = isAdminAuthor(issue);
 
   return (
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
@@ -242,7 +244,13 @@ export function IssueDetailModal({
                         {issue.status === 'open' ? 'Open' : 'Closed'}
                      </StateLabel>
                      <Text sx={{ ml: 1, color: '#7d8590', fontSize: '14px' }}>
-                        <span className="font-semibold text-[#e6edf3]">{issue.authorName}</span> opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })} · {issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
+                        <span className="font-semibold text-[#e6edf3]">{issue.authorName}</span>
+                        {issueAuthoredByAdmin && (
+                          <span className="ml-2 inline-flex items-center rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-300">
+                            Admin
+                          </span>
+                        )}
+                        {' '}opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })} · {issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
                      </Text>
                   </div>
                 </div>
@@ -577,6 +585,7 @@ interface CommentItemProps {
 
 function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpdateComment, onDelete, onDeleteComment, currentUserId, showReplies = true, showAvatar = false }: CommentItemProps) {
   const { user } = useAuth();
+  const authoredByAdmin = isAdminAuthor(comment);
   const [visibleReplies, setVisibleReplies] = useState(5);
   const [isReplying, setIsReplying] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -654,9 +663,9 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
               <div className="flex items-center gap-2 text-sm text-[var(--fgColor-muted)]">
                 <span className="font-semibold text-[var(--fgColor-default)]">{comment.authorName}</span>
                 <span>commented {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}</span>
-                {comment.user?.isAdmin && (
-                  <span className="px-1.5 py-0.5 rounded-full border border-[var(--borderColor-default)] text-xs font-medium text-[var(--fgColor-muted)]">
-                    Owner
+                {authoredByAdmin && (
+                  <span className="px-2 py-0.5 rounded-full border border-cyan-400/20 bg-cyan-400/10 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-300">
+                    Admin
                   </span>
                 )}
               </div>

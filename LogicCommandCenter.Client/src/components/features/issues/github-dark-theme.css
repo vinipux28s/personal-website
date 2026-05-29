@@ -37,6 +37,11 @@
     #0a0a0f;
 }
 
+.feedback-ui {
+  background: transparent;
+  min-height: auto;
+}
+
 .feedback-ui .markdown-body,
 .github-issues-app .markdown-body {
   background: transparent;

@@ -40,6 +40,7 @@ import { MarkdownEditor } from '../MarkdownEditor';
 import { LABEL_CONFIG } from '../../../../types/guestbook';
 import type { Comment, CommentLabel, CommentStatus } from '../../../../types/guestbook';
 import '../github-dark-theme.css';
+import { isAdminAuthor } from '../admin-utils';
 
 // ─── Emoji Picker ────────────────────────────────────────────────────────────
 const REACTION_EMOJIS = ['👍', '👎', '😄', '🎉', '😕', '❤️', '🚀', '👀'];
@@ -105,6 +106,7 @@ export function IssueDetailPage() {
   }
 
   const isOpen = issue.status === 'open';
+  const issueAuthoredByAdmin = isAdminAuthor(issue);
 
   // ─── Handlers ─────────────────────────────────────────────────────────────
   const handleUpdateTitle = async () => {
@@ -282,7 +284,13 @@ export function IssueDetailPage() {
                 <span style={{ marginLeft: '4px' }}>{isOpen ? 'Open' : 'Closed'}</span>
               </StateLabel>
               <span style={{ color: 'var(--fgColor-muted)', fontSize: '14px' }}>
-                <span style={{ fontWeight: 600, color: 'var(--fgColor-default)' }}>{issue.authorName}</span> opened this issue {formatDistanceToNow(new Date(issue.createdAt), { addSuffix: true })} · {issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
+                <span style={{ fontWeight: 600, color: 'var(--fgColor-default)' }}>{issue.authorName}</span>
+                {issueAuthoredByAdmin && (
+                  <span className="ml-2 inline-flex items-center rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-300">
+                    Admin
+                  </span>
+                )}
+                {' '}opened this issue {formatDistanceToNow(new Date(issue.createdAt), { addSuffix: true })} · {issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
               </span>
             </div>
 
@@ -627,6 +635,7 @@ interface CommentCardProps {
 function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, onDelete, onTogglePin, isPinned }: CommentCardProps) {
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const createdAt = formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true });
+  const authoredByAdmin = isAdminAuthor(comment);
 
   return (
     <div style={{
@@ -644,6 +653,11 @@ function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, on
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <span style={{ fontWeight: 600, color: 'var(--fgColor-default)' }}>{comment.authorName}</span>
           <span style={{ color: 'var(--fgColor-muted)' }}>commented {createdAt}</span>
+          {authoredByAdmin && (
+            <span className="inline-flex items-center rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-300">
+              Admin
+            </span>
+          )}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
           {isOriginalPost && (

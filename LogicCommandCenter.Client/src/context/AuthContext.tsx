@@ -40,8 +40,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (urlToken) {
       setToken(urlToken);
       localStorage.setItem('auth_token', urlToken);
-      // Clean URL
-      window.history.replaceState({}, document.title, window.location.pathname);
+      const targetPath = window.location.pathname.startsWith('/auth/callback') ? '/' : window.location.pathname;
+      window.history.replaceState({}, document.title, targetPath);
     }
   }, []);
 

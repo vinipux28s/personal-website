@@ -1,6 +1,7 @@
 import { CircleDot, CheckCircle2, MessageSquare, Pin } from 'lucide-react';
 import type { Comment } from '../../../../types/guestbook';
 import { LabelBadge } from './LabelBadge';
+import { isAdminAuthor } from '../admin-utils';
 
 interface IssueRowProps {
   issue: Comment;
@@ -14,6 +15,7 @@ interface IssueRowProps {
 export function IssueRow({ issue, isSelected, onSelect, onClick, onLabelClick, formatDate }: IssueRowProps) {
   const isOpen = issue.status === 'open';
   const title = issue.title || issue.content.split('\n')[0]?.replace(/\*\*(.*?)\*\*/g, '$1').replace(/#{1,6}\s/g, '').trim().slice(0, 100) || 'Untitled Issue';
+  const authoredByAdmin = isAdminAuthor(issue);
 
   return (
     <div
@@ -43,20 +45,23 @@ export function IssueRow({ issue, isSelected, onSelect, onClick, onLabelClick, f
         {/* Content */}
         <div className="flex-1 min-w-0">
           {/* Title Row */}
-          <div className="flex items-center gap-2 flex-wrap mb-1">
+          <div className="mb-1 flex flex-wrap items-start gap-2">
+            {issue.isPinned && (
+              <span className="mt-[3px] inline-flex shrink-0">
+                <Pin className="h-3.5 w-3.5 text-white/40" />
+              </span>
+            )}
             <button
               onClick={() => onClick(issue.id)}
-              className="text-base font-semibold text-white/90 hover:text-cyan-400 text-left"
+              className="text-left text-base font-semibold text-white/90 hover:text-cyan-400"
             >
-              {issue.isPinned && (
-                <span className="mr-1.5 inline-flex relative top-[-1px]">
-                  <Pin className="h-3.5 w-3.5 text-white/40" />
-                </span>
-              )}
               {title}
             </button>
-
-            {/* Labels */}
+            {authoredByAdmin && (
+              <span className="inline-flex items-center rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-cyan-300">
+                Admin
+              </span>
+            )}
             {issue.labels?.map(label => (
               <LabelBadge
                 key={label}
