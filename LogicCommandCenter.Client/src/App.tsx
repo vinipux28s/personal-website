@@ -75,7 +75,7 @@ export default function App() {
         <section className="relative min-h-screen flex items-center justify-center overflow-hidden border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
           <ParticleMesh />
 
-          <div className="relative z-10 container mx-auto px-4 md:px-6 lg:px-8 max-w-[1600px] w-full">
+          <div className="relative z-10 container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
             {/* Main Bento Grid - More Compact */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-4">
 
@@ -178,7 +178,7 @@ export default function App() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.1 }}
-                className="lg:col-span-4 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent p-5 backdrop-blur-xl relative overflow-hidden flex flex-col min-h-[300px]"
+                className="lg:col-span-4 lg:row-span-2 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent p-5 backdrop-blur-xl relative overflow-hidden flex flex-col min-h-[300px]"
               >
                 {/* Ambient glow */}
                 <div className="absolute -bottom-12 -right-12 w-32 h-32 bg-emerald-500/15 rounded-full blur-3xl" />
@@ -272,17 +272,17 @@ export default function App() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.2 }}
-                className="lg:col-span-4 min-h-[180px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent backdrop-blur-xl overflow-hidden"
+                className="lg:col-span-4 min-h-[220px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent backdrop-blur-xl overflow-hidden"
               >
                 <InteractiveMap />
               </motion.div>
 
-              {/* Tech Stack + Highlights Combined - 8 columns */}
+              {/* Tech Stack + Highlights Combined - 4 columns */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.25 }}
-                className="lg:col-span-8 min-h-[180px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent p-4 backdrop-blur-xl"
+                className="lg:col-span-4 min-h-[220px] rounded-2xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent p-4 backdrop-blur-xl"
               >
                 {/* Tech Stack */}
                 <div className="flex items-center gap-1.5 mb-2.5">
@@ -340,7 +340,7 @@ export default function App() {
 
         {/* Projects Section */}
         <section id="projects" className="relative min-h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden py-12 sm:py-16 md:py-10">
-          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1600px] w-full">
+          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -367,14 +367,14 @@ export default function App() {
 
         {/* Achievement Vault Section */}
         <section className="relative min-h-screen flex items-center border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
-          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1600px] w-full">
+          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
             <AchievementVault />
           </div>
         </section>
 
         {/* Footer */}
         <footer id="contact" className="border-t border-white/5 min-h-screen flex flex-col justify-between snap-start snap-always py-16 sm:py-20 md:py-12">
-          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-[1600px] w-full flex-1 flex flex-col justify-between">
+          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full flex-1 flex flex-col justify-between">
 
             {/* Feedback Section */}
             <div className="w-full mb-12">
