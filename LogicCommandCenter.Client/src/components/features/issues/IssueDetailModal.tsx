@@ -15,6 +15,7 @@ import { projectsData } from '../projects/ProjectSlider';
 import './github-dark-theme.css';
 import { isAdminAuthor } from './admin-utils';
 import { OwnerBadge } from './components/OwnerBadge';
+import { LabelBadge, getLabelHexColor } from './components/LabelBadge';
 
 // Primer React imports
 import {
@@ -486,13 +487,13 @@ export function IssueDetailModal({
                                              const newLabels = issue.labels?.includes(label) 
                                                 ? issue.labels.filter(l => l !== label)
                                                 : [...(issue.labels || []), label];
-                                             onUpdateIssue?.(issue.title, issue.content, newLabels, issue.projects || [], issue.assignee?.id);
+                                            onUpdateIssue?.(issue.title, issue.content, newLabels, issue.projects || [], issue.assignee?.id);
                                           }}
                                        >
                                           <ActionList.LeadingVisual>
-                                             <div className="w-3 h-3 rounded-full" style={{ backgroundColor: LABEL_CONFIG[label].color }} />
+                                             <div className="w-3 h-3 rounded-full" style={{ backgroundColor: getLabelHexColor(label) }} />
                                           </ActionList.LeadingVisual>
-                                          {LABEL_CONFIG[label].label}
+                                          {label}
                                        </ActionList.Item>
                                     ))}
                                  </ActionList>
@@ -501,9 +502,7 @@ export function IssueDetailModal({
                         </div>
                          <div className="flex flex-wrap gap-1 mt-2">
                            {issue.labels?.length ? issue.labels.map(label => (
-                              <span key={label} className="px-2 py-0.5 rounded-full text-xs font-medium border" style={{ backgroundColor: `${LABEL_CONFIG[label].color}20`, borderColor: `${LABEL_CONFIG[label].color}40`, color: LABEL_CONFIG[label].color }}>
-                                 {LABEL_CONFIG[label].label}
-                              </span>
+                              <LabelBadge key={label} label={label} size="small" />
                            )) : (
                               <span className="text-sm text-[#7d8590]">None yet</span>
                            )}
