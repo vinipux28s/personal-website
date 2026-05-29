@@ -489,11 +489,11 @@ export function IssueDetailPage() {
                 {/* Assignees */}
                 <SidebarSection title="Assignees">
                   {canManageMetadata ? <ActionMenu>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <ActionMenu.Anchor>
                         <button className="text-xs font-semibold text-white/50 hover:text-white">Assignees</button>
                       </ActionMenu.Anchor>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', whiteSpace: 'nowrap' }}>
                         <ActionMenu.Anchor>
                           <button className="text-xs font-medium text-white/50 hover:text-white">
                             {issue.assignee ? issue.assignee.name : 'Edit'}
@@ -554,14 +554,21 @@ export function IssueDetailPage() {
                 {/* Labels */}
                 <SidebarSection title="Labels">
                   {canManageMetadata ? <ActionMenu>
-                    <ActionMenu.Anchor>
-                      <button className="text-xs font-medium text-white/50 hover:text-white">
-                        {issue.labels?.length ? `${issue.labels.length} selected` : 'Edit'}
-                      </button>
-                    </ActionMenu.Anchor>
-                    <ActionMenu.Anchor>
-                      <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage labels" style={{ position: 'absolute', top: 0, right: 0, color: 'var(--fgColor-muted)' }} className="group-hover-visible" />
-                    </ActionMenu.Anchor>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <ActionMenu.Anchor>
+                        <button className="text-xs font-semibold text-white/50 hover:text-white">Labels</button>
+                      </ActionMenu.Anchor>
+                      <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', whiteSpace: 'nowrap' }}>
+                        <ActionMenu.Anchor>
+                          <button className="text-xs font-medium text-white/50 hover:text-white">
+                            {issue.labels?.length ? `${issue.labels.length} selected` : 'Edit'}
+                          </button>
+                        </ActionMenu.Anchor>
+                        <ActionMenu.Anchor>
+                          <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage labels" style={{ color: 'var(--fgColor-muted)' }} className="group-hover-visible" />
+                        </ActionMenu.Anchor>
+                      </div>
+                    </div>
                     <ActionMenu.Overlay width="small">
                       <div style={{ padding: '8px', borderBottom: '1px solid var(--borderColor-muted)' }}>
                         <TextInput placeholder="Filter labels" block size="small" onChange={(e) => setLabelFilter(e.target.value)} autoFocus />
@@ -609,14 +616,21 @@ export function IssueDetailPage() {
                 <SidebarSection title="Projects">
                   {canManageMetadata ? (
                     <ActionMenu>
-                      <ActionMenu.Anchor>
-                        <button className="text-xs font-medium text-white/50 hover:text-white">
-                          {issue.projects?.length ? `${issue.projects.length} linked` : 'Edit'}
-                        </button>
-                      </ActionMenu.Anchor>
-                      <ActionMenu.Anchor>
-                        <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage projects" style={{ position: 'absolute', top: 0, right: 0, color: 'var(--fgColor-muted)' }} className="group-hover-visible" />
-                      </ActionMenu.Anchor>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <ActionMenu.Anchor>
+                          <button className="text-xs font-semibold text-white/50 hover:text-white">Projects</button>
+                        </ActionMenu.Anchor>
+                        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', whiteSpace: 'nowrap' }}>
+                          <ActionMenu.Anchor>
+                            <button className="text-xs font-medium text-white/50 hover:text-white">
+                              {issue.projects?.length ? `${issue.projects.length} linked` : 'Edit'}
+                            </button>
+                          </ActionMenu.Anchor>
+                          <ActionMenu.Anchor>
+                            <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage projects" style={{ color: 'var(--fgColor-muted)' }} className="group-hover-visible" />
+                          </ActionMenu.Anchor>
+                        </div>
+                      </div>
                       <ActionMenu.Overlay width="small">
                         <ActionList selectionVariant="multiple">
                           {projectsData.map(project => (

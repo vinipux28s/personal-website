@@ -323,24 +323,6 @@ export function IssueDetailModal({
                            </Timeline.Badge>
                            <Timeline.Body sx={{ ml: -2 }}>
                               <div className="border border-[#30363d] rounded-md overflow-hidden bg-[#0d1117] focus-within:border-[#1f6feb] transition-colors shadow-sm">
-                                 <div className="border-b border-[#30363d] bg-[#161b22] px-1">
-                                     <UnderlineNav aria-label="Comment editor" sx={{ borderBottom: 'none' }}>
-                                        <UnderlineNav.Item 
-                                            aria-current={sidebarTab === 'write' ? 'page' : undefined} 
-                                            onSelect={() => setSidebarTab('write')}
-                                            sx={{ fontSize: '14px', py: 2 }}
-                                        >
-                                            Write
-                                        </UnderlineNav.Item>
-                                        <UnderlineNav.Item 
-                                            aria-current={sidebarTab === 'preview' ? 'page' : undefined} 
-                                            onSelect={() => setSidebarTab('preview')}
-                                            sx={{ fontSize: '14px', py: 2 }}
-                                        >
-                                            Preview
-                                        </UnderlineNav.Item>
-                                     </UnderlineNav>
-                                 </div>
                                  <div className="p-2">
                                     {sidebarTab === 'write' ? (
                                         <MarkdownEditor 
@@ -413,11 +395,11 @@ export function IssueDetailModal({
                      {/* Assignees */}
                      <div className="border-b border-[#30363d] pb-4">
                         {canManageMetadata ? <ActionMenu>
-                              <div className="flex items-center justify-between mb-2 group">
+                              <div className="group mb-2 flex items-center gap-2">
                                  <ActionMenu.Anchor>
-                                    <button className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Assignees</button>
+                                    <button className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Assignees</button>
                                  </ActionMenu.Anchor>
-                                 <div className="flex items-center gap-2">
+                                 <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
                                     <ActionMenu.Anchor>
                                        <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
                                           {issue.assignee ? issue.assignee.name : 'Edit'}
@@ -477,11 +459,11 @@ export function IssueDetailModal({
                      <div className="border-b border-[#30363d] pb-4">
                         {canManageMetadata ? (
                            <ActionMenu>
-                              <div className="flex items-center justify-between mb-2 group">
+                              <div className="group mb-2 flex items-center gap-2">
                                  <ActionMenu.Anchor>
-                                    <button className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Labels</button>
+                                    <button className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Labels</button>
                                  </ActionMenu.Anchor>
-                                 <div className="flex items-center gap-2">
+                                 <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
                                     <ActionMenu.Anchor>
                                        <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
                                           {issue.labels?.length ? `${issue.labels.length} selected` : 'Edit'}
@@ -547,11 +529,11 @@ export function IssueDetailModal({
                      <div className="border-b border-[#30363d] pb-4">
                         {canManageMetadata ? (
                            <ActionMenu>
-                              <div className="flex items-center justify-between mb-2 group">
+                              <div className="group mb-2 flex items-center gap-2">
                                  <ActionMenu.Anchor>
-                                    <button className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Projects</button>
+                                    <button className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Projects</button>
                                  </ActionMenu.Anchor>
-                                 <div className="flex items-center gap-2">
+                                 <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
                                     <ActionMenu.Anchor>
                                        <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
                                           {issue.projects?.length ? `${issue.projects.length} linked` : 'Edit'}
