@@ -270,7 +270,7 @@ export default function App() {
                       {/* Headline */}
                       <p className="text-base font-bold text-white leading-tight">Open to<br />opportunities</p>
                       <p className="text-[12px] text-gray-400 mt-1">Full-stack</p>
-                      <p className="text-[11px] text-gray-500">& .NET & React</p>
+                      <p className="text-[11px] text-gray-500">.NET & React</p>
                       
                       <div className="flex items-center gap-1.5 text-[10px] text-gray-400 mt-2">
                         <Zap className="h-3 w-3 text-amber-400" />
@@ -326,7 +326,7 @@ export default function App() {
                     <motion.a
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
-                      href="https://calendly.com/oleksandr-vinichenko?text=Let%27s%20turn%20your%20ideas%20into%20reality%21%20%F0%9F%9A%80%20Pick%20a%20time%20that%20works%20for%20you%2C%20and%20I%27ll%20bring%20the%20coffee%20%28virtually%29"
+                      href="https://cal.com/oleksandr-vinichenko/"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center justify-center gap-2 rounded-full bg-white/5 border border-white/10 px-4 py-2 text-[12px] font-semibold text-white transition-all hover:bg-white/10 hover:border-white/20"
@@ -531,7 +531,7 @@ export default function App() {
                     <motion.a
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
-                      href="https://calendly.com/oleksandr-vinichenko?text=Let%27s%20turn%20your%20ideas%20into%20reality%21%20%F0%9F%9A%80%20Pick%20a%20time%20that%20works%20for%20you%2C%20and%20I%27ll%20bring%20the%20coffee%20%28virtually%29.%20Can%27t%20wait%20to%20collaborate%21"
+                      href="https://cal.com/oleksandr-vinichenko"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-purple-400/50 hover:bg-purple-400/10"
