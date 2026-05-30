@@ -47,6 +47,24 @@ import { useGuestbookHub } from '../../../api/guestbookHub';
 import { isAdminAuthor } from './admin-utils';
 import { mergeCommentCollection, mergeCommentState } from './comment-state';
 
+const filterBtnStyles = `
+  flex items-center gap-2 
+  px-3 py-1 text-[13px] font-medium 
+  text-[#c9d1d9] bg-[#21262d] 
+  border border-[#30363d] rounded-md 
+  hover:bg-[#30363d] hover:border-[#8b949e] hover:text-[#e6edf3] 
+  transition-all cursor-pointer whitespace-nowrap
+`;
+
+const activeFilterBtnStyles = `
+  flex items-center gap-2 
+  px-3 py-1 text-[13px] font-medium 
+  text-[#e6edf3] bg-[#21262d] 
+  border border-[#0ea5e9] rounded-md 
+  cursor-pointer whitespace-nowrap
+`;
+
+
 // Admin context
 interface AdminContextType {
   isAdmin: boolean;
@@ -1535,17 +1553,7 @@ export function FeedbackSection() {
                           <ActionMenu>
                             <ActionMenu.Button
                               as="button"
-                              sx={{
-                                color: '#7d8590',
-                                '&:hover': { color: '#e6edf3' },
-                                bg: 'transparent',
-                                border: 'none',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                fontSize: '14px'
-                              }}
+                              className={filterBtnStyles}
                             >
                               Author
                               <TriangleDownIcon size={12} />
@@ -1604,7 +1612,7 @@ export function FeedbackSection() {
                           <ActionMenu>
                             <ActionMenu.Button
                               as="button"
-                              className="text-sm text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                              className={filterBtnStyles}
                             >
                               Label
                               <TriangleDownIcon size={12} />
@@ -1666,7 +1674,7 @@ export function FeedbackSection() {
                           <ActionMenu>
                             <ActionMenu.Button
                               as="button"
-                              className="text-sm text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                              className={filterBtnStyles}
                             >
                               Projects
                               <TriangleDownIcon size={12} />
@@ -1722,7 +1730,7 @@ export function FeedbackSection() {
                           <ActionMenu>
                             <ActionMenu.Button
                               as="button"
-                              className="text-sm text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                              className={filterBtnStyles}
                             >
                               Assignee
                               <TriangleDownIcon size={12} />
