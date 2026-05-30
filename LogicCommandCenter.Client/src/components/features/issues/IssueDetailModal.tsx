@@ -25,7 +25,6 @@ import {
   TextInput,
   Heading,
   Text,
-  Timeline,
   StateLabel,
 } from '@primer/react';
 import {
@@ -155,9 +154,16 @@ export function IssueDetailModal({
     // 4. Send Network Request
     try {
       await onUpdateIssue(title, content, labels, projects, assigneeId);
-    } catch (error) {
+    } catch (error: any) {
       setLocalIssue(previousIssue); // Rollback on failure
-      toast.error('Failed to update issue');
+      const errorMsg = error?.message || '';
+      
+      // Developer intercept for the specific unhandled parent bug
+      if (errorMsg.includes('currentComment')) {
+        toast.error('Developer Error: "currentComment" is not defined in the parent component. Please check your parent file\'s onUpdateIssue handler.');
+      } else {
+        toast.error(errorMsg || 'Failed to update issue');
+      }
     }
   };
 
@@ -180,7 +186,7 @@ export function IssueDetailModal({
 
   const handleUpdateDescription = async (_commentId: number, content: string) => {
     await handleOptimisticUpdateIssue(
-      localIssue.title,
+      localIssue.title || 'Untitled Issue',
       content,
       localIssue.labels || [],
       localIssue.projects || [],
@@ -368,147 +374,153 @@ export function IssueDetailModal({
 
                   {/* Left Column: Timeline */}
                   <div className="flex-1 px-4 py-4 lg:pl-10 lg:pr-6 lg:py-6 max-w-full lg:max-w-[75%] border-r border-[#30363d]">
-                    <Timeline sx={{ ml: 6 }}>
-                      {/* Original Issue Body */}
-                      <Timeline.Item>
-                        <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
-                          <Avatar src={localIssue.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(localIssue.authorName)}&background=random`} size={40} className="border border-[#30363d]" />
-                        </Timeline.Badge>
-                        <Timeline.Body sx={{ ml: -2 }}>
-                          <CommentItem
-                            comment={localIssue}
-                            isOriginalPost={true}
-                            onReact={onReact}
-                            currentUserId={user?.id}
-                            showReplies={false}
-                            onUpdateComment={
-                              (user && ((localIssue.user?.id && String(user.id).toLowerCase() === String(localIssue.user.id).toLowerCase()) || user.isAdmin))
-                                ? handleUpdateDescription
-                                : undefined
-                            }
-                            onDelete={
-                              (user && ((localIssue.user?.id && String(user.id).toLowerCase() === String(localIssue.user.id).toLowerCase()) || user.isAdmin))
-                                ? onDeleteIssue
-                                : undefined
-                            }
-                          />
-                          <div className="w-full h-[1px] bg-[#30363d] my-8" />
-                        </Timeline.Body>
-                      </Timeline.Item>
+                    <div className="relative pb-8 pt-2 pl-4">
+                      {/* Vertical Timeline Line */}
+                      <div className="absolute left-[35px] top-6 bottom-16 w-[2px] bg-[#30363d] z-0" />
 
-                      {timelineEntries.map((entry) => (
-                        <Timeline.Item
-                          key={entry.type === 'comment' ? `comment-${entry.comment.id}` : `event-${entry.id}`}
-                        >
-                          <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
-                            {entry.type === 'comment' ? (
-                              <Avatar
-                                src={entry.comment.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(entry.comment.authorName)}&background=random`}
-                                size={40}
-                                className="border border-[#30363d]"
-                              />
-                            ) : entry.type === 'reaction-added' || entry.type === 'reaction-removed' ? (
-                              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#30363d] bg-[#161b22] text-lg">
-                                {entry.emoji}
-                              </div>
-                            ) : (
-                              <ActivityBadge event={entry} />
-                            )}
-                          </Timeline.Badge>
-                          <Timeline.Body sx={{ ml: -2 }}>
-                            {entry.type === 'comment' ? (
-                              <CommentItem
-                                comment={entry.comment}
-                                onReact={onReact}
-                                currentUserId={user?.id}
-                                onReply={onAddComment}
-                                showReplies={false}
-                                timelineDepth={entry.depth}
-                                onUpdateComment={
-                                  (user && ((entry.comment.user?.id && String(user.id).toLowerCase() === String(entry.comment.user.id).toLowerCase()) || user.isAdmin))
-                                    ? onUpdateComment
-                                    : undefined
-                                }
-                                onDeleteComment={onDeleteComment}
-                              />
-                            ) : (
-                              <ActivityEventItem
-                                event={entry}
-                                issue={localIssue}
-                              />
-                            )}
-                          </Timeline.Body>
-                        </Timeline.Item>
-                      ))}
+                      <div className="space-y-8 relative z-10">
+                        
+                        {/* Original Issue Body */}
+                        <div className="relative flex items-start gap-4">
+                          <div className="relative z-10 flex-shrink-0 bg-[#0d1117] ring-[8px] ring-[#0d1117] rounded-full">
+                            <Avatar src={localIssue.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(localIssue.authorName)}&background=random`} size={40} className="border border-[#30363d] bg-[#0d1117]" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <CommentItem
+                              comment={localIssue}
+                              isOriginalPost={true}
+                              onReact={onReact}
+                              currentUserId={user?.id}
+                              showReplies={false}
+                              onUpdateComment={
+                                (user && ((localIssue.user?.id && String(user.id).toLowerCase() === String(localIssue.user.id).toLowerCase()) || user.isAdmin))
+                                  ? handleUpdateDescription
+                                  : undefined
+                              }
+                              onDelete={
+                                (user && ((localIssue.user?.id && String(user.id).toLowerCase() === String(localIssue.user.id).toLowerCase()) || user.isAdmin))
+                                  ? onDeleteIssue
+                                  : undefined
+                              }
+                            />
+                            <div className="w-full h-[1px] bg-[#30363d] my-8" />
+                          </div>
+                        </div>
 
-                      {/* New Comment Box */}
-                      <Timeline.Item>
-                        <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
-                          <Avatar src={user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'Guest')}&background=random`} size={40} className="border border-[#30363d]" />
-                        </Timeline.Badge>
-                        <Timeline.Body sx={{ ml: -2 }}>
-                          <div className="border border-[#30363d] rounded-md overflow-hidden bg-[#0d1117] focus-within:border-[#1f6feb] transition-colors shadow-sm">
-                            <div className="p-2">
-                              <MarkdownEditor
-                                value={newComment}
-                                onChange={setNewComment}
-                                placeholder="Leave a comment"
-                                minHeight="150px"
-                                onKeyDown={(e) => {
-                                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmitComment();
-                                }}
-                              />
-                              <div className="flex items-center justify-between mt-2 px-2 pb-2">
-                                <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
-                                  <SmileyIcon size={14} />
-                                  <span>Styling with Markdown is supported</span>
+                        {/* Timeline Entries */}
+                        {timelineEntries.map((entry) => (
+                          <div key={entry.type === 'comment' ? `comment-${entry.comment.id}` : `event-${entry.id}`} className="relative flex items-start gap-4">
+                            <div className="relative z-10 flex-shrink-0 bg-[#0d1117] ring-[8px] ring-[#0d1117] rounded-full mt-[2px]">
+                              {entry.type === 'comment' ? (
+                                <Avatar
+                                  src={entry.comment.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(entry.comment.authorName)}&background=random`}
+                                  size={40}
+                                  className="border border-[#30363d] bg-[#0d1117]"
+                                />
+                              ) : entry.type === 'reaction-added' || entry.type === 'reaction-removed' ? (
+                                <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#30363d] bg-[#161b22] text-lg">
+                                  {entry.emoji}
                                 </div>
-                                <div className="flex items-center gap-2">
-                                  {isOpenStatus && (
+                              ) : (
+                                <ActivityBadge event={entry} />
+                              )}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              {entry.type === 'comment' ? (
+                                <CommentItem
+                                  comment={entry.comment}
+                                  onReact={onReact}
+                                  currentUserId={user?.id}
+                                  onReply={onAddComment}
+                                  showReplies={false}
+                                  timelineDepth={entry.depth}
+                                  onUpdateComment={
+                                    (user && ((entry.comment.user?.id && String(user.id).toLowerCase() === String(entry.comment.user.id).toLowerCase()) || user.isAdmin))
+                                      ? onUpdateComment
+                                      : undefined
+                                  }
+                                  onDeleteComment={onDeleteComment}
+                                />
+                              ) : (
+                                <ActivityEventItem
+                                  event={entry}
+                                  issue={localIssue}
+                                />
+                              )}
+                            </div>
+                          </div>
+                        ))}
+
+                        {/* New Comment Box */}
+                        <div className="relative flex items-start gap-4">
+                          <div className="relative z-10 flex-shrink-0 bg-[#0d1117] ring-[8px] ring-[#0d1117] rounded-full">
+                            <Avatar src={user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'Guest')}&background=random`} size={40} className="border border-[#30363d] bg-[#0d1117]" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="border border-[#30363d] rounded-md overflow-hidden bg-[#0d1117] focus-within:border-[#1f6feb] transition-colors shadow-sm">
+                              <div className="p-2">
+                                <MarkdownEditor
+                                  value={newComment}
+                                  onChange={setNewComment}
+                                  placeholder="Leave a comment"
+                                  minHeight="150px"
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmitComment();
+                                  }}
+                                />
+                                <div className="flex items-center justify-between mt-2 px-2 pb-2">
+                                  <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
+                                    <SmileyIcon size={14} />
+                                    <span>Styling with Markdown is supported</span>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    {isOpenStatus && (
+                                      <Button
+                                        variant="default"
+                                        onClick={() => {
+                                          if (newComment.trim()) handleSubmitComment();
+                                          handleUpdateStatusOptimistic('closed');
+                                        }}
+                                        sx={{ bg: '#21262d', border: '1px solid #30363d', color: '#e6edf3' }}
+                                      >
+                                        <IssueClosedIcon size={16} className="text-[#a371f7] mr-1.5" />
+                                        <span>{newComment.trim() ? 'Close with comment' : 'Close issue'}</span>
+                                      </Button>
+                                    )}
+                                    {!isOpenStatus && localIssue.status !== 'open' && (
+                                      <Button
+                                        variant="default"
+                                        onClick={() => {
+                                          if (newComment.trim()) handleSubmitComment();
+                                          handleUpdateStatusOptimistic('open');
+                                        }}
+                                        sx={{ bg: '#21262d', border: '1px solid #30363d', color: '#e6edf3' }}
+                                      >
+                                        <IssueOpenedIcon size={16} className="text-[#3fb950] mr-1.5" />
+                                        <span>{newComment.trim() ? 'Reopen with comment' : 'Reopen issue'}</span>
+                                      </Button>
+                                    )}
                                     <Button
-                                      variant="default"
-                                      onClick={() => {
-                                        if (newComment.trim()) handleSubmitComment();
-                                        handleUpdateStatusOptimistic('closed');
+                                      variant="primary"
+                                      onClick={handleSubmitComment}
+                                      disabled={!newComment.trim() || isSubmitting}
+                                      sx={{
+                                        backgroundColor: '#238636',
+                                        color: 'white',
+                                        '&:hover:not(:disabled)': { backgroundColor: '#2ea043' }
                                       }}
-                                      sx={{ bg: '#21262d', border: '1px solid #30363d', color: '#e6edf3' }}
                                     >
-                                      <IssueClosedIcon size={16} className="text-[#a371f7] mr-1.5" />
-                                      <span>{newComment.trim() ? 'Close with comment' : 'Close issue'}</span>
+                                      Comment
                                     </Button>
-                                  )}
-                                  {!isOpenStatus && localIssue.status !== 'open' && (
-                                    <Button
-                                      variant="default"
-                                      onClick={() => {
-                                        if (newComment.trim()) handleSubmitComment();
-                                        handleUpdateStatusOptimistic('open');
-                                      }}
-                                      sx={{ bg: '#21262d', border: '1px solid #30363d', color: '#e6edf3' }}
-                                    >
-                                      <IssueOpenedIcon size={16} className="text-[#3fb950] mr-1.5" />
-                                      <span>{newComment.trim() ? 'Reopen with comment' : 'Reopen issue'}</span>
-                                    </Button>
-                                  )}
-                                  <Button
-                                    variant="primary"
-                                    onClick={handleSubmitComment}
-                                    disabled={!newComment.trim() || isSubmitting}
-                                    sx={{
-                                      backgroundColor: '#238636',
-                                      color: 'white',
-                                      '&:hover:not(:disabled)': { backgroundColor: '#2ea043' }
-                                    }}
-                                  >
-                                    Comment
-                                  </Button>
+                                  </div>
                                 </div>
                               </div>
                             </div>
                           </div>
-                        </Timeline.Body>
-                      </Timeline.Item>
-                    </Timeline>
+                        </div>
+
+                      </div>
+                    </div>
                   </div>
 
                   {/* Right Column: Sidebar */}
@@ -609,11 +621,11 @@ export function IssueDetailModal({
                             <TextInput aria-label="Filter" placeholder="Filter people" block onChange={(e) => setAssigneeFilter(e.target.value)} autoFocus size="small" />
                           </div>
                           <ActionList selectionVariant="multiple">
-                            <ActionList.Item onSelect={() => handleOptimisticUpdateIssue(localIssue.title, localIssue.content, localIssue.labels || [], localIssue.projects || [], undefined)}>
+                            <ActionList.Item onSelect={() => handleOptimisticUpdateIssue(localIssue.title || 'Untitled Issue', localIssue.content, localIssue.labels || [], localIssue.projects || [], undefined)}>
                               Clear assignees
                             </ActionList.Item>
                             {user && user.name.toLowerCase().includes(assigneeFilter.toLowerCase()) && (
-                              <ActionList.Item selected={localIssue.assignee?.id === user.id} onSelect={() => handleOptimisticUpdateIssue(localIssue.title, localIssue.content, localIssue.labels || [], localIssue.projects || [], String(user.id))}>
+                              <ActionList.Item selected={localIssue.assignee?.id === user.id} onSelect={() => handleOptimisticUpdateIssue(localIssue.title || 'Untitled Issue', localIssue.content, localIssue.labels || [], localIssue.projects || [], String(user.id))}>
                                 <ActionList.LeadingVisual><Avatar src={user.avatarUrl} /></ActionList.LeadingVisual>
                                 {user.name}
                               </ActionList.Item>
@@ -627,7 +639,7 @@ export function IssueDetailModal({
                           <span className="text-sm font-semibold text-[#e6edf3]">{localIssue.assignee.name}</span>
                         </div>
                       ) : (
-                        <span className="text-sm text-[#7d8590]">No one—<Button variant="link" size="small" onClick={() => handleOptimisticUpdateIssue(localIssue.title, localIssue.content, localIssue.labels || [], localIssue.projects || [], String(user?.id))} sx={{ px: 0, fontSize: '14px', color: '#7d8590', '&:hover': { color: '#58a6ff', textDecoration: 'none' } }}>assign yourself</Button></span>
+                        <span className="text-sm text-[#7d8590]">No one—<Button variant="link" size="small" onClick={() => handleOptimisticUpdateIssue(localIssue.title || 'Untitled Issue', localIssue.content, localIssue.labels || [], localIssue.projects || [], String(user?.id))} sx={{ px: 0, fontSize: '14px', color: '#7d8590', '&:hover': { color: '#58a6ff', textDecoration: 'none' } }}>assign yourself</Button></span>
                       ))}
                     </div>
 
@@ -669,7 +681,7 @@ export function IssueDetailModal({
                                     const newLabels = localIssue.labels?.includes(label)
                                       ? localIssue.labels.filter(l => l !== label)
                                       : [...(localIssue.labels || []), label];
-                                    handleOptimisticUpdateIssue(localIssue.title, localIssue.content, newLabels, localIssue.projects || [], localIssue.assignee?.id);
+                                    handleOptimisticUpdateIssue(localIssue.title || 'Untitled Issue', localIssue.content, newLabels, localIssue.projects || [], localIssue.assignee?.id);
                                   }}
                                 >
                                   <ActionList.LeadingVisual>
@@ -737,7 +749,7 @@ export function IssueDetailModal({
                                     const newProjects = localIssue.projects?.includes(project.id)
                                       ? localIssue.projects.filter(p => p !== project.id)
                                       : [...(localIssue.projects || []), project.id];
-                                    handleOptimisticUpdateIssue(localIssue.title, localIssue.content, localIssue.labels || [], newProjects, localIssue.assignee?.id);
+                                    handleOptimisticUpdateIssue(localIssue.title || 'Untitled Issue', localIssue.content, localIssue.labels || [], newProjects, localIssue.assignee?.id);
                                   }}
                                 >
                                   <ActionList.LeadingVisual><div className="w-3 h-3 bg-[#6e7681] rounded-sm" /></ActionList.LeadingVisual>
@@ -957,9 +969,14 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
     
     try {
       await onUpdateComment(localComment.id, editContent);
-    } catch (e) {
+    } catch (error: any) {
       setLocalComment(prev);
-      toast.error('Failed to update comment');
+      const errorMsg = error?.message || '';
+      if (errorMsg.includes('currentComment')) {
+        toast.error('Developer Error: "currentComment" is not defined in the parent component. Please check your parent file\'s onUpdateComment handler.');
+      } else {
+        toast.error(errorMsg || 'Failed to update comment');
+      }
     }
   };
 
