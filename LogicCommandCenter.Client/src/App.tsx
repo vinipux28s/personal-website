@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { Github, Linkedin, Mail, Code2, Layers, Sparkles, Download, Calendar, Clock, Zap } from 'lucide-react';
 import { Toaster } from 'sonner';
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ParticleMesh } from './components/ui/ParticleMesh';
 import { AchievementVault } from './components/features/dashboard/AchievementVault';
 import { ProjectsSection } from './components/features/projects/ProjectSlider';
@@ -25,23 +25,73 @@ const techStack = [
   { name: 'Azure', icon: <VscAzure className="w-4 h-4" />, color: '#0078D4' },
 ];
 
+const tocSections = [
+  { id: 'about', label: 'About' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'achievements', label: 'Vault' },
+  { id: 'contact', label: 'Contact' },
+] as const;
+
+const sectionContainerClass = 'container mx-auto w-full max-w-7xl px-4 md:px-6 lg:px-8 xl:pr-20 2xl:pr-24';
+
 export default function App() {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isQuickContactOpen, setIsQuickContactOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState<(typeof tocSections)[number]['id']>('about');
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const systemStatusRef = useRef<{ toggleSidebar: () => void }>(null);
 
   const { isGlowing, currentElementIndex, contactElementIds, particles, lightningBolts } = useContactGlow();
 
-  const scrollToContact = () => {
-    const contactSection = document.getElementById('contact');
-    if (contactSection) {
-      contactSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  useEffect(() => {
+    const root = scrollContainerRef.current;
+    if (!root) {
+      return;
     }
+
+    const sections = tocSections
+      .map(({ id }) => document.getElementById(id))
+      .filter((section): section is HTMLElement => section !== null);
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visibleSections = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+
+        if (visibleSections.length > 0) {
+          setActiveSection(visibleSections[0].target.id as (typeof tocSections)[number]['id']);
+        }
+      },
+      {
+        root,
+        threshold: [0.35, 0.5, 0.7],
+        rootMargin: '-18% 0px -18% 0px',
+      }
+    );
+
+    sections.forEach((section) => observer.observe(section));
+
+    return () => observer.disconnect();
+  }, []);
+
+  const scrollToSection = (sectionId: (typeof tocSections)[number]['id']) => {
+    const section = document.getElementById(sectionId);
+    if (!section) {
+      return;
+    }
+
+    setActiveSection(sectionId);
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const scrollToContact = () => {
+    scrollToSection('contact');
   };
 
   return (
     <AdminProvider>
-      <div className="h-screen overflow-y-scroll snap-y snap-mandatory bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif', scrollbarGutter: 'stable' }}>
+      <div ref={scrollContainerRef} className="h-screen overflow-y-scroll snap-y snap-mandatory bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif', scrollbarGutter: 'stable' }}>
             {/* Glowing particles for contact animation */}
             <GlowingParticles particles={particles} lightningBolts={lightningBolts} />
         {/* Contact Modal */}
@@ -68,11 +118,51 @@ export default function App() {
         {/* System Status Sidebar */}
         <SystemStatus ref={systemStatusRef} />
 
+        {/* Section TOC */}
+        <div className="pointer-events-none fixed right-10 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:right-14">
+          <motion.nav
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.35 }}
+            aria-label="Section navigation"
+            className="pointer-events-auto"
+          >
+            <div className="space-y-4">
+              {tocSections.map((section) => {
+                const isActive = activeSection === section.id;
+
+                return (
+                  <button
+                    key={section.id}
+                    type="button"
+                    onClick={() => scrollToSection(section.id)}
+                    aria-current={isActive ? 'true' : undefined}
+                    className="group relative flex items-center justify-end gap-3 bg-transparent text-right"
+                  >
+                    <span
+                      className={`text-[11px] font-semibold uppercase tracking-[0.28em] transition-colors duration-300 ${
+                        isActive ? 'text-white' : 'text-white/35 group-hover:text-white/70'
+                      }`}
+                    >
+                      {section.label}
+                    </span>
+                    <span
+                      className={`relative z-10 block h-px transition-all duration-300 ${
+                        isActive ? 'w-14 bg-[#66b3ff]' : 'w-8 bg-white/20 group-hover:w-12 group-hover:bg-white/45'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </motion.nav>
+        </div>
+
         {/* Hero Section - Compact Bento Grid */}
-        <section className="relative min-h-screen flex items-center justify-center overflow-hidden border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
+        <section id="about" className="relative min-h-screen flex items-center justify-center overflow-hidden border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
           <ParticleMesh />
 
-          <div className="relative z-10 container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
+          <div className={`relative z-10 ${sectionContainerClass}`}>
             {/* Main Bento Grid - More Compact */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-4">
 
@@ -92,7 +182,7 @@ export default function App() {
                       <img
                         src="/profile_pic.jpg"
                         alt="Oleksandr Vinichenko"
-                        className="w-full h-full object-cover relative z-10"
+                        className="w-full h-full object-cover scale-100 relative z-10"
                         onError={(e) => {
                           e.currentTarget.style.display = 'none';
                         }}
@@ -307,7 +397,7 @@ export default function App() {
 
         {/* Projects Section */}
         <section id="projects" className="relative min-h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden py-12 sm:py-16 md:py-10">
-          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
+          <div className={sectionContainerClass}>
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -333,15 +423,15 @@ export default function App() {
         </section>
 
         {/* Achievement Vault Section */}
-        <section className="relative min-h-screen flex items-center border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
-          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full">
+        <section id="achievements" className="relative min-h-screen flex items-center border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
+          <div className={sectionContainerClass}>
             <AchievementVault />
           </div>
         </section>
 
         {/* Footer */}
         <footer id="contact" className="border-t border-white/5 min-h-screen flex flex-col justify-between snap-start snap-always py-16 sm:py-20 md:py-12">
-          <div className="container mx-auto px-4 md:px-6 lg:px-8 max-w-7xl w-full flex-1 flex flex-col justify-between">
+          <div className={`${sectionContainerClass} flex-1 flex flex-col justify-between`}>
 
             {/* Feedback Section */}
             <div className="w-full mb-12">
