@@ -1363,19 +1363,29 @@ export function FeedbackSection() {
                   />
                   <Text className="text-sm font-medium text-[var(--fgColor-default)]">{user.name}</Text>
                 </ActionMenu.Button>
-                <ActionMenu.Overlay width="auto">
-                  <ActionList>
-                    <ActionList.Item disabled>
-                      Signed in as <strong>{user.name}</strong>
-                    </ActionList.Item>
-                    <ActionList.Divider />
-                    <ActionList.Item variant="danger" onSelect={logout}>
-                      <ActionList.LeadingVisual>
-                        <SignOutIcon size={16} />
-                      </ActionList.LeadingVisual>
-                      Sign out
-                    </ActionList.Item>
-                  </ActionList>
+                <ActionMenu.Overlay width="small">
+                  <div className="min-w-[220px] overflow-hidden rounded-xl border border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-overlay)] shadow-xl">
+                    <div className="flex items-center gap-3 border-b border-[var(--borderColor-muted)] px-4 py-3">
+                      <Avatar
+                        src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
+                        alt={user.name}
+                        size={32}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs text-[var(--fgColor-muted)]">Signed in as</div>
+                        <div className="truncate text-sm font-semibold text-[var(--fgColor-default)]">{user.name}</div>
+                      </div>
+                    </div>
+
+                    <ActionList selectionVariant="none">
+                      <ActionList.Item variant="danger" onSelect={logout}>
+                        <ActionList.LeadingVisual>
+                          <SignOutIcon size={16} />
+                        </ActionList.LeadingVisual>
+                        Sign out
+                      </ActionList.Item>
+                    </ActionList>
+                  </div>
                 </ActionMenu.Overlay>
               </ActionMenu>
             )}
