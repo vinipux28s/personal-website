@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { formatDistanceToNow } from 'date-fns';
-import type { Comment, CommentLabel, IssueTimelineEvent } from '../../../types/guestbook';
+import type { Comment, CommentLabel, IssueTimelineEvent, User as IssueUser } from '../../../types/guestbook';
 import { useAuth } from '../../../context/AuthContext';
 import { toast } from 'sonner';
 import { MarkdownEditor } from './MarkdownEditor';
@@ -40,6 +40,7 @@ import {
 
 interface IssueDetailModalProps {
   issue: Comment;
+  availableAssignees?: IssueUser[];
   isOpen: boolean;
   onClose: () => void;
   onAddComment: (content: string, parentId?: number) => Promise<void>;
@@ -74,6 +75,7 @@ const flattenReplies = (comments: Comment[], depth = 0): TimelineCommentEntry[] 
 
 export function IssueDetailModal({
   issue,
+  availableAssignees = [],
   isOpen,
   onClose,
   onAddComment,
@@ -91,6 +93,10 @@ export function IssueDetailModal({
   );
   const canChangeIssueStatus = Boolean(user?.isAdmin);
   const canPinIssue = Boolean(user?.isAdmin);
+  const filteredAssignees = availableAssignees
+    .filter((assignee, index, all) => all.findIndex((candidate) => candidate.id === assignee.id) === index)
+    .filter((assignee) => assignee.name.toLowerCase().includes(assigneeFilter.toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name));
   
   // OPTIMISTIC UI: Local state to represent the issue instantly
   const [localIssue, setLocalIssue] = useState<Comment>(issue);
@@ -652,12 +658,21 @@ export function IssueDetailModal({
                             <ActionList.Item onSelect={() => handleOptimisticUpdateIssue(localIssue.title || 'Untitled Issue', localIssue.content, localIssue.labels || [], localIssue.projects || [], undefined)}>
                               Clear assignees
                             </ActionList.Item>
-                            {user && user.name.toLowerCase().includes(assigneeFilter.toLowerCase()) && (
-                              <ActionList.Item selected={localIssue.assignee?.id === user.id} onSelect={() => handleOptimisticUpdateIssue(localIssue.title || 'Untitled Issue', localIssue.content, localIssue.labels || [], localIssue.projects || [], String(user.id))}>
-                                <ActionList.LeadingVisual><Avatar src={user.avatarUrl} /></ActionList.LeadingVisual>
-                                {user.name}
+                            {filteredAssignees.length === 0 && (
+                              <ActionList.Item disabled>
+                                No assignees found
                               </ActionList.Item>
                             )}
+                            {filteredAssignees.map((assignee) => (
+                              <ActionList.Item
+                                key={assignee.id}
+                                selected={localIssue.assignee?.id === assignee.id}
+                                onSelect={() => handleOptimisticUpdateIssue(localIssue.title || 'Untitled Issue', localIssue.content, localIssue.labels || [], localIssue.projects || [], String(assignee.id))}
+                              >
+                                <ActionList.LeadingVisual><Avatar src={assignee.avatarUrl} /></ActionList.LeadingVisual>
+                                {assignee.name}
+                              </ActionList.Item>
+                            ))}
                           </ActionList>
                         </ActionMenu.Overlay>
                       </ActionMenu> : null}

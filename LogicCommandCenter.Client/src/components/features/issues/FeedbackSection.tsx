@@ -173,6 +173,15 @@ const mergeNestedComment = (comments: Comment[], updatedComment: Comment): Comme
     return comment;
   });
 
+const collectAvailableAssignees = (comments: Comment[], currentUser?: Comment['user']) =>
+  [
+    ...(currentUser ? [currentUser] : []),
+    ...comments.flatMap((comment) => [comment.user, comment.assignee].filter(Boolean)),
+  ]
+    .filter((assignee): assignee is NonNullable<Comment['user']> => Boolean(assignee))
+    .filter((assignee, index, all) => all.findIndex((candidate) => candidate.id === assignee.id) === index)
+    .sort((a, b) => a.name.localeCompare(b.name));
+
 export function FeedbackSection() {
   const { isAdmin } = useAdmin();
   const { user, login, logout, token } = useAuth();
@@ -229,6 +238,7 @@ export function FeedbackSection() {
   const { comments, setComments } = useGuestbookHub({
     autoConnect: true,
   });
+  const availableAssignees = collectAvailableAssignees(comments, user ?? undefined);
 
   const setSelectedIssue = (issue: Comment | null) => {
     setSelectedIssueState(issue);
@@ -2060,6 +2070,7 @@ export function FeedbackSection() {
             {selectedIssue && (
               <IssueDetailModal
                 issue={selectedIssue}
+                availableAssignees={availableAssignees}
                 isOpen={!!selectedIssue}
                 onClose={closeSelectedIssueModal}
                 onAddComment={handleModalComment}
