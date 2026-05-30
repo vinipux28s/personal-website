@@ -173,12 +173,17 @@ const mergeNestedComment = (comments: Comment[], updatedComment: Comment): Comme
     return comment;
   });
 
+const MAIN_ASSIGNABLE_ACCOUNT = 'vinipux28';
+const isMainAssignableUser = (user?: Comment['user'] | Comment['assignee'] | null) =>
+  Boolean(user && user.name.toLowerCase() === MAIN_ASSIGNABLE_ACCOUNT);
+
 const collectAvailableAssignees = (comments: Comment[], currentUser?: Comment['user']) =>
   [
     ...(currentUser ? [currentUser] : []),
     ...comments.flatMap((comment) => [comment.user, comment.assignee].filter(Boolean)),
   ]
     .filter((assignee): assignee is NonNullable<Comment['user']> => Boolean(assignee))
+    .filter((assignee) => isMainAssignableUser(assignee))
     .filter((assignee, index, all) => all.findIndex((candidate) => candidate.id === assignee.id) === index)
     .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -2070,7 +2075,6 @@ export function FeedbackSection() {
             {selectedIssue && (
               <IssueDetailModal
                 issue={selectedIssue}
-                availableAssignees={availableAssignees}
                 isOpen={!!selectedIssue}
                 onClose={closeSelectedIssueModal}
                 onAddComment={handleModalComment}
@@ -2141,6 +2145,7 @@ function CreateIssueModal({
   const availableAssignees = comments
     .map((comment) => comment.assignee)
     .filter((assignee): assignee is NonNullable<Comment['assignee']> => Boolean(assignee))
+    .filter((assignee) => isMainAssignableUser(assignee))
     .filter((assignee, index, all) => all.findIndex((candidate) => candidate.id === assignee.id) === index)
     .filter((assignee) => assignee.name.toLowerCase().includes(assigneeFilter.toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -2589,7 +2594,7 @@ function CommentCard({
               {comment.projects && comment.projects.length > 0 && (
                  <div className="flex items-center gap-1.5 ml-2 pl-2 border-l border-[#30363d]">
                     <div className="w-3 h-3 bg-[#6e7681] rounded-sm flex-shrink-0" />
-                    <span className="truncate max-w-[150px]">{comment.projects.join(', ')}</span>
+                    <span className="truncate max-w-[150px]">{comment.projects.length === 1 ? comment.projects[0] : comment.projects.join(', ').substring(2)}</span>
                  </div>
               )}
             </div>
