@@ -174,17 +174,14 @@ const mergeNestedComment = (comments: Comment[], updatedComment: Comment): Comme
   });
 
 type AssignableUserLike = Pick<Comment['user'], 'id' | 'name' | 'avatarUrl' | 'isAdmin'>;
-const isMainAssignableUser = (user?: AssignableUserLike | null) => Boolean(user?.isAdmin);
+const MAIN_ASSIGNABLE_USER: NonNullable<Comment['assignee']> = {
+  id: 'cb562508-d7b9-4e82-ae35-6bb73e15791d',
+  name: 'vinipux28',
+  avatarUrl: 'https://avatars.githubusercontent.com/u/180724887?v=4',
+  isAdmin: true,
+};
 
-const collectAvailableAssignees = (comments: Comment[], currentUser?: AssignableUserLike) =>
-  [
-    ...(currentUser && isMainAssignableUser(currentUser) ? [currentUser] : []),
-    ...comments.flatMap((comment) => [comment.user, comment.assignee].filter(Boolean)),
-  ]
-    .filter((assignee): assignee is NonNullable<Comment['user']> => Boolean(assignee))
-    .filter((assignee) => isMainAssignableUser(assignee))
-    .filter((assignee, index, all) => all.findIndex((candidate) => candidate.id === assignee.id) === index)
-    .sort((a, b) => a.name.localeCompare(b.name));
+const collectAvailableAssignees = (_comments: Comment[], _currentUser?: AssignableUserLike) => [MAIN_ASSIGNABLE_USER];
 
 export function FeedbackSection() {
   const { isAdmin } = useAdmin();
@@ -1298,11 +1295,11 @@ export function FeedbackSection() {
                               {selectedAssigneeId ? (
                                 <div className="flex items-center gap-2">
                                   <Avatar 
-                                    src={comments.find(c => c.assignee?.id === selectedAssigneeId)?.assignee?.avatarUrl || ""} 
+                                    src={selectedAssigneeId === MAIN_ASSIGNABLE_USER.id ? MAIN_ASSIGNABLE_USER.avatarUrl : ''} 
                                     size={20} 
                                   />
                                   <Text sx={{ fontSize: '14px', color: '#e6edf3' }}>
-                                    {comments.find(c => c.assignee?.id === selectedAssigneeId)?.assignee?.name || 'Selected User'}
+                                    {selectedAssigneeId === MAIN_ASSIGNABLE_USER.id ? MAIN_ASSIGNABLE_USER.name : 'Selected User'}
                                   </Text>
                                 </div>
                               ) : (
@@ -2140,14 +2137,10 @@ function CreateIssueModal({
 
   if (!isOpen) return null;
 
-  const selectedAssignee = comments.find((comment) => comment.assignee?.id === selectedAssigneeId)?.assignee;
-  const availableAssignees = comments
-    .map((comment) => comment.assignee)
-    .filter((assignee): assignee is NonNullable<Comment['assignee']> => Boolean(assignee))
-    .filter((assignee) => isMainAssignableUser(assignee))
-    .filter((assignee, index, all) => all.findIndex((candidate) => candidate.id === assignee.id) === index)
-    .filter((assignee) => assignee.name.toLowerCase().includes(assigneeFilter.toLowerCase()))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const selectedAssignee = selectedAssigneeId === MAIN_ASSIGNABLE_USER.id ? MAIN_ASSIGNABLE_USER : undefined;
+  const availableAssignees = [MAIN_ASSIGNABLE_USER].filter((assignee) =>
+    assignee.name.toLowerCase().includes(assigneeFilter.toLowerCase())
+  );
   const availableProjects = projectsData.filter((project) =>
     project.title.toLowerCase().includes(projectFilter.toLowerCase())
   );
