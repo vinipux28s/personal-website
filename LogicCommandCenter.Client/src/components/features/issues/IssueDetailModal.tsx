@@ -38,9 +38,15 @@ import {
   GearIcon,
 } from '@primer/octicons-react';
 
+const MAIN_ASSIGNABLE_USER: IssueUser = {
+  id: 'cb562508-d7b9-4e82-ae35-6bb73e15791d',
+  name: 'vinipux28',
+  avatarUrl: 'https://avatars.githubusercontent.com/u/180724887?v=4',
+  isAdmin: true,
+};
+
 interface IssueDetailModalProps {
   issue: Comment;
-  availableAssignees?: IssueUser[];
   isOpen: boolean;
   onClose: () => void;
   onAddComment: (content: string, parentId?: number) => Promise<void>;
@@ -75,7 +81,6 @@ const flattenReplies = (comments: Comment[], depth = 0): TimelineCommentEntry[] 
 
 export function IssueDetailModal({
   issue,
-  availableAssignees = [],
   isOpen,
   onClose,
   onAddComment,
@@ -93,8 +98,7 @@ export function IssueDetailModal({
   );
   const canChangeIssueStatus = Boolean(user?.isAdmin);
   const canPinIssue = Boolean(user?.isAdmin);
-  const filteredAssignees = availableAssignees
-    .filter((assignee, index, all) => all.findIndex((candidate) => candidate.id === assignee.id) === index)
+  const filteredAssignees = [MAIN_ASSIGNABLE_USER]
     .filter((assignee) => assignee.name.toLowerCase().includes(assigneeFilter.toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name));
   
