@@ -13,7 +13,7 @@ import { ContactModal } from './components/features/contact/ContactModal';
 import { QuickContactModal } from './components/features/contact/QuickContactModal';
 import { ExperienceEducation } from './components/features/background/ExperienceEducation';
 import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContactGlow';
-import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker } from 'react-icons/si';
+import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker, SiGooglecloud, SiCplusplus, SiPython, SiLinux } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
 
 // Tech stack with real icons
@@ -24,6 +24,10 @@ const techStack = [
   { name: 'PostgreSQL', icon: <SiPostgresql className="w-4 h-4" />, color: '#336791' },
   { name: 'Docker', icon: <SiDocker className="w-4 h-4" />, color: '#2496ED' },
   { name: 'Azure', icon: <VscAzure className="w-4 h-4" />, color: '#0078D4' },
+  { name: 'Google Cloud', icon: <SiGooglecloud className="w-4 h-4" />, color: '#4285F4' },
+  { name: 'C++', icon: <SiCplusplus className="w-4 h-4" />, color: '#00599C' },
+  { name: 'Python', icon: <SiPython className="w-4 h-4" />, color: '#3776AB' },
+  { name: 'Linux', icon: <SiLinux className="w-4 h-4" />, color: '#FCC624' },
 ];
 
 const tocSections = [
@@ -356,7 +360,7 @@ export default function App() {
                   <Sparkles className="h-3.5 w-3.5 text-[#0070f3]" />
                   <span className="text-[10px] text-gray-400 uppercase tracking-wider">Tech Stack</span>
                 </div>
-                <div className="flex flex-wrap gap-1.5 mb-3">
+                <div className="flex flex-wrap gap-1.5">
                   {techStack.map((tech, index) => (
                     <motion.div
                       key={tech.name}
@@ -382,7 +386,7 @@ export default function App() {
                   ))}
                 </div>
 
-                {/* Highlights Row */}
+                {false && (
                 <div className="flex gap-2 pt-2.5 border-t border-white/5">
                   <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20">
                     <span className="text-base">🏅</span>
@@ -399,6 +403,7 @@ export default function App() {
                     </div>
                   </div>
                 </div>
+                )}
               </motion.div>
 
             </div>
