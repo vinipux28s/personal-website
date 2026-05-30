@@ -626,6 +626,7 @@ export function FeedbackSection() {
 
   const handleUpdateIssue = async (commentId: number, title: string, content: string, labels: CommentLabel[], projects: string[], assigneeId?: string) => {
     try {
+      const currentIssue = comments.find((comment) => comment.id === commentId) ?? selectedIssue ?? undefined;
       const payload: UpdateCommentRequest = {
         title,
         content,
@@ -650,7 +651,7 @@ export function FeedbackSection() {
       }
 
       const updatedComment = await response.json();
-      const mergedComment = mergeCommentState(currentComment, updatedComment);
+      const mergedComment = mergeCommentState(currentIssue, updatedComment);
 
       setComments(prev => mergeCommentCollection(prev, mergedComment));
 
