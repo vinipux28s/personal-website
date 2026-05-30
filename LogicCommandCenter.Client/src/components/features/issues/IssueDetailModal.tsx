@@ -1,17 +1,17 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { formatDistanceToNow } from 'date-fns';
 import type { Comment, CommentLabel } from '../../../types/guestbook';
 import { useAuth } from '../../../context/AuthContext';
 import { toast } from 'sonner';
-import { LabelSelector } from './selectors/LabelSelector';
-import { ProjectSelector } from './selectors/ProjectSelector';
-import { AssigneeSelector } from './selectors/AssigneeSelector';
 import { MarkdownEditor } from './MarkdownEditor';
+import { IssueMarkdown } from './IssueMarkdown';
 import { LABEL_CONFIG } from '../../../types/guestbook';
 import { projectsData } from '../projects/ProjectSlider';
+import './github-dark-theme.css';
+import { isAdminAuthor } from './admin-utils';
+import { OwnerBadge } from './components/OwnerBadge';
+import { LabelBadge, getLabelHexColor } from './components/LabelBadge';
 
 // Primer React imports
 import {
@@ -27,23 +27,17 @@ import {
   Text,
   Timeline,
   StateLabel,
-  UnderlineNav,
 } from '@primer/react';
 import {
   XIcon,
   IssueOpenedIcon,
   IssueClosedIcon,
+  PinIcon,
   SmileyIcon,
   KebabHorizontalIcon,
   PencilIcon,
-  TrashIcon,
-  PinIcon,
-  PersonIcon,
   GearIcon,
-  CheckIcon,
-  SearchIcon,
 } from '@primer/octicons-react';
-import '../../../styles/primer-scoped.scss';
 
 interface IssueDetailModalProps {
   issue: Comment;
@@ -53,6 +47,7 @@ interface IssueDetailModalProps {
   onReact: (commentId: number, emoji: string) => Promise<void>;
   onUpdateStatus?: (status: string) => Promise<void>;
   onUpdateIssue?: (title: string, content: string, labels: CommentLabel[], projects: string[], assigneeId?: string) => Promise<void>;
+  onUpdateComment?: (commentId: number, content: string) => Promise<void>;
   onDeleteIssue?: () => Promise<void>;
   onDeleteComment?: (commentId: number) => Promise<void>;
   onTogglePin?: () => Promise<void>;
@@ -66,18 +61,21 @@ export function IssueDetailModal({
   onReact,
   onUpdateStatus,
   onUpdateIssue,
+  onUpdateComment,
   onDeleteIssue,
   onDeleteComment,
   onTogglePin
 }: IssueDetailModalProps) {
   const { user } = useAuth();
+  
+  // OPTIMISTIC UI: Local state to represent the issue instantly
+  const [localIssue, setLocalIssue] = useState<Comment>(issue);
+
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Inline editing states
   const [isEditingTitle, setIsEditingTitle] = useState(false);
-  const [editingSidebar, setEditingSidebar] = useState<'status' | null>(null);
-
   const [editTitle, setEditTitle] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState('');
   const [labelFilter, setLabelFilter] = useState('');
@@ -85,48 +83,101 @@ export function IssueDetailModal({
   const [sidebarTab, setSidebarTab] = useState<'write' | 'preview'>('write');
   const modalRef = useRef<HTMLDivElement>(null);
 
+  // OPTIMISTIC UI: Smart Sync with Parent Prop
   useEffect(() => {
-    // Initialize title with issue title or inferred title
-    const inferredTitle = issue.title || issue.content.split('\n')[0].replace(/^Title:\s*/i, '') || 'Untitled Issue';
-    setEditTitle(issue.title || inferredTitle);
-  }, [issue]);
-
-  const handleUpdateTitle = async () => {
-    if (!onUpdateIssue) return;
-    if (editTitle === issue.title) {
-      setIsEditingTitle(false);
-      return;
+    setLocalIssue(prev => ({
+      ...issue,
+      // Shield against the backend partial-return bug where it sends empty arrays
+      replies: (issue.replies && issue.replies.length > 0) ? issue.replies : prev.replies,
+      reactions: (issue.reactions && issue.reactions.length > 0) ? issue.reactions : prev.reactions,
+    }));
+    
+    if (!isEditingTitle) {
+      const inferredTitle = issue.title || issue.content.split('\n')[0].replace(/^Title:\s*/i, '') || 'Untitled Issue';
+      setEditTitle(issue.title || inferredTitle);
     }
+  }, [issue, isEditingTitle]);
 
+  // OPTIMISTIC UI: Metadata Handler
+  const handleOptimisticUpdateIssue = async (title: string, content: string, labels: CommentLabel[], projects: string[], assigneeId?: string) => {
+    if (!onUpdateIssue) return;
+
+    // 1. Save state for rollback
+    const previousIssue = { ...localIssue };
+
+    // 2. Predict Assignee Object
+    let optimisticAssignee = previousIssue.assignee;
+    if (assigneeId === undefined) optimisticAssignee = undefined;
+    else if (assigneeId === user?.id) optimisticAssignee = user as any;
+
+    // 3. Apply Update Locally Immediately
+    setLocalIssue(prev => ({
+      ...prev,
+      title,
+      content,
+      labels,
+      projects,
+      assignee: optimisticAssignee
+    }));
+
+    // 4. Send Network Request
     try {
-      await onUpdateIssue(
-        editTitle,
-        issue.content,
-        issue.labels || [],
-        issue.projects || [],
-        issue.assignee?.id
-      );
-      setIsEditingTitle(false);
-      // toast.success('Title updated');
+      await onUpdateIssue(title, content, labels, projects, assigneeId);
     } catch (error) {
-      toast.error('Failed to update title');
+      setLocalIssue(previousIssue); // Rollback on failure
+      toast.error('Failed to update issue');
     }
   };
 
-  const handleUpdateDescription = async (_commentId: number, content: string) => {
+  const handleUpdateTitle = async () => {
     if (!onUpdateIssue) return;
+    if (editTitle === localIssue.title) {
+      setIsEditingTitle(false);
+      return;
+    }
+    
+    setIsEditingTitle(false);
+    await handleOptimisticUpdateIssue(
+      editTitle,
+      localIssue.content,
+      localIssue.labels || [],
+      localIssue.projects || [],
+      localIssue.assignee?.id
+    );
+  };
+
+  const handleUpdateDescription = async (_commentId: number, content: string) => {
+    await handleOptimisticUpdateIssue(
+      localIssue.title,
+      content,
+      localIssue.labels || [],
+      localIssue.projects || [],
+      localIssue.assignee?.id
+    );
+  };
+
+  const handleUpdateStatusOptimistic = async (status: string) => {
+    if (!onUpdateStatus) return;
+    const prev = { ...localIssue };
+    setLocalIssue(p => ({ ...p, status }));
     try {
-      await onUpdateIssue(
-        issue.title,
-        content,
-        issue.labels || [],
-        issue.projects || [],
-        issue.assignee?.id
-      );
-      // toast.success('Description updated');
+      await onUpdateStatus(status);
     } catch (error) {
-      toast.error('Failed to update description');
-      throw error; // Propagate to CommentItem to keep edit mode if failed
+      setLocalIssue(prev);
+      toast.error('Failed to update status');
+    }
+  };
+
+  const handleTogglePinOptimistic = async () => {
+    if (!onTogglePin) return;
+    const previousPinned = localIssue.isPinned;
+    setLocalIssue((prev) => ({ ...prev, isPinned: !prev.isPinned }));
+
+    try {
+      await onTogglePin();
+    } catch (error) {
+      setLocalIssue((prev) => ({ ...prev, isPinned: previousPinned }));
+      toast.error('Failed to update pin status');
     }
   };
 
@@ -139,20 +190,12 @@ export function IssueDetailModal({
     return () => window.removeEventListener('keydown', handleEsc);
   }, [onClose]);
 
-  // Close on click outside
-  const handleBackdropClick = (e: React.MouseEvent) => {
-    if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
-      onClose();
-    }
-  };
-
   const handleSubmitComment = async () => {
     if (!newComment.trim()) return;
     setIsSubmitting(true);
     try {
-      await onAddComment(newComment, issue.id);
+      await onAddComment(newComment, localIssue.id);
       setNewComment('');
-      // toast.success('Comment added');
     } catch (error) {
       toast.error('Failed to add comment');
     } finally {
@@ -162,398 +205,514 @@ export function IssueDetailModal({
 
   if (!isOpen) return null;
 
-  const isOpenStatus = issue.status === 'open';
-  const createdDate = new Date(issue.createdAt);
+  const isOpenStatus = localIssue.status === 'open';
+  const createdDate = new Date(localIssue.createdAt);
+  const issueAuthoredByAdmin = isAdminAuthor(localIssue);
+  const canManageMetadata = Boolean(user && ((localIssue.user?.id && String(user.id).toLowerCase() === String(localIssue.user.id).toLowerCase()) || user.isAdmin));
 
   return (
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
       <BaseStyles>
-        <div className="primer-wrapper">
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto" onClick={handleBackdropClick}>
-          <motion.div
-            ref={modalRef}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="bg-[#0d1117] w-full max-w-7xl rounded-lg border border-[#30363d] shadow-2xl flex flex-col max-h-[95vh] overflow-hidden"
-          >
-            {/* Header - Exact GitHub Issue Header */}
-            <div className="px-8 pt-6 pb-0 bg-[#0d1117] flex-shrink-0 z-10">
-              <div className="flex justify-between items-start gap-4 mb-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-2 flex-wrap">
-                    {isEditingTitle ? (
-                      <div className="flex items-center gap-2 w-full">
-                        <TextInput
-                          value={editTitle}
-                          onChange={(e) => setEditTitle(e.target.value)}
-                          onBlur={handleUpdateTitle}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleUpdateTitle();
-                          }}
+        <div className="primer-wrapper github-issues-app feedback-ui">
+          <div className="fixed inset-0 z-50">
+            <div
+              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onClose();
+              }}
+            />
+            <div className="relative flex h-full items-center justify-center overflow-y-auto p-4">
+              <motion.div
+                ref={modalRef}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="feedback-modal-card flex max-h-[95vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px]"
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
+              >
+              {/* Header */}
+              <div className="feedback-modal-header z-10 flex-shrink-0 px-8 pb-0 pt-6">
+                <div className="flex justify-between items-start gap-4 mb-4">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-2 flex-wrap">
+                      {isEditingTitle ? (
+                        <div className="flex items-center gap-2 w-full">
+                          <TextInput
+                            value={editTitle}
+                            onChange={(e) => setEditTitle(e.target.value)}
+                            onBlur={handleUpdateTitle}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') handleUpdateTitle();
+                            }}
+                            sx={{
+                              flex: 1,
+                              fontSize: '24px',
+                              fontWeight: 600,
+                              backgroundColor: '#010409',
+                              borderColor: '#30363d',
+                              color: '#e6edf3',
+                              padding: '8px 12px',
+                            }}
+                            autoFocus
+                          />
+                        </div>
+                      ) : (
+                        <Heading
+                          as="h1"
                           sx={{
-                            flex: 1,
-                            fontSize: '24px',
-                            fontWeight: 600,
-                            backgroundColor: '#010409',
-                            borderColor: '#30363d',
+                            fontSize: '32px',
+                            fontWeight: 400,
                             color: '#e6edf3',
-                            padding: '8px 12px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif'
                           }}
-                          autoFocus
-                        />
-                      </div>
-                    ) : (
-                      <Heading
-                        as="h1"
+                        >
+                          <span className="font-semibold">{localIssue.title || 'Untitled Issue'}</span>
+                          <span className="font-light text-[#7d8590]">#{localIssue.id}</span>
+                        </Heading>
+                      )}
+                      {(user?.id === localIssue.user?.id || user?.isAdmin) && !isEditingTitle && (
+                        <Button variant="default" size="small" onClick={() => setIsEditingTitle(true)} sx={{ ml: 2, bg: '#21262d', border: '1px solid #30363d' }}>Edit</Button>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-4 text-sm text-white/45">
+                      <StateLabel
+                        status={localIssue.status === 'open' ? 'issueOpened' : 'issueClosed'}
                         sx={{
-                          fontSize: '32px',
-                          fontWeight: 400,
-                          color: '#e6edf3',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '8px',
-                          fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif'
+                          backgroundColor: localIssue.status === 'open' ? '#238636' : '#a371f7',
+                          color: 'white',
+                          borderRadius: '2em',
+                          px: 3,
+                          py: 1.5,
+                          fontSize: '14px',
+                          fontWeight: 600
                         }}
                       >
-                        <span className="font-semibold">{issue.title || 'Untitled Issue'}</span>
-                        <span className="font-light text-[#7d8590]">#{issue.id}</span>
-                      </Heading>
-                    )}
-                    {(user?.id === issue.user?.id || user?.isAdmin) && !isEditingTitle && (
-                       <Button variant="default" size="small" onClick={() => setIsEditingTitle(true)} sx={{ ml: 2, bg: '#21262d', border: '1px solid #30363d' }}>Edit</Button>
-                    )}
+                        {localIssue.status === 'open' ? <IssueOpenedIcon size={16} className="mr-1.5" /> : <IssueClosedIcon size={16} className="mr-1.5" />}
+                        {localIssue.status === 'open' ? 'Open' : 'Closed'}
+                      </StateLabel>
+                      <Text sx={{ ml: 1, color: '#7d8590', fontSize: '14px' }}>
+                        <span className="font-semibold text-[#e6edf3]">{localIssue.authorName}</span>
+                        {issueAuthoredByAdmin && <span className="ml-2"><OwnerBadge /></span>}
+                        {' '}opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })} · {localIssue.replies?.length || 0} comment{(localIssue.replies?.length || 0) !== 1 ? 's' : ''}
+                      </Text>
+                    </div>
                   </div>
-                  
-                  <div className="flex items-center gap-2 text-sm text-[#7d8590] pb-4 border-b border-[#30363d] flex-wrap">
-                     <StateLabel 
-                        status={issue.status === 'open' ? 'issueOpened' : 'issueClosed'}
-                        sx={{ 
-                            backgroundColor: issue.status === 'open' ? '#238636' : '#a371f7',
-                            color: 'white',
-                            borderRadius: '2em',
-                            px: 3,
-                            py: 1.5,
-                            fontSize: '14px',
-                            fontWeight: 600
-                        }}
-                     >
-                        {issue.status === 'open' ? <IssueOpenedIcon size={16} className="mr-1.5" /> : <IssueClosedIcon size={16} className="mr-1.5" />}
-                        {issue.status === 'open' ? 'Open' : 'Closed'}
-                     </StateLabel>
-                     <Text sx={{ ml: 1, color: '#7d8590', fontSize: '14px' }}>
-                        <span className="font-semibold text-[#e6edf3]">{issue.authorName}</span> opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })} · {issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
-                     </Text>
-                  </div>
-                </div>
-                <IconButton 
-                    icon={XIcon} 
-                    aria-label="Close" 
-                    variant="invisible" 
-                    onClick={onClose} 
-                    className="flex-shrink-0" 
-                    sx={{ color: '#7d8590', '&:hover': { color: '#c9d1d9' } }}
+                <IconButton
+                  icon={XIcon}
+                  aria-label="Close"
+                  variant="invisible"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onClose();
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex-shrink-0"
+                  sx={{
+                    color: '#7d8590',
+                      width: 40,
+                      height: 40,
+                      borderRadius: '9999px',
+                      backgroundColor: 'rgba(255,255,255,0.02)',
+                      '&:hover': { color: '#c9d1d9', backgroundColor: 'rgba(255,255,255,0.08)' }
+                  }}
                 />
               </div>
             </div>
 
-            {/* Content Body */}
-            <div className="flex-1 overflow-y-auto bg-[#0d1117]">
-               <div className="flex flex-col lg:flex-row min-h-full">
-                  
+              {/* Content Body */}
+              <div className="flex-1 overflow-y-auto">
+                <div className="flex flex-col lg:flex-row min-h-full">
+
                   {/* Left Column: Timeline */}
                   <div className="flex-1 px-4 py-4 lg:pl-10 lg:pr-6 lg:py-6 max-w-full lg:max-w-[75%] border-r border-[#30363d]">
-                     <Timeline sx={{ ml: 6 }}>
-                        {/* Original Issue Body */}
-                        <Timeline.Item>
-                           <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
-                              <Avatar src={issue.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(issue.authorName)}&background=random`} size={40} className="border border-[#30363d]" />
-                           </Timeline.Badge>
-                           <Timeline.Body sx={{ ml: -2 }}>
-                              <CommentItem 
-                                 comment={issue} 
-                                 isOriginalPost={true} 
-                                 onReact={onReact} 
-                                 currentUserId={user?.id}
-                                 showReplies={false}
-                                 onUpdateComment={
-                                    (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin))
-                                      ? handleUpdateDescription
-                                      : undefined
-                                  }
-                                  onDelete={
-                                    (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin))
-                                      ? onDeleteIssue
-                                      : undefined
-                                  }
-                               />
-                              {/* Replicating the Divider Logic from previous component but cleaner */}
-                              <div className="w-full h-[1px] bg-[#30363d] my-8" />
-                           </Timeline.Body>
+                    <Timeline sx={{ ml: 6 }}>
+                      {/* Original Issue Body */}
+                      <Timeline.Item>
+                        <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
+                          <Avatar src={localIssue.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(localIssue.authorName)}&background=random`} size={40} className="border border-[#30363d]" />
+                        </Timeline.Badge>
+                        <Timeline.Body sx={{ ml: -2 }}>
+                          <CommentItem
+                            comment={localIssue}
+                            isOriginalPost={true}
+                            onReact={onReact}
+                            currentUserId={user?.id}
+                            showReplies={false}
+                            onUpdateComment={
+                              (user && ((localIssue.user?.id && String(user.id).toLowerCase() === String(localIssue.user.id).toLowerCase()) || user.isAdmin))
+                                ? handleUpdateDescription
+                                : undefined
+                            }
+                            onDelete={
+                              (user && ((localIssue.user?.id && String(user.id).toLowerCase() === String(localIssue.user.id).toLowerCase()) || user.isAdmin))
+                                ? onDeleteIssue
+                                : undefined
+                            }
+                          />
+                          <div className="w-full h-[1px] bg-[#30363d] my-8" />
+                        </Timeline.Body>
+                      </Timeline.Item>
+
+                      {/* Comments */}
+                      {localIssue.replies?.map((reply) => (
+                        <Timeline.Item key={reply.id}>
+                          <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
+                            <Avatar src={reply.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(reply.authorName)}&background=random`} size={40} className="border border-[#30363d]" />
+                          </Timeline.Badge>
+                          <Timeline.Body sx={{ ml: -2 }}>
+                            <CommentItem
+                              comment={reply}
+                              onReact={onReact}
+                              currentUserId={user?.id}
+                              onReply={onAddComment}
+                              onUpdateComment={
+                                (user && ((reply.user?.id && String(user.id).toLowerCase() === String(reply.user.id).toLowerCase()) || user.isAdmin))
+                                  ? onUpdateComment
+                                  : undefined
+                              }
+                              onDeleteComment={onDeleteComment}
+                            />
+                          </Timeline.Body>
                         </Timeline.Item>
+                      ))}
 
-                        {/* Comments */}
-                        {issue.replies?.map((reply) => (
-                           <Timeline.Item key={reply.id}>
-                              <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
-                                 <Avatar src={reply.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(reply.authorName)}&background=random`} size={40} className="border border-[#30363d]" />
-                              </Timeline.Badge>
-                              <Timeline.Body sx={{ ml: -2 }}>
-                                 <CommentItem 
-                                    comment={reply}
-                                    onReact={onReact}
-                                    currentUserId={user?.id}
-                                    onReply={onAddComment}
-                                    onDeleteComment={onDeleteComment}
-                                 />
-                              </Timeline.Body>
-                           </Timeline.Item>
-                        ))}
-
-                        {/* New Comment Box - GitHub Style */}
-                        <Timeline.Item>
-                           <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
-                              <Avatar src={user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'Guest')}&background=random`} size={40} className="border border-[#30363d]" />
-                           </Timeline.Badge>
-                           <Timeline.Body sx={{ ml: -2 }}>
-                              <div className="border border-[#30363d] rounded-md overflow-hidden bg-[#0d1117] focus-within:border-[#1f6feb] transition-colors shadow-sm">
-                                 <div className="border-b border-[#30363d] bg-[#161b22] px-1">
-                                     <UnderlineNav aria-label="Comment editor" sx={{ borderBottom: 'none' }}>
-                                        <UnderlineNav.Item 
-                                            aria-current={sidebarTab === 'write' ? 'page' : undefined} 
-                                            onSelect={() => setSidebarTab('write')}
-                                            sx={{ fontSize: '14px', py: 2 }}
-                                        >
-                                            Write
-                                        </UnderlineNav.Item>
-                                        <UnderlineNav.Item 
-                                            aria-current={sidebarTab === 'preview' ? 'page' : undefined} 
-                                            onSelect={() => setSidebarTab('preview')}
-                                            sx={{ fontSize: '14px', py: 2 }}
-                                        >
-                                            Preview
-                                        </UnderlineNav.Item>
-                                     </UnderlineNav>
-                                 </div>
-                                 <div className="p-2">
-                                    {sidebarTab === 'write' ? (
-                                        <MarkdownEditor 
-                                            value={newComment} 
-                                            onChange={setNewComment} 
-                                            placeholder="Leave a comment" 
-                                            minHeight="150px" 
-                                            onKeyDown={(e) => {
-                                              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmitComment();
-                                           }}
-                                        />
-                                    ) : (
-                                        <div className="p-4 prose prose-invert max-w-none min-h-[150px] markdown-body">
-                                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{newComment || 'Nothing to preview'}</ReactMarkdown>
-                                        </div>
-                                    )}
-                                    <div className="flex items-center justify-between mt-2 px-2 pb-2">
-                                       <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
-                                          <SmileyIcon size={14} />
-                                          <span>Styling with Markdown is supported</span>
-                                       </div>
-                                       <div className="flex items-center gap-2">
-                                          {isOpenStatus && (
-                                             <Button 
-                                                variant="default" 
-                                                onClick={() => onUpdateStatus?.('closed')}
-                                                sx={{ bg: '#21262d', border: '1px solid #30363d', color: '#e6edf3' }}
-                                             >
-                                                <IssueClosedIcon size={16} className="text-[#a371f7] mr-1.5" />
-                                                <span>{newComment.trim() ? 'Close with comment' : 'Close issue'}</span>
-                                             </Button>
-                                          )}
-                                          {!isOpenStatus && issue.status !== 'open' && (
-                                             <Button 
-                                                variant="default" 
-                                                onClick={() => onUpdateStatus?.('open')}
-                                                sx={{ bg: '#21262d', border: '1px solid #30363d', color: '#e6edf3' }}
-                                             >
-                                                <IssueOpenedIcon size={16} className="text-[#3fb950] mr-1.5" />
-                                                <span>{newComment.trim() ? 'Reopen with comment' : 'Reopen issue'}</span>
-                                             </Button>
-                                          )}
-                                          <Button 
-                                            variant="primary" 
-                                            onClick={handleSubmitComment} 
-                                            disabled={!newComment.trim() || isSubmitting}
-                                            sx={{ 
-                                                backgroundColor: '#238636', 
-                                                color: 'white',
-                                                '&:hover:not(:disabled)': { backgroundColor: '#2ea043' }
-                                            }}
-                                          >
-                                            Comment
-                                          </Button>
-                                       </div>
-                                    </div>
-                                 </div>
+                      {/* New Comment Box */}
+                      <Timeline.Item>
+                        <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
+                          <Avatar src={user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'Guest')}&background=random`} size={40} className="border border-[#30363d]" />
+                        </Timeline.Badge>
+                        <Timeline.Body sx={{ ml: -2 }}>
+                          <div className="border border-[#30363d] rounded-md overflow-hidden bg-[#0d1117] focus-within:border-[#1f6feb] transition-colors shadow-sm">
+                            <div className="p-2">
+                              <MarkdownEditor
+                                value={newComment}
+                                onChange={setNewComment}
+                                placeholder="Leave a comment"
+                                minHeight="150px"
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmitComment();
+                                }}
+                              />
+                              <div className="flex items-center justify-between mt-2 px-2 pb-2">
+                                <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
+                                  <SmileyIcon size={14} />
+                                  <span>Styling with Markdown is supported</span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                  {isOpenStatus && (
+                                    <Button
+                                      variant="default"
+                                      onClick={() => {
+                                        if (newComment.trim()) handleSubmitComment();
+                                        handleUpdateStatusOptimistic('closed');
+                                      }}
+                                      sx={{ bg: '#21262d', border: '1px solid #30363d', color: '#e6edf3' }}
+                                    >
+                                      <IssueClosedIcon size={16} className="text-[#a371f7] mr-1.5" />
+                                      <span>{newComment.trim() ? 'Close with comment' : 'Close issue'}</span>
+                                    </Button>
+                                  )}
+                                  {!isOpenStatus && localIssue.status !== 'open' && (
+                                    <Button
+                                      variant="default"
+                                      onClick={() => {
+                                        if (newComment.trim()) handleSubmitComment();
+                                        handleUpdateStatusOptimistic('open');
+                                      }}
+                                      sx={{ bg: '#21262d', border: '1px solid #30363d', color: '#e6edf3' }}
+                                    >
+                                      <IssueOpenedIcon size={16} className="text-[#3fb950] mr-1.5" />
+                                      <span>{newComment.trim() ? 'Reopen with comment' : 'Reopen issue'}</span>
+                                    </Button>
+                                  )}
+                                  <Button
+                                    variant="primary"
+                                    onClick={handleSubmitComment}
+                                    disabled={!newComment.trim() || isSubmitting}
+                                    sx={{
+                                      backgroundColor: '#238636',
+                                      color: 'white',
+                                      '&:hover:not(:disabled)': { backgroundColor: '#2ea043' }
+                                    }}
+                                  >
+                                    Comment
+                                  </Button>
+                                </div>
                               </div>
-                           </Timeline.Body>
-                        </Timeline.Item>
-                     </Timeline>
+                            </div>
+                          </div>
+                        </Timeline.Body>
+                      </Timeline.Item>
+                    </Timeline>
                   </div>
 
-                  {/* Right Column: Sidebar - Exact GitHub Copy */}
+                  {/* Right Column: Sidebar */}
                   <div className="w-full lg:w-80 px-8 py-6 space-y-6">
-                     
-                     {/* Assignees */}
-                     <div className="border-b border-[#30363d] pb-4">
-                        <div className="flex items-center justify-between mb-2 group">
-                           <span className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Assignees</span>
-                           <ActionMenu>
-                              <ActionMenu.Anchor>
-                                 <IconButton 
-                                    icon={GearIcon} 
-                                    variant="invisible" 
-                                    size="small" 
-                                    aria-label="Manage assignees" 
-                                    sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }} 
-                                 />
-                              </ActionMenu.Anchor>
-                              <ActionMenu.Overlay width="small">
-                                 <div className="p-2 border-b border-[#30363d] bg-[#161b22]">
-                                    <TextInput aria-label="Filter" placeholder="Filter people" block onChange={(e) => setAssigneeFilter(e.target.value)} autoFocus size="small" />
-                                 </div>
-                                 <ActionList selectionVariant="multiple">
-                                   <ActionList.Item onSelect={() => onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], undefined)}>
-                                      Clear assignees
-                                   </ActionList.Item>
-                                   {user && user.name.toLowerCase().includes(assigneeFilter.toLowerCase()) && (
-                                      <ActionList.Item selected={issue.assignee?.id === user.id} onSelect={() => onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], user.id)}>
-                                         <ActionList.LeadingVisual><Avatar src={user.avatarUrl} /></ActionList.LeadingVisual>
-                                         {user.name}
-                                      </ActionList.Item>
-                                   )}
-                                 </ActionList>
-                              </ActionMenu.Overlay>
-                           </ActionMenu>
-                        </div>
-                        {issue.assignee ? (
-                           <div className="flex items-center gap-2 mt-2">
-                              <Avatar src={issue.assignee.avatarUrl} size={20} />
-                              <span className="text-sm font-semibold text-[#e6edf3]">{issue.assignee.name}</span>
-                           </div>
-                        ) : (
-                           <span className="text-sm text-[#7d8590]">No one—<Button variant="link" size="small" onClick={() => onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], user?.id)} sx={{ px: 0, fontSize: '14px', color: '#7d8590', '&:hover': { color: '#58a6ff', textDecoration: 'none' } }}>assign yourself</Button></span>
+                    <div className="border-b border-[#30363d] pb-4">
+                      <div className="mb-3 flex items-center justify-between">
+                        <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#7d8590]">Issue controls</span>
+                        {localIssue.isPinned && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/20 bg-amber-400/10 px-2 py-1 text-[11px] font-medium text-amber-200">
+                            <PinIcon size={12} />
+                            Pinned
+                          </span>
                         )}
-                     </div>
+                      </div>
 
-                     {/* Labels */}
-                     <div className="border-b border-[#30363d] pb-4">
-                        <div className="flex items-center justify-between mb-2 group">
-                           <span className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Labels</span>
-                           <ActionMenu>
-                              <ActionMenu.Anchor>
-                                 <IconButton 
-                                    icon={GearIcon} 
-                                    variant="invisible" 
-                                    size="small" 
-                                    aria-label="Manage labels" 
-                                    sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }} 
-                                 />
-                              </ActionMenu.Anchor>
-                              <ActionMenu.Overlay width="small">
-                                 <div className="p-2 border-b border-[#30363d] bg-[#161b22]">
-                                    <TextInput aria-label="Filter" placeholder="Filter labels" block onChange={(e) => setLabelFilter(e.target.value)} autoFocus size="small" />
-                                 </div>
-                                 <ActionList selectionVariant="multiple">
-                                    {(Object.keys(LABEL_CONFIG) as CommentLabel[]).filter(l => l.includes(labelFilter)).map(label => (
-                                       <ActionList.Item 
-                                          key={label}
-                                          selected={issue.labels?.includes(label)} 
-                                          onSelect={() => {
-                                             const newLabels = issue.labels?.includes(label) 
-                                                ? issue.labels.filter(l => l !== label)
-                                                : [...(issue.labels || []), label];
-                                             onUpdateIssue?.(issue.title, issue.content, newLabels, issue.projects || [], issue.assignee?.id);
-                                          }}
-                                       >
-                                          <ActionList.LeadingVisual>
-                                             <div className="w-3 h-3 rounded-full" style={{ backgroundColor: LABEL_CONFIG[label].color }} />
-                                          </ActionList.LeadingVisual>
-                                          {LABEL_CONFIG[label].label}
-                                       </ActionList.Item>
-                                    ))}
-                                 </ActionList>
-                              </ActionMenu.Overlay>
-                           </ActionMenu>
+                      <div className="space-y-2">
+                        {onUpdateStatus && (
+                          <div className="rounded-xl border border-white/5 bg-white/[0.02] p-2">
+                            <div className="mb-2 text-xs font-medium text-[#7d8590]">State</div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateStatusOptimistic('open')}
+                                className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition ${
+                                  localIssue.status === 'open'
+                                    ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-200'
+                                    : 'border-white/10 bg-transparent text-[#9da7b3] hover:border-emerald-400/25 hover:text-[#e6edf3]'
+                                }`}
+                              >
+                                <IssueOpenedIcon size={14} />
+                                Open
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateStatusOptimistic('closed')}
+                                className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition ${
+                                  localIssue.status === 'closed'
+                                    ? 'border-fuchsia-400/40 bg-fuchsia-400/15 text-fuchsia-200'
+                                    : 'border-white/10 bg-transparent text-[#9da7b3] hover:border-fuchsia-400/25 hover:text-[#e6edf3]'
+                                }`}
+                              >
+                                <IssueClosedIcon size={14} />
+                                Closed
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {onTogglePin && (
+                          <button
+                            type="button"
+                            onClick={handleTogglePinOptimistic}
+                            className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm transition ${
+                              localIssue.isPinned
+                                ? 'border-amber-400/35 bg-amber-400/10 text-amber-100 hover:bg-amber-400/15'
+                                : 'border-white/10 bg-white/[0.02] text-[#c9d1d9] hover:border-amber-400/25 hover:bg-amber-400/[0.06]'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2">
+                              <PinIcon size={14} />
+                              {localIssue.isPinned ? 'Pinned to top' : 'Pin this issue'}
+                            </span>
+                            <span className="text-xs text-[#7d8590]">{localIssue.isPinned ? 'Unpin' : 'Pin'}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Assignees */}
+                    <div className="w-full border-b border-[#30363d] pb-4 [&>div]:w-full">
+                      {canManageMetadata ? <ActionMenu>
+                        <div className="w-full group mb-2 flex items-center gap-2">
+                          <ActionMenu.Anchor>
+                            <button className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Assignees</button>
+                          </ActionMenu.Anchor>
+                          <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
+                            <ActionMenu.Anchor>
+                              <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                {localIssue.assignee ? localIssue.assignee.name : 'Edit'}
+                              </button>
+                            </ActionMenu.Anchor>
+                          </div>
                         </div>
-                         <div className="flex flex-wrap gap-1 mt-2">
-                           {issue.labels?.length ? issue.labels.map(label => (
-                              <span key={label} className="px-2 py-0.5 rounded-full text-xs font-medium border" style={{ backgroundColor: `${LABEL_CONFIG[label].color}20`, borderColor: `${LABEL_CONFIG[label].color}40`, color: LABEL_CONFIG[label].color }}>
-                                 {LABEL_CONFIG[label].label}
-                              </span>
-                           )) : (
-                              <span className="text-sm text-[#7d8590]">None yet</span>
-                           )}
-                         </div>
-                     </div>
-                     
-                     {/* Projects */}
-                     <div className="border-b border-[#30363d] pb-4">
-                        <div className="flex items-center justify-between mb-2 group">
-                           <span className="text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff] cursor-pointer">Projects</span>
-                           <ActionMenu>
-                              <ActionMenu.Anchor>
-                                 <IconButton 
-                                    icon={GearIcon} 
-                                    variant="invisible" 
-                                    size="small" 
-                                    aria-label="Manage projects" 
-                                    sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }} 
-                                 />
-                              </ActionMenu.Anchor>
-                              <ActionMenu.Overlay width="small">
-                                 <div className="p-2 border-b border-[#30363d] bg-[#161b22]">
-                                    <TextInput aria-label="Filter" placeholder="Filter projects" block onChange={(e) => setProjectFilter(e.target.value)} autoFocus size="small" />
-                                 </div>
-                                 <ActionList selectionVariant="multiple">
-                                    {projectsData.filter(p => p.title.toLowerCase().includes(projectFilter.toLowerCase())).map(project => (
-                                       <ActionList.Item 
-                                          key={project.id}
-                                          selected={issue.projects?.includes(project.id)} 
-                                          onSelect={() => {
-                                             const newProjects = issue.projects?.includes(project.id)
-                                                ? issue.projects.filter(p => p !== project.id)
-                                                : [...(issue.projects || []), project.id];
-                                             onUpdateIssue?.(issue.title, issue.content, issue.labels || [], newProjects, issue.assignee?.id);
-                                          }}
-                                       >
-                                          <ActionList.LeadingVisual><div className="w-3 h-3 bg-[#6e7681] rounded-sm" /></ActionList.LeadingVisual>
-                                          {project.title}
-                                       </ActionList.Item>
-                                    ))}
-                                 </ActionList>
-                              </ActionMenu.Overlay>
-                           </ActionMenu>
+                        <ActionMenu.Anchor>
+                          <button className="w-full mt-2 flex items-center gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
+                            {localIssue.assignee ? (
+                              <>
+                                <Avatar src={localIssue.assignee.avatarUrl} size={20} />
+                                <span className="text-sm font-semibold text-[#e6edf3]">{localIssue.assignee.name}</span>
+                              </>
+                            ) : (
+                              <span className="text-sm text-[#7d8590]">No one assigned</span>
+                            )}
+                          </button>
+                        </ActionMenu.Anchor>
+                        <ActionMenu.Overlay width="small">
+                          <div className="p-2 border-b border-[#30363d] bg-[#161b22]">
+                            <TextInput aria-label="Filter" placeholder="Filter people" block onChange={(e) => setAssigneeFilter(e.target.value)} autoFocus size="small" />
+                          </div>
+                          <ActionList selectionVariant="multiple">
+                            <ActionList.Item onSelect={() => handleOptimisticUpdateIssue(localIssue.title, localIssue.content, localIssue.labels || [], localIssue.projects || [], undefined)}>
+                              Clear assignees
+                            </ActionList.Item>
+                            {user && user.name.toLowerCase().includes(assigneeFilter.toLowerCase()) && (
+                              <ActionList.Item selected={localIssue.assignee?.id === user.id} onSelect={() => handleOptimisticUpdateIssue(localIssue.title, localIssue.content, localIssue.labels || [], localIssue.projects || [], String(user.id))}>
+                                <ActionList.LeadingVisual><Avatar src={user.avatarUrl} /></ActionList.LeadingVisual>
+                                {user.name}
+                              </ActionList.Item>
+                            )}
+                          </ActionList>
+                        </ActionMenu.Overlay>
+                      </ActionMenu> : null}
+                      {!canManageMetadata && (localIssue.assignee ? (
+                        <div className="flex items-center gap-2 mt-2">
+                          <Avatar src={localIssue.assignee.avatarUrl} size={20} />
+                          <span className="text-sm font-semibold text-[#e6edf3]">{localIssue.assignee.name}</span>
                         </div>
-                         <div className="space-y-1 mt-2">
-                           {issue.projects?.length ? issue.projects.map(pid => {
-                              const proj = projectsData.find(p => p.id === pid);
-                              const title = proj ? proj.title : pid;
-                              return (
-                                 <div key={pid} className="flex items-center gap-2 text-sm text-[#e6edf3]">
-                                     <div className="w-3 h-3 bg-[#6e7681] rounded-sm flex-shrink-0" />
-                                     <span className="truncate">{title}</span>
-                                 </div>
-                              );
-                           }) : (
-                              <span className="text-sm text-[#7d8590]">None yet</span>
-                           )}
-                         </div>
-                     </div>
+                      ) : (
+                        <span className="text-sm text-[#7d8590]">No one—<Button variant="link" size="small" onClick={() => handleOptimisticUpdateIssue(localIssue.title, localIssue.content, localIssue.labels || [], localIssue.projects || [], String(user?.id))} sx={{ px: 0, fontSize: '14px', color: '#7d8590', '&:hover': { color: '#58a6ff', textDecoration: 'none' } }}>assign yourself</Button></span>
+                      ))}
+                    </div>
+
+                    {/* Labels */}
+                    <div className="border-b border-[#30363d] pb-4 [&>div]:w-full">
+                      {canManageMetadata ? (
+                        <ActionMenu>
+                          <div className="group mb-2 flex items-center gap-2">
+                            <ActionMenu.Anchor>
+                              <button className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Labels</button>
+                            </ActionMenu.Anchor>
+                            <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
+                              <ActionMenu.Anchor>
+                                <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                  {localIssue.labels?.length ? `${localIssue.labels.length} selected` : 'Edit'}
+                                </button>
+                              </ActionMenu.Anchor>
+                            </div>
+                          </div>
+                          <ActionMenu.Anchor>
+                            <button className="mt-2 flex min-h-11 w-full flex-wrap gap-1 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
+                              {localIssue.labels?.length ? localIssue.labels.map(label => (
+                                <LabelBadge key={label} label={label} size="small" />
+                              )) : (
+                                <span className="text-sm text-[#7d8590]">None yet</span>
+                              )}
+                            </button>
+                          </ActionMenu.Anchor>
+                          <ActionMenu.Overlay width="small">
+                            <div className="p-2 border-b border-[#30363d] bg-[#161b22]">
+                              <TextInput aria-label="Filter" placeholder="Filter labels" block onChange={(e) => setLabelFilter(e.target.value)} autoFocus size="small" />
+                            </div>
+                            <ActionList selectionVariant="multiple">
+                              {(Object.keys(LABEL_CONFIG) as CommentLabel[]).filter(l => l.includes(labelFilter.toLowerCase())).map(label => (
+                                <ActionList.Item
+                                  key={label}
+                                  selected={localIssue.labels?.includes(label)}
+                                  onSelect={() => {
+                                    const newLabels = localIssue.labels?.includes(label)
+                                      ? localIssue.labels.filter(l => l !== label)
+                                      : [...(localIssue.labels || []), label];
+                                    handleOptimisticUpdateIssue(localIssue.title, localIssue.content, newLabels, localIssue.projects || [], localIssue.assignee?.id);
+                                  }}
+                                >
+                                  <ActionList.LeadingVisual>
+                                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: getLabelHexColor(label) }} />
+                                  </ActionList.LeadingVisual>
+                                  {label}
+                                </ActionList.Item>
+                              ))}
+                            </ActionList>
+                          </ActionMenu.Overlay>
+                        </ActionMenu>
+                      ) : (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {localIssue.labels?.length ? localIssue.labels.map(label => (
+                            <LabelBadge key={label} label={label} size="small" />
+                          )) : (
+                            <span className="text-sm text-[#7d8590]">None yet</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Projects */}
+                    <div className="border-b border-[#30363d] pb-4 [&>div]:w-full">
+                      {canManageMetadata ? (
+                        <ActionMenu>
+                          <div className="group mb-2 flex items-center gap-2">
+                            <ActionMenu.Anchor>
+                              <button className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Projects</button>
+                            </ActionMenu.Anchor>
+                            <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
+                              <ActionMenu.Anchor>
+                                <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                  {localIssue.projects?.filter(Boolean).length ? `${localIssue.projects.filter(Boolean).length} linked` : 'Edit'}
+                                </button>
+                              </ActionMenu.Anchor>
+                            </div>
+                          </div>
+                          <ActionMenu.Anchor>
+                            <button className="mt-2 flex min-h-11 w-full flex-col items-start gap-1 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
+                              {localIssue.projects?.filter(Boolean).length ? localIssue.projects.filter(Boolean).map(pid => {
+                                const proj = projectsData.find(p => p.id === pid);
+                                const title = proj ? proj.title : pid;
+                                return (
+                                  <span key={pid} className="flex items-center gap-2 text-sm text-[#e6edf3]">
+                                    <span className="w-3 h-3 bg-[#6e7681] rounded-sm flex-shrink-0" />
+                                    <span className="truncate">{title}</span>
+                                  </span>
+                                );
+                              }) : (
+                                <span className="text-sm text-[#7d8590]">None yet</span>
+                              )}
+                            </button>
+                          </ActionMenu.Anchor>
+                          <ActionMenu.Overlay width="small">
+                            <div className="p-2 border-b border-[#30363d] bg-[#161b22]">
+                              <TextInput aria-label="Filter" placeholder="Filter projects" block onChange={(e) => setProjectFilter(e.target.value)} autoFocus size="small" />
+                            </div>
+                            <ActionList selectionVariant="multiple">
+                              {projectsData.filter(p => p.title.toLowerCase().includes(projectFilter.toLowerCase())).map(project => (
+                                <ActionList.Item
+                                  key={project.id}
+                                  selected={localIssue.projects?.includes(project.id)}
+                                  onSelect={() => {
+                                    const newProjects = localIssue.projects?.includes(project.id)
+                                      ? localIssue.projects.filter(p => p !== project.id)
+                                      : [...(localIssue.projects || []), project.id];
+                                    handleOptimisticUpdateIssue(localIssue.title, localIssue.content, localIssue.labels || [], newProjects, localIssue.assignee?.id);
+                                  }}
+                                >
+                                  <ActionList.LeadingVisual><div className="w-3 h-3 bg-[#6e7681] rounded-sm" /></ActionList.LeadingVisual>
+                                  {project.title}
+                                </ActionList.Item>
+                              ))}
+                            </ActionList>
+                          </ActionMenu.Overlay>
+                        </ActionMenu>
+                      ) : (
+                        <div className="space-y-1 mt-2">
+                          {localIssue.projects?.length ? localIssue.projects.map(pid => {
+                            const proj = projectsData.find(p => p.id === pid);
+                            const title = proj ? proj.title : pid;
+                            return (
+                              <div key={pid} className="flex items-center gap-2 text-sm text-[#e6edf3]">
+                                <div className="w-3 h-3 bg-[#6e7681] rounded-sm flex-shrink-0" />
+                                <span className="truncate">{title}</span>
+                              </div>
+                            );
+                          }) : (
+                            <span className="text-sm text-[#7d8590]">None yet</span>
+                          )}
+                        </div>
+                      )}
+                    </div>
 
                   </div>
-               </div>
+                </div>
+              </div>
+
+              </motion.div>
             </div>
-
-          </motion.div>
-
           </div>
         </div>
       </BaseStyles>
@@ -566,10 +725,10 @@ interface CommentItemProps {
   isOriginalPost?: boolean;
   onReact: (commentId: number, emoji: string) => Promise<void>;
   onReply?: (content: string, parentId: number) => Promise<void>;
-  onEdit?: () => void; // For original post (issue description)
-  onUpdateComment?: (commentId: number, content: string) => Promise<void>; // For regular comments
+  onEdit?: () => void;
+  onUpdateComment?: (commentId: number, content: string) => Promise<void>;
   onDeleteComment?: (commentId: number) => void;
-  onDelete?: () => void; // Keep for backward compatibility or specific use cases like the main issue
+  onDelete?: () => void;
   currentUserId?: string;
   showReplies?: boolean;
   showAvatar?: boolean;
@@ -577,71 +736,146 @@ interface CommentItemProps {
 
 function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpdateComment, onDelete, onDeleteComment, currentUserId, showReplies = true, showAvatar = false }: CommentItemProps) {
   const { user } = useAuth();
+  
+  // OPTIMISTIC UI: Local state to represent the comment instantly
+  const [localComment, setLocalComment] = useState<Comment>(comment);
+
+  const authoredByAdmin = isAdminAuthor(localComment);
   const [visibleReplies, setVisibleReplies] = useState(5);
   const [isReplying, setIsReplying] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [replyContent, setReplyContent] = useState('');
-  const [editContent, setEditContent] = useState(() => {
-    if (!isOriginalPost) return comment.content;
+  
+  // OPTIMISTIC UI: Sync and protect nested fields
+  useEffect(() => {
+    setLocalComment(prev => ({
+      ...comment,
+      replies: (comment.replies && comment.replies.length > 0) ? comment.replies : prev.replies,
+      reactions: (comment.reactions && comment.reactions.length > 0) ? comment.reactions : prev.reactions,
+    }));
+  }, [comment]);
+
+  useEffect(() => {
+    if (isEditing) return;
+
+    if (!isOriginalPost) {
+      setEditContent(comment.content);
+      return;
+    }
 
     const lines = comment.content.split('\n');
-    if (lines.length === 0) return comment.content;
+    const firstLine = lines[0]?.trim() || '';
+
+    if (firstLine.startsWith('Title:')) {
+      setEditContent(lines.slice(1).join('\n').trim());
+    } else if (comment.title && firstLine.toLowerCase() === comment.title.toLowerCase()) {
+      setEditContent(lines.slice(1).join('\n').trim());
+    } else {
+      setEditContent(comment.content);
+    }
+  }, [comment, isEditing, isOriginalPost]);
+
+  const [editContent, setEditContent] = useState(() => {
+    if (!isOriginalPost) return localComment.content;
+
+    const lines = localComment.content.split('\n');
+    if (lines.length === 0) return localComment.content;
 
     const firstLine = lines[0].trim();
 
-    // Check for "Title: [Title]" format
     if (firstLine.startsWith('Title:')) {
       return lines.slice(1).join('\n').trim();
     }
 
-    // Check if first line is exactly the title
-    if (comment.title && firstLine.toLowerCase() === comment.title.toLowerCase()) {
+    if (localComment.title && firstLine.toLowerCase() === localComment.title.toLowerCase()) {
       return lines.slice(1).join('\n').trim();
     }
 
-    return comment.content;
+    return localComment.content;
   });
 
   const handleReplySubmit = async () => {
     if (!replyContent.trim() || !onReply) return;
-    await onReply(replyContent, comment.id);
+    await onReply(replyContent, localComment.id);
     setIsReplying(false);
     setReplyContent('');
   };
 
   const handleUpdateSubmit = async () => {
     if (!editContent.trim() || !onUpdateComment) return;
-    await onUpdateComment(comment.id, editContent);
+    
+    // Optimistically update comment content
+    const prev = { ...localComment };
+    setLocalComment(p => ({ ...p, content: editContent }));
     setIsEditing(false);
+    
+    try {
+      await onUpdateComment(localComment.id, editContent);
+    } catch (e) {
+      setLocalComment(prev);
+      toast.error('Failed to update comment');
+    }
   };
 
-  // Let's handle replies-to-replies (depth > 1)
-  const hasReplies = showReplies && comment.replies && comment.replies.length > 0;
+  // OPTIMISTIC UI: Reaction Handler
+  const handleOptimisticReact = async (commentId: number, emoji: string) => {
+    if (!currentUserId) return; // Need to be logged in to react
+    
+    const previousComment = { ...localComment };
 
+    // Update state immediately
+    setLocalComment(prev => {
+      const reactions = prev.reactions || [];
+      const existingReaction = reactions.find(r => r.userId === currentUserId);
+      
+      let newReactions;
+
+      if (existingReaction?.emoji === emoji) {
+        // Toggle off if clicking the exact same emoji
+        newReactions = reactions.filter(r => r.userId !== currentUserId);
+      } else {
+        // Remove any existing emoji from this user, then add the new one
+        newReactions = [
+          ...reactions.filter(r => r.userId !== currentUserId),
+          { emoji, userId: currentUserId }
+        ];
+      }
+
+      return { ...prev, reactions: newReactions };
+    });
+
+    try {
+      await onReact(commentId, emoji);
+    } catch (e) {
+      setLocalComment(previousComment); // Rollback on fail
+      toast.error('Failed to add reaction');
+    }
+  };
+
+  const hasReplies = showReplies && localComment.replies && localComment.replies.length > 0;
   const REACTION_EMOJIS = ['👍', '👎', '😄', '🎉', '😕', '❤️', '🚀', '👀'];
-
-  // Determine if user can delete
-  const canDelete = (currentUserId && ((comment.user?.id && String(currentUserId).toLowerCase() === String(comment.user.id).toLowerCase()) || comment.user?.isAdmin));
+  const canDelete = Boolean(currentUserId && ((localComment.user?.id && String(currentUserId).toLowerCase() === String(localComment.user.id).toLowerCase()) || user?.isAdmin));
+  const canEditComment = Boolean(onUpdateComment && currentUserId && ((localComment.user?.id && String(currentUserId).toLowerCase() === String(localComment.user.id).toLowerCase()) || user?.isAdmin));
 
   const handleDelete = () => {
     if (onDelete) {
       onDelete();
     } else if (onDeleteComment) {
-      onDeleteComment(comment.id);
+      onDeleteComment(localComment.id);
     }
   };
 
   return (
     <div className="group relative w-full">
       <div className={`relative ${!isOriginalPost ? 'ml-0' : ''}`}>
-        
+
         <div className="flex gap-4">
           {/* Avatar */}
           {showAvatar && (
             <div className="flex-shrink-0 relative z-10">
               <Avatar
-                src={comment.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(comment.authorName)}&background=random`}
-                alt={comment.authorName}
+                src={localComment.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(localComment.authorName)}&background=random`}
+                alt={localComment.authorName}
                 size={40}
               />
             </div>
@@ -652,13 +886,9 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
             {/* Header */}
             <div className="px-4 py-2 border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-subtle)] rounded-t-md flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-[var(--fgColor-muted)]">
-                <span className="font-semibold text-[var(--fgColor-default)]">{comment.authorName}</span>
-                <span>commented {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}</span>
-                {comment.user?.isAdmin && (
-                  <span className="px-1.5 py-0.5 rounded-full border border-[var(--borderColor-default)] text-xs font-medium text-[var(--fgColor-muted)]">
-                    Owner
-                  </span>
-                )}
+                <span className="font-semibold text-[var(--fgColor-default)]">{localComment.authorName}</span>
+                <span>commented {formatDistanceToNow(new Date(localComment.createdAt), { addSuffix: true })}</span>
+                {authoredByAdmin && <OwnerBadge />}
               </div>
               <div className="flex items-center gap-1">
                 {/* Emoji Picker */}
@@ -676,10 +906,10 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                         key={emoji}
                         whileHover={{ scale: 1.1 }}
                         whileTap={{ scale: 0.9 }}
-                        onClick={() => onReact(comment.id, emoji)}
-                        className={`p-2 hover:bg-[var(--bgColor-neutral-muted)] rounded text-lg flex justify-center items-center ${comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId)
-                            ? 'bg-[var(--bgColor-accent-muted)] border border-[var(--borderColor-accent-muted)]'
-                            : ''
+                        onClick={() => handleOptimisticReact(localComment.id, emoji)}
+                        className={`p-2 hover:bg-[var(--bgColor-neutral-muted)] rounded text-lg flex justify-center items-center ${localComment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId)
+                          ? 'bg-[var(--bgColor-accent-muted)] border border-[var(--borderColor-accent-muted)]'
+                          : ''
                           }`}
                       >
                         {emoji}
@@ -716,11 +946,11 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                             Reply
                           </ActionList.Item>
                         )}
-                        {(onEdit || (onUpdateComment && (comment.user?.id === currentUserId || comment.user?.isAdmin))) && (
+                        {(onEdit || canEditComment) && (
                           <ActionList.Item onSelect={() => {
                             if (onEdit) onEdit();
                             else {
-                              setEditContent(comment.content);
+                              setEditContent(localComment.content);
                               setIsEditing(true);
                             }
                           }}>
@@ -747,6 +977,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                     value={editContent}
                     onChange={setEditContent}
                     minHeight="100px"
+                    showTabs={true}
                   />
                   <div className="flex justify-end gap-2">
                     <Button
@@ -766,32 +997,26 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                   </div>
                 </div>
               ) : (
-                <div className="prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[var(--bgColor-canvas-subtle)] prose-pre:border prose-pre:border-[var(--borderColor-default)] prose-ul:list-disc prose-ol:list-decimal prose-ul:pl-4 prose-ol:pl-4">
-                  <ReactMarkdown
-                    remarkPlugins={[remarkGfm]}
-                  >
-                    {(() => {
-                      if (!isOriginalPost) return comment.content;
+                <IssueMarkdown
+                  content={(() => {
+                    if (!isOriginalPost) return localComment.content;
 
-                      const lines = comment.content.split('\n');
-                      if (lines.length === 0) return comment.content;
+                    const lines = localComment.content.split('\n');
+                    if (lines.length === 0) return localComment.content;
 
-                      const firstLine = lines[0].trim();
+                    const firstLine = lines[0].trim();
 
-                      // Check for "Title: [Title]" format
-                      if (firstLine.startsWith('Title:')) {
-                        return lines.slice(1).join('\n').trim();
-                      }
+                    if (firstLine.startsWith('Title:')) {
+                      return lines.slice(1).join('\n').trim();
+                    }
 
-                      // Check if first line is exactly the title
-                      if (comment.title && firstLine.toLowerCase() === comment.title.toLowerCase()) {
-                        return lines.slice(1).join('\n').trim();
-                      }
+                    if (localComment.title && firstLine.toLowerCase() === localComment.title.toLowerCase()) {
+                      return lines.slice(1).join('\n').trim();
+                    }
 
-                      return comment.content;
-                    })()}
-                  </ReactMarkdown>
-                </div>
+                    return localComment.content;
+                  })()}
+                />
               )}
             </div>
 
@@ -800,13 +1025,13 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
               {/* Reaction Pills */}
               <AnimatePresence mode="popLayout">
                 {(() => {
-                  const reactionCounts = comment.reactions?.reduce((acc, r) => {
+                  const reactionCounts = localComment.reactions?.reduce((acc, r) => {
                     acc[r.emoji] = (acc[r.emoji] || 0) + 1;
                     return acc;
                   }, {} as Record<string, number>);
 
                   return Object.entries(reactionCounts || {}).map(([emoji, count]) => {
-                    const hasReacted = comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId);
+                    const hasReacted = localComment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId);
                     return (
                       <motion.button
                         key={emoji}
@@ -814,10 +1039,10 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                         animate={{ scale: 1, opacity: 1 }}
                         exit={{ scale: 0, opacity: 0 }}
                         transition={{ duration: 0.2 }}
-                        onClick={() => onReact(comment.id, emoji)}
+                        onClick={() => handleOptimisticReact(localComment.id, emoji)}
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors ${hasReacted
-                            ? 'bg-[var(--bgColor-accent-muted)] border-[var(--borderColor-accent-muted)] text-[var(--fgColor-accent)]'
-                            : 'bg-[var(--bgColor-neutral-muted)] border-transparent text-[var(--fgColor-muted)] hover:bg-[var(--bgColor-neutral-emphasis)]'
+                          ? 'bg-[var(--bgColor-accent-muted)] border-[var(--borderColor-accent-muted)] text-[var(--fgColor-accent)]'
+                          : 'bg-[var(--bgColor-neutral-muted)] border-transparent text-[var(--fgColor-muted)] hover:bg-[var(--bgColor-neutral-emphasis)]'
                           }`}
                       >
                         <span>{emoji}</span>
@@ -868,7 +1093,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
             <div className="relative">
               <div className="absolute left-[-20px] top-0 bottom-0 w-0.5 bg-[var(--borderColor-muted)]"></div>
 
-              {comment.replies.slice(0, visibleReplies).map(reply => (
+              {localComment.replies.slice(0, visibleReplies).map(reply => (
                 <CommentItem
                   key={reply.id}
                   comment={reply}
@@ -880,14 +1105,14 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                 />
               ))}
 
-              {comment.replies.length > visibleReplies && (
+              {localComment.replies.length > visibleReplies && (
                 <Button
                   variant="invisible"
                   size="small"
                   onClick={() => setVisibleReplies(prev => prev + 5)}
                   className="ml-4 mt-2"
                 >
-                  Load more replies ({comment.replies.length - visibleReplies} remaining)
+                  Load more replies ({localComment.replies.length - visibleReplies} remaining)
                 </Button>
               )}
             </div>

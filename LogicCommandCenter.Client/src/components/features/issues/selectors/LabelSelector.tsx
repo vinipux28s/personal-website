@@ -15,9 +15,10 @@ export const LABEL_ICONS: Record<CommentLabel, React.ReactNode> = {
 interface LabelSelectorProps {
   selectedLabels: CommentLabel[];
   onChange: (labels: CommentLabel[]) => void;
+  trigger?: React.ReactNode;
 }
 
-export function LabelSelector({ selectedLabels, onChange }: LabelSelectorProps) {
+export function LabelSelector({ selectedLabels, onChange, trigger }: LabelSelectorProps) {
   const [showMenu, setShowMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -53,15 +54,21 @@ export function LabelSelector({ selectedLabels, onChange }: LabelSelectorProps) 
         >
           Labels
         </button>
-        <button 
-          type="button" 
-          onClick={() => setShowMenu(!showMenu)}
-          className="text-gray-500 hover:text-gray-400"
-        >
-          <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
-            <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
-          </svg>
-        </button>
+        {trigger ? (
+          <div onClick={() => setShowMenu(!showMenu)} className="cursor-pointer">
+            {trigger}
+          </div>
+        ) : (
+          <button 
+            type="button" 
+            onClick={() => setShowMenu(!showMenu)}
+            className="text-gray-500 hover:text-gray-400"
+          >
+            <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M8 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM1.5 9a1.5 1.5 0 100-3 1.5 1.5 0 000 3zm13 0a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
+            </svg>
+          </button>
+        )}
       </div>
       
       {/* Selected Labels Display */}
@@ -92,18 +99,18 @@ export function LabelSelector({ selectedLabels, onChange }: LabelSelectorProps) 
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: -10 }}
             transition={{ duration: 0.1 }}
-            className="absolute right-0 z-50 w-72 mt-1 rounded-lg border border-[#30363d] bg-[#161b22] shadow-2xl"
+            className="feedback-panel absolute right-0 z-50 mt-1 w-72 rounded-2xl"
             style={{ maxHeight: '400px', overflowY: 'auto' }}
           >
             <div className="p-2">
-              <div className="px-2 py-1.5 text-xs font-semibold text-gray-400 border-b border-[#30363d]">
+              <div className="border-b border-white/10 px-2 py-1.5 text-xs font-semibold text-gray-400">
                 Apply labels to this issue
               </div>
               <div className="mt-2">
                 <input
                   type="text"
                   placeholder="Filter labels"
-                  className="w-full px-2 py-1.5 text-xs bg-[#0d1117] border border-[#30363d] rounded text-white placeholder-gray-500 focus:border-[#58a6ff] focus:outline-none"
+                  className="feedback-input w-full rounded-xl px-3 py-2 text-xs text-white placeholder-gray-500 focus:outline-none"
                 />
               </div>
               <div className="mt-2 max-h-60 overflow-y-auto">
@@ -114,7 +121,7 @@ export function LabelSelector({ selectedLabels, onChange }: LabelSelectorProps) 
                       key={l}
                       type="button"
                       onClick={() => toggleLabel(l)}
-                      className="w-full flex items-start gap-3 px-4 py-2.5 text-xs hover:bg-[#21262d] border-b border-[#30363d] last:border-0 text-left group transition-colors"
+                      className="group flex w-full items-start gap-3 border-b border-white/10 px-4 py-2.5 text-left text-xs transition-colors hover:bg-white/5 last:border-0"
                     >
                       <div className={`w-4 h-4 flex items-center justify-center flex-shrink-0 mt-0.5 border rounded ${isSelected ? 'bg-[#0070f3] border-[#0070f3]' : 'border-gray-600 bg-[#161b22]'}`}>
                         {isSelected && <Check className="h-3 w-3 text-white" />}

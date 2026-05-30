@@ -30,19 +30,17 @@ public class CommentsController : ControllerBase
         _httpClientFactory = httpClientFactory;
     }
 
-    /// <summary>
-    /// Get all top-level comments with their replies and reactions
-    /// </summary>
-    [HttpGet]
-    public async Task<ActionResult<IEnumerable<CommentDto>>> GetComments([FromQuery] int? limit = null, [FromQuery] bool includeAdmin = false)
+    private IQueryable<Comment> BuildCommentThreadQuery()
     {
-        var query = _context.Comments
+        return _context.Comments
             .Include(c => c.User)
             .Include(c => c.Assignee)
             .Include(c => c.Reactions)
                 .ThenInclude(r => r.User)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.User)
+            .Include(c => c.Replies)
+                .ThenInclude(r => r.Assignee)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.Reactions)
                     .ThenInclude(rr => rr.User)
@@ -51,8 +49,20 @@ public class CommentsController : ControllerBase
                     .ThenInclude(rr => rr.User)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.Replies)
+                    .ThenInclude(rr => rr.Assignee)
+            .Include(c => c.Replies)
+                .ThenInclude(r => r.Replies)
                     .ThenInclude(rr => rr.Reactions)
-                        .ThenInclude(rrr => rrr.User)
+                        .ThenInclude(rrr => rrr.User);
+    }
+
+    /// <summary>
+    /// Get all top-level comments with their replies and reactions
+    /// </summary>
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<CommentDto>>> GetComments([FromQuery] int? limit = null, [FromQuery] bool includeAdmin = false)
+    {
+        var query = BuildCommentThreadQuery()
             .Where(c => c.ParentId == null) // Only top-level comments
             .OrderByDescending(c => c.IsPinned)
             .ThenByDescending(c => c.CreatedAt);
@@ -71,19 +81,7 @@ public class CommentsController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<CommentDto>> GetComment(int id, [FromQuery] bool includeAdmin = false)
     {
-        var comment = await _context.Comments
-            .Include(c => c.User)
-            .Include(c => c.Assignee)
-            .Include(c => c.Reactions)
-                .ThenInclude(r => r.User)
-            .Include(c => c.Replies)
-                .ThenInclude(r => r.User)
-            .Include(c => c.Replies)
-                .ThenInclude(r => r.Reactions)
-                    .ThenInclude(rr => rr.User)
-            .Include(c => c.Replies)
-                .ThenInclude(r => r.Replies)
-                    .ThenInclude(rr => rr.User)
+        var comment = await BuildCommentThreadQuery()
             .FirstOrDefaultAsync(c => c.Id == id);
 
         if (comment == null)
@@ -251,21 +249,30 @@ public class CommentsController : ControllerBase
         }
         
         await _context.SaveChangesAsync();
-        
-        // Reload to get full object
-        await _context.Entry(comment).Reference(c => c.Assignee).LoadAsync();
+
+        var updatedComment = await BuildCommentThreadQuery()
+            .FirstOrDefaultAsync(c => c.Id == id);
+
+        if (updatedComment == null)
+        {
+            return NotFound();
+        }
+
+        var updatedDto = MapToDto(updatedComment, isAdmin);
 
         await _hubContext.Clients.All.SendAsync("CommentUpdated", new 
         {
             CommentId = id,
-            Content = comment.Content,
-            Labels = comment.Labels,
-            Projects = comment.Projects,
-            Assignee = comment.Assignee != null ? new { comment.Assignee.Id, comment.Assignee.Name, comment.Assignee.AvatarUrl } : null,
+            Title = updatedDto.Title,
+            Content = updatedDto.Content,
+            Labels = updatedDto.Labels,
+            Projects = updatedDto.Projects,
+            Assignee = updatedDto.Assignee,
+            Comment = updatedDto,
             Timestamp = DateTime.UtcNow
         });
 
-        return Ok(MapToDto(comment, isAdmin));
+        return Ok(updatedDto);
     }
 
     /// <summary>
@@ -306,7 +313,8 @@ public class CommentsController : ControllerBase
             Timestamp = DateTime.UtcNow
         });
 
-        return Ok(MapToDto(comment, true));
+        var updatedComment = await BuildCommentThreadQuery().FirstOrDefaultAsync(c => c.Id == id);
+        return Ok(MapToDto(updatedComment ?? comment, true));
     }
 
     /// <summary>
@@ -340,7 +348,8 @@ public class CommentsController : ControllerBase
             Timestamp = DateTime.UtcNow
         });
 
-        return Ok(MapToDto(comment, true));
+        var updatedComment = await BuildCommentThreadQuery().FirstOrDefaultAsync(c => c.Id == id);
+        return Ok(MapToDto(updatedComment ?? comment, true));
     }
 
     /// <summary>

@@ -1,8 +1,4 @@
-/**
- * StatusBadge - GitHub-style Open/Closed status indicator
- * Used across IssueListPage and IssueDetailPage
- */
-import { IssueOpenedIcon, IssueClosedIcon, SkipIcon } from '@primer/octicons-react';
+import { CircleDot, CheckCircle2 } from 'lucide-react';
 
 interface StatusBadgeProps {
   status: 'open' | 'closed';
@@ -11,66 +7,41 @@ interface StatusBadgeProps {
 }
 
 const sizeMap = {
-  small: { padding: '0 7px', fontSize: '12px', iconSize: 12 },
-  medium: { padding: '2px 10px', fontSize: '14px', iconSize: 16 },
-  large: { padding: '4px 12px', fontSize: '14px', iconSize: 16 },
+  small: { cls: 'px-[7px] py-[0px] text-xs', iconCls: 'w-3 h-3' },
+  medium: { cls: 'px-[10px] py-[2px] text-sm', iconCls: 'w-4 h-4' },
+  large: { cls: 'px-[12px] py-[4px] text-sm', iconCls: 'w-4 h-4' },
 };
 
 export function StatusBadge({ status, size = 'medium', className = '' }: StatusBadgeProps) {
   const isOpen = status === 'open';
-  const { padding, fontSize, iconSize } = sizeMap[size];
+  const { cls, iconCls } = sizeMap[size];
 
   return (
     <span
-      className={className}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '4px',
-        padding,
-        borderRadius: '2em',
-        fontSize,
-        fontWeight: 600,
-        lineHeight: '20px',
-        backgroundColor: isOpen ? '#238636' : '#a371f7',
-        color: 'white',
-        whiteSpace: 'nowrap',
-      }}
+      className={`inline-flex items-center gap-1.5 rounded-full border font-semibold whitespace-nowrap ${isOpen ? 'border-emerald-400/20 bg-emerald-400/15 text-emerald-300' : 'border-white/10 bg-white/10 text-white/70'} ${cls} ${className}`}
     >
       {isOpen ? (
-        <IssueOpenedIcon size={iconSize} />
+        <CircleDot className={iconCls} />
       ) : (
-        <IssueClosedIcon size={iconSize} />
+        <CheckCircle2 className={iconCls} />
       )}
       {isOpen ? 'Open' : 'Closed'}
     </span>
   );
 }
 
-/**
- * StatusIcon - Just the icon without the badge
- */
 export function StatusIcon({ status, size = 16 }: { status: 'open' | 'closed'; size?: number }) {
   return status === 'open' ? (
-    <IssueOpenedIcon size={size} fill="#3fb950" />
+    <CircleDot size={size} className="text-green-500" />
   ) : (
-    <IssueClosedIcon size={size} fill="#a371f7" />
+    <CheckCircle2 size={size} className="text-white/45" />
   );
 }
 
-/**
- * StatusDot - Small colored dot indicator
- */
 export function StatusDot({ status }: { status: 'open' | 'closed' }) {
   return (
     <span
-      style={{
-        display: 'inline-block',
-        width: '8px',
-        height: '8px',
-        borderRadius: '50%',
-        backgroundColor: status === 'open' ? '#3fb950' : '#a371f7',
-      }}
+      className={`inline-block w-2 h-2 rounded-full shrink-0 ${status === 'open' ? 'bg-green-500' : 'bg-white/40'}`}
     />
   );
 }

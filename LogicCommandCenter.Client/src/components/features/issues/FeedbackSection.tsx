@@ -25,24 +25,45 @@ import {
   SignOutIcon,
   TriangleDownIcon,
   PinIcon,
+  GearIcon,
 } from '@primer/octicons-react';
 import '@primer/css/dist/markdown.css';
+import './github-dark-theme.css';
 
 import { useState, useRef, useEffect, useCallback, createContext, useContext } from 'react';
 import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
-import { MessageSquare } from 'lucide-react';
+import { MessageSquare, Pin, CircleDot, CheckCircle2 } from 'lucide-react';
 import { apiConfig } from '../../../api';
 import { useAuth } from '../../../context/AuthContext';
 
-
 import { IssueDetailModal } from './IssueDetailModal';
 import { MarkdownEditor } from './MarkdownEditor';
-import { LabelSelector } from './selectors/LabelSelector';
-import { ProjectSelector } from './selectors/ProjectSelector';
-import { AssigneeSelector } from './selectors/AssigneeSelector';
 import type { Comment, CreateCommentRequest, AddReactionRequest, UpdateStatusRequest, CommentStatus, CommentLabel } from '../../../types/guestbook';
 import { useGuestbookHub } from '../../../api/guestbookHub';
+import { isAdminAuthor } from './admin-utils';
+import { mergeCommentCollection, mergeCommentState } from './comment-state';
+import { projectsData } from '../projects/ProjectSlider';
+import { LabelBadge, getLabelHexColor } from './components/LabelBadge';
+import { LABEL_CONFIG } from '../../../types/guestbook';
+
+const filterBtnStyles = `
+  flex items-center gap-2 
+  px-3 py-1 text-[13px] font-medium 
+  text-[#c9d1d9] bg-[#21262d] 
+  border border-[#30363d] rounded-md 
+  hover:bg-[#30363d] hover:border-[#8b949e] hover:text-[#e6edf3] 
+  transition-all cursor-pointer whitespace-nowrap
+`;
+
+const activeFilterBtnStyles = `
+  flex items-center gap-2 
+  px-3 py-1 text-[13px] font-medium 
+  text-[#e6edf3] bg-[#21262d] 
+  border border-[#0ea5e9] rounded-md 
+  cursor-pointer whitespace-nowrap
+`;
+
 
 // Admin context
 interface AdminContextType {
@@ -121,6 +142,37 @@ const buildQueryString = (query: ParsedQuery): string => {
   return parts.join(' ');
 };
 
+const SEARCH_QUALIFIERS = ['author', 'label', 'project', 'assignee', 'is'] as const;
+
+const getActiveSearchToken = (query: string) => {
+  const withoutTrailingWhitespace = query.replace(/\s+$/, '');
+  if (!withoutTrailingWhitespace) {
+    return { token: '', prefix: '' };
+  }
+
+  const lastWhitespaceIndex = withoutTrailingWhitespace.lastIndexOf(' ');
+  return {
+    token: withoutTrailingWhitespace.slice(lastWhitespaceIndex + 1),
+    prefix: lastWhitespaceIndex >= 0 ? `${withoutTrailingWhitespace.slice(0, lastWhitespaceIndex + 1)}` : '',
+  };
+};
+
+const mergeNestedComment = (comments: Comment[], updatedComment: Comment): Comment[] =>
+  comments.map((comment) => {
+    if (comment.id === updatedComment.id) {
+      return mergeCommentState(comment, updatedComment);
+    }
+
+    if (comment.replies?.length) {
+      return {
+        ...comment,
+        replies: mergeNestedComment(comment.replies, updatedComment),
+      };
+    }
+
+    return comment;
+  });
+
 export function FeedbackSection() {
   const { isAdmin } = useAdmin();
   const { user, login, logout, token } = useAuth();
@@ -145,18 +197,21 @@ export function FeedbackSection() {
 
   // Search/Filter state  
   const [queryString, setQueryString] = useState(getInitialQuery());
+  const [searchInputValue, setSearchInputValue] = useState(getInitialQuery());
   const [parsedQuery, setParsedQuery] = useState<ParsedQuery>(parseQuery(getInitialQuery()));
   const [selectedIssues, setSelectedIssues] = useState<Set<number>>(new Set());
   const [sortBy, setSortBy] = useState<'created' | 'updated' | 'comments' | 'reactions' | 'best'>('created');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const modalCloseGuardUntilRef = useRef(0);
 
   // Filter dropdown states
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [searchSuggestions, setSearchSuggestions] = useState<string[]>([]);
   const [showSearchSuggestions, setShowSearchSuggestions] = useState(false);
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
+  const [suggestionBaseValue, setSuggestionBaseValue] = useState<string | null>(null);
 
   // Dropdown filter states
   const [authorFilter, setAuthorFilter] = useState('');
@@ -189,28 +244,44 @@ export function FeedbackSection() {
   // Update query string and URL
   const updateQuery = useCallback((newQuery: string) => {
     setQueryString(newQuery);
+    setSearchInputValue(newQuery);
     setParsedQuery(parseQuery(newQuery));
+    setSuggestionBaseValue(null);
+    setSelectedSuggestionIndex(-1);
 
     const url = new URL(window.location.href);
     url.searchParams.set('q', newQuery);
     window.history.pushState({}, '', url);
   }, []);
 
-  // Handle search input change with debouncing
-  const handleSearchInput = (value: string) => {
-    if (searchInputRef.current) {
-      searchInputRef.current.value = value;
-    }
-    setQueryString(value);
-
-    // Show suggestions
-    if (value.trim()) {
-      const suggestions = generateSearchSuggestions(value);
-      setSearchSuggestions(suggestions);
-      setShowSearchSuggestions(suggestions.length > 0);
-    } else {
+  const syncSearchSuggestions = (value: string, showSuggestions: boolean) => {
+    if (!showSuggestions) {
+      setSearchSuggestions([]);
       setShowSearchSuggestions(false);
+      setSelectedSuggestionIndex(-1);
+      return;
     }
+
+    const suggestions = generateSearchSuggestions(value);
+    setSearchSuggestions(suggestions);
+    setShowSearchSuggestions(suggestions.length > 0);
+    setSelectedSuggestionIndex(-1);
+  };
+
+  const buildSearchValueFromSuggestion = (baseValue: string, suggestion: string) => {
+    const { prefix } = getActiveSearchToken(baseValue);
+    const shouldAppendSpace = !suggestion.endsWith(':');
+    return `${prefix}${suggestion}${shouldAppendSpace ? ' ' : ''}`;
+  };
+
+  // Handle committed search input change with debouncing
+  const handleSearchInput = (value: string, options?: { showSuggestions?: boolean }) => {
+    const shouldShowSuggestions = options?.showSuggestions ?? true;
+    setSearchInputValue(value);
+    setQueryString(value);
+    setSuggestionBaseValue(null);
+
+    syncSearchSuggestions(value, shouldShowSuggestions);
 
     // Clear existing debounce timer
     if (debounceTimerRef.current) {
@@ -223,12 +294,51 @@ export function FeedbackSection() {
     }, 300);
   };
 
+  const previewSearchSuggestion = (index: number) => {
+    if (searchSuggestions.length === 0) {
+      return;
+    }
+
+    const baseValue = suggestionBaseValue ?? searchInputValue;
+
+    if (suggestionBaseValue === null) {
+      setSuggestionBaseValue(searchInputValue);
+    }
+
+    if (index < 0) {
+      setSelectedSuggestionIndex(-1);
+      setSearchInputValue(baseValue);
+      return;
+    }
+
+    setSelectedSuggestionIndex(index);
+    setSearchInputValue(buildSearchValueFromSuggestion(baseValue, searchSuggestions[index]));
+  };
+
+  const applySearchSuggestion = (suggestion: string) => {
+    const baseValue = suggestionBaseValue ?? searchInputValue;
+    const nextValue = buildSearchValueFromSuggestion(baseValue, suggestion);
+
+    if (suggestion.endsWith(':')) {
+      handleSearchInput(nextValue, { showSuggestions: true });
+      setSuggestionBaseValue(null);
+      setShowSearchSuggestions(true);
+    } else {
+      handleSearchInput(nextValue);
+      setShowSearchSuggestions(false);
+      setSelectedSuggestionIndex(-1);
+    }
+
+    requestAnimationFrame(() => searchInputRef.current?.focus());
+  };
+
   // Sync URL on mount
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const urlQuery = params.get('q');
     if (urlQuery && urlQuery !== queryString) {
       setQueryString(urlQuery);
+      setSearchInputValue(urlQuery);
       setParsedQuery(parseQuery(urlQuery));
     }
   }, []);
@@ -258,6 +368,17 @@ export function FeedbackSection() {
 
     return () => window.removeEventListener('popstate', handlePopState);
   }, [comments]);
+
+  useEffect(() => {
+    if (!selectedIssue) {
+      return;
+    }
+
+    const latestIssue = comments.find((comment) => comment.id === selectedIssue.id);
+    if (latestIssue) {
+      setSelectedIssueState((current) => mergeCommentState(current ?? latestIssue, latestIssue));
+    }
+  }, [comments, selectedIssue?.id]);
 
   // Load initial comments
   useEffect(() => {
@@ -382,8 +503,7 @@ export function FeedbackSection() {
       // toast.success(effectiveParentId ? 'Reply posted! ≡ƒÄë' : 'Issue created! ≡ƒÄë');
       setContent('');
       setTitle('');
-      setShowForm(false);
-      setReplyingTo(null);
+      closeCreateIssueModal();
     } catch (error) {
       console.error('Failed to submit comment:', error);
       toast.error('Failed to post. Please try again.');
@@ -421,6 +541,17 @@ export function FeedbackSection() {
       throw error;
     }
   };
+
+  const closeCreateIssueModal = useCallback(() => {
+    setShowForm(false);
+    setReplyingTo(null);
+    setFormTab('write');
+  }, []);
+
+  const closeSelectedIssueModal = useCallback(() => {
+    modalCloseGuardUntilRef.current = Date.now() + 250;
+    setSelectedIssue(null);
+  }, []);
 
   const handleAddReaction = async (commentId: number, emoji: string) => {
     if (!user) {
@@ -518,10 +649,14 @@ export function FeedbackSection() {
       }
 
       const updatedComment = await response.json();
+      const currentComment = comments.find(c => c.id === commentId);
+      const mergedComment = mergeCommentState(currentComment, updatedComment);
+
+      setComments(prev => mergeCommentCollection(prev, mergedComment));
 
       // Update selected issue if it's the one being edited
       if (selectedIssue && selectedIssue.id === commentId) {
-        setSelectedIssueState(updatedComment);
+        setSelectedIssueState(mergeCommentState(selectedIssue, mergedComment));
       }
 
       // toast.success('Issue updated');
@@ -545,16 +680,49 @@ export function FeedbackSection() {
 
       const updatedComment = await response.json();
 
+      const currentComment = comments.find((comment) => comment.id === commentId);
+      const mergedComment = mergeCommentState(currentComment, updatedComment);
+
       // Update local state
-      setComments(prev => prev.map(c => c.id === commentId ? updatedComment : c));
+      setComments(prev => mergeCommentCollection(prev, mergedComment));
       if (selectedIssue?.id === commentId) {
-        setSelectedIssueState(updatedComment);
+        setSelectedIssueState(mergeCommentState(selectedIssue, mergedComment));
       }
 
       // toast.success(updatedComment.isPinned ? 'Issue pinned' : 'Issue unpinned');
     } catch (error) {
       console.error('Failed to toggle pin:', error);
       toast.error('Failed to update pin status');
+    }
+  };
+
+  const handleUpdateComment = async (commentId: number, content: string) => {
+    try {
+      const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          title: '',
+          content,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || errorData.error || `Failed to update comment (${response.status})`);
+      }
+
+      const updatedComment = await response.json();
+
+      setComments((prev) => mergeNestedComment(prev, updatedComment));
+      setSelectedIssueState((current) => current ? mergeCommentState(current, mergeNestedComment([current], updatedComment)[0]) : current);
+    } catch (error: any) {
+      console.error('Failed to update comment:', error);
+      toast.error(error.message || 'Failed to update comment');
+      throw error;
     }
   };
 
@@ -796,7 +964,8 @@ export function FeedbackSection() {
   // Generate search suggestions based on current query
   const generateSearchSuggestions = (query: string) => {
     const suggestions: string[] = [];
-    const lastWord = query.split(/\s+/).pop()?.toLowerCase() || '';
+    const { token } = getActiveSearchToken(query);
+    const lastWord = token.toLowerCase();
 
     // If user is typing a qualifier
     if (lastWord.includes(':')) {
@@ -817,15 +986,22 @@ export function FeedbackSection() {
           .filter(p => p.toLowerCase().includes(value))
           .slice(0, 5)
           .forEach(p => suggestions.push(`project:${p}`));
+      } else if (key === 'assignee') {
+        comments
+          .map((comment) => comment.assignee?.name)
+          .filter((name): name is string => Boolean(name))
+          .filter((name, index, all) => all.indexOf(name) === index)
+          .filter((name) => name.toLowerCase().includes(value))
+          .slice(0, 5)
+          .forEach((name) => suggestions.push(`assignee:${name}`));
       } else if (key === 'is') {
         ['open', 'closed'].filter(s => s.startsWith(value)).forEach(s => suggestions.push(`is:${s}`));
       }
     } else if (lastWord.length > 0) {
       // Suggest available qualifiers
-      if ('author'.startsWith(lastWord)) suggestions.push('author:');
-      if ('label'.startsWith(lastWord)) suggestions.push('label:');
-      if ('project'.startsWith(lastWord)) suggestions.push('project:');
-      if ('is'.startsWith(lastWord)) suggestions.push('is:');
+      SEARCH_QUALIFIERS
+        .filter((qualifier) => qualifier.startsWith(lastWord))
+        .forEach((qualifier) => suggestions.push(`${qualifier}:`));
     }
 
     return suggestions.slice(0, 5);
@@ -976,14 +1152,33 @@ export function FeedbackSection() {
 
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
       <BaseStyles>
-        <div className="primer-wrapper">
+        <div className="primer-wrapper github-issues-app feedback-ui">
           <div
             ref={sectionRef}
             id="feedback-section"
             className="w-full"
           >
           {/* Create Issue Modal */}
-          <AnimatePresence>
+          <CreateIssueModal
+            isOpen={showForm}
+            onClose={closeCreateIssueModal}
+            onSubmit={handleSubmitComment}
+            isSubmitting={isSubmitting}
+            title={title}
+            setTitle={setTitle}
+            content={content}
+            setContent={setContent}
+            formTab={formTab}
+            setFormTab={setFormTab}
+            selectedLabels={selectedLabels}
+            setSelectedLabels={setSelectedLabels}
+            selectedProjects={selectedProjects}
+            setSelectedProjects={setSelectedProjects}
+            selectedAssigneeId={selectedAssigneeId}
+            setSelectedAssigneeId={setSelectedAssigneeId}
+            comments={comments}
+          />
+          {false && <AnimatePresence>
             {showForm && (
               <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
                 <motion.div
@@ -992,8 +1187,8 @@ export function FeedbackSection() {
                   exit={{ opacity: 0, scale: 0.95 }}
                   className="w-full max-w-5xl"
                 >
-                  <div className="w-full max-h-[95vh] overflow-hidden rounded-xl border border-[#30363d] bg-[#0d1117] shadow-2xl flex flex-col">
-                    <div className="flex items-center justify-between border-b border-[#30363d] bg-[#161b22] px-6 py-4">
+                  <div className="feedback-modal-card flex max-h-[95vh] w-full flex-col overflow-hidden rounded-[32px]">
+                    <div className="feedback-modal-header flex items-center justify-between px-6 py-4">
                       <Heading as="h3" sx={{ fontSize: '16px', fontWeight: 600, color: '#e6edf3' }}>
                         {replyingTo ? 'Reply to Issue' : 'Create New Issue'}
                       </Heading>
@@ -1034,25 +1229,7 @@ export function FeedbackSection() {
                               </div>
                             )}
 
-                            <div className="border border-[#30363d] rounded-md bg-[#0d1117]">
-                              <div className="border-b border-[#30363d] bg-[#161b22] rounded-t-md px-1 py-1">
-                                <UnderlineNav aria-label="Comment content" sx={{ borderBottom: 'none' }}>
-                                  <UnderlineNav.Item 
-                                    aria-current={formTab === 'write' ? 'page' : undefined}
-                                    onSelect={() => setFormTab('write')}
-                                    sx={{ fontSize: '14px', padding: '8px 12px' }}
-                                  >
-                                    Write
-                                  </UnderlineNav.Item>
-                                  <UnderlineNav.Item 
-                                    aria-current={formTab === 'preview' ? 'page' : undefined}
-                                    onSelect={() => setFormTab('preview')}
-                                    sx={{ fontSize: '14px', padding: '8px 12px' }}
-                                  >
-                                    Preview
-                                  </UnderlineNav.Item>
-                                </UnderlineNav>
-                              </div>
+                            <div className="feedback-panel overflow-hidden rounded-2xl">
 
                               <div className="p-2">
                                 {formTab === 'write' ? (
@@ -1087,12 +1264,12 @@ export function FeedbackSection() {
                           {/* Sidebar - Exact GitHub Copy */}
                           <div className="w-full lg:w-72 space-y-6">
                             {/* Assignees */}
-                            <div className="border-b border-[#30363d] pb-4">
+                            <div className="border-b border-white/10 pb-4 [&>div]:w-full">
                               <div className="flex items-center justify-between group mb-2">
                                 <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Assignees</Text>
                                 <AssigneeSelector
-                                  selectedAssigneeId={selectedAssigneeId}
-                                  onSelect={setSelectedAssigneeId}
+                                  selectedAssignee={selectedAssigneeId ?? ''}
+                                  onChange={(assigneeId) => setSelectedAssigneeId(assigneeId || undefined)}
                                   trigger={
                                     <IconButton 
                                       icon={GearIcon} 
@@ -1120,12 +1297,12 @@ export function FeedbackSection() {
                             </div>
 
                             {/* Labels */}
-                            <div className="border-b border-[#30363d] pb-4">
+                            <div className="border-b border-white/10 pb-4">
                               <div className="flex items-center justify-between group mb-2">
                                 <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Labels</Text>
                                 <LabelSelector
                                   selectedLabels={selectedLabels}
-                                  onSelect={setSelectedLabels}
+                                  onChange={setSelectedLabels}
                                   trigger={
                                     <IconButton 
                                       icon={GearIcon} 
@@ -1157,12 +1334,12 @@ export function FeedbackSection() {
                             </div>
 
                             {/* Projects */}
-                            <div className="border-b border-[#30363d] pb-4">
+                            <div className="border-b border-white/10 pb-4">
                               <div className="flex items-center justify-between group mb-2">
                                 <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Projects</Text>
                                 <ProjectSelector
                                   selectedProjects={selectedProjects}
-                                  onSelect={setSelectedProjects}
+                                  onChange={setSelectedProjects}
                                   trigger={
                                     <IconButton 
                                       icon={GearIcon} 
@@ -1191,7 +1368,7 @@ export function FeedbackSection() {
                         </div>
 
                         {/* Footer Buttons */}
-                        <div className="flex justify-end gap-2 mt-8 pt-4 border-t border-[#30363d]">
+                        <div className="mt-8 flex justify-end gap-2 border-t border-white/10 pt-4">
                           <Button variant="default" onClick={() => setShowForm(false)}>
                             Cancel
                           </Button>
@@ -1214,7 +1391,7 @@ export function FeedbackSection() {
                 </motion.div>
               </div>
             )}
-          </AnimatePresence>
+          </AnimatePresence>}
 
           {/* Login/Avatar - Inside Primer for proper button styling */}
           <div className="flex items-center justify-end mb-4">
@@ -1244,19 +1421,29 @@ export function FeedbackSection() {
                   />
                   <Text className="text-sm font-medium text-[var(--fgColor-default)]">{user.name}</Text>
                 </ActionMenu.Button>
-                <ActionMenu.Overlay width="auto">
-                  <ActionList>
-                    <ActionList.Item disabled>
-                      Signed in as <strong>{user.name}</strong>
-                    </ActionList.Item>
-                    <ActionList.Divider />
-                    <ActionList.Item variant="danger" onSelect={logout}>
-                      <ActionList.LeadingVisual>
-                        <SignOutIcon size={16} />
-                      </ActionList.LeadingVisual>
-                      Sign out
-                    </ActionList.Item>
-                  </ActionList>
+                <ActionMenu.Overlay width="small">
+                  <div className="min-w-[220px] overflow-hidden rounded-xl border border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-overlay)] shadow-xl">
+                    <div className="flex items-center gap-3 border-b border-[var(--borderColor-muted)] px-4 py-3">
+                      <Avatar
+                        src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
+                        alt={user.name}
+                        size={32}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs text-[var(--fgColor-muted)]">Signed in as</div>
+                        <div className="truncate text-sm font-semibold text-[var(--fgColor-default)]">{user.name}</div>
+                      </div>
+                    </div>
+
+                    <ActionList selectionVariant="none">
+                      <ActionList.Item variant="danger" onSelect={logout}>
+                        <ActionList.LeadingVisual>
+                          <SignOutIcon size={16} />
+                        </ActionList.LeadingVisual>
+                        Sign out
+                      </ActionList.Item>
+                    </ActionList>
+                  </div>
                 </ActionMenu.Overlay>
               </ActionMenu>
             )}
@@ -1276,46 +1463,67 @@ export function FeedbackSection() {
                     backgroundColor: 'var(--bgColor-canvas-inset)'
                   }}
                   trailingAction={
-                    queryString && queryString !== 'is:open' ? (
+                    searchInputValue && searchInputValue !== 'is:open' ? (
                       <TextInput.Action
                         onClick={() => {
                           handleSearchInput('is:open');
-                          if (searchInputRef.current) searchInputRef.current.value = 'is:open';
                         }}
                         icon={XIcon}
                         aria-label="Clear"
                       />
                     ) : undefined
                   }
-                  value={queryString}
+                  value={searchInputValue}
                   onChange={(e) => handleSearchInput(e.target.value)}
-                  onFocus={() => showSearchSuggestions && setShowSearchSuggestions(true)}
+                  onFocus={() => {
+                    syncSearchSuggestions(searchInputValue, true);
+                  }}
+                  onBlur={() => {
+                    if (suggestionBaseValue !== null) {
+                      setSearchInputValue(suggestionBaseValue);
+                      setSuggestionBaseValue(null);
+                    }
+                    setShowSearchSuggestions(false);
+                    setSelectedSuggestionIndex(-1);
+                  }}
                   onKeyDown={(e) => {
-                    if (!showSearchSuggestions || searchSuggestions.length === 0) return;
-                    
+                    const isVerticalSuggestionNav = e.key === 'ArrowDown' || e.key === 'ArrowUp';
+                    const canNavigateSuggestions = isVerticalSuggestionNav && searchSuggestions.length > 0;
+
+                    if (canNavigateSuggestions) {
+                      e.preventDefault();
+                      setShowSearchSuggestions(true);
+                    }
+
+                    if ((!showSearchSuggestions && !canNavigateSuggestions) || searchSuggestions.length === 0) return;
+
                     if (e.key === 'ArrowDown') {
                       e.preventDefault();
-                      setSelectedSuggestionIndex(prev => 
-                        prev < searchSuggestions.length - 1 ? prev + 1 : 0
+                      previewSearchSuggestion(
+                        selectedSuggestionIndex < searchSuggestions.length - 1
+                          ? selectedSuggestionIndex + 1
+                          : searchSuggestions.length - 1
                       );
                     } else if (e.key === 'ArrowUp') {
                       e.preventDefault();
-                      setSelectedSuggestionIndex(prev => 
-                        prev > 0 ? prev - 1 : searchSuggestions.length - 1
-                      );
-                    } else if (e.key === 'Enter') {
+                      previewSearchSuggestion(selectedSuggestionIndex > 0 ? selectedSuggestionIndex - 1 : -1);
+                    } else if (e.key === 'Enter' || e.key === 'Tab') {
                       if (selectedSuggestionIndex >= 0) {
                         e.preventDefault();
-                        const suggestion = searchSuggestions[selectedSuggestionIndex];
-                        // Replace last word
-                        const words = queryString.split(/\s+/);
-                        words.pop();
-                        words.push(suggestion);
-                        handleSearchInput(words.join(' ') + ' ');
-                        setShowSearchSuggestions(false);
+                        applySearchSuggestion(searchSuggestions[selectedSuggestionIndex]);
                       }
                     } else if (e.key === 'Escape') {
+                      if (suggestionBaseValue !== null) {
+                        setSearchInputValue(suggestionBaseValue);
+                        setSuggestionBaseValue(null);
+                      }
                       setShowSearchSuggestions(false);
+                      setSelectedSuggestionIndex(-1);
+                    } else if (
+                      suggestionBaseValue !== null &&
+                      ['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Backspace', 'Delete'].includes(e.key)
+                    ) {
+                      handleSearchInput(searchInputValue);
                     }
                   }}
                   placeholder="is:issue label:bug"
@@ -1331,20 +1539,16 @@ export function FeedbackSection() {
                     exit={{ opacity: 0, y: -10 }}
                     className="absolute top-full mt-1 left-0 right-0 z-50 bg-[var(--bgColor-canvas-overlay)] border border-[var(--borderColor-muted)] rounded-lg shadow-xl"
                   >
-                    <ActionList>
+                    <ActionList selectionVariant="single">
                       {searchSuggestions.map((suggestion, idx) => {
                         const isSelected = idx === selectedSuggestionIndex;
                         return (
                           <ActionList.Item
                             key={suggestion}
-                            active={isSelected}
-                            onSelect={() => {
-                                const words = queryString.split(/\s+/);
-                                words.pop();
-                                words.push(suggestion);
-                                handleSearchInput(words.join(' ') + ' ');
-                                setShowSearchSuggestions(false);
-                            }}
+                            selected={isSelected}
+                            onMouseDown={(event) => event.preventDefault()}
+                            onMouseEnter={() => previewSearchSuggestion(idx)}
+                            onSelect={() => applySearchSuggestion(suggestion)}
                           >
                             {suggestion}
                           </ActionList.Item>
@@ -1363,6 +1567,10 @@ export function FeedbackSection() {
                   setReplyingTo(null);
                   setTitle('');
                   setContent('');
+                  setFormTab('write');
+                  setSelectedLabels(['feedback']);
+                  setSelectedProjects([]);
+                  setSelectedAssigneeId(undefined);
                   setShowForm(true);
                 }}
                 sx={{
@@ -1478,17 +1686,7 @@ export function FeedbackSection() {
                           <ActionMenu>
                             <ActionMenu.Button
                               as="button"
-                              sx={{
-                                color: '#7d8590',
-                                '&:hover': { color: '#e6edf3' },
-                                bg: 'transparent',
-                                border: 'none',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '4px',
-                                fontSize: '14px'
-                              }}
+                              className={filterBtnStyles}
                             >
                               Author
                               <TriangleDownIcon size={12} />
@@ -1547,7 +1745,7 @@ export function FeedbackSection() {
                           <ActionMenu>
                             <ActionMenu.Button
                               as="button"
-                              className="text-sm text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                              className={filterBtnStyles}
                             >
                               Label
                               <TriangleDownIcon size={12} />
@@ -1609,7 +1807,7 @@ export function FeedbackSection() {
                           <ActionMenu>
                             <ActionMenu.Button
                               as="button"
-                              className="text-sm text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                              className={filterBtnStyles}
                             >
                               Projects
                               <TriangleDownIcon size={12} />
@@ -1665,7 +1863,7 @@ export function FeedbackSection() {
                           <ActionMenu>
                             <ActionMenu.Button
                               as="button"
-                              className="text-sm text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                              className={filterBtnStyles}
                             >
                               Assignee
                               <TriangleDownIcon size={12} />
@@ -1825,7 +2023,12 @@ export function FeedbackSection() {
                       key={comment.id}
                       comment={comment}
                       formatDate={formatDate}
-                      onClick={setSelectedIssue}
+                      onClick={(nextIssue) => {
+                        if (Date.now() < modalCloseGuardUntilRef.current) {
+                          return;
+                        }
+                        setSelectedIssue(nextIssue);
+                      }}
                       isSelected={selectedIssues.has(comment.id)}
                       onSelectChange={(checked) => {
                          const newSelected = new Set(selectedIssues);
@@ -1858,10 +2061,11 @@ export function FeedbackSection() {
               <IssueDetailModal
                 issue={selectedIssue}
                 isOpen={!!selectedIssue}
-                onClose={() => setSelectedIssue(null)}
+                onClose={closeSelectedIssueModal}
                 onAddComment={handleModalComment}
                 onUpdateStatus={(status) => handleUpdateStatus(selectedIssue.id, status as CommentStatus)}
                 onUpdateIssue={(title, content, label, project, assigneeId) => handleUpdateIssue(selectedIssue.id, title, content, label, project, assigneeId)}
+                onUpdateComment={handleUpdateComment}
                 onDeleteIssue={() => handleDeleteIssue(selectedIssue.id)}
                 onDeleteComment={handleDeleteComment}
                 onTogglePin={() => handleTogglePin(selectedIssue.id)}
@@ -1874,6 +2078,354 @@ export function FeedbackSection() {
       </BaseStyles>
     </ThemeProvider>
     </>
+  );
+}
+
+interface CreateIssueModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (e: React.FormEvent) => Promise<void>;
+  isSubmitting: boolean;
+  title: string;
+  setTitle: (value: string) => void;
+  content: string;
+  setContent: (value: string) => void;
+  formTab: 'write' | 'preview';
+  setFormTab: (tab: 'write' | 'preview') => void;
+  selectedLabels: CommentLabel[];
+  setSelectedLabels: (labels: CommentLabel[]) => void;
+  selectedProjects: string[];
+  setSelectedProjects: (projects: string[]) => void;
+  selectedAssigneeId?: string;
+  setSelectedAssigneeId: (assigneeId: string | undefined) => void;
+  comments: Comment[];
+}
+
+function CreateIssueModal({
+  isOpen,
+  onClose,
+  onSubmit,
+  isSubmitting,
+  title,
+  setTitle,
+  content,
+  setContent,
+  formTab,
+  setFormTab,
+  selectedLabels,
+  setSelectedLabels,
+  selectedProjects,
+  setSelectedProjects,
+  selectedAssigneeId,
+  setSelectedAssigneeId,
+  comments,
+}: CreateIssueModalProps) {
+  const [assigneeFilter, setAssigneeFilter] = useState('');
+  const [labelFilter, setLabelFilter] = useState('');
+  const [projectFilter, setProjectFilter] = useState('');
+
+  if (!isOpen) return null;
+
+  const selectedAssignee = comments.find((comment) => comment.assignee?.id === selectedAssigneeId)?.assignee;
+  const availableAssignees = comments
+    .map((comment) => comment.assignee)
+    .filter((assignee): assignee is NonNullable<Comment['assignee']> => Boolean(assignee))
+    .filter((assignee, index, all) => all.findIndex((candidate) => candidate.id === assignee.id) === index)
+    .filter((assignee) => assignee.name.toLowerCase().includes(assigneeFilter.toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const availableProjects = projectsData.filter((project) =>
+    project.title.toLowerCase().includes(projectFilter.toLowerCase())
+  );
+
+  return (
+    <AnimatePresence>
+      <div className="fixed inset-0 z-[100]">
+        <div
+          className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            onClose();
+          }}
+        />
+        <div className="relative flex h-full items-center justify-center p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="feedback-modal-card flex max-h-[95vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px]"
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="feedback-modal-header z-10 flex-shrink-0 px-8 pb-0 pt-6">
+              <div className="mb-4 flex items-start justify-between gap-4">
+                <div className="min-w-0 flex-1">
+                  <Heading
+                    as="h2"
+                    sx={{
+                      fontSize: '32px',
+                      fontWeight: 400,
+                      color: '#e6edf3',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                    }}
+                  >
+                    <span className="font-semibold">Create New Issue</span>
+                    <span className="font-light text-[#7d8590]">Draft</span>
+                  </Heading>
+                  <Text sx={{ mt: 2, color: '#7d8590', fontSize: '14px', display: 'block' }}>
+                    Use the same workflow as the issue detail view: write clearly, attach metadata, and publish when ready.
+                  </Text>
+                </div>
+                <IconButton
+                  icon={XIcon}
+                  aria-label="Close"
+                  variant="invisible"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onClose();
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  sx={{
+                    color: '#7d8590',
+                    width: 40,
+                    height: 40,
+                    borderRadius: '9999px',
+                    backgroundColor: 'rgba(255,255,255,0.02)',
+                    '&:hover': { color: '#c9d1d9', backgroundColor: 'rgba(255,255,255,0.08)' }
+                  }}
+                />
+              </div>
+            </div>
+
+            <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+              <div className="flex-1 overflow-y-auto">
+                <div className="flex min-h-full flex-col lg:flex-row">
+                  <div className="max-w-full flex-1 border-r border-[#30363d] px-4 py-4 lg:max-w-[75%] lg:pl-10 lg:pr-6 lg:py-6">
+                    <div className="space-y-5">
+                      <TextInput
+                        block
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        placeholder="Title"
+                        aria-label="Issue Title"
+                        required
+                        sx={{
+                          fontSize: '24px',
+                          fontWeight: 600,
+                          backgroundColor: '#010409',
+                          borderColor: '#30363d',
+                          color: '#e6edf3',
+                          padding: '8px 12px',
+                          '&:focus-within': {
+                            borderColor: '#1f6feb',
+                            boxShadow: '0 0 0 3px rgba(31, 111, 235, 0.3)'
+                          }
+                        }}
+                      />
+
+                      <MarkdownEditor
+                        value={content}
+                        onChange={setContent}
+                        placeholder="Describe the issue, expected behavior, and any context that matters..."
+                        minHeight="360px"
+                      />
+
+                      <div className="flex items-center gap-1.5 px-1 text-[12px] text-[#7d8590]">
+                        <SmileyIcon size={14} />
+                        <span>Styling with Markdown is supported</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="w-full space-y-6 px-8 py-6 lg:w-80">
+                    <div className="border-b border-[#30363d] pb-4">
+                      <div className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#7d8590]">Publishing</div>
+                      <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3 text-sm text-[#9da7b3]">
+                        New issues are created as <span className="font-medium text-emerald-200">open</span> by default. Add labels, projects, and an assignee before publishing.
+                      </div>
+                    </div>
+
+                    <div className="border-b border-[#30363d] pb-4 [&>div]:w-full">
+                      <ActionMenu>
+                        <div className="group mb-2 flex items-center gap-2">
+                          <ActionMenu.Anchor>
+                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Assignees</button>
+                          </ActionMenu.Anchor>
+                          <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
+                            <ActionMenu.Anchor>
+                              <button type="button" className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                {selectedAssignee ? selectedAssignee.name : 'Edit'}
+                              </button>
+                            </ActionMenu.Anchor>
+                          </div>
+                        </div>
+                        <ActionMenu.Anchor>
+                          <button type="button" className="mt-2 flex min-h-11 w-full items-center gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
+                            {selectedAssignee ? (
+                              <>
+                                <Avatar src={selectedAssignee.avatarUrl} size={20} />
+                                <span className="text-sm font-semibold text-[#e6edf3]">{selectedAssignee.name}</span>
+                              </>
+                            ) : (
+                              <span className="text-sm text-[#7d8590]">No one assigned</span>
+                            )}
+                          </button>
+                        </ActionMenu.Anchor>
+                        <ActionMenu.Overlay width="small">
+                          <div className="border-b border-[#30363d] bg-[#161b22] p-2">
+                            <TextInput aria-label="Filter" placeholder="Filter people" block onChange={(e) => setAssigneeFilter(e.target.value)} autoFocus size="small" />
+                          </div>
+                          <ActionList selectionVariant="single">
+                            <ActionList.Item selected={!selectedAssigneeId} onSelect={() => setSelectedAssigneeId(undefined)}>
+                              Clear assignees
+                            </ActionList.Item>
+                            {availableAssignees.map((assignee) => (
+                              <ActionList.Item key={assignee.id} selected={selectedAssigneeId === assignee.id} onSelect={() => setSelectedAssigneeId(assignee.id)}>
+                                <ActionList.LeadingVisual><Avatar src={assignee.avatarUrl} size={20} /></ActionList.LeadingVisual>
+                                {assignee.name}
+                              </ActionList.Item>
+                            ))}
+                          </ActionList>
+                        </ActionMenu.Overlay>
+                      </ActionMenu>
+                    </div>
+
+                    <div className="border-b border-[#30363d] pb-4 [&>div]:w-full">
+                      <ActionMenu>
+                        <div className="group mb-2 flex items-center gap-2">
+                          <ActionMenu.Anchor>
+                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Labels</button>
+                          </ActionMenu.Anchor>
+                          <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
+                            <ActionMenu.Anchor>
+                              <button type="button" className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                {selectedLabels.length ? `${selectedLabels.length} selected` : 'Edit'}
+                              </button>
+                            </ActionMenu.Anchor>
+                            
+                          </div>
+                        </div>
+                        <ActionMenu.Anchor>
+                          <button type="button" className="mt-2 flex min-h-11 w-full flex-wrap gap-1 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
+                            {selectedLabels.length ? selectedLabels.map((label) => (
+                              <LabelBadge key={label} label={label} size="small" />
+                            )) : (
+                              <span className="text-sm text-[#7d8590]">None yet</span>
+                            )}
+                          </button>
+                        </ActionMenu.Anchor>
+                        <ActionMenu.Overlay width="small">
+                          <div className="border-b border-[#30363d] bg-[#161b22] p-2">
+                            <TextInput aria-label="Filter" placeholder="Filter labels" block onChange={(e) => setLabelFilter(e.target.value)} autoFocus size="small" />
+                          </div>
+                          <ActionList selectionVariant="multiple">
+                            {(Object.keys(LABEL_CONFIG) as CommentLabel[])
+                              .filter((label) => label.includes(labelFilter.toLowerCase()))
+                              .map((label) => (
+                                <ActionList.Item
+                                  key={label}
+                                  selected={selectedLabels.includes(label)}
+                                  onSelect={() => {
+                                    setSelectedLabels(
+                                      selectedLabels.includes(label)
+                                        ? selectedLabels.filter((current) => current !== label)
+                                        : [...selectedLabels, label]
+                                    );
+                                  }}
+                                >
+                                  <ActionList.LeadingVisual>
+                                    <div className="h-3 w-3 rounded-full" style={{ backgroundColor: getLabelHexColor(label) }} />
+                                  </ActionList.LeadingVisual>
+                                  {label}
+                                </ActionList.Item>
+                              ))}
+                          </ActionList>
+                        </ActionMenu.Overlay>
+                      </ActionMenu>
+                    </div>
+
+                    <div className="border-b border-[#30363d] pb-4 [&>div]:w-full">
+                      <ActionMenu>
+                        <div className="group mb-2 flex items-center gap-2">
+                          <ActionMenu.Anchor>
+                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Projects</button>
+                          </ActionMenu.Anchor>
+                          <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
+                            <ActionMenu.Anchor>
+                              <button type="button" className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                {selectedProjects.length ? `${selectedProjects.length} linked` : 'Edit'}
+                              </button>
+                            </ActionMenu.Anchor>
+                            
+                          </div>
+                        </div>
+                        <ActionMenu.Anchor>
+                          <button type="button" className="mt-2 flex min-h-11 w-full flex-col items-start gap-1 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
+                            {selectedProjects.length ? selectedProjects.map((project) => (
+                              <div key={project} className="flex items-center gap-2 text-sm text-[#e6edf3]">
+                                <div className="h-3 w-3 rounded-sm bg-[#6e7681]" />
+                                {project}
+                              </div>
+                            )) : (
+                              <span className="text-sm text-[#7d8590]">None yet</span>
+                            )}
+                          </button>
+                        </ActionMenu.Anchor>
+                        <ActionMenu.Overlay width="small">
+                          <div className="border-b border-[#30363d] bg-[#161b22] p-2">
+                            <TextInput aria-label="Filter" placeholder="Filter projects" block onChange={(e) => setProjectFilter(e.target.value)} autoFocus size="small" />
+                          </div>
+                          <ActionList selectionVariant="multiple">
+                            {availableProjects.map((project) => (
+                              <ActionList.Item
+                                key={project.id}
+                                selected={selectedProjects.includes(project.id)}
+                                onSelect={() => {
+                                  setSelectedProjects(
+                                    selectedProjects.includes(project.id)
+                                      ? selectedProjects.filter((current) => current !== project.id)
+                                      : [...selectedProjects, project.id]
+                                  );
+                                }}
+                              >
+                                <ActionList.LeadingVisual><div className="h-3 w-3 rounded-sm bg-[#6e7681]" /></ActionList.LeadingVisual>
+                                {project.title}
+                              </ActionList.Item>
+                            ))}
+                          </ActionList>
+                        </ActionMenu.Overlay>
+                      </ActionMenu>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t border-white/10 px-8 py-4">
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="default" onMouseDown={(e) => e.stopPropagation()} onClick={onClose}>
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    type="submit"
+                    disabled={isSubmitting || !content.trim() || !title.trim()}
+                    sx={{
+                      backgroundColor: '#238636',
+                      color: 'white',
+                      '&:hover:not(:disabled)': { backgroundColor: '#2ea043' }
+                    }}
+                  >
+                    {isSubmitting ? 'Submitting...' : 'Submit new issue'}
+                  </Button>
+                </div>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      </div>
+    </AnimatePresence>
   );
 }
 
@@ -1891,21 +2443,22 @@ function CommentCard({
   onClick,
   isSelected = false,
   onSelectChange,
-}: CommentCardProps) {
+}) {
   const isOpen = comment.status === 'open';
+  const authoredByAdmin = isAdminAuthor(comment);
 
-  // Strip markdown from title for display
-  const stripMarkdown = (text: string): string => {
+  const stripMarkdown = (text) => {
+    if (!text) return '';
     return text
-      .replace(/\*\*(.*?)\*\*/g, '$1')  // Bold **text**
-      .replace(/\*(.*?)\*/g, '$1')      // Italic *text*
-      .replace(/`(.*?)`/g, '$1')        // Code `text`
-      .replace(/\[(.*?)\]\(.*?\)/g, '$1') // Links [text](url)
-      .replace(/#{1,6}\s/g, '')         // Headers
+      .replace(/\*\*(.*?)\*\*/g, '$1')
+      .replace(/\*(.*?)\*/g, '$1')
+      .replace(/`(.*?)`/g, '$1')
+      .replace(/\[(.*?)\]\(.*?\)/g, '$1')
+      .replace(/#{1,6}\s/g, '')
       .trim();
   };
 
-  const getDisplayTitle = (): string => {
+  const getDisplayTitle = () => {
     if (comment.title) {
       return stripMarkdown(comment.title);
     }
@@ -1914,10 +2467,8 @@ function CommentCard({
     return stripMarkdown(titleLine.replace(/^Title:\s*/i, '')).slice(0, 100);
   };
 
-  // GitHub label colors mapping with opacity variations
-  const getLabelStyle = (label: string) => {
-    // GitHub's base colors for dark theme
-    const baseColors: Record<string, string> = {
+  const getLabelStyle = (label) => {
+    const baseColors = {
       bug: '#da3633',
       enhancement: '#1a7f37',
       feedback: '#0969da',
@@ -1928,126 +2479,134 @@ function CommentCard({
     
     const color = baseColors[label.toLowerCase()] || '#6e7681';
     
-    // Return colors with proper opacity variations
     return {
-      bg: `${color}15`,   // 15% opacity for background
-      text: color,         // Full color for text
-      border: `${color}40`, // 40% opacity for border
+      bg: `${color}15`,
+      text: color,
+      border: `${color}40`,
     };
   };
 
-  // GitHub-style issue list item - no animation, border-bottom only (like real GitHub)
   return (
-      <div
-        className="transition-colors duration-150 relative"
-        style={{
-          backgroundColor: isSelected ? '#161b22' : '#0d1117',
-          borderBottom: '1px solid #30363d',
-        }}
-        onMouseEnter={(e) => {
-            if (!isSelected) e.currentTarget.style.backgroundColor = '#161b22';
-        }}
-        onMouseLeave={(e) => {
-            if (!isSelected) e.currentTarget.style.backgroundColor = '#0d1117';
-        }}
-      >
-        <div className="flex gap-4 px-4 py-[12px] items-start">
-          {/* Checkbox */}
-          <div className="flex-shrink-0 pt-[2px]">
-            <Checkbox
-              checked={isSelected}
-              onChange={(e) => onSelectChange?.(e.target.checked)}
-              onClick={(e) => e.stopPropagation()}
-            />
-          </div>
+    <div
+      className="transition-colors duration-150 relative"
+      style={{
+        backgroundColor: isSelected ? '#161b22' : '#0d1117',
+        borderBottom: '1px solid #30363d',
+      }}
+      onMouseEnter={(e) => {
+          if (!isSelected) e.currentTarget.style.backgroundColor = '#161b22';
+      }}
+      onMouseLeave={(e) => {
+          if (!isSelected) e.currentTarget.style.backgroundColor = '#0d1117';
+      }}
+    >
+      <div className="flex gap-4 px-4 py-[12px] items-start">
+        {/* Checkbox */}
+        <div className="flex-shrink-0 h-[22px] flex items-center">
+          <input
+            type="checkbox"
+            className="cursor-pointer appearance-none w-[14px] h-[14px] m-0 border border-[#7d8590] rounded-[3px] checked:bg-[#58a6ff] checked:border-[#58a6ff]"
+            checked={isSelected}
+            onChange={(e) => onSelectChange?.(e.target.checked)}
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
 
-          {/* Status Icon */}
-          <div className="flex-shrink-0 pt-[2px]">
-            {isOpen ? (
-              <IssueOpenedIcon size={16} sx={{ color: '#3fb950' }} />
-            ) : (
-              <IssueClosedIcon size={16} sx={{ color: '#a371f7' }} />
+        {/* Status Icon */}
+        <div className="flex-shrink-0 h-[22px] flex items-center">
+          {isOpen ? (
+            <CircleDot size={16} color="#3fb950" />
+          ) : (
+            <CheckCircle2 size={16} color="#a371f7" />
+          )}
+        </div>
+
+        {/* Issue Content */}
+        <div className="flex-1 min-w-0">
+          
+          {/* ALIGNMENT FIX: Flattened flex container and normalized heights */}
+          <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            
+            {comment.isPinned && (
+              <span className="flex items-center shrink-0 text-[#7d8590]">
+                <Pin size={14} className="fill-current" />
+              </span>
             )}
+            
+            <button
+              onClick={() => onClick(comment)}
+              className="bg-transparent border-none cursor-pointer p-0 text-left text-[16px] font-semibold text-[#e6edf3] transition-colors hover:text-[#58a6ff] leading-snug break-words"
+              style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' }}
+            >
+              {getDisplayTitle()}
+            </button>
+
+            {authoredByAdmin && (
+              <span className="flex items-center px-2 rounded-full text-[11px] font-semibold uppercase tracking-[0.1em] border border-cyan-400/20 bg-cyan-400/10 text-cyan-300 h-[22px] leading-none">
+                Admin
+              </span>
+            )}
+
+            {/* Removed the nested div and put tags directly in parent to wrap cleanly alongside text */}
+            {comment.labels && comment.labels.map((label) => {
+              const style = getLabelStyle(label);
+              return (
+                <span
+                  key={label}
+                  className="flex items-center px-2.5 rounded-full text-[12px] font-medium border h-[22px] leading-none"
+                  style={{
+                    backgroundColor: style.bg,
+                    color: style.text,
+                    borderColor: style.border,
+                  }}
+                >
+                  {label}
+                </span>
+              );
+            })}
           </div>
 
-          {/* Issue Content */}
-          <div className="flex-1 min-w-0">
-            {/* Title and Labels */}
-            <div className="flex items-center gap-2 flex-wrap mb-1">
-              <button
-                onClick={() => onClick(comment)}
-                className="text-[16px] font-semibold text-[#e6edf3] text-left bg-transparent border-none cursor-pointer p-0 hover:text-[#58a6ff] transition-colors"
-                style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' }}
-              >
-                {comment.isPinned && <PinIcon size={14} className="text-[#7d8590] mr-1.5 align-text-bottom" />}
-                {getDisplayTitle()}
-              </button>
+          {/* Metadata */}
+          <div className="flex items-center justify-between flex-wrap mt-1">
+            <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
+              <span>#{comment.id}</span>
+              <span>opened {formatDate(comment.createdAt)} by</span>
+              <span className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
+                <span className="font-medium">{comment.authorName}</span>
+              </span>
 
-              <div className="flex flex-wrap gap-1">
-                {comment.labels && comment.labels.map((label) => {
-                  const style = getLabelStyle(label);
-                  return (
-                    <span
-                      key={label}
-                      className="inline-flex items-center px-[7px] py-0 rounded-full text-[12px] font-medium leading-[18px] border"
-                      style={{
-                        backgroundColor: style.bg,
-                        color: style.text,
-                        borderColor: style.border,
-                      }}
-                    >
-                      {label}
-                    </span>
-                  );
-                })}
-              </div>
+              {comment.projects && comment.projects.length > 0 && (
+                 <div className="flex items-center gap-1.5 ml-2 pl-2 border-l border-[#30363d]">
+                    <div className="w-3 h-3 bg-[#6e7681] rounded-sm flex-shrink-0" />
+                    <span className="truncate max-w-[150px]">{comment.projects.join(', ')}</span>
+                 </div>
+              )}
             </div>
 
-            {/* Metadata */}
-            <div className="flex items-center justify-between flex-wrap">
-              <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
-                <span>#{comment.id}</span>
-                <span>opened {formatDate(comment.createdAt)} by</span>
-                <span className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
-                  <span className="font-medium">{comment.authorName}</span>
-                </span>
-
-                {/* Projects metadata */}
-                {comment.projects && comment.projects.length > 0 && (
-                   <div className="flex items-center gap-1.5 ml-2 pl-2 border-l border-[#30363d]">
-                      <div className="w-3 h-3 bg-[#6e7681] rounded-sm flex-shrink-0" />
-                      <span className="truncate max-w-[150px]">{comment.projects.join(', ')}</span>
+            {/* Comment Count & Reactions */}
+            <div className="flex items-center gap-3 flex-shrink-0 text-[12px] text-[#7d8590]">
+              {comment.reactions && comment.reactions.length > 0 && (
+                <div className="flex items-center gap-1.5">
+                   <div className="flex -space-x-1">
+                      {Array.from(new Set(comment.reactions.map(r => r.emoji))).slice(0, 3).map((emoji, i) => (
+                         <span key={i} className="inline-block">{emoji}</span>
+                      ))}
                    </div>
-                )}
-              </div>
+                   <span>{comment.reactions.length}</span>
+                </div>
+              )}
 
-              {/* Comment Count & Reactions */}
-              <div className="flex items-center gap-3 flex-shrink-0 text-[12px] text-[#7d8590]">
-                {/* Reactions */}
-                {comment.reactions && comment.reactions.length > 0 && (
-                  <div className="flex items-center gap-1.5">
-                     {/* Summary of unique emojis */}
-                     <div className="flex -space-x-1">
-                        {Array.from(new Set(comment.reactions.map(r => r.emoji))).slice(0, 3).map((emoji, i) => (
-                           <span key={i} className="inline-block">{emoji}</span>
-                        ))}
-                     </div>
-                     <span>{comment.reactions.length}</span>
-                  </div>
-                )}
-
-                {/* Comment Count */}
-                {comment.replies && comment.replies.length > 0 && (
-                  <div className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
-                    <CommentIcon size={16} />
-                    <span>{comment.replies.length}</span>
-                  </div>
-                )}
-              </div>
+              {comment.replies && comment.replies.length > 0 && (
+                <div className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
+                  <MessageSquare size={14} />
+                  <span>{comment.replies.length}</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
       </div>
+    </div>
   );
 }
 

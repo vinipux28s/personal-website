@@ -2,12 +2,11 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { 
   BoldIcon, ItalicIcon, CodeIcon, LinkIcon,
   ListUnorderedIcon, ListOrderedIcon,
-  QuoteIcon, TasklistIcon, MentionIcon, TableIcon,
+  QuoteIcon, TasklistIcon, TableIcon,
   TypographyIcon, ImageIcon, CrossReferenceIcon,
   DiffIcon
 } from '@primer/octicons-react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { IssueMarkdown } from './IssueMarkdown';
 
 interface MarkdownEditorProps {
   value: string;
@@ -19,6 +18,7 @@ interface MarkdownEditorProps {
   onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
   autoResize?: boolean;
   showFooter?: boolean;
+  showTabs?: boolean;
 }
 
 export function MarkdownEditor({ 
@@ -31,6 +31,7 @@ export function MarkdownEditor({
   onKeyDown,
   autoResize = true,
   showFooter = true,
+  showTabs = true,
 }: MarkdownEditorProps) {
   const [showPreview, setShowPreview] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -83,7 +84,6 @@ export function MarkdownEditor({
   const handleHeading3 = () => insertMarkdown('### ');
   const handleQuote = () => insertMarkdown('> ');
   const handleTaskList = () => insertMarkdown('- [ ] ');
-  const handleMention = () => insertMarkdown('@');
   const handleTable = () => insertMarkdown('\n| Column 1 | Column 2 | Column 3 |\n| -------- | -------- | -------- |\n| Cell     | Cell     | Cell     |\n');
   const handleCodeBlock = () => insertMarkdown('\n```\n', '\n```\n');
   const handleStrikethrough = () => insertMarkdown('~~', '~~');
@@ -136,36 +136,38 @@ export function MarkdownEditor({
   };
 
   return (
-    <div className={`border border-[var(--borderColor-default)] rounded-lg overflow-hidden bg-[var(--bgColor-canvas-default)] ${className}`}>
-      <div className="flex items-center border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-subtle)]">
-        <button
-          type="button"
-          onClick={() => setShowPreview(false)}
-          className={`px-4 py-2 text-sm transition-colors border-b-2 ${
-            !showPreview 
-              ? 'border-[var(--underlineNav-borderColor-active)] text-[var(--fgColor-default)]' 
-              : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
-          }`}
-        >
-          Write
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowPreview(true)}
-          className={`px-4 py-2 text-sm transition-colors border-b-2 ${
-            showPreview 
-              ? 'border-[var(--underlineNav-borderColor-active)] text-[var(--fgColor-default)]' 
-              : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
-          }`}
-        >
-          Preview
-        </button>
-      </div>
+    <div className={`feedback-panel overflow-hidden rounded-2xl ${className}`}>
+      {showTabs ? (
+        <div className="feedback-toolbar flex items-center">
+          <button
+            type="button"
+            onClick={() => setShowPreview(false)}
+            className={`px-4 py-3 text-sm transition-colors border-b-2 ${
+              !showPreview 
+                ? 'border-[var(--underlineNav-borderColor-active)] text-[var(--fgColor-default)]' 
+                : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
+            }`}
+          >
+            Write
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowPreview(true)}
+            className={`px-4 py-3 text-sm transition-colors border-b-2 ${
+              showPreview 
+                ? 'border-[var(--underlineNav-borderColor-active)] text-[var(--fgColor-default)]' 
+                : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
+            }`}
+          >
+            Preview
+          </button>
+        </div>
+      ) : null}
 
       {!showPreview ? (
         <>
           {/* Formatting Toolbar */}
-          <div className="flex items-center gap-0.5 p-2 border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-default)] flex-wrap">
+          <div className="feedback-toolbar flex items-center gap-0.5 p-2 flex-wrap">
             <ToolbarButton onClick={handleHeading1} title="Heading 1"><span className="font-bold text-xs">H1</span></ToolbarButton>
             <ToolbarButton onClick={handleHeading2} title="Heading 2"><span className="font-bold text-xs">H2</span></ToolbarButton>
             <ToolbarButton onClick={handleHeading3} title="Heading 3"><span className="font-bold text-xs">H3</span></ToolbarButton>
@@ -185,7 +187,6 @@ export function MarkdownEditor({
             <ToolbarDivider />
             <ToolbarButton onClick={handleQuote} title="Blockquote"><QuoteIcon className="h-4 w-4" /></ToolbarButton>
             <ToolbarButton onClick={handleTable} title="Table"><TableIcon className="h-4 w-4" /></ToolbarButton>
-            <ToolbarButton onClick={handleMention} title="Mention someone"><MentionIcon className="h-4 w-4" /></ToolbarButton>
             <ToolbarButton onClick={handleHorizontalRule} title="Horizontal rule"><CrossReferenceIcon className="h-4 w-4" /></ToolbarButton>
           </div>
           <textarea
@@ -195,19 +196,17 @@ export function MarkdownEditor({
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={handleKeyDownInternal}
             style={{ minHeight }}
-            className="w-full bg-[var(--bgColor-canvas-default)] px-3 py-2 text-sm text-[var(--fgColor-default)] placeholder-[var(--fgColor-muted)] focus:outline-none resize-y font-mono"
+            className="w-full bg-transparent px-4 py-4 text-sm text-[var(--fgColor-default)] placeholder-[var(--fgColor-muted)] focus:outline-none resize-y font-mono"
           />
         </>
       ) : (
-        <div className="p-4 prose prose-invert max-w-none prose-p:leading-relaxed prose-pre:bg-[var(--bgColor-canvas-subtle)] prose-pre:border prose-pre:border-[var(--borderColor-default)] prose-ul:list-disc prose-ol:list-decimal prose-ul:pl-4 prose-ol:pl-4" style={{ minHeight }}>
-          {value ? (
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{value}</ReactMarkdown>
-          ) : (
-            <span className="text-[var(--fgColor-muted)] italic">Nothing to preview</span>
-          )}
-        </div>
+        <IssueMarkdown
+          content={value}
+          className="p-5 max-w-none text-sm leading-relaxed"
+          emptyState={<span className="text-[var(--fgColor-muted)] italic">Nothing to preview</span>}
+        />
       )}
-      <div className="bg-[var(--bgColor-canvas-default)] px-2 py-1 border-t border-[var(--borderColor-default)] flex justify-between items-center">
+      <div className="feedback-toolbar flex items-center justify-between px-3 py-2">
          <span className="text-xs text-[var(--fgColor-muted)]">
            <kbd className="px-1 py-0.5 bg-[var(--bgColor-canvas-subtle)] border border-[var(--borderColor-default)] rounded text-[10px]">Ctrl</kbd>
            {' + '}

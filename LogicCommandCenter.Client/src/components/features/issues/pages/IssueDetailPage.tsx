@@ -5,8 +5,6 @@
  */
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { formatDistanceToNow } from 'date-fns';
 import {
   ThemeProvider,
@@ -37,10 +35,14 @@ import { useGuestbookHub } from '../../../../api/guestbookHub';
 import { apiConfig } from '../../../../api/config';
 import { RepoHeader } from '../components/RepoHeader';
 import { MarkdownEditor } from '../MarkdownEditor';
+import { IssueMarkdown } from '../IssueMarkdown';
 import { LABEL_CONFIG } from '../../../../types/guestbook';
 import type { Comment, CommentLabel, CommentStatus } from '../../../../types/guestbook';
-import '../../../../styles/primer-scoped.scss';
 import '../github-dark-theme.css';
+import { isAdminAuthor } from '../admin-utils';
+import { OwnerBadge } from '../components/OwnerBadge';
+import { projectsData } from '../../projects/ProjectSlider';
+import { mergeCommentCollection, mergeCommentState } from '../comment-state';
 
 // ─── Emoji Picker ────────────────────────────────────────────────────────────
 const REACTION_EMOJIS = ['👍', '👎', '😄', '🎉', '😕', '❤️', '🚀', '👀'];
@@ -66,6 +68,11 @@ export function IssueDetailPage() {
   // Sidebar
   const [assigneeFilter, setAssigneeFilter] = useState('');
   const [labelFilter, setLabelFilter] = useState('');
+
+  const applyMergedIssue = (incoming: Partial<Comment> & Pick<Comment, 'id'>) => {
+    setIssue((current) => mergeCommentState(current ?? issue ?? undefined, incoming));
+    setComments((currentComments) => mergeCommentCollection(currentComments, incoming));
+  };
 
   // ─── Load Issue ───────────────────────────────────────────────────────────
   useEffect(() => {
@@ -106,6 +113,8 @@ export function IssueDetailPage() {
   }
 
   const isOpen = issue.status === 'open';
+  const issueAuthoredByAdmin = isAdminAuthor(issue);
+  const canManageMetadata = Boolean(user && (user.id === issue.user?.id || user.isAdmin));
 
   // ─── Handlers ─────────────────────────────────────────────────────────────
   const handleUpdateTitle = async () => {
@@ -117,6 +126,7 @@ export function IssueDetailPage() {
         body: JSON.stringify({ title: editTitle, content: issue.content, labels: issue.labels, projects: issue.projects, assigneeId: issue.assignee?.id }),
       });
       if (!response.ok) throw new Error('Failed to update title');
+      applyMergedIssue(await response.json());
       setIsEditingTitle(false);
     } catch { toast.error('Failed to update title'); }
   };
@@ -129,6 +139,7 @@ export function IssueDetailPage() {
         body: JSON.stringify({ title: issue.title, content, labels: issue.labels, projects: issue.projects, assigneeId: issue.assignee?.id }),
       });
       if (!response.ok) throw new Error('Failed');
+      applyMergedIssue(await response.json());
       setEditingBodyCommentId(null);
     } catch { toast.error('Failed to update description'); }
   };
@@ -141,8 +152,8 @@ export function IssueDetailPage() {
         body: JSON.stringify({ status }),
       });
       if (!response.ok) throw new Error('Failed');
-      const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments`);
-      if (commentsResponse.ok) setComments(await commentsResponse.json());
+      const updatedIssue = await response.json();
+      applyMergedIssue(updatedIssue);
     } catch { toast.error('Failed to update status'); }
   };
 
@@ -204,6 +215,7 @@ export function IssueDetailPage() {
         headers: { 'Authorization': `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed');
+      applyMergedIssue(await response.json());
     } catch { toast.error('Failed to toggle pin'); }
   };
 
@@ -215,6 +227,7 @@ export function IssueDetailPage() {
         body: JSON.stringify({ title: issue.title, content: issue.content, labels: newLabels, projects: issue.projects, assigneeId: issue.assignee?.id }),
       });
       if (!response.ok) throw new Error('Failed');
+      applyMergedIssue(await response.json());
     } catch { toast.error('Failed to update labels'); }
   };
 
@@ -223,10 +236,23 @@ export function IssueDetailPage() {
       const response = await fetch(`${apiConfig.baseUrl}/api/comments/${issue.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ title: issue.title, content: issue.content, labels: issue.labels, projects: issue.projects, assigneeId: assigneeId || null }),
+        body: JSON.stringify({ title: issue.title, content: issue.content, labels: issue.labels, projects: issue.projects, assigneeId: assigneeId ?? null }),
       });
       if (!response.ok) throw new Error('Failed');
+      applyMergedIssue(await response.json());
     } catch { toast.error('Failed to update assignee'); }
+  };
+
+  const handleUpdateProjects = async (projects: string[]) => {
+    try {
+      const response = await fetch(`${apiConfig.baseUrl}/api/comments/${issue.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({ title: issue.title, content: issue.content, labels: issue.labels, projects, assigneeId: issue.assignee?.id }),
+      });
+      if (!response.ok) throw new Error('Failed');
+      applyMergedIssue(await response.json());
+    } catch { toast.error('Failed to update projects'); }
   };
 
   const openCount = comments.filter(c => c.status === 'open').length;
@@ -283,7 +309,9 @@ export function IssueDetailPage() {
                 <span style={{ marginLeft: '4px' }}>{isOpen ? 'Open' : 'Closed'}</span>
               </StateLabel>
               <span style={{ color: 'var(--fgColor-muted)', fontSize: '14px' }}>
-                <span style={{ fontWeight: 600, color: 'var(--fgColor-default)' }}>{issue.authorName}</span> opened this issue {formatDistanceToNow(new Date(issue.createdAt), { addSuffix: true })} · {issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
+                <span style={{ fontWeight: 600, color: 'var(--fgColor-default)' }}>{issue.authorName}</span>
+                {issueAuthoredByAdmin && <span className="ml-2"><OwnerBadge /></span>}
+                {' '}opened this issue {formatDistanceToNow(new Date(issue.createdAt), { addSuffix: true })} · {issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
               </span>
             </div>
 
@@ -394,18 +422,17 @@ export function IssueDetailPage() {
                               onChange={setNewComment}
                               placeholder="Leave a comment"
                               minHeight="150px"
+                              showTabs={false}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmitComment();
                               }}
                             />
                           ) : (
-                            <div style={{ padding: '16px', minHeight: '150px' }} className="markdown-body">
-                              {newComment.trim() ? (
-                                <ReactMarkdown remarkPlugins={[remarkGfm]}>{newComment}</ReactMarkdown>
-                              ) : (
-                                <span style={{ color: 'var(--fgColor-muted)', fontStyle: 'italic' }}>Nothing to preview</span>
-                              )}
-                            </div>
+                            <IssueMarkdown
+                              content={newComment}
+                              className="p-4 min-h-[150px]"
+                              emptyState={<span style={{ color: 'var(--fgColor-muted)', fontStyle: 'italic' }}>Nothing to preview</span>}
+                            />
                           )}
                         </div>
 
@@ -461,9 +488,33 @@ export function IssueDetailPage() {
               <div style={{ width: '296px', flexShrink: 0 }}>
                 {/* Assignees */}
                 <SidebarSection title="Assignees">
-                  <ActionMenu>
+                  {canManageMetadata ? <ActionMenu>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <ActionMenu.Anchor>
+                        <button className="text-xs font-semibold text-white/50 hover:text-white">Assignees</button>
+                      </ActionMenu.Anchor>
+                      <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', whiteSpace: 'nowrap' }}>
+                        <ActionMenu.Anchor>
+                          <button className="text-xs font-medium text-white/50 hover:text-white">
+                            {issue.assignee ? issue.assignee.name : 'Edit'}
+                          </button>
+                        </ActionMenu.Anchor>
+                        <ActionMenu.Anchor>
+                          <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage assignees" style={{ color: 'var(--fgColor-muted)' }} className="group-hover-visible" />
+                        </ActionMenu.Anchor>
+                      </div>
+                    </div>
                     <ActionMenu.Anchor>
-                      <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage assignees" style={{ position: 'absolute', top: 0, right: 0, color: 'var(--fgColor-muted)' }} className="group-hover-visible" />
+                      <button style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px', width: '100%', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '14px', background: 'rgba(255,255,255,0.03)', padding: '10px 12px', textAlign: 'left', cursor: 'pointer' }}>
+                        {issue.assignee ? (
+                          <>
+                            <Avatar src={issue.assignee.avatarUrl} size={20} />
+                            <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--fgColor-default)' }}>{issue.assignee.name}</span>
+                          </>
+                        ) : (
+                          <span style={{ fontSize: '12px', color: 'var(--fgColor-muted)' }}>No one assigned</span>
+                        )}
+                      </button>
                     </ActionMenu.Anchor>
                     <ActionMenu.Overlay width="small">
                       <div style={{ padding: '8px', borderBottom: '1px solid var(--borderColor-muted)' }}>
@@ -479,8 +530,8 @@ export function IssueDetailPage() {
                         )}
                       </ActionList>
                     </ActionMenu.Overlay>
-                  </ActionMenu>
-                  {issue.assignee ? (
+                  </ActionMenu> : null}
+                  {!canManageMetadata && (issue.assignee ? (
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px' }}>
                       <Avatar src={issue.assignee.avatarUrl} size={20} />
                       <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--fgColor-default)' }}>{issue.assignee.name}</span>
@@ -497,15 +548,27 @@ export function IssueDetailPage() {
                         assign yourself
                       </button>
                     </span>
-                  )}
+                  ))}
                 </SidebarSection>
 
                 {/* Labels */}
                 <SidebarSection title="Labels">
-                  <ActionMenu>
-                    <ActionMenu.Anchor>
-                      <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage labels" style={{ position: 'absolute', top: 0, right: 0, color: 'var(--fgColor-muted)' }} className="group-hover-visible" />
-                    </ActionMenu.Anchor>
+                  {canManageMetadata ? <ActionMenu>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <ActionMenu.Anchor>
+                        <button className="text-xs font-semibold text-white/50 hover:text-white">Labels</button>
+                      </ActionMenu.Anchor>
+                      <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', whiteSpace: 'nowrap' }}>
+                        <ActionMenu.Anchor>
+                          <button className="text-xs font-medium text-white/50 hover:text-white">
+                            {issue.labels?.length ? `${issue.labels.length} selected` : 'Edit'}
+                          </button>
+                        </ActionMenu.Anchor>
+                        <ActionMenu.Anchor>
+                          <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage labels" style={{ color: 'var(--fgColor-muted)' }} className="group-hover-visible" />
+                        </ActionMenu.Anchor>
+                      </div>
+                    </div>
                     <ActionMenu.Overlay width="small">
                       <div style={{ padding: '8px', borderBottom: '1px solid var(--borderColor-muted)' }}>
                         <TextInput placeholder="Filter labels" block size="small" onChange={(e) => setLabelFilter(e.target.value)} autoFocus />
@@ -530,7 +593,7 @@ export function IssueDetailPage() {
                         ))}
                       </ActionList>
                     </ActionMenu.Overlay>
-                  </ActionMenu>
+                  </ActionMenu> : null}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px', marginTop: '8px' }}>
                     {issue.labels?.length ? issue.labels.map(label => {
                       const color = getLabelHexColor(label);
@@ -551,6 +614,46 @@ export function IssueDetailPage() {
 
                 {/* Projects */}
                 <SidebarSection title="Projects">
+                  {canManageMetadata ? (
+                    <ActionMenu>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <ActionMenu.Anchor>
+                          <button className="text-xs font-semibold text-white/50 hover:text-white">Projects</button>
+                        </ActionMenu.Anchor>
+                        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px', whiteSpace: 'nowrap' }}>
+                          <ActionMenu.Anchor>
+                            <button className="text-xs font-medium text-white/50 hover:text-white">
+                              {issue.projects?.length ? `${issue.projects.length} linked` : 'Edit'}
+                            </button>
+                          </ActionMenu.Anchor>
+                          <ActionMenu.Anchor>
+                            <IconButton icon={GearIcon} variant="invisible" size="small" aria-label="Manage projects" style={{ color: 'var(--fgColor-muted)' }} className="group-hover-visible" />
+                          </ActionMenu.Anchor>
+                        </div>
+                      </div>
+                      <ActionMenu.Overlay width="small">
+                        <ActionList selectionVariant="multiple">
+                          {projectsData.map(project => (
+                            <ActionList.Item
+                              key={project.id}
+                              selected={issue.projects?.includes(project.id)}
+                              onSelect={() => {
+                                const nextProjects = issue.projects?.includes(project.id)
+                                  ? issue.projects.filter(p => p !== project.id)
+                                  : [...(issue.projects || []), project.id];
+                                handleUpdateProjects(nextProjects);
+                              }}
+                            >
+                              <ActionList.LeadingVisual>
+                                <div className="h-3 w-3 rounded-sm bg-white/40" />
+                              </ActionList.LeadingVisual>
+                              {project.title}
+                            </ActionList.Item>
+                          ))}
+                        </ActionList>
+                      </ActionMenu.Overlay>
+                    </ActionMenu>
+                  ) : null}
                   <div style={{ marginTop: '8px' }}>
                     {issue.projects?.length ? issue.projects.map(p => (
                       <div key={p} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: 'var(--fgColor-default)', marginBottom: '4px' }}>
@@ -628,6 +731,7 @@ interface CommentCardProps {
 function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, onDelete, onTogglePin, isPinned }: CommentCardProps) {
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const createdAt = formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true });
+  const authoredByAdmin = isAdminAuthor(comment);
 
   return (
     <div style={{
@@ -645,6 +749,7 @@ function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, on
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
           <span style={{ fontWeight: 600, color: 'var(--fgColor-default)' }}>{comment.authorName}</span>
           <span style={{ color: 'var(--fgColor-muted)' }}>commented {createdAt}</span>
+          {authoredByAdmin && <OwnerBadge />}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
           {isOriginalPost && (
@@ -693,7 +798,7 @@ function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, on
       <div style={{ padding: '16px' }}>
         {onEdit ? (
           <div>
-            <MarkdownEditor value={onEdit.content} onChange={onEdit.setContent} minHeight="150px" />
+            <MarkdownEditor value={onEdit.content} onChange={onEdit.setContent} minHeight="150px" showTabs={false} />
             <div style={{ display: 'flex', gap: '8px', marginTop: '8px', justifyContent: 'flex-end' }}>
               <Button variant="default" onClick={onEdit.onCancel}>Cancel</Button>
               <button onClick={onEdit.onSave} style={{ backgroundColor: '#238636', color: 'white', border: 'none', borderRadius: '6px', padding: '5px 16px', fontWeight: 500, fontSize: '14px', cursor: 'pointer' }}>
@@ -702,9 +807,7 @@ function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, on
             </div>
           </div>
         ) : (
-          <div className="markdown-body" style={{ fontSize: '14px', lineHeight: 1.5 }}>
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{comment.content || '_No description provided._'}</ReactMarkdown>
-          </div>
+          <IssueMarkdown content={comment.content || '_No description provided._'} className="text-sm leading-[1.5]" />
         )}
       </div>
 
