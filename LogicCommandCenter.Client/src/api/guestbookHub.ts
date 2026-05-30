@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import * as signalR from '@microsoft/signalr';
 import { apiConfig } from './config';
-import type { Comment, CommentMessage, ReactionMessage } from '../types/guestbook';
+import type { Comment, CommentMessage, IssueTimelineEvent, ReactionMessage } from '../types/guestbook';
 import { useAuth } from '../context/AuthContext';
 import { mergeCommentState } from '../components/features/issues/comment-state';
 
@@ -36,6 +36,18 @@ const updateCommentTree = (
 
     return comment;
   });
+
+const appendTimelineEvent = (comments: Comment[], event: IssueTimelineEvent): Comment[] =>
+  comments.map((comment) =>
+    comment.id === event.issueId
+      ? {
+          ...comment,
+          timelineEvents: comment.timelineEvents?.some((timelineEvent) => timelineEvent.id === event.id)
+            ? comment.timelineEvents
+            : [...(comment.timelineEvents || []), event],
+        }
+      : comment
+  );
 
 /**
  * Hook for connecting to the GuestbookHub SignalR hub
@@ -208,6 +220,10 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
         setComments((prev) =>
           updateCommentTree(prev, data.CommentId, (comment) => ({ ...comment, isPinned: data.IsPinned }))
         );
+      });
+
+      connection.on('IssueTimelineEventAdded', (event: IssueTimelineEvent) => {
+        setComments((prev) => appendTimelineEvent(prev, event));
       });
 
       // Handle connection updates
