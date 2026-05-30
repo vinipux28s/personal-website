@@ -173,13 +173,12 @@ const mergeNestedComment = (comments: Comment[], updatedComment: Comment): Comme
     return comment;
   });
 
-const MAIN_ASSIGNABLE_ACCOUNT = 'vinipux28';
-const isMainAssignableUser = (user?: Comment['user'] | Comment['assignee'] | null) =>
-  Boolean(user && user.name.toLowerCase() === MAIN_ASSIGNABLE_ACCOUNT);
+type AssignableUserLike = Pick<Comment['user'], 'id' | 'name' | 'avatarUrl' | 'isAdmin'>;
+const isMainAssignableUser = (user?: AssignableUserLike | null) => Boolean(user?.isAdmin);
 
-const collectAvailableAssignees = (comments: Comment[], currentUser?: Comment['user']) =>
+const collectAvailableAssignees = (comments: Comment[], currentUser?: AssignableUserLike) =>
   [
-    ...(currentUser ? [currentUser] : []),
+    ...(currentUser && isMainAssignableUser(currentUser) ? [currentUser] : []),
     ...comments.flatMap((comment) => [comment.user, comment.assignee].filter(Boolean)),
   ]
     .filter((assignee): assignee is NonNullable<Comment['user']> => Boolean(assignee))
