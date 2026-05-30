@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { formatDistanceToNow } from 'date-fns';
-import type { Comment, CommentLabel } from '../../../types/guestbook';
+import type { Comment, CommentLabel, IssueTimelineEvent } from '../../../types/guestbook';
 import { useAuth } from '../../../context/AuthContext';
 import { toast } from 'sonner';
 import { MarkdownEditor } from './MarkdownEditor';
@@ -53,6 +53,26 @@ interface IssueDetailModalProps {
   onTogglePin?: () => Promise<void>;
 }
 
+interface TimelineCommentEntry {
+  type: 'comment';
+  comment: Comment;
+  depth: number;
+}
+
+type TimelineEventEntry = TimelineCommentEntry | IssueTimelineEvent;
+
+const hasItems = <T,>(items: T[] | undefined | null): items is T[] => Boolean(items && items.length > 0);
+
+const flattenReplies = (comments: Comment[], depth = 0): TimelineCommentEntry[] =>
+  comments.flatMap((comment) => [
+    {
+      type: 'comment' as const,
+      comment,
+      depth,
+    },
+    ...flattenReplies(comment.replies || [], depth + 1),
+  ]);
+
 export function IssueDetailModal({
   issue,
   isOpen,
@@ -85,12 +105,24 @@ export function IssueDetailModal({
 
   // OPTIMISTIC UI: Smart Sync with Parent Prop
   useEffect(() => {
-    setLocalIssue(prev => ({
-      ...issue,
-      // Shield against the backend partial-return bug where it sends empty arrays
-      replies: (issue.replies && issue.replies.length > 0) ? issue.replies : prev.replies,
-      reactions: (issue.reactions && issue.reactions.length > 0) ? issue.reactions : prev.reactions,
-    }));
+    setLocalIssue(prev => {
+      if (prev.id !== issue.id) {
+        return {
+          ...issue,
+          replies: issue.replies || [],
+          reactions: issue.reactions || [],
+          timelineEvents: issue.timelineEvents || [],
+        };
+      }
+
+      return {
+        ...issue,
+        // Shield against the backend partial-return bug where it sends empty arrays
+        replies: hasItems(issue.replies) ? issue.replies : prev.replies,
+        reactions: hasItems(issue.reactions) ? issue.reactions : prev.reactions,
+        timelineEvents: hasItems(issue.timelineEvents) ? issue.timelineEvents : prev.timelineEvents,
+      };
+    });
     
     if (!isEditingTitle) {
       const inferredTitle = issue.title || issue.content.split('\n')[0].replace(/^Title:\s*/i, '') || 'Untitled Issue';
@@ -209,6 +241,10 @@ export function IssueDetailModal({
   const createdDate = new Date(localIssue.createdAt);
   const issueAuthoredByAdmin = isAdminAuthor(localIssue);
   const canManageMetadata = Boolean(user && ((localIssue.user?.id && String(user.id).toLowerCase() === String(localIssue.user.id).toLowerCase()) || user.isAdmin));
+  const timelineEntries = [
+    ...flattenReplies(localIssue.replies || []),
+    ...(localIssue.timelineEvents || []),
+  ].sort((a, b) => new Date('createdAt' in a ? a.createdAt : a.comment.createdAt).getTime() - new Date('createdAt' in b ? b.createdAt : b.comment.createdAt).getTime());
 
   return (
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
@@ -360,25 +396,47 @@ export function IssueDetailModal({
                         </Timeline.Body>
                       </Timeline.Item>
 
-                      {/* Comments */}
-                      {localIssue.replies?.map((reply) => (
-                        <Timeline.Item key={reply.id}>
+                      {timelineEntries.map((entry) => (
+                        <Timeline.Item
+                          key={entry.type === 'comment' ? `comment-${entry.comment.id}` : `event-${entry.id}`}
+                        >
                           <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
-                            <Avatar src={reply.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(reply.authorName)}&background=random`} size={40} className="border border-[#30363d]" />
+                            {entry.type === 'comment' ? (
+                              <Avatar
+                                src={entry.comment.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(entry.comment.authorName)}&background=random`}
+                                size={40}
+                                className="border border-[#30363d]"
+                              />
+                            ) : entry.type === 'reaction-added' || entry.type === 'reaction-removed' ? (
+                              <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#30363d] bg-[#161b22] text-lg">
+                                {entry.emoji}
+                              </div>
+                            ) : (
+                              <ActivityBadge event={entry} />
+                            )}
                           </Timeline.Badge>
                           <Timeline.Body sx={{ ml: -2 }}>
-                            <CommentItem
-                              comment={reply}
-                              onReact={onReact}
-                              currentUserId={user?.id}
-                              onReply={onAddComment}
-                              onUpdateComment={
-                                (user && ((reply.user?.id && String(user.id).toLowerCase() === String(reply.user.id).toLowerCase()) || user.isAdmin))
-                                  ? onUpdateComment
-                                  : undefined
-                              }
-                              onDeleteComment={onDeleteComment}
-                            />
+                            {entry.type === 'comment' ? (
+                              <CommentItem
+                                comment={entry.comment}
+                                onReact={onReact}
+                                currentUserId={user?.id}
+                                onReply={onAddComment}
+                                showReplies={false}
+                                timelineDepth={entry.depth}
+                                onUpdateComment={
+                                  (user && ((entry.comment.user?.id && String(user.id).toLowerCase() === String(entry.comment.user.id).toLowerCase()) || user.isAdmin))
+                                    ? onUpdateComment
+                                    : undefined
+                                }
+                                onDeleteComment={onDeleteComment}
+                              />
+                            ) : (
+                              <ActivityEventItem
+                                event={entry}
+                                issue={localIssue}
+                              />
+                            )}
                           </Timeline.Body>
                         </Timeline.Item>
                       ))}
@@ -720,6 +778,93 @@ export function IssueDetailModal({
   );
 }
 
+function ActivityBadge({ event }: { event: IssueTimelineEvent }) {
+  if (event.type === 'status-changed') {
+    return (
+      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#30363d] bg-[#161b22] text-[#7ee787]">
+        <IssueOpenedIcon size={16} />
+      </div>
+    );
+  }
+
+  if (event.type === 'pin-toggled') {
+    return (
+      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#30363d] bg-[#161b22] text-amber-300">
+        <PinIcon size={16} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#30363d] bg-[#161b22] text-[#7d8590]">
+      <GearIcon size={16} />
+    </div>
+  );
+}
+
+function ActivityEventItem({ event, issue }: { event: Exclude<TimelineEventEntry, TimelineCommentEntry>; issue: Comment }) {
+  const projectTitle = (projectId: string) => projectsData.find((project) => project.id === projectId)?.title || projectId;
+  const actorName = event.actorName || 'Someone';
+  const targetLabel = event.type === 'reaction-added' || event.type === 'reaction-removed'
+    ? event.commentId === issue.id
+      ? 'the issue'
+      : `comment #${event.commentId}`
+    : null;
+
+  return (
+    <div className="rounded-md border border-[#30363d] bg-[#0d1117] px-4 py-3 text-sm text-[#c9d1d9]">
+      <div className="flex items-start gap-3">
+        {event.type !== 'reaction-added' && event.actorAvatarUrl ? (
+          <Avatar src={event.actorAvatarUrl} size={20} />
+        ) : null}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-[#e6edf3]">{actorName}</span>
+            <span className="text-[#7d8590]">
+              {event.type === 'reaction-added' && `added ${event.emoji} to ${targetLabel}`}
+              {event.type === 'reaction-removed' && `removed ${event.emoji} from ${targetLabel}`}
+              {event.type === 'status-changed' && `changed the status from ${event.fromStatus || 'unknown'} to ${event.toStatus}`}
+              {event.type === 'pin-toggled' && (event.pinned ? 'pinned this issue' : 'unpinned this issue')}
+              {event.type === 'assignee-changed' && `changed the assignee from ${event.fromAssigneeName || 'no one'} to ${event.toAssigneeName || 'no one'}`}
+              {event.type === 'labels-changed' && 'updated labels'}
+              {event.type === 'projects-changed' && 'updated projects'}
+            </span>
+            <span className="text-xs text-[#7d8590]">{formatDistanceToNow(new Date(event.createdAt), { addSuffix: true })}</span>
+          </div>
+
+          {event.type === 'labels-changed' && (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {(event.addedLabels || []).map((label) => (
+                <LabelBadge key={`add-${label}`} label={label as CommentLabel} size="small" />
+              ))}
+              {(event.removedLabels || []).map((label) => (
+                <span key={`remove-${label}`} className="rounded-full border border-white/10 px-2 py-0.5 text-xs text-[#7d8590] line-through">
+                  {label}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {event.type === 'projects-changed' && (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {(event.addedProjects || []).map((projectId) => (
+                <span key={`add-${projectId}`} className="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-xs text-cyan-100">
+                  {projectTitle(projectId)}
+                </span>
+              ))}
+              {(event.removedProjects || []).map((projectId) => (
+                <span key={`remove-${projectId}`} className="rounded-full border border-white/10 px-2 py-0.5 text-xs text-[#7d8590] line-through">
+                  {projectTitle(projectId)}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 interface CommentItemProps {
   comment: Comment;
   isOriginalPost?: boolean;
@@ -732,9 +877,10 @@ interface CommentItemProps {
   currentUserId?: string;
   showReplies?: boolean;
   showAvatar?: boolean;
+  timelineDepth?: number;
 }
 
-function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpdateComment, onDelete, onDeleteComment, currentUserId, showReplies = true, showAvatar = false }: CommentItemProps) {
+function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpdateComment, onDelete, onDeleteComment, currentUserId, showReplies = true, showAvatar = false, timelineDepth = 0 }: CommentItemProps) {
   const { user } = useAuth();
   
   // OPTIMISTIC UI: Local state to represent the comment instantly
@@ -866,7 +1012,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
   };
 
   return (
-    <div className="group relative w-full">
+    <div className="group relative w-full" style={{ marginLeft: timelineDepth * 24 }}>
       <div className={`relative ${!isOriginalPost ? 'ml-0' : ''}`}>
 
         <div className="flex gap-4">
