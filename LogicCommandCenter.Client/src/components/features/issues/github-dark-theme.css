@@ -1,0 +1,312 @@
+.github-issues-app,
+.feedback-ui {
+  --bgColor-canvas-default: #0a0a0f;
+  --bgColor-canvas-subtle: #14141c;
+  --bgColor-canvas-inset: #05070d;
+  --bgColor-canvas-overlay: rgba(15, 18, 28, 0.96);
+  --bgColor-panel: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  --bgColor-panel-strong: linear-gradient(180deg, rgba(22, 26, 38, 0.96), rgba(10, 10, 15, 0.98));
+  --borderColor-default: rgba(255, 255, 255, 0.12);
+  --borderColor-muted: rgba(255, 255, 255, 0.08);
+  --borderColor-accent-emphasis: #0070f3;
+  --fgColor-default: #f4f7fb;
+  --fgColor-muted: #99a3b8;
+  --fgColor-subtle: #7b8497;
+  --fgColor-accent: #66c7ff;
+  --fgColor-danger: #fb7185;
+  --fgColor-success: #4ade80;
+  --fgColor-attention: #fbbf24;
+  --bgColor-success-emphasis: #10b981;
+  --bgColor-danger-emphasis: #f43f5e;
+  --bgColor-accent-emphasis: #0070f3;
+  --bgColor-attention-emphasis: #f59e0b;
+  --bgColor-done-emphasis: #06b6d4;
+  --bgColor-neutral-muted: rgba(255, 255, 255, 0.08);
+  --underlineNav-borderColor-active: #0070f3;
+  color: var(--fgColor-default);
+  font-family: Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.github-issues-app {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at top right, rgba(0, 112, 243, 0.18), transparent 24%),
+    radial-gradient(circle at bottom left, rgba(52, 211, 153, 0.12), transparent 20%),
+    #0a0a0f;
+}
+
+.feedback-ui {
+  background: transparent;
+  min-height: auto;
+}
+
+.feedback-ui .markdown-body,
+.github-issues-app .markdown-body {
+  background: transparent;
+  color: var(--fgColor-default);
+}
+
+.feedback-ui .markdown-body h1,
+.feedback-ui .markdown-body h2,
+.feedback-ui .markdown-body h3,
+.feedback-ui .markdown-body h4,
+.feedback-ui .markdown-body h5,
+.feedback-ui .markdown-body h6,
+.github-issues-app .markdown-body h1,
+.github-issues-app .markdown-body h2,
+.github-issues-app .markdown-body h3,
+.github-issues-app .markdown-body h4,
+.github-issues-app .markdown-body h5,
+.github-issues-app .markdown-body h6 {
+  color: var(--fgColor-default);
+  border-bottom: 1px solid var(--borderColor-muted);
+  padding-bottom: 0.35em;
+  margin-top: 1.4em;
+  margin-bottom: 0.8em;
+  font-weight: 600;
+}
+
+.feedback-ui .markdown-body p,
+.github-issues-app .markdown-body p,
+.feedback-ui .markdown-body ul,
+.github-issues-app .markdown-body ul,
+.feedback-ui .markdown-body ol,
+.github-issues-app .markdown-body ol,
+.feedback-ui .markdown-body blockquote,
+.github-issues-app .markdown-body blockquote,
+.feedback-ui .markdown-body pre,
+.github-issues-app .markdown-body pre {
+  margin-bottom: 1rem;
+}
+
+.feedback-ui .markdown-body ul,
+.github-issues-app .markdown-body ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+  margin-left: 0;
+}
+
+.feedback-ui .markdown-body ol,
+.github-issues-app .markdown-body ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+  margin-left: 0;
+}
+
+.feedback-ui .markdown-body li,
+.github-issues-app .markdown-body li {
+  display: list-item;
+  margin: 0.2rem 0;
+}
+
+.feedback-ui .markdown-body li > ul,
+.feedback-ui .markdown-body li > ol,
+.github-issues-app .markdown-body li > ul,
+.github-issues-app .markdown-body li > ol {
+  margin-top: 0.35rem;
+  margin-bottom: 0;
+}
+
+.feedback-ui .markdown-body a,
+.github-issues-app .markdown-body a {
+  color: var(--fgColor-accent);
+  text-decoration: none;
+}
+
+.feedback-ui .markdown-body a:hover,
+.github-issues-app .markdown-body a:hover {
+  text-decoration: underline;
+}
+
+.feedback-ui .markdown-body code,
+.github-issues-app .markdown-body code {
+  padding: 0.22em 0.45em;
+  border-radius: 0.6rem;
+  white-space: break-spaces;
+  background: rgba(102, 199, 255, 0.1);
+  color: #9edcff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.feedback-ui .markdown-body pre,
+.github-issues-app .markdown-body pre {
+  padding: 1rem 1.1rem;
+  overflow: auto;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--borderColor-muted);
+  border-radius: 1rem;
+}
+
+.feedback-ui .markdown-body pre code,
+.github-issues-app .markdown-body pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+
+.feedback-ui .markdown-body blockquote,
+.github-issues-app .markdown-body blockquote {
+  padding: 0.1rem 0 0.1rem 1rem;
+  color: var(--fgColor-muted);
+  border-left: 3px solid rgba(0, 112, 243, 0.5);
+}
+
+.feedback-ui .markdown-table-wrap,
+.github-issues-app .markdown-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.feedback-ui .markdown-body table,
+.github-issues-app .markdown-body table {
+  display: table;
+  width: 100%;
+  min-width: max-content;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 1rem;
+  border: 1px solid var(--borderColor-muted);
+}
+
+.feedback-ui .markdown-body th,
+.feedback-ui .markdown-body td,
+.github-issues-app .markdown-body th,
+.github-issues-app .markdown-body td {
+  padding: 0.8rem 0.9rem;
+  border-bottom: 1px solid var(--borderColor-muted);
+}
+
+.feedback-ui .markdown-body tr:last-child td,
+.github-issues-app .markdown-body tr:last-child td {
+  border-bottom: 0;
+}
+
+.feedback-ui .markdown-body th,
+.github-issues-app .markdown-body th {
+  background: rgba(255, 255, 255, 0.05);
+  text-align: left;
+}
+
+.feedback-ui ::-webkit-scrollbar,
+.github-issues-app ::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.feedback-ui ::-webkit-scrollbar-track,
+.github-issues-app ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.feedback-ui ::-webkit-scrollbar-thumb,
+.github-issues-app ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+
+.feedback-ui ::-webkit-scrollbar-thumb:hover,
+.github-issues-app ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.feedback-ui *:focus-visible,
+.github-issues-app *:focus-visible {
+  outline: 2px solid rgba(0, 112, 243, 0.55);
+  outline-offset: 2px;
+}
+
+.feedback-surface,
+.feedback-panel {
+  border: 1px solid var(--borderColor-default);
+  background: var(--bgColor-panel);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.35);
+}
+
+.feedback-panel-strong {
+  border: 1px solid var(--borderColor-default);
+  background: var(--bgColor-panel-strong);
+  backdrop-filter: blur(24px);
+  box-shadow: 0 22px 80px rgba(0, 0, 0, 0.4);
+}
+
+.feedback-toolbar {
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--borderColor-muted);
+}
+
+.feedback-divider {
+  border-color: var(--borderColor-muted);
+}
+
+.feedback-muted {
+  color: var(--fgColor-muted);
+}
+
+.feedback-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 0.35rem 0.75rem;
+  color: var(--fgColor-muted);
+}
+
+.feedback-input {
+  background: rgba(5, 7, 13, 0.9);
+  border: 1px solid var(--borderColor-default);
+  color: var(--fgColor-default);
+}
+
+.feedback-input::placeholder {
+  color: var(--fgColor-subtle);
+}
+
+.feedback-button-primary {
+  background: linear-gradient(135deg, #0070f3, #00c3ff);
+  color: white;
+  border: 1px solid rgba(102, 199, 255, 0.35);
+  box-shadow: 0 0 24px rgba(0, 112, 243, 0.18);
+}
+
+.feedback-button-secondary {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--fgColor-default);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.feedback-button-danger {
+  background: rgba(244, 63, 94, 0.1);
+  color: #fda4af;
+  border: 1px solid rgba(244, 63, 94, 0.22);
+}
+
+.feedback-modal-card {
+  border: 1px solid var(--borderColor-default);
+  background:
+    radial-gradient(circle at top right, rgba(0, 112, 243, 0.14), transparent 26%),
+    linear-gradient(180deg, rgba(18, 22, 34, 0.98), rgba(10, 10, 15, 0.98));
+  backdrop-filter: blur(28px);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.48);
+}
+
+.feedback-modal-header {
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--borderColor-muted);
+}
+
+.feedback-card-arrow {
+  background: rgba(20, 20, 28, 0.95);
+  border-left: 1px solid var(--borderColor-default);
+  border-bottom: 1px solid var(--borderColor-default);
+}
+
+.feedback-ui .primer-wrapper .markdown-body img,
+.github-issues-app .primer-wrapper .markdown-body img {
+  border-radius: 1rem;
+}

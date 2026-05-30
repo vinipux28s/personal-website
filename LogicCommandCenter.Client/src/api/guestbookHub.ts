@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import * as signalR from '@microsoft/signalr';
 import { apiConfig } from './config';
-import type { Comment, CommentMessage, ReactionMessage } from '../types/guestbook';
+import type { Comment, CommentMessage, IssueTimelineEvent, ReactionMessage } from '../types/guestbook';
 import { useAuth } from '../context/AuthContext';
+import { mergeCommentState } from '../components/features/issues/comment-state';
 
 interface UseGuestbookHubOptions {
   autoConnect?: boolean;
@@ -18,6 +19,35 @@ interface UseGuestbookHubResult {
   disconnect: () => Promise<void>;
   setComments: React.Dispatch<React.SetStateAction<Comment[]>>;
 }
+
+const updateCommentTree = (
+  comments: Comment[],
+  commentId: number,
+  updater: (comment: Comment) => Comment
+): Comment[] =>
+  comments.map((comment) => {
+    if (comment.id === commentId) {
+      return updater(comment);
+    }
+
+    if (comment.replies && comment.replies.length > 0) {
+      return { ...comment, replies: updateCommentTree(comment.replies, commentId, updater) };
+    }
+
+    return comment;
+  });
+
+const appendTimelineEvent = (comments: Comment[], event: IssueTimelineEvent): Comment[] =>
+  comments.map((comment) =>
+    comment.id === event.issueId
+      ? {
+          ...comment,
+          timelineEvents: comment.timelineEvents?.some((timelineEvent) => timelineEvent.id === event.id)
+            ? comment.timelineEvents
+            : [...(comment.timelineEvents || []), event],
+        }
+      : comment
+  );
 
 /**
  * Hook for connecting to the GuestbookHub SignalR hub
@@ -148,42 +178,33 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
       });
 
       // Handle comment updates
-      connection.on('CommentUpdated', (data: { CommentId: number, Title: string, Content: string, Label: string, Project?: string, Assignee?: any }) => {
+      connection.on('CommentUpdated', (data: { CommentId: number, Title?: string, Content?: string, Labels?: string[], Projects?: string[], Assignee?: any, Comment?: Partial<Comment> & Pick<Comment, 'id'> }) => {
         setComments(prev => {
-          const updateComment = (comments: Comment[]): Comment[] => {
-            return comments.map(c => {
-              if (c.id === data.CommentId) {
-                return { 
-                  ...c, 
-                  title: data.Title,
-                  content: data.Content, 
-                  label: data.Label as any,
-                  project: data.Project,
-                  assignee: data.Assignee
-                };
-              }
-              if (c.replies && c.replies.length > 0) {
-                return { ...c, replies: updateComment(c.replies) };
-              }
-              return c;
-            });
-          };
-          return updateComment(prev);
+          return updateCommentTree(prev, data.CommentId, (comment) =>
+            mergeCommentState(comment, data.Comment ?? {
+              id: data.CommentId,
+              title: data.Title ?? comment.title,
+              content: data.Content ?? comment.content,
+              labels: (data.Labels as any) ?? comment.labels,
+              projects: data.Projects ?? comment.projects,
+              assignee: data.Assignee,
+            } as Partial<Comment> & Pick<Comment, 'id'>)
+          );
         });
       });
 
       // Handle comment deletion
       connection.on('CommentDeleted', (data: { CommentId: number }) => {
         setComments(prev => {
-          const deleteComment = (comments: Comment[]): Comment[] => {
-            return comments.filter(c => {
-              if (c.id === data.CommentId) return false;
-              if (c.replies && c.replies.length > 0) {
-                c.replies = deleteComment(c.replies);
-              }
-              return true;
-            });
-          };
+          const deleteComment = (comments: Comment[]): Comment[] =>
+            comments
+              .filter((comment) => comment.id !== data.CommentId)
+              .map((comment) =>
+                comment.replies && comment.replies.length > 0
+                  ? { ...comment, replies: deleteComment(comment.replies) }
+                  : comment
+              );
+
           return deleteComment(prev);
         });
       });
@@ -191,19 +212,18 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
       // Handle status updates
       connection.on('CommentStatusChanged', (data: { CommentId: number, Status: string }) => {
         setComments(prev => {
-          const updateStatus = (comments: Comment[]): Comment[] => {
-            return comments.map(c => {
-              if (c.id === data.CommentId) {
-                return { ...c, status: data.Status as any };
-              }
-              if (c.replies && c.replies.length > 0) {
-                return { ...c, replies: updateStatus(c.replies) };
-              }
-              return c;
-            });
-          };
-          return updateStatus(prev);
+          return updateCommentTree(prev, data.CommentId, (comment) => ({ ...comment, status: data.Status as any }));
         });
+      });
+
+      connection.on('CommentPinned', (data: { CommentId: number, IsPinned: boolean }) => {
+        setComments((prev) =>
+          updateCommentTree(prev, data.CommentId, (comment) => ({ ...comment, isPinned: data.IsPinned }))
+        );
+      });
+
+      connection.on('IssueTimelineEventAdded', (event: IssueTimelineEvent) => {
+        setComments((prev) => appendTimelineEvent(prev, event));
       });
 
       // Handle connection updates

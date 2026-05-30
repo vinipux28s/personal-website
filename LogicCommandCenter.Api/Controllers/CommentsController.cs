@@ -30,19 +30,18 @@ public class CommentsController : ControllerBase
         _httpClientFactory = httpClientFactory;
     }
 
-    /// <summary>
-    /// Get all top-level comments with their replies and reactions
-    /// </summary>
-    [HttpGet]
-    public async Task<ActionResult<IEnumerable<CommentDto>>> GetComments([FromQuery] int? limit = null, [FromQuery] bool includeAdmin = false)
+    private IQueryable<Comment> BuildCommentThreadQuery()
     {
-        var query = _context.Comments
+        return _context.Comments
             .Include(c => c.User)
             .Include(c => c.Assignee)
+            .Include(c => c.TimelineEvents)
             .Include(c => c.Reactions)
                 .ThenInclude(r => r.User)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.User)
+            .Include(c => c.Replies)
+                .ThenInclude(r => r.Assignee)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.Reactions)
                     .ThenInclude(rr => rr.User)
@@ -51,8 +50,20 @@ public class CommentsController : ControllerBase
                     .ThenInclude(rr => rr.User)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.Replies)
+                    .ThenInclude(rr => rr.Assignee)
+            .Include(c => c.Replies)
+                .ThenInclude(r => r.Replies)
                     .ThenInclude(rr => rr.Reactions)
-                        .ThenInclude(rrr => rrr.User)
+                        .ThenInclude(rrr => rrr.User);
+    }
+
+    /// <summary>
+    /// Get all top-level comments with their replies and reactions
+    /// </summary>
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<CommentDto>>> GetComments([FromQuery] int? limit = null, [FromQuery] bool includeAdmin = false)
+    {
+        var query = BuildCommentThreadQuery()
             .Where(c => c.ParentId == null) // Only top-level comments
             .OrderByDescending(c => c.IsPinned)
             .ThenByDescending(c => c.CreatedAt);
@@ -71,19 +82,7 @@ public class CommentsController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<CommentDto>> GetComment(int id, [FromQuery] bool includeAdmin = false)
     {
-        var comment = await _context.Comments
-            .Include(c => c.User)
-            .Include(c => c.Assignee)
-            .Include(c => c.Reactions)
-                .ThenInclude(r => r.User)
-            .Include(c => c.Replies)
-                .ThenInclude(r => r.User)
-            .Include(c => c.Replies)
-                .ThenInclude(r => r.Reactions)
-                    .ThenInclude(rr => rr.User)
-            .Include(c => c.Replies)
-                .ThenInclude(r => r.Replies)
-                    .ThenInclude(rr => rr.User)
+        var comment = await BuildCommentThreadQuery()
             .FirstOrDefaultAsync(c => c.Id == id);
 
         if (comment == null)
@@ -156,6 +155,8 @@ public class CommentsController : ControllerBase
             Title = request.Title?.Trim() ?? string.Empty,
             Content = request.Content.Trim(),
             Labels = labels,
+            Projects = request.Projects ?? new List<string>(),
+            AssigneeId = request.AssigneeId,
             Status = "open",
             ParentId = request.ParentId,
             IpAddress = ipAddress,
@@ -207,6 +208,13 @@ public class CommentsController : ControllerBase
             return Forbid();
         }
 
+        var timelineEvents = new List<IssueTimelineEvent>();
+        var actor = await _context.Users.FindAsync(userId);
+        var previousLabels = comment.Labels.ToList();
+        var previousProjects = comment.Projects.ToList();
+        var previousAssigneeId = comment.AssigneeId;
+        var previousAssigneeName = comment.Assignee?.Name;
+
         if (!string.IsNullOrWhiteSpace(request.Content))
         {
             comment.Content = request.Content;
@@ -227,43 +235,86 @@ public class CommentsController : ControllerBase
             comment.Projects = request.Projects;
         }
 
+        User? newAssignee = comment.Assignee;
         if (request.AssigneeId.HasValue)
         {
-            // Verify assignee exists
             var assignee = await _context.Users.FindAsync(request.AssigneeId.Value);
             if (assignee != null)
             {
                 comment.AssigneeId = request.AssigneeId.Value;
+                comment.Assignee = assignee;
+                newAssignee = assignee;
             }
         }
-        else if (request.AssigneeId == null && isAdmin) // Allow clearing assignee (maybe only admin?)
+        else if (request.ClearAssignee && isAdmin)
         {
-             // For now, let's assume null in request means "don't change" unless we have a specific way to clear
-             // But if we want to clear, we might need a flag or explicit null handling.
-             // Let's assume if it's sent as null in JSON it might be ignored by default model binding if not present?
-             // Actually, nullable Guid? will be null if not present OR if explicitly null.
-             // To distinguish, we'd need a patch document or similar.
-             // For simplicity: If AssigneeId is NOT provided in JSON (null), we do nothing.
-             // If we want to clear, we might need a special value or a separate endpoint.
-             // Let's stick to "update if provided" for now.
+            comment.AssigneeId = null;
+            comment.Assignee = null;
+            newAssignee = null;
         }
-        
+
+        if (comment.ParentId == null)
+        {
+            var labelDiff = ComputeDiff(previousLabels, comment.Labels);
+            if (labelDiff.Added.Count > 0 || labelDiff.Removed.Count > 0)
+            {
+                timelineEvents.Add(CreateTimelineEvent(comment.Id, actor, "labels-changed", addedLabels: labelDiff.Added, removedLabels: labelDiff.Removed));
+            }
+
+            var projectDiff = ComputeDiff(previousProjects, comment.Projects);
+            if (projectDiff.Added.Count > 0 || projectDiff.Removed.Count > 0)
+            {
+                timelineEvents.Add(CreateTimelineEvent(comment.Id, actor, "projects-changed", addedProjects: projectDiff.Added, removedProjects: projectDiff.Removed));
+            }
+
+            if (previousAssigneeId != comment.AssigneeId)
+            {
+                timelineEvents.Add(CreateTimelineEvent(
+                    comment.Id,
+                    actor,
+                    "assignee-changed",
+                    fromAssigneeId: previousAssigneeId,
+                    fromAssigneeName: previousAssigneeName,
+                    toAssigneeId: comment.AssigneeId,
+                    toAssigneeName: newAssignee?.Name));
+            }
+        }
+
+        if (timelineEvents.Count > 0)
+        {
+            _context.IssueTimelineEvents.AddRange(timelineEvents);
+        }
+
         await _context.SaveChangesAsync();
-        
-        // Reload to get full object
-        await _context.Entry(comment).Reference(c => c.Assignee).LoadAsync();
+
+        var updatedComment = await BuildCommentThreadQuery()
+            .FirstOrDefaultAsync(c => c.Id == id);
+
+        if (updatedComment == null)
+        {
+            return NotFound();
+        }
+
+        var updatedDto = MapToDto(updatedComment, isAdmin);
 
         await _hubContext.Clients.All.SendAsync("CommentUpdated", new 
         {
             CommentId = id,
-            Content = comment.Content,
-            Labels = comment.Labels,
-            Projects = comment.Projects,
-            Assignee = comment.Assignee != null ? new { comment.Assignee.Id, comment.Assignee.Name, comment.Assignee.AvatarUrl } : null,
+            Title = updatedDto.Title,
+            Content = updatedDto.Content,
+            Labels = updatedDto.Labels,
+            Projects = updatedDto.Projects,
+            Assignee = updatedDto.Assignee,
+            Comment = updatedDto,
             Timestamp = DateTime.UtcNow
         });
 
-        return Ok(MapToDto(comment, isAdmin));
+        foreach (var timelineEvent in timelineEvents)
+        {
+            await _hubContext.Clients.All.SendAsync("IssueTimelineEventAdded", MapTimelineEventToDto(timelineEvent));
+        }
+
+        return Ok(updatedDto);
     }
 
     /// <summary>
@@ -291,7 +342,11 @@ public class CommentsController : ControllerBase
             return BadRequest("Invalid status. Valid values: open, in-progress, resolved, closed");
         }
 
+        var previousStatus = comment.Status;
         comment.Status = request.Status.ToLower();
+        var actor = await GetCurrentUserAsync();
+        var timelineEvent = CreateTimelineEvent(id, actor, "status-changed", fromStatus: previousStatus, toStatus: comment.Status);
+        _context.IssueTimelineEvents.Add(timelineEvent);
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Comment {CommentId} status updated to {Status}", id, comment.Status);
@@ -303,8 +358,10 @@ public class CommentsController : ControllerBase
             Status = comment.Status,
             Timestamp = DateTime.UtcNow
         });
+        await _hubContext.Clients.All.SendAsync("IssueTimelineEventAdded", MapTimelineEventToDto(timelineEvent));
 
-        return Ok(MapToDto(comment, true));
+        var updatedComment = await BuildCommentThreadQuery().FirstOrDefaultAsync(c => c.Id == id);
+        return Ok(MapToDto(updatedComment ?? comment, true));
     }
 
     /// <summary>
@@ -327,6 +384,9 @@ public class CommentsController : ControllerBase
         }
 
         comment.IsPinned = !comment.IsPinned;
+        var actor = await GetCurrentUserAsync();
+        var timelineEvent = CreateTimelineEvent(id, actor, "pin-toggled", pinned: comment.IsPinned);
+        _context.IssueTimelineEvents.Add(timelineEvent);
         await _context.SaveChangesAsync();
 
         _logger.LogInformation("Comment {CommentId} pin status updated to {IsPinned}", id, comment.IsPinned);
@@ -337,8 +397,10 @@ public class CommentsController : ControllerBase
             IsPinned = comment.IsPinned,
             Timestamp = DateTime.UtcNow
         });
+        await _hubContext.Clients.All.SendAsync("IssueTimelineEventAdded", MapTimelineEventToDto(timelineEvent));
 
-        return Ok(MapToDto(comment, true));
+        var updatedComment = await BuildCommentThreadQuery().FirstOrDefaultAsync(c => c.Id == id);
+        return Ok(MapToDto(updatedComment ?? comment, true));
     }
 
     /// <summary>
@@ -370,6 +432,8 @@ public class CommentsController : ControllerBase
             return Unauthorized("User not found");
         }
 
+        var issueId = await GetIssueIdAsync(commentId);
+
         // Check if this user already has ANY reaction on this comment
         var existingReaction = comment.Reactions
             .FirstOrDefault(r => r.UserId == userId);
@@ -379,6 +443,14 @@ public class CommentsController : ControllerBase
             // If same emoji, remove it (Toggle OFF)
             if (existingReaction.Emoji == request.Emoji)
             {
+                var removalEvent = CreateTimelineEvent(
+                    issueId,
+                    user,
+                    "reaction-removed",
+                    commentId: commentId,
+                    reactionId: existingReaction.Id,
+                    emoji: existingReaction.Emoji);
+                _context.IssueTimelineEvents.Add(removalEvent);
                 _context.Reactions.Remove(existingReaction);
                 await _context.SaveChangesAsync();
 
@@ -389,13 +461,23 @@ public class CommentsController : ControllerBase
                     Reaction = existingReaction,
                     Timestamp = DateTime.UtcNow
                 });
+                await _hubContext.Clients.All.SendAsync("IssueTimelineEventAdded", MapTimelineEventToDto(removalEvent));
 
                 return Ok(new { status = "removed" });
             }
             else
             {
                 // If different emoji, remove old and add new (Replace)
+                var removalEvent = CreateTimelineEvent(
+                    issueId,
+                    user,
+                    "reaction-removed",
+                    commentId: commentId,
+                    reactionId: existingReaction.Id,
+                    emoji: existingReaction.Emoji);
+                _context.IssueTimelineEvents.Add(removalEvent);
                 _context.Reactions.Remove(existingReaction);
+                await _context.SaveChangesAsync();
                 
                 // Notify removal of old
                 await _hubContext.Clients.All.SendAsync("ReactionRemoved", new ReactionMessage
@@ -405,6 +487,7 @@ public class CommentsController : ControllerBase
                     Reaction = existingReaction,
                     Timestamp = DateTime.UtcNow
                 });
+                await _hubContext.Clients.All.SendAsync("IssueTimelineEventAdded", MapTimelineEventToDto(removalEvent));
             }
         }
 
@@ -418,6 +501,15 @@ public class CommentsController : ControllerBase
         };
 
         _context.Reactions.Add(reaction);
+        var addEvent = CreateTimelineEvent(
+            issueId,
+            user,
+            "reaction-added",
+            commentId: commentId,
+            emoji: reaction.Emoji);
+        _context.IssueTimelineEvents.Add(addEvent);
+        await _context.SaveChangesAsync();
+        addEvent.ReactionId = reaction.Id;
         await _context.SaveChangesAsync();
         
         // Reload reaction to include User
@@ -433,6 +525,7 @@ public class CommentsController : ControllerBase
             Reaction = reaction,
             Timestamp = DateTime.UtcNow
         });
+        await _hubContext.Clients.All.SendAsync("IssueTimelineEventAdded", MapTimelineEventToDto(addEvent));
 
         return Ok(new { status = "added", reaction });
     }
@@ -559,7 +652,130 @@ public class CommentsController : ControllerBase
             Location = includeAdmin ? comment.Location : null,
             UserAgent = includeAdmin ? comment.UserAgent : null,
             Reactions = comment.Reactions,
+            TimelineEvents = comment.TimelineEvents
+                .OrderBy(e => e.CreatedAt)
+                .Select(MapTimelineEventToDto)
+                .ToList(),
             Replies = comment.Replies?.Select(r => MapToDto(r, includeAdmin)).ToList() ?? new()
+        };
+    }
+
+    private async Task<User?> GetCurrentUserAsync()
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+        if (userIdClaim == null || !Guid.TryParse(userIdClaim.Value, out var userId))
+        {
+            return null;
+        }
+
+        return await _context.Users.FindAsync(userId);
+    }
+
+    private async Task<int> GetIssueIdAsync(int commentId)
+    {
+        var current = await _context.Comments
+            .AsNoTracking()
+            .Where(c => c.Id == commentId)
+            .Select(c => new { c.Id, c.ParentId })
+            .FirstOrDefaultAsync();
+
+        if (current == null)
+        {
+            throw new InvalidOperationException($"Comment {commentId} not found.");
+        }
+
+        while (current.ParentId.HasValue)
+        {
+            current = await _context.Comments
+                .AsNoTracking()
+                .Where(c => c.Id == current.ParentId.Value)
+                .Select(c => new { c.Id, c.ParentId })
+                .FirstAsync();
+        }
+
+        return current.Id;
+    }
+
+    private static (List<string> Added, List<string> Removed) ComputeDiff(List<string> before, List<string> after)
+    {
+        var beforeSet = before.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var afterSet = after.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return (
+            Added: after.Where(item => !beforeSet.Contains(item)).ToList(),
+            Removed: before.Where(item => !afterSet.Contains(item)).ToList()
+        );
+    }
+
+    private static IssueTimelineEvent CreateTimelineEvent(
+        int issueId,
+        User? actor,
+        string type,
+        int? commentId = null,
+        int? reactionId = null,
+        string? fromStatus = null,
+        string? toStatus = null,
+        bool? pinned = null,
+        Guid? fromAssigneeId = null,
+        string? fromAssigneeName = null,
+        Guid? toAssigneeId = null,
+        string? toAssigneeName = null,
+        List<string>? addedLabels = null,
+        List<string>? removedLabels = null,
+        List<string>? addedProjects = null,
+        List<string>? removedProjects = null,
+        string? emoji = null)
+    {
+        return new IssueTimelineEvent
+        {
+            IssueId = issueId,
+            CommentId = commentId,
+            ReactionId = reactionId,
+            ActorUserId = actor?.Id,
+            ActorName = actor?.Name,
+            ActorAvatarUrl = actor?.AvatarUrl,
+            Type = type,
+            FromStatus = fromStatus,
+            ToStatus = toStatus,
+            Pinned = pinned,
+            FromAssigneeId = fromAssigneeId,
+            FromAssigneeName = fromAssigneeName,
+            ToAssigneeId = toAssigneeId,
+            ToAssigneeName = toAssigneeName,
+            AddedLabels = addedLabels ?? new(),
+            RemovedLabels = removedLabels ?? new(),
+            AddedProjects = addedProjects ?? new(),
+            RemovedProjects = removedProjects ?? new(),
+            Emoji = emoji,
+            CreatedAt = DateTime.UtcNow
+        };
+    }
+
+    private static IssueTimelineEventDto MapTimelineEventToDto(IssueTimelineEvent timelineEvent)
+    {
+        return new IssueTimelineEventDto
+        {
+            Id = timelineEvent.Id,
+            IssueId = timelineEvent.IssueId,
+            CommentId = timelineEvent.CommentId,
+            ReactionId = timelineEvent.ReactionId,
+            ActorUserId = timelineEvent.ActorUserId,
+            ActorName = timelineEvent.ActorName,
+            ActorAvatarUrl = timelineEvent.ActorAvatarUrl,
+            Type = timelineEvent.Type,
+            FromStatus = timelineEvent.FromStatus,
+            ToStatus = timelineEvent.ToStatus,
+            Pinned = timelineEvent.Pinned,
+            FromAssigneeId = timelineEvent.FromAssigneeId,
+            FromAssigneeName = timelineEvent.FromAssigneeName,
+            ToAssigneeId = timelineEvent.ToAssigneeId,
+            ToAssigneeName = timelineEvent.ToAssigneeName,
+            AddedLabels = timelineEvent.AddedLabels,
+            RemovedLabels = timelineEvent.RemovedLabels,
+            AddedProjects = timelineEvent.AddedProjects,
+            RemovedProjects = timelineEvent.RemovedProjects,
+            Emoji = timelineEvent.Emoji,
+            CreatedAt = timelineEvent.CreatedAt
         };
     }
 
@@ -615,7 +831,33 @@ public class CommentDto
     public string? Location { get; set; }
     public string? UserAgent { get; set; }
     public List<Reaction> Reactions { get; set; } = new();
+    public List<IssueTimelineEventDto> TimelineEvents { get; set; } = new();
     public List<CommentDto> Replies { get; set; } = new();
+}
+
+public class IssueTimelineEventDto
+{
+    public int Id { get; set; }
+    public int IssueId { get; set; }
+    public int? CommentId { get; set; }
+    public int? ReactionId { get; set; }
+    public Guid? ActorUserId { get; set; }
+    public string? ActorName { get; set; }
+    public string? ActorAvatarUrl { get; set; }
+    public string Type { get; set; } = string.Empty;
+    public string? FromStatus { get; set; }
+    public string? ToStatus { get; set; }
+    public bool? Pinned { get; set; }
+    public Guid? FromAssigneeId { get; set; }
+    public string? FromAssigneeName { get; set; }
+    public Guid? ToAssigneeId { get; set; }
+    public string? ToAssigneeName { get; set; }
+    public List<string> AddedLabels { get; set; } = new();
+    public List<string> RemovedLabels { get; set; } = new();
+    public List<string> AddedProjects { get; set; } = new();
+    public List<string> RemovedProjects { get; set; } = new();
+    public string? Emoji { get; set; }
+    public DateTime CreatedAt { get; set; }
 }
 
 /// <summary>
@@ -628,6 +870,8 @@ public record CreateCommentRequest
     public string? AuthorEmail { get; init; }
     public string Content { get; init; } = string.Empty;
     public List<string>? Labels { get; init; }
+    public List<string>? Projects { get; init; }
+    public Guid? AssigneeId { get; init; }
     public int? ParentId { get; init; }
 }
 
@@ -649,6 +893,7 @@ public record UpdateCommentRequest
     public List<string>? Labels { get; init; }
     public List<string>? Projects { get; init; }
     public Guid? AssigneeId { get; init; }
+    public bool ClearAssignee { get; init; }
 }
 
 /// <summary>

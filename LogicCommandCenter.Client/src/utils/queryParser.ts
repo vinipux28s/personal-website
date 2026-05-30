@@ -1,6 +1,6 @@
 /**
  * Query Parser for GitHub-style search/filter syntax
- * Supports: is:open, is:closed, label:bug, author:name, assignee:name, project:name, milestone:name
+ * Supports: is:open, is:closed, label:bug, author:name, assignee:name, project:name
  * Plus free-text search
  */
 
@@ -10,7 +10,6 @@ export interface ParsedQuery {
   authors: string[];
   assignees: string[];
   projects: string[];
-  milestones: string[];
   sort?: 'newest' | 'oldest';
   searchText: string;
 }
@@ -21,7 +20,6 @@ export function parseQuery(queryString: string): ParsedQuery {
     authors: [],
     assignees: [],
     projects: [],
-    milestones: [],
     searchText: '',
   };
 
@@ -67,11 +65,6 @@ export function parseQuery(queryString: string): ParsedQuery {
             result.projects.push(cleanValue);
           }
           break;
-        case 'milestone':
-          if (cleanValue && !result.milestones.includes(cleanValue)) {
-            result.milestones.push(cleanValue);
-          }
-          break;
         case 'sort':
           if (cleanValue === 'newest' || cleanValue === 'oldest') {
             result.sort = cleanValue;
@@ -112,10 +105,6 @@ export function buildQueryString(parsed: ParsedQuery): string {
 
   parsed.projects.forEach(project => {
     parts.push(`project:${project}`);
-  });
-
-  parsed.milestones.forEach(milestone => {
-    parts.push(`milestone:${milestone}`);
   });
 
   if (parsed.sort) {

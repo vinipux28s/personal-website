@@ -13,6 +13,7 @@ public class LogicCommandCenterContext : DbContext
     public DbSet<TodoTask> Tasks { get; set; }
     public DbSet<Comment> Comments { get; set; }
     public DbSet<Reaction> Reactions { get; set; }
+    public DbSet<IssueTimelineEvent> IssueTimelineEvents { get; set; }
     public DbSet<User> Users { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -33,6 +34,12 @@ public class LogicCommandCenterContext : DbContext
             .HasOne(c => c.Parent)
             .WithMany(c => c.Replies)
             .HasForeignKey(c => c.ParentId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<IssueTimelineEvent>()
+            .HasOne(e => e.Issue)
+            .WithMany(c => c.TimelineEvents)
+            .HasForeignKey(e => e.IssueId)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

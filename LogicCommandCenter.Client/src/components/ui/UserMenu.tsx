@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { LogIn, LogOut, Github, User as UserIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { useAuth } from '../context/AuthContext';
-import { apiConfig } from '../api/config';
+import { useAuth } from '../../context/AuthContext';
+import { apiConfig } from '../../api/config';
 
 export function UserMenu() {
   const { user, logout } = useAuth();

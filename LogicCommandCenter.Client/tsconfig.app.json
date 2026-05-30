@@ -1,5 +1,12 @@
 {
   "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@primer/react": ["./src/components/ui/primer-mock/react.tsx"],
+      "@primer/octicons-react": ["./src/components/ui/primer-mock/octicons.tsx"],
+      "@primer/css/dist/markdown.css": ["./src/components/ui/primer-mock/markdown.css"]
+    },
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
     "target": "ES2022",
     "useDefineForClassFields": true,
@@ -26,3 +33,4 @@
   },
   "include": ["src"]
 }
+

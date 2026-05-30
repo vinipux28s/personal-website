@@ -10,10 +10,23 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
+  css: {
+    preprocessorOptions: {
+      scss: {
+        // Silence Sass deprecation warnings from @primer/css which still uses
+        // legacy @import and global built-ins (map-merge, map-get, etc.).
+        // These can't be fixed on our side — the package needs to migrate.
+        silenceDeprecations: ['import', 'global-builtin'],
+      },
+    },
+  },
   resolve: {
     alias: {
       // Alias @ to the src directory
       '@': path.resolve(__dirname, './src'),
+      '@primer/react': path.resolve(__dirname, './src/components/ui/primer-mock/react.tsx'),
+      '@primer/octicons-react': path.resolve(__dirname, './src/components/ui/primer-mock/octicons.tsx'),
+      '@primer/css/dist/markdown.css': path.resolve(__dirname, './src/components/ui/primer-mock/markdown.css'),
     },
   },
 })

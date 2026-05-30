@@ -29,7 +29,41 @@ export interface Comment {
   location?: string;
   userAgent?: string;
   reactions: Reaction[];
+  timelineEvents: IssueTimelineEvent[];
   replies: Comment[];
+}
+
+export type IssueTimelineEventType =
+  | 'status-changed'
+  | 'pin-toggled'
+  | 'assignee-changed'
+  | 'labels-changed'
+  | 'projects-changed'
+  | 'reaction-added'
+  | 'reaction-removed';
+
+export interface IssueTimelineEvent {
+  id: number;
+  issueId: number;
+  commentId?: number;
+  reactionId?: number;
+  type: IssueTimelineEventType;
+  actorUserId?: string;
+  actorName?: string;
+  actorAvatarUrl?: string;
+  fromStatus?: string;
+  toStatus?: string;
+  pinned?: boolean;
+  fromAssigneeId?: string;
+  fromAssigneeName?: string;
+  toAssigneeId?: string;
+  toAssigneeName?: string;
+  addedLabels?: string[];
+  removedLabels?: string[];
+  addedProjects?: string[];
+  removedProjects?: string[];
+  emoji?: string;
+  createdAt: string;
 }
 
 export interface Reaction {
@@ -48,6 +82,8 @@ export interface CreateCommentRequest {
   authorEmail?: string;
   content: string;
   labels?: CommentLabel[];
+  projects?: string[];
+  assigneeId?: string;
   parentId?: number;
 }
 
@@ -58,6 +94,15 @@ export interface AddReactionRequest {
 
 export interface UpdateStatusRequest {
   status: CommentStatus;
+}
+
+export interface UpdateCommentRequest {
+  title: string;
+  content: string;
+  labels?: CommentLabel[];
+  projects?: string[];
+  assigneeId?: string | null;
+  clearAssignee?: boolean;
 }
 
 export interface CommentMessage {
