@@ -25,6 +25,7 @@ import {
   SignOutIcon,
   TriangleDownIcon,
   PinIcon,
+  GearIcon,
 } from '@primer/octicons-react';
 import '@primer/css/dist/markdown.css';
 import './github-dark-theme.css';
@@ -36,16 +37,15 @@ import { MessageSquare, Pin, CircleDot, CheckCircle2 } from 'lucide-react';
 import { apiConfig } from '../../../api';
 import { useAuth } from '../../../context/AuthContext';
 
-
 import { IssueDetailModal } from './IssueDetailModal';
 import { MarkdownEditor } from './MarkdownEditor';
-import { LabelSelector } from './selectors/LabelSelector';
-import { ProjectSelector } from './selectors/ProjectSelector';
-import { AssigneeSelector } from './selectors/AssigneeSelector';
 import type { Comment, CreateCommentRequest, AddReactionRequest, UpdateStatusRequest, CommentStatus, CommentLabel } from '../../../types/guestbook';
 import { useGuestbookHub } from '../../../api/guestbookHub';
 import { isAdminAuthor } from './admin-utils';
 import { mergeCommentCollection, mergeCommentState } from './comment-state';
+import { projectsData } from '../projects/ProjectSlider';
+import { LabelBadge, getLabelHexColor } from './components/LabelBadge';
+import { LABEL_CONFIG } from '../../../types/guestbook';
 
 const filterBtnStyles = `
   flex items-center gap-2 
@@ -157,6 +157,22 @@ const getActiveSearchToken = (query: string) => {
   };
 };
 
+const mergeNestedComment = (comments: Comment[], updatedComment: Comment): Comment[] =>
+  comments.map((comment) => {
+    if (comment.id === updatedComment.id) {
+      return mergeCommentState(comment, updatedComment);
+    }
+
+    if (comment.replies?.length) {
+      return {
+        ...comment,
+        replies: mergeNestedComment(comment.replies, updatedComment),
+      };
+    }
+
+    return comment;
+  });
+
 export function FeedbackSection() {
   const { isAdmin } = useAdmin();
   const { user, login, logout, token } = useAuth();
@@ -188,6 +204,7 @@ export function FeedbackSection() {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const modalCloseGuardUntilRef = useRef(0);
 
   // Filter dropdown states
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -361,7 +378,7 @@ export function FeedbackSection() {
     if (latestIssue) {
       setSelectedIssueState((current) => mergeCommentState(current ?? latestIssue, latestIssue));
     }
-  }, [comments, selectedIssue]);
+  }, [comments, selectedIssue?.id]);
 
   // Load initial comments
   useEffect(() => {
@@ -486,8 +503,7 @@ export function FeedbackSection() {
       // toast.success(effectiveParentId ? 'Reply posted! ≡ƒÄë' : 'Issue created! ≡ƒÄë');
       setContent('');
       setTitle('');
-      setShowForm(false);
-      setReplyingTo(null);
+      closeCreateIssueModal();
     } catch (error) {
       console.error('Failed to submit comment:', error);
       toast.error('Failed to post. Please try again.');
@@ -525,6 +541,17 @@ export function FeedbackSection() {
       throw error;
     }
   };
+
+  const closeCreateIssueModal = useCallback(() => {
+    setShowForm(false);
+    setReplyingTo(null);
+    setFormTab('write');
+  }, []);
+
+  const closeSelectedIssueModal = useCallback(() => {
+    modalCloseGuardUntilRef.current = Date.now() + 250;
+    setSelectedIssue(null);
+  }, []);
 
   const handleAddReaction = async (commentId: number, emoji: string) => {
     if (!user) {
@@ -666,6 +693,36 @@ export function FeedbackSection() {
     } catch (error) {
       console.error('Failed to toggle pin:', error);
       toast.error('Failed to update pin status');
+    }
+  };
+
+  const handleUpdateComment = async (commentId: number, content: string) => {
+    try {
+      const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          title: '',
+          content,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || errorData.error || `Failed to update comment (${response.status})`);
+      }
+
+      const updatedComment = await response.json();
+
+      setComments((prev) => mergeNestedComment(prev, updatedComment));
+      setSelectedIssueState((current) => current ? mergeCommentState(current, mergeNestedComment([current], updatedComment)[0]) : current);
+    } catch (error: any) {
+      console.error('Failed to update comment:', error);
+      toast.error(error.message || 'Failed to update comment');
+      throw error;
     }
   };
 
@@ -1102,7 +1159,26 @@ export function FeedbackSection() {
             className="w-full"
           >
           {/* Create Issue Modal */}
-          <AnimatePresence>
+          <CreateIssueModal
+            isOpen={showForm}
+            onClose={closeCreateIssueModal}
+            onSubmit={handleSubmitComment}
+            isSubmitting={isSubmitting}
+            title={title}
+            setTitle={setTitle}
+            content={content}
+            setContent={setContent}
+            formTab={formTab}
+            setFormTab={setFormTab}
+            selectedLabels={selectedLabels}
+            setSelectedLabels={setSelectedLabels}
+            selectedProjects={selectedProjects}
+            setSelectedProjects={setSelectedProjects}
+            selectedAssigneeId={selectedAssigneeId}
+            setSelectedAssigneeId={setSelectedAssigneeId}
+            comments={comments}
+          />
+          {false && <AnimatePresence>
             {showForm && (
               <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
                 <motion.div
@@ -1154,24 +1230,6 @@ export function FeedbackSection() {
                             )}
 
                             <div className="feedback-panel overflow-hidden rounded-2xl">
-                              <div className="feedback-toolbar rounded-t-2xl px-1 py-1">
-                                <UnderlineNav aria-label="Comment content" sx={{ borderBottom: 'none' }}>
-                                  <UnderlineNav.Item 
-                                    aria-current={formTab === 'write' ? 'page' : undefined}
-                                    onSelect={() => setFormTab('write')}
-                                    sx={{ fontSize: '14px', padding: '8px 12px' }}
-                                  >
-                                    Write
-                                  </UnderlineNav.Item>
-                                  <UnderlineNav.Item 
-                                    aria-current={formTab === 'preview' ? 'page' : undefined}
-                                    onSelect={() => setFormTab('preview')}
-                                    sx={{ fontSize: '14px', padding: '8px 12px' }}
-                                  >
-                                    Preview
-                                  </UnderlineNav.Item>
-                                </UnderlineNav>
-                              </div>
 
                               <div className="p-2">
                                 {formTab === 'write' ? (
@@ -1206,7 +1264,7 @@ export function FeedbackSection() {
                           {/* Sidebar - Exact GitHub Copy */}
                           <div className="w-full lg:w-72 space-y-6">
                             {/* Assignees */}
-                            <div className="border-b border-white/10 pb-4">
+                            <div className="border-b border-white/10 pb-4 [&>div]:w-full">
                               <div className="flex items-center justify-between group mb-2">
                                 <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Assignees</Text>
                                 <AssigneeSelector
@@ -1333,7 +1391,7 @@ export function FeedbackSection() {
                 </motion.div>
               </div>
             )}
-          </AnimatePresence>
+          </AnimatePresence>}
 
           {/* Login/Avatar - Inside Primer for proper button styling */}
           <div className="flex items-center justify-end mb-4">
@@ -1509,6 +1567,10 @@ export function FeedbackSection() {
                   setReplyingTo(null);
                   setTitle('');
                   setContent('');
+                  setFormTab('write');
+                  setSelectedLabels(['feedback']);
+                  setSelectedProjects([]);
+                  setSelectedAssigneeId(undefined);
                   setShowForm(true);
                 }}
                 sx={{
@@ -1961,7 +2023,12 @@ export function FeedbackSection() {
                       key={comment.id}
                       comment={comment}
                       formatDate={formatDate}
-                      onClick={setSelectedIssue}
+                      onClick={(nextIssue) => {
+                        if (Date.now() < modalCloseGuardUntilRef.current) {
+                          return;
+                        }
+                        setSelectedIssue(nextIssue);
+                      }}
                       isSelected={selectedIssues.has(comment.id)}
                       onSelectChange={(checked) => {
                          const newSelected = new Set(selectedIssues);
@@ -1994,10 +2061,11 @@ export function FeedbackSection() {
               <IssueDetailModal
                 issue={selectedIssue}
                 isOpen={!!selectedIssue}
-                onClose={() => setSelectedIssue(null)}
+                onClose={closeSelectedIssueModal}
                 onAddComment={handleModalComment}
                 onUpdateStatus={(status) => handleUpdateStatus(selectedIssue.id, status as CommentStatus)}
                 onUpdateIssue={(title, content, label, project, assigneeId) => handleUpdateIssue(selectedIssue.id, title, content, label, project, assigneeId)}
+                onUpdateComment={handleUpdateComment}
                 onDeleteIssue={() => handleDeleteIssue(selectedIssue.id)}
                 onDeleteComment={handleDeleteComment}
                 onTogglePin={() => handleTogglePin(selectedIssue.id)}
@@ -2010,6 +2078,354 @@ export function FeedbackSection() {
       </BaseStyles>
     </ThemeProvider>
     </>
+  );
+}
+
+interface CreateIssueModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (e: React.FormEvent) => Promise<void>;
+  isSubmitting: boolean;
+  title: string;
+  setTitle: (value: string) => void;
+  content: string;
+  setContent: (value: string) => void;
+  formTab: 'write' | 'preview';
+  setFormTab: (tab: 'write' | 'preview') => void;
+  selectedLabels: CommentLabel[];
+  setSelectedLabels: (labels: CommentLabel[]) => void;
+  selectedProjects: string[];
+  setSelectedProjects: (projects: string[]) => void;
+  selectedAssigneeId?: string;
+  setSelectedAssigneeId: (assigneeId: string | undefined) => void;
+  comments: Comment[];
+}
+
+function CreateIssueModal({
+  isOpen,
+  onClose,
+  onSubmit,
+  isSubmitting,
+  title,
+  setTitle,
+  content,
+  setContent,
+  formTab,
+  setFormTab,
+  selectedLabels,
+  setSelectedLabels,
+  selectedProjects,
+  setSelectedProjects,
+  selectedAssigneeId,
+  setSelectedAssigneeId,
+  comments,
+}: CreateIssueModalProps) {
+  const [assigneeFilter, setAssigneeFilter] = useState('');
+  const [labelFilter, setLabelFilter] = useState('');
+  const [projectFilter, setProjectFilter] = useState('');
+
+  if (!isOpen) return null;
+
+  const selectedAssignee = comments.find((comment) => comment.assignee?.id === selectedAssigneeId)?.assignee;
+  const availableAssignees = comments
+    .map((comment) => comment.assignee)
+    .filter((assignee): assignee is NonNullable<Comment['assignee']> => Boolean(assignee))
+    .filter((assignee, index, all) => all.findIndex((candidate) => candidate.id === assignee.id) === index)
+    .filter((assignee) => assignee.name.toLowerCase().includes(assigneeFilter.toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const availableProjects = projectsData.filter((project) =>
+    project.title.toLowerCase().includes(projectFilter.toLowerCase())
+  );
+
+  return (
+    <AnimatePresence>
+      <div className="fixed inset-0 z-[100]">
+        <div
+          className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            onClose();
+          }}
+        />
+        <div className="relative flex h-full items-center justify-center p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="feedback-modal-card flex max-h-[95vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px]"
+            onMouseDown={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="feedback-modal-header z-10 flex-shrink-0 px-8 pb-0 pt-6">
+              <div className="mb-4 flex items-start justify-between gap-4">
+                <div className="min-w-0 flex-1">
+                  <Heading
+                    as="h2"
+                    sx={{
+                      fontSize: '32px',
+                      fontWeight: 400,
+                      color: '#e6edf3',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                    }}
+                  >
+                    <span className="font-semibold">Create New Issue</span>
+                    <span className="font-light text-[#7d8590]">Draft</span>
+                  </Heading>
+                  <Text sx={{ mt: 2, color: '#7d8590', fontSize: '14px', display: 'block' }}>
+                    Use the same workflow as the issue detail view: write clearly, attach metadata, and publish when ready.
+                  </Text>
+                </div>
+                <IconButton
+                  icon={XIcon}
+                  aria-label="Close"
+                  variant="invisible"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onClose();
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  sx={{
+                    color: '#7d8590',
+                    width: 40,
+                    height: 40,
+                    borderRadius: '9999px',
+                    backgroundColor: 'rgba(255,255,255,0.02)',
+                    '&:hover': { color: '#c9d1d9', backgroundColor: 'rgba(255,255,255,0.08)' }
+                  }}
+                />
+              </div>
+            </div>
+
+            <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
+              <div className="flex-1 overflow-y-auto">
+                <div className="flex min-h-full flex-col lg:flex-row">
+                  <div className="max-w-full flex-1 border-r border-[#30363d] px-4 py-4 lg:max-w-[75%] lg:pl-10 lg:pr-6 lg:py-6">
+                    <div className="space-y-5">
+                      <TextInput
+                        block
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        placeholder="Title"
+                        aria-label="Issue Title"
+                        required
+                        sx={{
+                          fontSize: '24px',
+                          fontWeight: 600,
+                          backgroundColor: '#010409',
+                          borderColor: '#30363d',
+                          color: '#e6edf3',
+                          padding: '8px 12px',
+                          '&:focus-within': {
+                            borderColor: '#1f6feb',
+                            boxShadow: '0 0 0 3px rgba(31, 111, 235, 0.3)'
+                          }
+                        }}
+                      />
+
+                      <MarkdownEditor
+                        value={content}
+                        onChange={setContent}
+                        placeholder="Describe the issue, expected behavior, and any context that matters..."
+                        minHeight="360px"
+                      />
+
+                      <div className="flex items-center gap-1.5 px-1 text-[12px] text-[#7d8590]">
+                        <SmileyIcon size={14} />
+                        <span>Styling with Markdown is supported</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="w-full space-y-6 px-8 py-6 lg:w-80">
+                    <div className="border-b border-[#30363d] pb-4">
+                      <div className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#7d8590]">Publishing</div>
+                      <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3 text-sm text-[#9da7b3]">
+                        New issues are created as <span className="font-medium text-emerald-200">open</span> by default. Add labels, projects, and an assignee before publishing.
+                      </div>
+                    </div>
+
+                    <div className="border-b border-[#30363d] pb-4 [&>div]:w-full">
+                      <ActionMenu>
+                        <div className="group mb-2 flex items-center gap-2">
+                          <ActionMenu.Anchor>
+                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Assignees</button>
+                          </ActionMenu.Anchor>
+                          <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
+                            <ActionMenu.Anchor>
+                              <button type="button" className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                {selectedAssignee ? selectedAssignee.name : 'Edit'}
+                              </button>
+                            </ActionMenu.Anchor>
+                          </div>
+                        </div>
+                        <ActionMenu.Anchor>
+                          <button type="button" className="mt-2 flex min-h-11 w-full items-center gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
+                            {selectedAssignee ? (
+                              <>
+                                <Avatar src={selectedAssignee.avatarUrl} size={20} />
+                                <span className="text-sm font-semibold text-[#e6edf3]">{selectedAssignee.name}</span>
+                              </>
+                            ) : (
+                              <span className="text-sm text-[#7d8590]">No one assigned</span>
+                            )}
+                          </button>
+                        </ActionMenu.Anchor>
+                        <ActionMenu.Overlay width="small">
+                          <div className="border-b border-[#30363d] bg-[#161b22] p-2">
+                            <TextInput aria-label="Filter" placeholder="Filter people" block onChange={(e) => setAssigneeFilter(e.target.value)} autoFocus size="small" />
+                          </div>
+                          <ActionList selectionVariant="single">
+                            <ActionList.Item selected={!selectedAssigneeId} onSelect={() => setSelectedAssigneeId(undefined)}>
+                              Clear assignees
+                            </ActionList.Item>
+                            {availableAssignees.map((assignee) => (
+                              <ActionList.Item key={assignee.id} selected={selectedAssigneeId === assignee.id} onSelect={() => setSelectedAssigneeId(assignee.id)}>
+                                <ActionList.LeadingVisual><Avatar src={assignee.avatarUrl} size={20} /></ActionList.LeadingVisual>
+                                {assignee.name}
+                              </ActionList.Item>
+                            ))}
+                          </ActionList>
+                        </ActionMenu.Overlay>
+                      </ActionMenu>
+                    </div>
+
+                    <div className="border-b border-[#30363d] pb-4 [&>div]:w-full">
+                      <ActionMenu>
+                        <div className="group mb-2 flex items-center gap-2">
+                          <ActionMenu.Anchor>
+                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Labels</button>
+                          </ActionMenu.Anchor>
+                          <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
+                            <ActionMenu.Anchor>
+                              <button type="button" className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                {selectedLabels.length ? `${selectedLabels.length} selected` : 'Edit'}
+                              </button>
+                            </ActionMenu.Anchor>
+                            
+                          </div>
+                        </div>
+                        <ActionMenu.Anchor>
+                          <button type="button" className="mt-2 flex min-h-11 w-full flex-wrap gap-1 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
+                            {selectedLabels.length ? selectedLabels.map((label) => (
+                              <LabelBadge key={label} label={label} size="small" />
+                            )) : (
+                              <span className="text-sm text-[#7d8590]">None yet</span>
+                            )}
+                          </button>
+                        </ActionMenu.Anchor>
+                        <ActionMenu.Overlay width="small">
+                          <div className="border-b border-[#30363d] bg-[#161b22] p-2">
+                            <TextInput aria-label="Filter" placeholder="Filter labels" block onChange={(e) => setLabelFilter(e.target.value)} autoFocus size="small" />
+                          </div>
+                          <ActionList selectionVariant="multiple">
+                            {(Object.keys(LABEL_CONFIG) as CommentLabel[])
+                              .filter((label) => label.includes(labelFilter.toLowerCase()))
+                              .map((label) => (
+                                <ActionList.Item
+                                  key={label}
+                                  selected={selectedLabels.includes(label)}
+                                  onSelect={() => {
+                                    setSelectedLabels(
+                                      selectedLabels.includes(label)
+                                        ? selectedLabels.filter((current) => current !== label)
+                                        : [...selectedLabels, label]
+                                    );
+                                  }}
+                                >
+                                  <ActionList.LeadingVisual>
+                                    <div className="h-3 w-3 rounded-full" style={{ backgroundColor: getLabelHexColor(label) }} />
+                                  </ActionList.LeadingVisual>
+                                  {label}
+                                </ActionList.Item>
+                              ))}
+                          </ActionList>
+                        </ActionMenu.Overlay>
+                      </ActionMenu>
+                    </div>
+
+                    <div className="border-b border-[#30363d] pb-4 [&>div]:w-full">
+                      <ActionMenu>
+                        <div className="group mb-2 flex items-center gap-2">
+                          <ActionMenu.Anchor>
+                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Projects</button>
+                          </ActionMenu.Anchor>
+                          <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
+                            <ActionMenu.Anchor>
+                              <button type="button" className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
+                                {selectedProjects.length ? `${selectedProjects.length} linked` : 'Edit'}
+                              </button>
+                            </ActionMenu.Anchor>
+                            
+                          </div>
+                        </div>
+                        <ActionMenu.Anchor>
+                          <button type="button" className="mt-2 flex min-h-11 w-full flex-col items-start gap-1 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
+                            {selectedProjects.length ? selectedProjects.map((project) => (
+                              <div key={project} className="flex items-center gap-2 text-sm text-[#e6edf3]">
+                                <div className="h-3 w-3 rounded-sm bg-[#6e7681]" />
+                                {project}
+                              </div>
+                            )) : (
+                              <span className="text-sm text-[#7d8590]">None yet</span>
+                            )}
+                          </button>
+                        </ActionMenu.Anchor>
+                        <ActionMenu.Overlay width="small">
+                          <div className="border-b border-[#30363d] bg-[#161b22] p-2">
+                            <TextInput aria-label="Filter" placeholder="Filter projects" block onChange={(e) => setProjectFilter(e.target.value)} autoFocus size="small" />
+                          </div>
+                          <ActionList selectionVariant="multiple">
+                            {availableProjects.map((project) => (
+                              <ActionList.Item
+                                key={project.id}
+                                selected={selectedProjects.includes(project.id)}
+                                onSelect={() => {
+                                  setSelectedProjects(
+                                    selectedProjects.includes(project.id)
+                                      ? selectedProjects.filter((current) => current !== project.id)
+                                      : [...selectedProjects, project.id]
+                                  );
+                                }}
+                              >
+                                <ActionList.LeadingVisual><div className="h-3 w-3 rounded-sm bg-[#6e7681]" /></ActionList.LeadingVisual>
+                                {project.title}
+                              </ActionList.Item>
+                            ))}
+                          </ActionList>
+                        </ActionMenu.Overlay>
+                      </ActionMenu>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="border-t border-white/10 px-8 py-4">
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="default" onMouseDown={(e) => e.stopPropagation()} onClick={onClose}>
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="primary"
+                    type="submit"
+                    disabled={isSubmitting || !content.trim() || !title.trim()}
+                    sx={{
+                      backgroundColor: '#238636',
+                      color: 'white',
+                      '&:hover:not(:disabled)': { backgroundColor: '#2ea043' }
+                    }}
+                  >
+                    {isSubmitting ? 'Submitting...' : 'Submit new issue'}
+                  </Button>
+                </div>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      </div>
+    </AnimatePresence>
   );
 }
 
@@ -2158,9 +2574,6 @@ function CommentCard({
               <span className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
                 <span className="font-medium">{comment.authorName}</span>
               </span>
-              {authoredByAdmin && (
-                <span className="text-cyan-300/90 ml-1">staff note</span>
-              )}
 
               {comment.projects && comment.projects.length > 0 && (
                  <div className="flex items-center gap-1.5 ml-2 pl-2 border-l border-[#30363d]">

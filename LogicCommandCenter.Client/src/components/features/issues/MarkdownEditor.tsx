@@ -137,30 +137,6 @@ export function MarkdownEditor({
 
   return (
     <div className={`feedback-panel overflow-hidden rounded-2xl ${className}`}>
-      <div className="feedback-toolbar flex items-center">
-        <button
-          type="button"
-          onClick={() => setShowPreview(false)}
-          className={`px-4 py-3 text-sm transition-colors border-b-2 ${
-            !showPreview 
-              ? 'border-[var(--underlineNav-borderColor-active)] text-[var(--fgColor-default)]' 
-              : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
-          }`}
-        >
-          Write
-        </button>
-        <button
-          type="button"
-          onClick={() => setShowPreview(true)}
-          className={`px-4 py-3 text-sm transition-colors border-b-2 ${
-            showPreview 
-              ? 'border-[var(--underlineNav-borderColor-active)] text-[var(--fgColor-default)]' 
-              : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
-          }`}
-        >
-          Preview
-        </button>
-      </div>
       {showTabs ? (
         <div className="feedback-toolbar flex items-center">
           <button

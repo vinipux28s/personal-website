@@ -32,6 +32,7 @@ import {
   XIcon,
   IssueOpenedIcon,
   IssueClosedIcon,
+  PinIcon,
   SmileyIcon,
   KebabHorizontalIcon,
   PencilIcon,
@@ -46,6 +47,7 @@ interface IssueDetailModalProps {
   onReact: (commentId: number, emoji: string) => Promise<void>;
   onUpdateStatus?: (status: string) => Promise<void>;
   onUpdateIssue?: (title: string, content: string, labels: CommentLabel[], projects: string[], assigneeId?: string) => Promise<void>;
+  onUpdateComment?: (commentId: number, content: string) => Promise<void>;
   onDeleteIssue?: () => Promise<void>;
   onDeleteComment?: (commentId: number) => Promise<void>;
   onTogglePin?: () => Promise<void>;
@@ -59,6 +61,7 @@ export function IssueDetailModal({
   onReact,
   onUpdateStatus,
   onUpdateIssue,
+  onUpdateComment,
   onDeleteIssue,
   onDeleteComment,
   onTogglePin
@@ -165,6 +168,19 @@ export function IssueDetailModal({
     }
   };
 
+  const handleTogglePinOptimistic = async () => {
+    if (!onTogglePin) return;
+    const previousPinned = localIssue.isPinned;
+    setLocalIssue((prev) => ({ ...prev, isPinned: !prev.isPinned }));
+
+    try {
+      await onTogglePin();
+    } catch (error) {
+      setLocalIssue((prev) => ({ ...prev, isPinned: previousPinned }));
+      toast.error('Failed to update pin status');
+    }
+  };
+
   // Close on escape
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -173,13 +189,6 @@ export function IssueDetailModal({
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
   }, [onClose]);
-
-  // Close on click outside
-  const handleBackdropClick = (e: React.MouseEvent) => {
-    if (modalRef.current && !modalRef.current.contains(e.target as Node)) {
-      onClose();
-    }
-  };
 
   const handleSubmitComment = async () => {
     if (!newComment.trim()) return;
@@ -205,14 +214,24 @@ export function IssueDetailModal({
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
       <BaseStyles>
         <div className="primer-wrapper github-issues-app feedback-ui">
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto" onClick={handleBackdropClick}>
-            <motion.div
-              ref={modalRef}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="feedback-modal-card flex max-h-[95vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px]"
-            >
+          <div className="fixed inset-0 z-50">
+            <div
+              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                onClose();
+              }}
+            />
+            <div className="relative flex h-full items-center justify-center overflow-y-auto p-4">
+              <motion.div
+                ref={modalRef}
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className="feedback-modal-card flex max-h-[95vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px]"
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
+              >
               {/* Header */}
               <div className="feedback-modal-header z-10 flex-shrink-0 px-8 pb-0 pt-6">
                 <div className="flex justify-between items-start gap-4 mb-4">
@@ -284,16 +303,28 @@ export function IssueDetailModal({
                       </Text>
                     </div>
                   </div>
-                  <IconButton
-                    icon={XIcon}
-                    aria-label="Close"
-                    variant="invisible"
-                    onClick={onClose}
-                    className="flex-shrink-0"
-                    sx={{ color: '#7d8590', '&:hover': { color: '#c9d1d9' } }}
-                  />
-                </div>
+                <IconButton
+                  icon={XIcon}
+                  aria-label="Close"
+                  variant="invisible"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onClose();
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex-shrink-0"
+                  sx={{
+                    color: '#7d8590',
+                      width: 40,
+                      height: 40,
+                      borderRadius: '9999px',
+                      backgroundColor: 'rgba(255,255,255,0.02)',
+                      '&:hover': { color: '#c9d1d9', backgroundColor: 'rgba(255,255,255,0.08)' }
+                  }}
+                />
               </div>
+            </div>
 
               {/* Content Body */}
               <div className="flex-1 overflow-y-auto">
@@ -341,6 +372,11 @@ export function IssueDetailModal({
                               onReact={onReact}
                               currentUserId={user?.id}
                               onReply={onAddComment}
+                              onUpdateComment={
+                                (user && ((reply.user?.id && String(user.id).toLowerCase() === String(reply.user.id).toLowerCase()) || user.isAdmin))
+                                  ? onUpdateComment
+                                  : undefined
+                              }
                               onDeleteComment={onDeleteComment}
                             />
                           </Timeline.Body>
@@ -355,24 +391,15 @@ export function IssueDetailModal({
                         <Timeline.Body sx={{ ml: -2 }}>
                           <div className="border border-[#30363d] rounded-md overflow-hidden bg-[#0d1117] focus-within:border-[#1f6feb] transition-colors shadow-sm">
                             <div className="p-2">
-                              {sidebarTab === 'write' ? (
-                                <MarkdownEditor
-                                  value={newComment}
-                                  onChange={setNewComment}
-                                  placeholder="Leave a comment"
-                                  minHeight="150px"
-                                  showTabs={false}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmitComment();
-                                  }}
-                                />
-                              ) : (
-                                <IssueMarkdown
-                                  content={newComment}
-                                  className="p-4 max-w-none min-h-[150px]"
-                                  emptyState="Nothing to preview"
-                                />
-                              )}
+                              <MarkdownEditor
+                                value={newComment}
+                                onChange={setNewComment}
+                                placeholder="Leave a comment"
+                                minHeight="150px"
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmitComment();
+                                }}
+                              />
                               <div className="flex items-center justify-between mt-2 px-2 pb-2">
                                 <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
                                   <SmileyIcon size={14} />
@@ -428,6 +455,69 @@ export function IssueDetailModal({
 
                   {/* Right Column: Sidebar */}
                   <div className="w-full lg:w-80 px-8 py-6 space-y-6">
+                    <div className="border-b border-[#30363d] pb-4">
+                      <div className="mb-3 flex items-center justify-between">
+                        <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#7d8590]">Issue controls</span>
+                        {localIssue.isPinned && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/20 bg-amber-400/10 px-2 py-1 text-[11px] font-medium text-amber-200">
+                            <PinIcon size={12} />
+                            Pinned
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        {onUpdateStatus && (
+                          <div className="rounded-xl border border-white/5 bg-white/[0.02] p-2">
+                            <div className="mb-2 text-xs font-medium text-[#7d8590]">State</div>
+                            <div className="grid grid-cols-2 gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateStatusOptimistic('open')}
+                                className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition ${
+                                  localIssue.status === 'open'
+                                    ? 'border-emerald-400/40 bg-emerald-400/15 text-emerald-200'
+                                    : 'border-white/10 bg-transparent text-[#9da7b3] hover:border-emerald-400/25 hover:text-[#e6edf3]'
+                                }`}
+                              >
+                                <IssueOpenedIcon size={14} />
+                                Open
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateStatusOptimistic('closed')}
+                                className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition ${
+                                  localIssue.status === 'closed'
+                                    ? 'border-fuchsia-400/40 bg-fuchsia-400/15 text-fuchsia-200'
+                                    : 'border-white/10 bg-transparent text-[#9da7b3] hover:border-fuchsia-400/25 hover:text-[#e6edf3]'
+                                }`}
+                              >
+                                <IssueClosedIcon size={14} />
+                                Closed
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {onTogglePin && (
+                          <button
+                            type="button"
+                            onClick={handleTogglePinOptimistic}
+                            className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm transition ${
+                              localIssue.isPinned
+                                ? 'border-amber-400/35 bg-amber-400/10 text-amber-100 hover:bg-amber-400/15'
+                                : 'border-white/10 bg-white/[0.02] text-[#c9d1d9] hover:border-amber-400/25 hover:bg-amber-400/[0.06]'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2">
+                              <PinIcon size={14} />
+                              {localIssue.isPinned ? 'Pinned to top' : 'Pin this issue'}
+                            </span>
+                            <span className="text-xs text-[#7d8590]">{localIssue.isPinned ? 'Unpin' : 'Pin'}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
 
                     {/* Assignees */}
                     <div className="w-full border-b border-[#30363d] pb-4 [&>div]:w-full">
@@ -441,15 +531,6 @@ export function IssueDetailModal({
                               <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
                                 {localIssue.assignee ? localIssue.assignee.name : 'Edit'}
                               </button>
-                            </ActionMenu.Anchor>
-                            <ActionMenu.Anchor>
-                              <IconButton
-                                icon={GearIcon}
-                                variant="invisible"
-                                size="small"
-                                aria-label="Manage assignees"
-                                sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }}
-                              />
                             </ActionMenu.Anchor>
                           </div>
                         </div>
@@ -505,15 +586,6 @@ export function IssueDetailModal({
                                 <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
                                   {localIssue.labels?.length ? `${localIssue.labels.length} selected` : 'Edit'}
                                 </button>
-                              </ActionMenu.Anchor>
-                              <ActionMenu.Anchor>
-                                <IconButton
-                                  icon={GearIcon}
-                                  variant="invisible"
-                                  size="small"
-                                  aria-label="Manage labels"
-                                  sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }}
-                                />
                               </ActionMenu.Anchor>
                             </div>
                           </div>
@@ -575,15 +647,6 @@ export function IssueDetailModal({
                                 <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
                                   {localIssue.projects?.filter(Boolean).length ? `${localIssue.projects.filter(Boolean).length} linked` : 'Edit'}
                                 </button>
-                              </ActionMenu.Anchor>
-                              <ActionMenu.Anchor>
-                                <IconButton
-                                  icon={GearIcon}
-                                  variant="invisible"
-                                  size="small"
-                                  aria-label="Manage projects"
-                                  sx={{ color: '#7d8590', opacity: 0, '.group:hover &': { opacity: 1 }, transition: 'opacity 0.15s' }}
-                                />
                               </ActionMenu.Anchor>
                             </div>
                           </div>
@@ -648,8 +711,8 @@ export function IssueDetailModal({
                 </div>
               </div>
 
-            </motion.div>
-
+              </motion.div>
+            </div>
           </div>
         </div>
       </BaseStyles>
@@ -691,6 +754,26 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
       reactions: (comment.reactions && comment.reactions.length > 0) ? comment.reactions : prev.reactions,
     }));
   }, [comment]);
+
+  useEffect(() => {
+    if (isEditing) return;
+
+    if (!isOriginalPost) {
+      setEditContent(comment.content);
+      return;
+    }
+
+    const lines = comment.content.split('\n');
+    const firstLine = lines[0]?.trim() || '';
+
+    if (firstLine.startsWith('Title:')) {
+      setEditContent(lines.slice(1).join('\n').trim());
+    } else if (comment.title && firstLine.toLowerCase() === comment.title.toLowerCase()) {
+      setEditContent(lines.slice(1).join('\n').trim());
+    } else {
+      setEditContent(comment.content);
+    }
+  }, [comment, isEditing, isOriginalPost]);
 
   const [editContent, setEditContent] = useState(() => {
     if (!isOriginalPost) return localComment.content;
@@ -771,7 +854,8 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
 
   const hasReplies = showReplies && localComment.replies && localComment.replies.length > 0;
   const REACTION_EMOJIS = ['👍', '👎', '😄', '🎉', '😕', '❤️', '🚀', '👀'];
-  const canDelete = (currentUserId && ((localComment.user?.id && String(currentUserId).toLowerCase() === String(localComment.user.id).toLowerCase()) || localComment.user?.isAdmin));
+  const canDelete = Boolean(currentUserId && ((localComment.user?.id && String(currentUserId).toLowerCase() === String(localComment.user.id).toLowerCase()) || user?.isAdmin));
+  const canEditComment = Boolean(onUpdateComment && currentUserId && ((localComment.user?.id && String(currentUserId).toLowerCase() === String(localComment.user.id).toLowerCase()) || user?.isAdmin));
 
   const handleDelete = () => {
     if (onDelete) {
@@ -862,7 +946,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                             Reply
                           </ActionList.Item>
                         )}
-                        {(onEdit || (onUpdateComment && (localComment.user?.id === currentUserId || localComment.user?.isAdmin))) && (
+                        {(onEdit || canEditComment) && (
                           <ActionList.Item onSelect={() => {
                             if (onEdit) onEdit();
                             else {
@@ -893,7 +977,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                     value={editContent}
                     onChange={setEditContent}
                     minHeight="100px"
-                    showTabs={false}
+                    showTabs={true}
                   />
                   <div className="flex justify-end gap-2">
                     <Button
@@ -981,7 +1065,6 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                 onChange={setReplyContent}
                 placeholder="Write a reply..."
                 minHeight="80px"
-                showTabs={false}
               />
               <div className="flex justify-end gap-2 mt-3">
                 <Button
