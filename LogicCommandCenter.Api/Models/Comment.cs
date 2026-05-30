@@ -109,6 +109,11 @@ public class Comment
     /// Collection of reactions to this comment
     /// </summary>
     public List<Reaction> Reactions { get; set; } = new();
+
+    /// <summary>
+    /// Persisted timeline events for the root issue thread
+    /// </summary>
+    public List<IssueTimelineEvent> TimelineEvents { get; set; } = new();
 }
 
 /// <summary>
