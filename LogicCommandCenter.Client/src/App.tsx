@@ -55,28 +55,19 @@ export default function App() {
       .map(({ id }) => document.getElementById(id))
       .filter((section): section is HTMLElement => section !== null);
     const updateActiveSection = () => {
-      const viewportAnchor = root.scrollTop + root.clientHeight * 0.35;
+      const activationLine = root.scrollTop + root.clientHeight * 0.2;
+      let currentSection = sections[0].id as (typeof tocSections)[number]['id'];
 
-      const nearestSection = sections.reduce(
-        (closest, section) => {
-          const distance = Math.abs(section.offsetTop - viewportAnchor);
-
-          if (distance < closest.distance) {
-            return {
-              distance,
-              id: section.id as (typeof tocSections)[number]['id'],
-            };
-          }
-
-          return closest;
-        },
-        {
-          distance: Number.POSITIVE_INFINITY,
-          id: sections[0].id as (typeof tocSections)[number]['id'],
+      for (const section of sections) {
+        if (section.offsetTop <= activationLine) {
+          currentSection = section.id as (typeof tocSections)[number]['id'];
+          continue;
         }
-      );
 
-      setActiveSection(nearestSection.id);
+        break;
+      }
+
+      setActiveSection(currentSection);
     };
 
     updateActiveSection();
