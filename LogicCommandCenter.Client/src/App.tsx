@@ -54,27 +54,39 @@ export default function App() {
     const sections = tocSections
       .map(({ id }) => document.getElementById(id))
       .filter((section): section is HTMLElement => section !== null);
+    const updateActiveSection = () => {
+      const viewportAnchor = root.scrollTop + root.clientHeight * 0.35;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visibleSections = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+      const nearestSection = sections.reduce(
+        (closest, section) => {
+          const distance = Math.abs(section.offsetTop - viewportAnchor);
 
-        if (visibleSections.length > 0) {
-          setActiveSection(visibleSections[0].target.id as (typeof tocSections)[number]['id']);
+          if (distance < closest.distance) {
+            return {
+              distance,
+              id: section.id as (typeof tocSections)[number]['id'],
+            };
+          }
+
+          return closest;
+        },
+        {
+          distance: Number.POSITIVE_INFINITY,
+          id: sections[0].id as (typeof tocSections)[number]['id'],
         }
-      },
-      {
-        root,
-        threshold: [0.35, 0.5, 0.7],
-        rootMargin: '-18% 0px -18% 0px',
-      }
-    );
+      );
 
-    sections.forEach((section) => observer.observe(section));
+      setActiveSection(nearestSection.id);
+    };
 
-    return () => observer.disconnect();
+    updateActiveSection();
+    root.addEventListener('scroll', updateActiveSection, { passive: true });
+    window.addEventListener('resize', updateActiveSection);
+
+    return () => {
+      root.removeEventListener('scroll', updateActiveSection);
+      window.removeEventListener('resize', updateActiveSection);
+    };
   }, []);
 
   const scrollToSection = (sectionId: (typeof tocSections)[number]['id']) => {
