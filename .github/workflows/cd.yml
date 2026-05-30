@@ -61,7 +61,7 @@ jobs:
             ${{ env.CLIENT_IMAGE }}:${{ steps.version.outputs.tag }}
             ${{ env.CLIENT_IMAGE }}:latest
           build-args: |
-            VITE_API_URL=https://oleksandr-vinichenko.xyz/api
+            VITE_API_URL=https://oleksandr-vinichenko.xyz
             VITE_EMAILJS_SERVICE_ID=${{ secrets.VITE_EMAILJS_SERVICE_ID }}
             VITE_EMAILJS_TEMPLATE_ID=${{ secrets.VITE_EMAILJS_TEMPLATE_ID }}
             VITE_EMAILJS_PUBLIC_KEY=${{ secrets.VITE_EMAILJS_PUBLIC_KEY }}
