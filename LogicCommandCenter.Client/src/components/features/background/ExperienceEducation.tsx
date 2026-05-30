@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { motion } from 'motion/react';
 import { BriefcaseBusiness, GraduationCap } from 'lucide-react';
 
 type BackgroundItem = {
@@ -67,20 +68,24 @@ function SectionBadge({
   );
 }
 
-function BackgroundSummaryCard({
+function BackgroundColumn({
   title,
   subtitle,
+  items,
   badge,
-  itemCount,
+  accentGlowClass,
 }: {
   title: string;
   subtitle: string;
+  items: BackgroundItem[];
   badge: ReactNode;
-  itemCount: number;
+  accentGlowClass: string;
 }) {
   return (
-    <div className="rounded-[24px] border border-white/10 bg-white/[0.04] p-5 backdrop-blur-sm">
-      <div className="mb-4 flex items-start justify-between gap-3 border-b border-white/8 pb-4">
+    <div className="relative overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.04] p-4 backdrop-blur-sm md:p-5">
+      <div className={`pointer-events-none absolute inset-x-0 top-0 h-24 opacity-80 blur-3xl ${accentGlowClass}`} />
+
+      <div className="relative mb-4 flex items-start justify-between gap-3 border-b border-white/8 pb-4">
         <div>
           <h3 className="text-xl font-semibold text-white">{title}</h3>
           <p className="mt-1 text-xs leading-relaxed text-gray-500 md:text-sm">{subtitle}</p>
@@ -88,14 +93,34 @@ function BackgroundSummaryCard({
         {badge}
       </div>
 
-      <div className="flex items-end justify-between">
-        <div>
-          <p className="text-xs uppercase tracking-[0.2em] text-white/45">Items</p>
-          <p className="mt-2 text-3xl font-semibold text-white">{itemCount}</p>
-        </div>
-        <p className="max-w-[14rem] text-right text-xs leading-relaxed text-gray-400">
-          Detailed entry cards land next, now that the data and component structure are in place.
-        </p>
+      <div className="relative space-y-3">
+        {items.map((item, index) => (
+          <motion.article
+            key={`${item.date}-${item.title}`}
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.35, delay: index * 0.04 }}
+            className="rounded-2xl border border-white/8 bg-black/20 px-4 py-3.5 transition-colors duration-300 hover:border-white/15 hover:bg-white/[0.045]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/45">
+                {item.date}
+              </span>
+              <span className="text-[11px] text-gray-500">{item.organization}</span>
+            </div>
+
+            <h4 className="mt-2 text-sm font-semibold leading-snug text-white md:text-[15px]">
+              {item.title}
+              <span className="text-white/55"> @ </span>
+              <span className="text-white">{item.organization}</span>
+            </h4>
+
+            <p className="mt-2 text-xs leading-relaxed text-gray-400 md:text-[13px]">
+              {item.description}
+            </p>
+          </motion.article>
+        ))}
       </div>
     </div>
   );
@@ -103,21 +128,41 @@ function BackgroundSummaryCard({
 
 export function ExperienceEducation() {
   return (
-    <div className="relative overflow-hidden rounded-[30px] border border-white/10 bg-gradient-to-br from-white/[0.07] via-white/[0.035] to-transparent p-5 backdrop-blur-xl md:p-6 lg:p-7">
-      <div className="max-w-2xl">
-        <span className="inline-flex rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.28em] text-white/60">
-          Background
-        </span>
-        <h2 className="mt-4 text-3xl font-bold text-white md:text-4xl">Experience & Education</h2>
-        <p className="mt-3 text-sm leading-relaxed text-gray-400 md:text-base">
-          Structured into two tracks so the section can evolve without losing density.
-        </p>
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.5 }}
+      className="relative overflow-hidden rounded-[30px] border border-white/10 bg-gradient-to-br from-white/[0.07] via-white/[0.035] to-transparent p-5 backdrop-blur-xl md:p-6 lg:p-7"
+    >
+      <div className="absolute -left-24 top-8 h-48 w-48 rounded-full bg-violet-500/12 blur-3xl" />
+      <div className="absolute -right-16 bottom-4 h-48 w-48 rounded-full bg-sky-500/10 blur-3xl" />
+
+      <div className="relative mb-5 flex flex-col gap-4 border-b border-white/8 pb-5 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-2xl">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5">
+            <span className="h-2 w-2 rounded-full bg-violet-400 shadow-[0_0_14px_rgba(167,139,250,0.7)]" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white/60">
+              Background
+            </span>
+          </div>
+          <h2 className="text-3xl font-bold text-white md:text-4xl">Experience & Education</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-gray-400 md:text-base">
+            The condensed version works best here: two compact tracks inside one bento surface, so the full background stays visible in a single snap.
+          </p>
+        </div>
+
+        <div className="inline-flex w-fit items-center gap-2 rounded-2xl border border-white/10 bg-black/20 px-4 py-2.5 text-xs text-white/60">
+          <span className="h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.6)]" />
+          One-screen overview
+        </div>
       </div>
 
-      <div className="mt-6 grid gap-4 xl:grid-cols-[1.2fr_1fr]">
-        <BackgroundSummaryCard
+      <div className="relative grid gap-4 xl:grid-cols-[1.2fr_1fr]">
+        <BackgroundColumn
           title="Experience"
           subtitle="Product, backend, and infrastructure work across internships and startup execution."
+          items={experienceItems}
           badge={
             <SectionBadge
               label="Experience"
@@ -125,12 +170,13 @@ export function ExperienceEducation() {
               accentClass="border-sky-400/25 bg-sky-400/10 text-sky-300"
             />
           }
-          itemCount={experienceItems.length}
+          accentGlowClass="bg-sky-500/10"
         />
 
-        <BackgroundSummaryCard
+        <BackgroundColumn
           title="Education"
           subtitle="Formal training with a strong math, physics, and software engineering base."
+          items={educationItems}
           badge={
             <SectionBadge
               label="Education"
@@ -138,9 +184,9 @@ export function ExperienceEducation() {
               accentClass="border-violet-400/25 bg-violet-400/10 text-violet-300"
             />
           }
-          itemCount={educationItems.length}
+          accentGlowClass="bg-violet-500/10"
         />
       </div>
-    </div>
+    </motion.div>
   );
 }
