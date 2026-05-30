@@ -96,5 +96,8 @@ jobs:
           tags: lcc-client:test
           build-args: |
             VITE_API_URL=http://localhost:8080
+            VITE_EMAILJS_SERVICE_ID=${{ secrets.VITE_EMAILJS_SERVICE_ID || 'mock_service_id' }}
+            VITE_EMAILJS_TEMPLATE_ID=${{ secrets.VITE_EMAILJS_TEMPLATE_ID || 'mock_template_id' }}
+            VITE_EMAILJS_PUBLIC_KEY=${{ secrets.VITE_EMAILJS_PUBLIC_KEY || 'mock_public_key' }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
