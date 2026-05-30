@@ -39,7 +39,7 @@ import { useAuth } from '../../../context/AuthContext';
 
 import { IssueDetailModal } from './IssueDetailModal';
 import { MarkdownEditor } from './MarkdownEditor';
-import type { Comment, CreateCommentRequest, AddReactionRequest, UpdateStatusRequest, CommentStatus, CommentLabel } from '../../../types/guestbook';
+import type { Comment, CreateCommentRequest, AddReactionRequest, UpdateCommentRequest, UpdateStatusRequest, CommentStatus, CommentLabel } from '../../../types/guestbook';
 import { useGuestbookHub } from '../../../api/guestbookHub';
 import { isAdminAuthor } from './admin-utils';
 import { mergeCommentCollection, mergeCommentState } from './comment-state';
@@ -626,12 +626,13 @@ export function FeedbackSection() {
 
   const handleUpdateIssue = async (commentId: number, title: string, content: string, labels: CommentLabel[], projects: string[], assigneeId?: string) => {
     try {
-      const payload = {
+      const payload: UpdateCommentRequest = {
         title,
         content,
         labels,
         projects,
-        assigneeId: assigneeId || null
+        assigneeId: assigneeId ?? null,
+        clearAssignee: assigneeId === undefined,
       };
 
       const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}`, {
@@ -649,7 +650,6 @@ export function FeedbackSection() {
       }
 
       const updatedComment = await response.json();
-      const currentComment = comments.find(c => c.id === commentId);
       const mergedComment = mergeCommentState(currentComment, updatedComment);
 
       setComments(prev => mergeCommentCollection(prev, mergedComment));
@@ -680,7 +680,6 @@ export function FeedbackSection() {
 
       const updatedComment = await response.json();
 
-      const currentComment = comments.find((comment) => comment.id === commentId);
       const mergedComment = mergeCommentState(currentComment, updatedComment);
 
       // Update local state
