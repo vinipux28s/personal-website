@@ -124,15 +124,15 @@ export default function App() {
         <SystemStatus ref={systemStatusRef} />
 
         {/* Section TOC */}
-        <div className="pointer-events-none fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:right-8">
+        <div className="pointer-events-none fixed right-1 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:right-2">
           <motion.nav
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5, delay: 0.35 }}
             aria-label="Section navigation"
-            className="pointer-events-auto"
+            className="pointer-events-auto group/toc"
           >
-            <div className="space-y-4">
+            <div className="flex flex-col items-end gap-3">
               {tocSections.map((section) => {
                 const isActive = activeSection === section.id;
 
@@ -142,18 +142,23 @@ export default function App() {
                     type="button"
                     onClick={() => scrollToSection(section.id)}
                     aria-current={isActive ? 'true' : undefined}
-                    className="group relative flex items-center justify-end gap-3 bg-transparent text-right"
+                    aria-label={section.label}
+                    className="group/item relative flex items-center justify-end gap-2 bg-transparent pr-1 text-right"
                   >
                     <span
-                      className={`text-[11px] font-semibold uppercase tracking-[0.28em] transition-colors duration-300 ${
-                        isActive ? 'text-white' : 'text-white/35 group-hover:text-white/70'
+                      className={`overflow-hidden whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.28em] transition-all duration-300 ${
+                        isActive ? 'text-white' : 'text-white/40 group-hover/item:text-white/70'
+                      } ${
+                        'max-w-0 translate-x-2 opacity-0 group-hover/toc:max-w-32 group-hover/toc:translate-x-0 group-hover/toc:opacity-100'
                       }`}
                     >
                       {section.label}
                     </span>
                     <span
-                      className={`relative z-10 block h-px transition-all duration-300 ${
-                        isActive ? 'w-14 bg-[#66b3ff]' : 'w-8 bg-white/20 group-hover:w-12 group-hover:bg-white/45'
+                      className={`block rounded-full transition-all duration-300 ${
+                        isActive
+                          ? 'h-2.5 w-2.5 bg-[#66b3ff] shadow-[0_0_0_4px_rgba(102,179,255,0.16)]'
+                          : 'h-2 w-2 bg-white/35 group-hover/item:bg-white/55'
                       }`}
                     />
                   </button>
