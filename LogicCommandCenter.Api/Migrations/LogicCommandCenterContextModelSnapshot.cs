@@ -140,6 +140,86 @@ namespace LogicCommandCenter.Api.Migrations
                     b.ToTable("Comments");
                 });
 
+            modelBuilder.Entity("LogicCommandCenter.Api.Models.IssueTimelineEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ActorAvatarUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ActorName")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<List<string>>("AddedLabels")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<List<string>>("AddedProjects")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<int?>("CommentId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Emoji")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("FromAssigneeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FromAssigneeName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("FromStatus")
+                        .HasColumnType("text");
+
+                    b.Property<int>("IssueId")
+                        .HasColumnType("integer");
+
+                    b.Property<bool?>("Pinned")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("ReactionId")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<List<string>>("RemovedLabels")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<List<string>>("RemovedProjects")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<Guid?>("ToAssigneeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ToAssigneeName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ToStatus")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IssueId");
+
+                    b.ToTable("IssueTimelineEvents");
+                });
+
             modelBuilder.Entity("LogicCommandCenter.Api.Models.Reaction", b =>
                 {
                     b.Property<int>("Id")
@@ -235,6 +315,17 @@ namespace LogicCommandCenter.Api.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("LogicCommandCenter.Api.Models.IssueTimelineEvent", b =>
+                {
+                    b.HasOne("LogicCommandCenter.Api.Models.Comment", "Issue")
+                        .WithMany("TimelineEvents")
+                        .HasForeignKey("IssueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Issue");
+                });
+
             modelBuilder.Entity("LogicCommandCenter.Api.Models.Reaction", b =>
                 {
                     b.HasOne("LogicCommandCenter.Api.Models.Comment", "Comment")
@@ -257,6 +348,8 @@ namespace LogicCommandCenter.Api.Migrations
                     b.Navigation("Reactions");
 
                     b.Navigation("Replies");
+
+                    b.Navigation("TimelineEvents");
                 });
 #pragma warning restore 612, 618
         }
