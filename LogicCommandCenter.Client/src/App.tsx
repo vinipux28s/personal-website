@@ -121,7 +121,7 @@ export default function App() {
         <SystemStatus ref={systemStatusRef} />
 
         {/* Section TOC */}
-        <div className="pointer-events-none fixed right-10 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:right-14">
+        <div className="pointer-events-none fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:right-8">
           <motion.nav
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
