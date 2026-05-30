@@ -86,6 +86,11 @@ export function IssueDetailModal({
   onTogglePin
 }: IssueDetailModalProps) {
   const { user } = useAuth();
+  const canManageIssueMetadata = Boolean(
+    user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin)
+  );
+  const canChangeIssueStatus = Boolean(user?.isAdmin);
+  const canPinIssue = Boolean(user?.isAdmin);
   
   // OPTIMISTIC UI: Local state to represent the issue instantly
   const [localIssue, setLocalIssue] = useState<Comment>(issue);
@@ -131,7 +136,10 @@ export function IssueDetailModal({
 
   // OPTIMISTIC UI: Metadata Handler
   const handleOptimisticUpdateIssue = async (title: string, content: string, labels: CommentLabel[], projects: string[], assigneeId?: string) => {
-    if (!onUpdateIssue) return;
+    if (!onUpdateIssue || !canManageIssueMetadata) {
+      toast.error('You do not have permission to update this issue');
+      return;
+    }
 
     // 1. Save state for rollback
     const previousIssue = { ...localIssue };
@@ -168,7 +176,7 @@ export function IssueDetailModal({
   };
 
   const handleUpdateTitle = async () => {
-    if (!onUpdateIssue) return;
+    if (!onUpdateIssue || !canManageIssueMetadata) return;
     if (editTitle === localIssue.title) {
       setIsEditingTitle(false);
       return;
@@ -185,6 +193,11 @@ export function IssueDetailModal({
   };
 
   const handleUpdateDescription = async (_commentId: number, content: string) => {
+    if (!canManageIssueMetadata) {
+      toast.error('You do not have permission to update this issue');
+      return;
+    }
+
     await handleOptimisticUpdateIssue(
       localIssue.title || 'Untitled Issue',
       content,
@@ -195,7 +208,10 @@ export function IssueDetailModal({
   };
 
   const handleUpdateStatusOptimistic = async (status: string) => {
-    if (!onUpdateStatus) return;
+    if (!onUpdateStatus || !canChangeIssueStatus) {
+      toast.error('You do not have permission to change issue status');
+      return;
+    }
     const prev = { ...localIssue };
     setLocalIssue(p => ({ ...p, status }));
     try {
@@ -207,7 +223,10 @@ export function IssueDetailModal({
   };
 
   const handleTogglePinOptimistic = async () => {
-    if (!onTogglePin) return;
+    if (!onTogglePin || !canPinIssue) {
+      toast.error('You do not have permission to pin this issue');
+      return;
+    }
     const previousPinned = localIssue.isPinned;
     setLocalIssue((prev) => ({ ...prev, isPinned: !prev.isPinned }));
 
@@ -246,7 +265,6 @@ export function IssueDetailModal({
   const isOpenStatus = localIssue.status === 'open';
   const createdDate = new Date(localIssue.createdAt);
   const issueAuthoredByAdmin = isAdminAuthor(localIssue);
-  const canManageMetadata = Boolean(user && ((localIssue.user?.id && String(user.id).toLowerCase() === String(localIssue.user.id).toLowerCase()) || user.isAdmin));
   const timelineEntries = [
     ...flattenReplies(localIssue.replies || []),
     ...(localIssue.timelineEvents || []),
@@ -317,7 +335,7 @@ export function IssueDetailModal({
                           <span className="font-light text-[#7d8590]">#{localIssue.id}</span>
                         </Heading>
                       )}
-                      {(user?.id === localIssue.user?.id || user?.isAdmin) && !isEditingTitle && (
+                      {canManageIssueMetadata && !isEditingTitle && (
                         <Button variant="default" size="small" onClick={() => setIsEditingTitle(true)} sx={{ ml: 2, bg: '#21262d', border: '1px solid #30363d' }}>Edit</Button>
                       )}
                     </div>
@@ -474,12 +492,12 @@ export function IssueDetailModal({
                                     <span>Styling with Markdown is supported</span>
                                   </div>
                                   <div className="flex items-center gap-2">
-                                    {isOpenStatus && (
-                                      <Button
-                                        variant="default"
-                                        onClick={() => {
-                                          if (newComment.trim()) handleSubmitComment();
-                                          handleUpdateStatusOptimistic('closed');
+                                  {canChangeIssueStatus && isOpenStatus && (
+                                    <Button
+                                      variant="default"
+                                      onClick={() => {
+                                        if (newComment.trim()) handleSubmitComment();
+                                        handleUpdateStatusOptimistic('closed');
                                         }}
                                         sx={{ bg: '#21262d', border: '1px solid #30363d', color: '#e6edf3' }}
                                       >
@@ -487,12 +505,12 @@ export function IssueDetailModal({
                                         <span>{newComment.trim() ? 'Close with comment' : 'Close issue'}</span>
                                       </Button>
                                     )}
-                                    {!isOpenStatus && localIssue.status !== 'open' && (
-                                      <Button
-                                        variant="default"
-                                        onClick={() => {
-                                          if (newComment.trim()) handleSubmitComment();
-                                          handleUpdateStatusOptimistic('open');
+                                  {canChangeIssueStatus && !isOpenStatus && localIssue.status !== 'open' && (
+                                    <Button
+                                      variant="default"
+                                      onClick={() => {
+                                        if (newComment.trim()) handleSubmitComment();
+                                        handleUpdateStatusOptimistic('open');
                                         }}
                                         sx={{ bg: '#21262d', border: '1px solid #30363d', color: '#e6edf3' }}
                                       >
@@ -537,7 +555,7 @@ export function IssueDetailModal({
                       </div>
 
                       <div className="space-y-2">
-                        {onUpdateStatus && (
+                        {onUpdateStatus && canChangeIssueStatus && (
                           <div className="rounded-xl border border-white/5 bg-white/[0.02] p-2">
                             <div className="mb-2 text-xs font-medium text-[#7d8590]">State</div>
                             <div className="grid grid-cols-2 gap-2">
@@ -569,7 +587,7 @@ export function IssueDetailModal({
                           </div>
                         )}
 
-                        {onTogglePin && (
+                        {onTogglePin && canPinIssue && (
                           <button
                             type="button"
                             onClick={handleTogglePinOptimistic}
@@ -591,7 +609,7 @@ export function IssueDetailModal({
 
                     {/* Assignees */}
                     <div className="w-full border-b border-[#30363d] pb-4 [&>div]:w-full">
-                      {canManageMetadata ? <ActionMenu>
+                      {canManageIssueMetadata ? <ActionMenu>
                         <div className="w-full group mb-2 flex items-center gap-2">
                           <ActionMenu.Anchor>
                             <button className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Assignees</button>
@@ -633,19 +651,19 @@ export function IssueDetailModal({
                           </ActionList>
                         </ActionMenu.Overlay>
                       </ActionMenu> : null}
-                      {!canManageMetadata && (localIssue.assignee ? (
+                      {!canManageIssueMetadata && (localIssue.assignee ? (
                         <div className="flex items-center gap-2 mt-2">
                           <Avatar src={localIssue.assignee.avatarUrl} size={20} />
                           <span className="text-sm font-semibold text-[#e6edf3]">{localIssue.assignee.name}</span>
                         </div>
                       ) : (
-                        <span className="text-sm text-[#7d8590]">No one—<Button variant="link" size="small" onClick={() => handleOptimisticUpdateIssue(localIssue.title || 'Untitled Issue', localIssue.content, localIssue.labels || [], localIssue.projects || [], String(user?.id))} sx={{ px: 0, fontSize: '14px', color: '#7d8590', '&:hover': { color: '#58a6ff', textDecoration: 'none' } }}>assign yourself</Button></span>
+                        <span className="text-sm text-[#7d8590]">No one assigned</span>
                       ))}
                     </div>
 
                     {/* Labels */}
                     <div className="border-b border-[#30363d] pb-4 [&>div]:w-full">
-                      {canManageMetadata ? (
+                      {canManageIssueMetadata ? (
                         <ActionMenu>
                           <div className="group mb-2 flex items-center gap-2">
                             <ActionMenu.Anchor>
@@ -706,7 +724,7 @@ export function IssueDetailModal({
 
                     {/* Projects */}
                     <div className="border-b border-[#30363d] pb-4 [&>div]:w-full">
-                      {canManageMetadata ? (
+                      {canManageIssueMetadata ? (
                         <ActionMenu>
                           <div className="group mb-2 flex items-center gap-2">
                             <ActionMenu.Anchor>
