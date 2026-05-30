@@ -136,36 +136,6 @@ export default function App() {
                       <span className="text-[#61DAFB] font-semibold">React</span>,
                       building scalable AI-native infrastructure.
                     </motion.p>
-
-                    {/* CTA Buttons */}
-                    <motion.div
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.4 }}
-                      className="flex flex-wrap gap-3"
-                    >
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => {
-                          const projectsSection = document.getElementById('projects');
-                          if (projectsSection) projectsSection.scrollIntoView({ behavior: 'smooth' });
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0070f3] px-4 py-2 text-xs font-medium transition-all hover:bg-[#0060d3] hover:shadow-[0_0_30px_rgba(0,112,243,0.3)]"
-                      >
-                        <Code2 className="h-3.5 w-3.5" />
-                        View Projects
-                      </motion.button>
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={scrollToContact}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-xs font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
-                      >
-                        <Mail className="h-4 w-4" />
-                        Get in Touch
-                      </motion.button>
-                    </motion.div>
                   </div>
                 </div>
               </motion.div>
