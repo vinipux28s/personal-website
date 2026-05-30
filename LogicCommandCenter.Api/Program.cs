@@ -68,8 +68,13 @@ builder.Services.AddAuthentication(options =>
 })
 .AddGitHub(options =>
 {
-    options.ClientId = builder.Configuration["Authentication:GitHub:ClientId"] ?? "mock-github-id";
-    options.ClientSecret = builder.Configuration["Authentication:GitHub:ClientSecret"] ?? "mock-github-secret";
+    options.ClientId = builder.Configuration["Authentication:GitHub:ClientId"] 
+        ?? throw new InvalidOperationException("GitHub ClientId is missing");
+        
+    options.ClientSecret = builder.Configuration["Authentication:GitHub:ClientSecret"] 
+        ?? throw new InvalidOperationException("GitHub ClientSecret is missing");
+
+    options.CallbackPath = new PathString("/api/signin-github");
     options.SignInScheme = "Cookies";
     options.Scope.Add("user:email");
     options.ClaimActions.MapJsonKey("urn:github:avatar_url", "avatar_url");
