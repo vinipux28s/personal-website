@@ -1,0 +1,28 @@
+export type ShowcaseMediaType = 'image' | 'video';
+
+export interface ShowcaseMedia {
+  id: string;
+  type: ShowcaseMediaType;
+  src?: string;
+  thumbnail?: string;
+  caption?: string;
+  alt?: string;
+}
+
+export interface ShowcaseLinks {
+  demo?: string;
+  github?: string;
+  live?: string;
+}
+
+export interface ShowcaseItem {
+  id: string;
+  title: string;
+  description: string;
+  longDescription?: string;
+  metrics?: string;
+  media?: ShowcaseMedia[];
+  bullets?: string[];
+  tags?: string[];
+  links?: ShowcaseLinks;
+}
