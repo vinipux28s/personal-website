@@ -1037,6 +1037,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
   const REACTION_EMOJIS = ['👍', '👎', '😄', '🎉', '😕', '❤️', '🚀', '👀'];
   const canDelete = Boolean(currentUserId && ((localComment.user?.id && String(currentUserId).toLowerCase() === String(localComment.user.id).toLowerCase()) || user?.isAdmin));
   const canEditComment = Boolean(onUpdateComment && currentUserId && ((localComment.user?.id && String(currentUserId).toLowerCase() === String(localComment.user.id).toLowerCase()) || user?.isAdmin));
+  const hasMenuActions = Boolean(onReply || onEdit || canEditComment || (canDelete && (onDelete || onDeleteComment)));
 
   const handleDelete = () => {
     if (onDelete) {
@@ -1122,6 +1123,11 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                     </ActionMenu.Anchor>
                     <ActionMenu.Overlay>
                       <ActionList>
+                        {!hasMenuActions && (
+                          <ActionList.Item disabled>
+                            No options available
+                          </ActionList.Item>
+                        )}
                         {onReply && (
                           <ActionList.Item onSelect={() => setIsReplying(true)}>
                             Reply
