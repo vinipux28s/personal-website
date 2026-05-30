@@ -11,6 +11,7 @@ import { FeedbackSection, AdminProvider } from './components/features/issues/Fee
 import { PrecisionCarousel } from './components/features/projects/PrecisionCarousel';
 import { ContactModal } from './components/features/contact/ContactModal';
 import { QuickContactModal } from './components/features/contact/QuickContactModal';
+import { ExperienceEducation } from './components/features/background/ExperienceEducation';
 import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContactGlow';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
@@ -27,6 +28,7 @@ const techStack = [
 
 const tocSections = [
   { id: 'about', label: 'About' },
+  { id: 'background', label: 'Background' },
   { id: 'projects', label: 'Projects' },
   { id: 'achievements', label: 'Vault' },
   { id: 'contact', label: 'Contact' },
@@ -52,27 +54,30 @@ export default function App() {
     const sections = tocSections
       .map(({ id }) => document.getElementById(id))
       .filter((section): section is HTMLElement => section !== null);
+    const updateActiveSection = () => {
+      const activationLine = root.scrollTop + root.clientHeight * 0.2;
+      let currentSection = sections[0].id as (typeof tocSections)[number]['id'];
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visibleSections = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-
-        if (visibleSections.length > 0) {
-          setActiveSection(visibleSections[0].target.id as (typeof tocSections)[number]['id']);
+      for (const section of sections) {
+        if (section.offsetTop <= activationLine) {
+          currentSection = section.id as (typeof tocSections)[number]['id'];
+          continue;
         }
-      },
-      {
-        root,
-        threshold: [0.35, 0.5, 0.7],
-        rootMargin: '-18% 0px -18% 0px',
+
+        break;
       }
-    );
 
-    sections.forEach((section) => observer.observe(section));
+      setActiveSection(currentSection);
+    };
 
-    return () => observer.disconnect();
+    updateActiveSection();
+    root.addEventListener('scroll', updateActiveSection, { passive: true });
+    window.addEventListener('resize', updateActiveSection);
+
+    return () => {
+      root.removeEventListener('scroll', updateActiveSection);
+      window.removeEventListener('resize', updateActiveSection);
+    };
   }, []);
 
   const scrollToSection = (sectionId: (typeof tocSections)[number]['id']) => {
@@ -119,7 +124,7 @@ export default function App() {
         <SystemStatus ref={systemStatusRef} />
 
         {/* Section TOC */}
-        <div className="pointer-events-none fixed right-10 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:right-14">
+        <div className="pointer-events-none fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:right-8">
           <motion.nav
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
@@ -392,6 +397,16 @@ export default function App() {
               </motion.div>
 
             </div>
+          </div>
+        </section>
+
+        {/* Background Section */}
+        <section
+          id="background"
+          className="relative min-h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden py-16 sm:py-20 md:py-12"
+        >
+          <div className={sectionContainerClass}>
+            <ExperienceEducation />
           </div>
         </section>
 
