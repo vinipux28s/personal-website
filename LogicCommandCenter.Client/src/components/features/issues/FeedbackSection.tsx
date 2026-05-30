@@ -32,7 +32,7 @@ import './github-dark-theme.css';
 import { useState, useRef, useEffect, useCallback, createContext, useContext } from 'react';
 import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
-import { MessageSquare, Pin, CircleDot } from 'lucide-react';
+import { MessageSquare, Pin, CircleDot, CheckCircle2 } from 'lucide-react';
 import { apiConfig } from '../../../api';
 import { useAuth } from '../../../context/AuthContext';
 
@@ -181,6 +181,7 @@ export function FeedbackSection() {
 
   // Search/Filter state  
   const [queryString, setQueryString] = useState(getInitialQuery());
+  const [searchInputValue, setSearchInputValue] = useState(getInitialQuery());
   const [parsedQuery, setParsedQuery] = useState<ParsedQuery>(parseQuery(getInitialQuery()));
   const [selectedIssues, setSelectedIssues] = useState<Set<number>>(new Set());
   const [sortBy, setSortBy] = useState<'created' | 'updated' | 'comments' | 'reactions' | 'best'>('created');
@@ -193,6 +194,7 @@ export function FeedbackSection() {
   const [searchSuggestions, setSearchSuggestions] = useState<string[]>([]);
   const [showSearchSuggestions, setShowSearchSuggestions] = useState(false);
   const [selectedSuggestionIndex, setSelectedSuggestionIndex] = useState(-1);
+  const [suggestionBaseValue, setSuggestionBaseValue] = useState<string | null>(null);
 
   // Dropdown filter states
   const [authorFilter, setAuthorFilter] = useState('');
@@ -225,30 +227,44 @@ export function FeedbackSection() {
   // Update query string and URL
   const updateQuery = useCallback((newQuery: string) => {
     setQueryString(newQuery);
+    setSearchInputValue(newQuery);
     setParsedQuery(parseQuery(newQuery));
+    setSuggestionBaseValue(null);
+    setSelectedSuggestionIndex(-1);
 
     const url = new URL(window.location.href);
     url.searchParams.set('q', newQuery);
     window.history.pushState({}, '', url);
   }, []);
 
-  // Handle search input change with debouncing
-  const handleSearchInput = (value: string) => {
-    if (searchInputRef.current) {
-      searchInputRef.current.value = value;
-    }
-    setQueryString(value);
-
-    // Show suggestions
-    if (value.trim()) {
-      const suggestions = generateSearchSuggestions(value);
-      setSearchSuggestions(suggestions);
-      setShowSearchSuggestions(suggestions.length > 0);
-      setSelectedSuggestionIndex(suggestions.length > 0 ? 0 : -1);
-    } else {
+  const syncSearchSuggestions = (value: string, showSuggestions: boolean) => {
+    if (!showSuggestions) {
+      setSearchSuggestions([]);
       setShowSearchSuggestions(false);
       setSelectedSuggestionIndex(-1);
+      return;
     }
+
+    const suggestions = generateSearchSuggestions(value);
+    setSearchSuggestions(suggestions);
+    setShowSearchSuggestions(suggestions.length > 0);
+    setSelectedSuggestionIndex(-1);
+  };
+
+  const buildSearchValueFromSuggestion = (baseValue: string, suggestion: string) => {
+    const { prefix } = getActiveSearchToken(baseValue);
+    const shouldAppendSpace = !suggestion.endsWith(':');
+    return `${prefix}${suggestion}${shouldAppendSpace ? ' ' : ''}`;
+  };
+
+  // Handle committed search input change with debouncing
+  const handleSearchInput = (value: string, options?: { showSuggestions?: boolean }) => {
+    const shouldShowSuggestions = options?.showSuggestions ?? true;
+    setSearchInputValue(value);
+    setQueryString(value);
+    setSuggestionBaseValue(null);
+
+    syncSearchSuggestions(value, shouldShowSuggestions);
 
     // Clear existing debounce timer
     if (debounceTimerRef.current) {
@@ -261,14 +277,41 @@ export function FeedbackSection() {
     }, 300);
   };
 
-  const applySearchSuggestion = (suggestion: string) => {
-    const { prefix } = getActiveSearchToken(queryString);
-    const shouldAppendSpace = !suggestion.endsWith(':');
-    const nextValue = `${prefix}${suggestion}${shouldAppendSpace ? ' ' : ''}`;
+  const previewSearchSuggestion = (index: number) => {
+    if (searchSuggestions.length === 0) {
+      return;
+    }
 
-    handleSearchInput(nextValue);
-    setShowSearchSuggestions(false);
-    setSelectedSuggestionIndex(-1);
+    const baseValue = suggestionBaseValue ?? searchInputValue;
+
+    if (suggestionBaseValue === null) {
+      setSuggestionBaseValue(searchInputValue);
+    }
+
+    if (index < 0) {
+      setSelectedSuggestionIndex(-1);
+      setSearchInputValue(baseValue);
+      return;
+    }
+
+    setSelectedSuggestionIndex(index);
+    setSearchInputValue(buildSearchValueFromSuggestion(baseValue, searchSuggestions[index]));
+  };
+
+  const applySearchSuggestion = (suggestion: string) => {
+    const baseValue = suggestionBaseValue ?? searchInputValue;
+    const nextValue = buildSearchValueFromSuggestion(baseValue, suggestion);
+
+    if (suggestion.endsWith(':')) {
+      handleSearchInput(nextValue, { showSuggestions: true });
+      setSuggestionBaseValue(null);
+      setShowSearchSuggestions(true);
+    } else {
+      handleSearchInput(nextValue);
+      setShowSearchSuggestions(false);
+      setSelectedSuggestionIndex(-1);
+    }
+
     requestAnimationFrame(() => searchInputRef.current?.focus());
   };
 
@@ -278,6 +321,7 @@ export function FeedbackSection() {
     const urlQuery = params.get('q');
     if (urlQuery && urlQuery !== queryString) {
       setQueryString(urlQuery);
+      setSearchInputValue(urlQuery);
       setParsedQuery(parseQuery(urlQuery));
     }
   }, []);
@@ -1351,51 +1395,67 @@ export function FeedbackSection() {
                     backgroundColor: 'var(--bgColor-canvas-inset)'
                   }}
                   trailingAction={
-                    queryString && queryString !== 'is:open' ? (
+                    searchInputValue && searchInputValue !== 'is:open' ? (
                       <TextInput.Action
                         onClick={() => {
                           handleSearchInput('is:open');
-                          if (searchInputRef.current) searchInputRef.current.value = 'is:open';
                         }}
                         icon={XIcon}
                         aria-label="Clear"
                       />
                     ) : undefined
                   }
-                  value={queryString}
+                  value={searchInputValue}
                   onChange={(e) => handleSearchInput(e.target.value)}
                   onFocus={() => {
-                    const suggestions = generateSearchSuggestions(queryString);
-                    setSearchSuggestions(suggestions);
-                    setShowSearchSuggestions(suggestions.length > 0);
-                    setSelectedSuggestionIndex(suggestions.length > 0 ? 0 : -1);
+                    syncSearchSuggestions(searchInputValue, true);
+                  }}
+                  onBlur={() => {
+                    if (suggestionBaseValue !== null) {
+                      setSearchInputValue(suggestionBaseValue);
+                      setSuggestionBaseValue(null);
+                    }
+                    setShowSearchSuggestions(false);
+                    setSelectedSuggestionIndex(-1);
                   }}
                   onKeyDown={(e) => {
-                    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && searchSuggestions.length > 0) {
+                    const isVerticalSuggestionNav = e.key === 'ArrowDown' || e.key === 'ArrowUp';
+                    const canNavigateSuggestions = isVerticalSuggestionNav && searchSuggestions.length > 0;
+
+                    if (canNavigateSuggestions) {
                       e.preventDefault();
                       setShowSearchSuggestions(true);
                     }
 
-                    if (!showSearchSuggestions || searchSuggestions.length === 0) return;
+                    if ((!showSearchSuggestions && !canNavigateSuggestions) || searchSuggestions.length === 0) return;
 
                     if (e.key === 'ArrowDown') {
                       e.preventDefault();
-                      setSelectedSuggestionIndex(prev =>
-                        prev < searchSuggestions.length - 1 ? prev + 1 : 0
+                      previewSearchSuggestion(
+                        selectedSuggestionIndex < searchSuggestions.length - 1
+                          ? selectedSuggestionIndex + 1
+                          : searchSuggestions.length - 1
                       );
                     } else if (e.key === 'ArrowUp') {
                       e.preventDefault();
-                      setSelectedSuggestionIndex(prev =>
-                        prev > 0 ? prev - 1 : searchSuggestions.length - 1
-                      );
+                      previewSearchSuggestion(selectedSuggestionIndex > 0 ? selectedSuggestionIndex - 1 : -1);
                     } else if (e.key === 'Enter' || e.key === 'Tab') {
                       if (selectedSuggestionIndex >= 0) {
                         e.preventDefault();
                         applySearchSuggestion(searchSuggestions[selectedSuggestionIndex]);
                       }
                     } else if (e.key === 'Escape') {
+                      if (suggestionBaseValue !== null) {
+                        setSearchInputValue(suggestionBaseValue);
+                        setSuggestionBaseValue(null);
+                      }
                       setShowSearchSuggestions(false);
                       setSelectedSuggestionIndex(-1);
+                    } else if (
+                      suggestionBaseValue !== null &&
+                      ['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Backspace', 'Delete'].includes(e.key)
+                    ) {
+                      handleSearchInput(searchInputValue);
                     }
                   }}
                   placeholder="is:issue label:bug"
@@ -1411,14 +1471,15 @@ export function FeedbackSection() {
                     exit={{ opacity: 0, y: -10 }}
                     className="absolute top-full mt-1 left-0 right-0 z-50 bg-[var(--bgColor-canvas-overlay)] border border-[var(--borderColor-muted)] rounded-lg shadow-xl"
                   >
-                    <ActionList>
+                    <ActionList selectionVariant="single">
                       {searchSuggestions.map((suggestion, idx) => {
                         const isSelected = idx === selectedSuggestionIndex;
                         return (
                           <ActionList.Item
                             key={suggestion}
-                            active={isSelected}
+                            selected={isSelected}
                             onMouseDown={(event) => event.preventDefault()}
+                            onMouseEnter={() => previewSearchSuggestion(idx)}
                             onSelect={() => applySearchSuggestion(suggestion)}
                           >
                             {suggestion}
