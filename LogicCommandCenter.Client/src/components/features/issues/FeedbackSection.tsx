@@ -32,7 +32,7 @@ import './github-dark-theme.css';
 import { useState, useRef, useEffect, useCallback, createContext, useContext } from 'react';
 import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
-import { MessageSquare } from 'lucide-react';
+import { MessageSquare, Pin, CircleDot } from 'lucide-react';
 import { apiConfig } from '../../../api';
 import { useAuth } from '../../../context/AuthContext';
 
@@ -1948,22 +1948,22 @@ function CommentCard({
   onClick,
   isSelected = false,
   onSelectChange,
-}: CommentCardProps) {
+}) {
   const isOpen = comment.status === 'open';
   const authoredByAdmin = isAdminAuthor(comment);
 
-  // Strip markdown from title for display
-  const stripMarkdown = (text: string): string => {
+  const stripMarkdown = (text) => {
+    if (!text) return '';
     return text
-      .replace(/\*\*(.*?)\*\*/g, '$1')  // Bold **text**
-      .replace(/\*(.*?)\*/g, '$1')      // Italic *text*
-      .replace(/`(.*?)`/g, '$1')        // Code `text`
-      .replace(/\[(.*?)\]\(.*?\)/g, '$1') // Links [text](url)
-      .replace(/#{1,6}\s/g, '')         // Headers
+      .replace(/\*\*(.*?)\*\*/g, '$1')
+      .replace(/\*(.*?)\*/g, '$1')
+      .replace(/`(.*?)`/g, '$1')
+      .replace(/\[(.*?)\]\(.*?\)/g, '$1')
+      .replace(/#{1,6}\s/g, '')
       .trim();
   };
 
-  const getDisplayTitle = (): string => {
+  const getDisplayTitle = () => {
     if (comment.title) {
       return stripMarkdown(comment.title);
     }
@@ -1972,10 +1972,8 @@ function CommentCard({
     return stripMarkdown(titleLine.replace(/^Title:\s*/i, '')).slice(0, 100);
   };
 
-  // GitHub label colors mapping with opacity variations
-  const getLabelStyle = (label: string) => {
-    // GitHub's base colors for dark theme
-    const baseColors: Record<string, string> = {
+  const getLabelStyle = (label) => {
+    const baseColors = {
       bug: '#da3633',
       enhancement: '#1a7f37',
       feedback: '#0969da',
@@ -1986,139 +1984,137 @@ function CommentCard({
     
     const color = baseColors[label.toLowerCase()] || '#6e7681';
     
-    // Return colors with proper opacity variations
     return {
-      bg: `${color}15`,   // 15% opacity for background
-      text: color,         // Full color for text
-      border: `${color}40`, // 40% opacity for border
+      bg: `${color}15`,
+      text: color,
+      border: `${color}40`,
     };
   };
 
-  // GitHub-style issue list item - no animation, border-bottom only (like real GitHub)
   return (
-      <div
-        className="transition-colors duration-150 relative"
-        style={{
-          backgroundColor: isSelected ? '#161b22' : '#0d1117',
-          borderBottom: '1px solid #30363d',
-        }}
-        onMouseEnter={(e) => {
-            if (!isSelected) e.currentTarget.style.backgroundColor = '#161b22';
-        }}
-        onMouseLeave={(e) => {
-            if (!isSelected) e.currentTarget.style.backgroundColor = '#0d1117';
-        }}
-      >
-        <div className="flex gap-4 px-4 py-[12px] items-start">
-          {/* Checkbox */}
-          <div className="flex-shrink-0 pt-[2px]">
-            <Checkbox
-              checked={isSelected}
-              onChange={(e) => onSelectChange?.(e.target.checked)}
-              onClick={(e) => e.stopPropagation()}
-            />
-          </div>
+    <div
+      className="transition-colors duration-150 relative"
+      style={{
+        backgroundColor: isSelected ? '#161b22' : '#0d1117',
+        borderBottom: '1px solid #30363d',
+      }}
+      onMouseEnter={(e) => {
+          if (!isSelected) e.currentTarget.style.backgroundColor = '#161b22';
+      }}
+      onMouseLeave={(e) => {
+          if (!isSelected) e.currentTarget.style.backgroundColor = '#0d1117';
+      }}
+    >
+      <div className="flex gap-4 px-4 py-[12px] items-start">
+        {/* Checkbox */}
+        <div className="flex-shrink-0 h-[22px] flex items-center">
+          <input
+            type="checkbox"
+            className="cursor-pointer appearance-none w-[14px] h-[14px] m-0 border border-[#7d8590] rounded-[3px] checked:bg-[#58a6ff] checked:border-[#58a6ff]"
+            checked={isSelected}
+            onChange={(e) => onSelectChange?.(e.target.checked)}
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
 
-          {/* Status Icon */}
-          <div className="flex-shrink-0 pt-[2px]">
-            {isOpen ? (
-              <IssueOpenedIcon size={16} sx={{ color: '#3fb950' }} />
-            ) : (
-              <IssueClosedIcon size={16} sx={{ color: '#a371f7' }} />
+        {/* Status Icon */}
+        <div className="flex-shrink-0 h-[22px] flex items-center">
+          {isOpen ? (
+            <CircleDot size={16} color="#3fb950" />
+          ) : (
+            <CheckCircle2 size={16} color="#a371f7" />
+          )}
+        </div>
+
+        {/* Issue Content */}
+        <div className="flex-1 min-w-0">
+          
+          {/* ALIGNMENT FIX: Flattened flex container and normalized heights */}
+          <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            
+            {comment.isPinned && (
+              <span className="flex items-center shrink-0 text-[#7d8590]">
+                <Pin size={14} className="fill-current" />
+              </span>
             )}
+            
+            <button
+              onClick={() => onClick(comment)}
+              className="bg-transparent border-none cursor-pointer p-0 text-left text-[16px] font-semibold text-[#e6edf3] transition-colors hover:text-[#58a6ff] leading-snug break-words"
+              style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' }}
+            >
+              {getDisplayTitle()}
+            </button>
+
+            {authoredByAdmin && (
+              <span className="flex items-center px-2 rounded-full text-[11px] font-semibold uppercase tracking-[0.1em] border border-cyan-400/20 bg-cyan-400/10 text-cyan-300 h-[22px] leading-none">
+                Admin
+              </span>
+            )}
+
+            {/* Removed the nested div and put tags directly in parent to wrap cleanly alongside text */}
+            {comment.labels && comment.labels.map((label) => {
+              const style = getLabelStyle(label);
+              return (
+                <span
+                  key={label}
+                  className="flex items-center px-2.5 rounded-full text-[12px] font-medium border h-[22px] leading-none"
+                  style={{
+                    backgroundColor: style.bg,
+                    color: style.text,
+                    borderColor: style.border,
+                  }}
+                >
+                  {label}
+                </span>
+              );
+            })}
           </div>
 
-          {/* Issue Content */}
-          <div className="flex-1 min-w-0">
-            {/* Title and Labels */}
-            <div className="mb-1 flex flex-wrap items-center gap-2">
-              {comment.isPinned && (
-                <span className="inline-flex shrink-0">
-                  <PinIcon size={14} className="text-[#7d8590]" />
-                </span>
-              )}
-              <button
-                onClick={() => onClick(comment)}
-                className="bg-transparent border-none cursor-pointer p-0 text-left text-[16px] font-semibold leading-5 text-[#e6edf3] transition-colors hover:text-[#58a6ff]"
-                style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' }}
-              >
-                {getDisplayTitle()}
-              </button>
-
+          {/* Metadata */}
+          <div className="flex items-center justify-between flex-wrap mt-1">
+            <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
+              <span>#{comment.id}</span>
+              <span>opened {formatDate(comment.createdAt)} by</span>
+              <span className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
+                <span className="font-medium">{comment.authorName}</span>
+              </span>
               {authoredByAdmin && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-[0.16em] border border-cyan-400/20 bg-cyan-400/10 text-cyan-300">
-                  Admin
-                </span>
+                <span className="text-cyan-300/90 ml-1">staff note</span>
               )}
 
-              <div className="flex flex-wrap items-center gap-1">
-                {comment.labels && comment.labels.map((label) => {
-                  const style = getLabelStyle(label);
-                  return (
-                    <span
-                      key={label}
-                      className="inline-flex items-center px-[7px] py-0 rounded-full text-[12px] font-medium leading-[18px] border"
-                      style={{
-                        backgroundColor: style.bg,
-                        color: style.text,
-                        borderColor: style.border,
-                      }}
-                    >
-                      {label}
-                    </span>
-                  );
-                })}
-              </div>
+              {comment.projects && comment.projects.length > 0 && (
+                 <div className="flex items-center gap-1.5 ml-2 pl-2 border-l border-[#30363d]">
+                    <div className="w-3 h-3 bg-[#6e7681] rounded-sm flex-shrink-0" />
+                    <span className="truncate max-w-[150px]">{comment.projects.join(', ')}</span>
+                 </div>
+              )}
             </div>
 
-            {/* Metadata */}
-            <div className="flex items-center justify-between flex-wrap">
-              <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
-                <span>#{comment.id}</span>
-                <span>opened {formatDate(comment.createdAt)} by</span>
-                <span className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
-                  <span className="font-medium">{comment.authorName}</span>
-                </span>
-                {authoredByAdmin && (
-                  <span className="text-cyan-300/90">staff note</span>
-                )}
-
-                {/* Projects metadata */}
-                {comment.projects && comment.projects.length > 0 && (
-                   <div className="flex items-center gap-1.5 ml-2 pl-2 border-l border-[#30363d]">
-                      <div className="w-3 h-3 bg-[#6e7681] rounded-sm flex-shrink-0" />
-                      <span className="truncate max-w-[150px]">{comment.projects.join(', ')}</span>
+            {/* Comment Count & Reactions */}
+            <div className="flex items-center gap-3 flex-shrink-0 text-[12px] text-[#7d8590]">
+              {comment.reactions && comment.reactions.length > 0 && (
+                <div className="flex items-center gap-1.5">
+                   <div className="flex -space-x-1">
+                      {Array.from(new Set(comment.reactions.map(r => r.emoji))).slice(0, 3).map((emoji, i) => (
+                         <span key={i} className="inline-block">{emoji}</span>
+                      ))}
                    </div>
-                )}
-              </div>
+                   <span>{comment.reactions.length}</span>
+                </div>
+              )}
 
-              {/* Comment Count & Reactions */}
-              <div className="flex items-center gap-3 flex-shrink-0 text-[12px] text-[#7d8590]">
-                {/* Reactions */}
-                {comment.reactions && comment.reactions.length > 0 && (
-                  <div className="flex items-center gap-1.5">
-                     {/* Summary of unique emojis */}
-                     <div className="flex -space-x-1">
-                        {Array.from(new Set(comment.reactions.map(r => r.emoji))).slice(0, 3).map((emoji, i) => (
-                           <span key={i} className="inline-block">{emoji}</span>
-                        ))}
-                     </div>
-                     <span>{comment.reactions.length}</span>
-                  </div>
-                )}
-
-                {/* Comment Count */}
-                {comment.replies && comment.replies.length > 0 && (
-                  <div className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
-                    <CommentIcon size={16} />
-                    <span>{comment.replies.length}</span>
-                  </div>
-                )}
-              </div>
+              {comment.replies && comment.replies.length > 0 && (
+                <div className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
+                  <MessageSquare size={14} />
+                  <span>{comment.replies.length}</span>
+                </div>
+              )}
             </div>
           </div>
         </div>
       </div>
+    </div>
   );
 }
 

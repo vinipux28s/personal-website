@@ -4,9 +4,6 @@ import { formatDistanceToNow } from 'date-fns';
 import type { Comment, CommentLabel } from '../../../types/guestbook';
 import { useAuth } from '../../../context/AuthContext';
 import { toast } from 'sonner';
-import { LabelSelector } from './selectors/LabelSelector';
-import { ProjectSelector } from './selectors/ProjectSelector';
-import { AssigneeSelector } from './selectors/AssigneeSelector';
 import { MarkdownEditor } from './MarkdownEditor';
 import { IssueMarkdown } from './IssueMarkdown';
 import { LABEL_CONFIG } from '../../../types/guestbook';
@@ -30,7 +27,6 @@ import {
   Text,
   Timeline,
   StateLabel,
-  UnderlineNav,
 } from '@primer/react';
 import {
   XIcon,
@@ -39,12 +35,7 @@ import {
   SmileyIcon,
   KebabHorizontalIcon,
   PencilIcon,
-  TrashIcon,
-  PinIcon,
-  PersonIcon,
   GearIcon,
-  CheckIcon,
-  SearchIcon,
 } from '@primer/octicons-react';
 
 interface IssueDetailModalProps {
@@ -73,13 +64,15 @@ export function IssueDetailModal({
   onTogglePin
 }: IssueDetailModalProps) {
   const { user } = useAuth();
+  
+  // OPTIMISTIC UI: Local state to represent the issue instantly
+  const [localIssue, setLocalIssue] = useState<Comment>(issue);
+
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Inline editing states
   const [isEditingTitle, setIsEditingTitle] = useState(false);
-  const [editingSidebar, setEditingSidebar] = useState<'status' | null>(null);
-
   const [editTitle, setEditTitle] = useState('');
   const [assigneeFilter, setAssigneeFilter] = useState('');
   const [labelFilter, setLabelFilter] = useState('');
@@ -87,48 +80,88 @@ export function IssueDetailModal({
   const [sidebarTab, setSidebarTab] = useState<'write' | 'preview'>('write');
   const modalRef = useRef<HTMLDivElement>(null);
 
+  // OPTIMISTIC UI: Smart Sync with Parent Prop
   useEffect(() => {
-    // Initialize title with issue title or inferred title
-    const inferredTitle = issue.title || issue.content.split('\n')[0].replace(/^Title:\s*/i, '') || 'Untitled Issue';
-    setEditTitle(issue.title || inferredTitle);
-  }, [issue]);
-
-  const handleUpdateTitle = async () => {
-    if (!onUpdateIssue) return;
-    if (editTitle === issue.title) {
-      setIsEditingTitle(false);
-      return;
+    setLocalIssue(prev => ({
+      ...issue,
+      // Shield against the backend partial-return bug where it sends empty arrays
+      replies: (issue.replies && issue.replies.length > 0) ? issue.replies : prev.replies,
+      reactions: (issue.reactions && issue.reactions.length > 0) ? issue.reactions : prev.reactions,
+    }));
+    
+    if (!isEditingTitle) {
+      const inferredTitle = issue.title || issue.content.split('\n')[0].replace(/^Title:\s*/i, '') || 'Untitled Issue';
+      setEditTitle(issue.title || inferredTitle);
     }
+  }, [issue, isEditingTitle]);
 
+  // OPTIMISTIC UI: Metadata Handler
+  const handleOptimisticUpdateIssue = async (title: string, content: string, labels: CommentLabel[], projects: string[], assigneeId?: string) => {
+    if (!onUpdateIssue) return;
+
+    // 1. Save state for rollback
+    const previousIssue = { ...localIssue };
+
+    // 2. Predict Assignee Object
+    let optimisticAssignee = previousIssue.assignee;
+    if (assigneeId === undefined) optimisticAssignee = undefined;
+    else if (assigneeId === user?.id) optimisticAssignee = user as any;
+
+    // 3. Apply Update Locally Immediately
+    setLocalIssue(prev => ({
+      ...prev,
+      title,
+      content,
+      labels,
+      projects,
+      assignee: optimisticAssignee
+    }));
+
+    // 4. Send Network Request
     try {
-      await onUpdateIssue(
-        editTitle,
-        issue.content,
-        issue.labels || [],
-        issue.projects || [],
-        issue.assignee?.id
-      );
-      setIsEditingTitle(false);
-      // toast.success('Title updated');
+      await onUpdateIssue(title, content, labels, projects, assigneeId);
     } catch (error) {
-      toast.error('Failed to update title');
+      setLocalIssue(previousIssue); // Rollback on failure
+      toast.error('Failed to update issue');
     }
   };
 
-  const handleUpdateDescription = async (_commentId: number, content: string) => {
+  const handleUpdateTitle = async () => {
     if (!onUpdateIssue) return;
+    if (editTitle === localIssue.title) {
+      setIsEditingTitle(false);
+      return;
+    }
+    
+    setIsEditingTitle(false);
+    await handleOptimisticUpdateIssue(
+      editTitle,
+      localIssue.content,
+      localIssue.labels || [],
+      localIssue.projects || [],
+      localIssue.assignee?.id
+    );
+  };
+
+  const handleUpdateDescription = async (_commentId: number, content: string) => {
+    await handleOptimisticUpdateIssue(
+      localIssue.title,
+      content,
+      localIssue.labels || [],
+      localIssue.projects || [],
+      localIssue.assignee?.id
+    );
+  };
+
+  const handleUpdateStatusOptimistic = async (status: string) => {
+    if (!onUpdateStatus) return;
+    const prev = { ...localIssue };
+    setLocalIssue(p => ({ ...p, status }));
     try {
-      await onUpdateIssue(
-        issue.title,
-        content,
-        issue.labels || [],
-        issue.projects || [],
-        issue.assignee?.id
-      );
-      // toast.success('Description updated');
+      await onUpdateStatus(status);
     } catch (error) {
-      toast.error('Failed to update description');
-      throw error; // Propagate to CommentItem to keep edit mode if failed
+      setLocalIssue(prev);
+      toast.error('Failed to update status');
     }
   };
 
@@ -152,9 +185,8 @@ export function IssueDetailModal({
     if (!newComment.trim()) return;
     setIsSubmitting(true);
     try {
-      await onAddComment(newComment, issue.id);
+      await onAddComment(newComment, localIssue.id);
       setNewComment('');
-      // toast.success('Comment added');
     } catch (error) {
       toast.error('Failed to add comment');
     } finally {
@@ -164,10 +196,10 @@ export function IssueDetailModal({
 
   if (!isOpen) return null;
 
-  const isOpenStatus = issue.status === 'open';
-  const createdDate = new Date(issue.createdAt);
-  const issueAuthoredByAdmin = isAdminAuthor(issue);
-  const canManageMetadata = Boolean(user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin));
+  const isOpenStatus = localIssue.status === 'open';
+  const createdDate = new Date(localIssue.createdAt);
+  const issueAuthoredByAdmin = isAdminAuthor(localIssue);
+  const canManageMetadata = Boolean(user && ((localIssue.user?.id && String(user.id).toLowerCase() === String(localIssue.user.id).toLowerCase()) || user.isAdmin));
 
   return (
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
@@ -181,7 +213,7 @@ export function IssueDetailModal({
               exit={{ opacity: 0, scale: 0.95 }}
               className="feedback-modal-card flex max-h-[95vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px]"
             >
-              {/* Header - Exact GitHub Issue Header */}
+              {/* Header */}
               <div className="feedback-modal-header z-10 flex-shrink-0 px-8 pb-0 pt-6">
                 <div className="flex justify-between items-start gap-4 mb-4">
                   <div className="flex-1 min-w-0">
@@ -220,20 +252,20 @@ export function IssueDetailModal({
                             fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif'
                           }}
                         >
-                          <span className="font-semibold">{issue.title || 'Untitled Issue'}</span>
-                          <span className="font-light text-[#7d8590]">#{issue.id}</span>
+                          <span className="font-semibold">{localIssue.title || 'Untitled Issue'}</span>
+                          <span className="font-light text-[#7d8590]">#{localIssue.id}</span>
                         </Heading>
                       )}
-                      {(user?.id === issue.user?.id || user?.isAdmin) && !isEditingTitle && (
+                      {(user?.id === localIssue.user?.id || user?.isAdmin) && !isEditingTitle && (
                         <Button variant="default" size="small" onClick={() => setIsEditingTitle(true)} sx={{ ml: 2, bg: '#21262d', border: '1px solid #30363d' }}>Edit</Button>
                       )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 border-b border-white/10 pb-4 text-sm text-white/45">
                       <StateLabel
-                        status={issue.status === 'open' ? 'issueOpened' : 'issueClosed'}
+                        status={localIssue.status === 'open' ? 'issueOpened' : 'issueClosed'}
                         sx={{
-                          backgroundColor: issue.status === 'open' ? '#238636' : '#a371f7',
+                          backgroundColor: localIssue.status === 'open' ? '#238636' : '#a371f7',
                           color: 'white',
                           borderRadius: '2em',
                           px: 3,
@@ -242,13 +274,13 @@ export function IssueDetailModal({
                           fontWeight: 600
                         }}
                       >
-                        {issue.status === 'open' ? <IssueOpenedIcon size={16} className="mr-1.5" /> : <IssueClosedIcon size={16} className="mr-1.5" />}
-                        {issue.status === 'open' ? 'Open' : 'Closed'}
+                        {localIssue.status === 'open' ? <IssueOpenedIcon size={16} className="mr-1.5" /> : <IssueClosedIcon size={16} className="mr-1.5" />}
+                        {localIssue.status === 'open' ? 'Open' : 'Closed'}
                       </StateLabel>
                       <Text sx={{ ml: 1, color: '#7d8590', fontSize: '14px' }}>
-                        <span className="font-semibold text-[#e6edf3]">{issue.authorName}</span>
+                        <span className="font-semibold text-[#e6edf3]">{localIssue.authorName}</span>
                         {issueAuthoredByAdmin && <span className="ml-2"><OwnerBadge /></span>}
-                        {' '}opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })} · {issue.replies?.length || 0} comment{(issue.replies?.length || 0) !== 1 ? 's' : ''}
+                        {' '}opened this issue {formatDistanceToNow(createdDate, { addSuffix: true })} · {localIssue.replies?.length || 0} comment{(localIssue.replies?.length || 0) !== 1 ? 's' : ''}
                       </Text>
                     </div>
                   </div>
@@ -273,33 +305,32 @@ export function IssueDetailModal({
                       {/* Original Issue Body */}
                       <Timeline.Item>
                         <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
-                          <Avatar src={issue.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(issue.authorName)}&background=random`} size={40} className="border border-[#30363d]" />
+                          <Avatar src={localIssue.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(localIssue.authorName)}&background=random`} size={40} className="border border-[#30363d]" />
                         </Timeline.Badge>
                         <Timeline.Body sx={{ ml: -2 }}>
                           <CommentItem
-                            comment={issue}
+                            comment={localIssue}
                             isOriginalPost={true}
                             onReact={onReact}
                             currentUserId={user?.id}
                             showReplies={false}
                             onUpdateComment={
-                              (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin))
+                              (user && ((localIssue.user?.id && String(user.id).toLowerCase() === String(localIssue.user.id).toLowerCase()) || user.isAdmin))
                                 ? handleUpdateDescription
                                 : undefined
                             }
                             onDelete={
-                              (user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin))
+                              (user && ((localIssue.user?.id && String(user.id).toLowerCase() === String(localIssue.user.id).toLowerCase()) || user.isAdmin))
                                 ? onDeleteIssue
                                 : undefined
                             }
                           />
-                          {/* Replicating the Divider Logic from previous component but cleaner */}
                           <div className="w-full h-[1px] bg-[#30363d] my-8" />
                         </Timeline.Body>
                       </Timeline.Item>
 
                       {/* Comments */}
-                      {issue.replies?.map((reply) => (
+                      {localIssue.replies?.map((reply) => (
                         <Timeline.Item key={reply.id}>
                           <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
                             <Avatar src={reply.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(reply.authorName)}&background=random`} size={40} className="border border-[#30363d]" />
@@ -316,7 +347,7 @@ export function IssueDetailModal({
                         </Timeline.Item>
                       ))}
 
-                      {/* New Comment Box - GitHub Style */}
+                      {/* New Comment Box */}
                       <Timeline.Item>
                         <Timeline.Badge sx={{ backgroundColor: 'transparent', border: 'none', ml: -10 }}>
                           <Avatar src={user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name || 'Guest')}&background=random`} size={40} className="border border-[#30363d]" />
@@ -351,17 +382,23 @@ export function IssueDetailModal({
                                   {isOpenStatus && (
                                     <Button
                                       variant="default"
-                                      onClick={() => onUpdateStatus?.('closed')}
+                                      onClick={() => {
+                                        if (newComment.trim()) handleSubmitComment();
+                                        handleUpdateStatusOptimistic('closed');
+                                      }}
                                       sx={{ bg: '#21262d', border: '1px solid #30363d', color: '#e6edf3' }}
                                     >
                                       <IssueClosedIcon size={16} className="text-[#a371f7] mr-1.5" />
                                       <span>{newComment.trim() ? 'Close with comment' : 'Close issue'}</span>
                                     </Button>
                                   )}
-                                  {!isOpenStatus && issue.status !== 'open' && (
+                                  {!isOpenStatus && localIssue.status !== 'open' && (
                                     <Button
                                       variant="default"
-                                      onClick={() => onUpdateStatus?.('open')}
+                                      onClick={() => {
+                                        if (newComment.trim()) handleSubmitComment();
+                                        handleUpdateStatusOptimistic('open');
+                                      }}
                                       sx={{ bg: '#21262d', border: '1px solid #30363d', color: '#e6edf3' }}
                                     >
                                       <IssueOpenedIcon size={16} className="text-[#3fb950] mr-1.5" />
@@ -389,7 +426,7 @@ export function IssueDetailModal({
                     </Timeline>
                   </div>
 
-                  {/* Right Column: Sidebar - Exact GitHub Copy */}
+                  {/* Right Column: Sidebar */}
                   <div className="w-full lg:w-80 px-8 py-6 space-y-6">
 
                     {/* Assignees */}
@@ -402,7 +439,7 @@ export function IssueDetailModal({
                           <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
                             <ActionMenu.Anchor>
                               <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
-                                {issue.assignee ? issue.assignee.name : 'Edit'}
+                                {localIssue.assignee ? localIssue.assignee.name : 'Edit'}
                               </button>
                             </ActionMenu.Anchor>
                             <ActionMenu.Anchor>
@@ -418,10 +455,10 @@ export function IssueDetailModal({
                         </div>
                         <ActionMenu.Anchor>
                           <button className="w-full mt-2 flex items-center gap-2 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
-                            {issue.assignee ? (
+                            {localIssue.assignee ? (
                               <>
-                                <Avatar src={issue.assignee.avatarUrl} size={20} />
-                                <span className="text-sm font-semibold text-[#e6edf3]">{issue.assignee.name}</span>
+                                <Avatar src={localIssue.assignee.avatarUrl} size={20} />
+                                <span className="text-sm font-semibold text-[#e6edf3]">{localIssue.assignee.name}</span>
                               </>
                             ) : (
                               <span className="text-sm text-[#7d8590]">No one assigned</span>
@@ -433,11 +470,11 @@ export function IssueDetailModal({
                             <TextInput aria-label="Filter" placeholder="Filter people" block onChange={(e) => setAssigneeFilter(e.target.value)} autoFocus size="small" />
                           </div>
                           <ActionList selectionVariant="multiple">
-                            <ActionList.Item onSelect={() => onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], undefined)}>
+                            <ActionList.Item onSelect={() => handleOptimisticUpdateIssue(localIssue.title, localIssue.content, localIssue.labels || [], localIssue.projects || [], undefined)}>
                               Clear assignees
                             </ActionList.Item>
                             {user && user.name.toLowerCase().includes(assigneeFilter.toLowerCase()) && (
-                              <ActionList.Item selected={issue.assignee?.id === user.id} onSelect={() => onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], user.id)}>
+                              <ActionList.Item selected={localIssue.assignee?.id === user.id} onSelect={() => handleOptimisticUpdateIssue(localIssue.title, localIssue.content, localIssue.labels || [], localIssue.projects || [], String(user.id))}>
                                 <ActionList.LeadingVisual><Avatar src={user.avatarUrl} /></ActionList.LeadingVisual>
                                 {user.name}
                               </ActionList.Item>
@@ -445,13 +482,13 @@ export function IssueDetailModal({
                           </ActionList>
                         </ActionMenu.Overlay>
                       </ActionMenu> : null}
-                      {!canManageMetadata && (issue.assignee ? (
+                      {!canManageMetadata && (localIssue.assignee ? (
                         <div className="flex items-center gap-2 mt-2">
-                          <Avatar src={issue.assignee.avatarUrl} size={20} />
-                          <span className="text-sm font-semibold text-[#e6edf3]">{issue.assignee.name}</span>
+                          <Avatar src={localIssue.assignee.avatarUrl} size={20} />
+                          <span className="text-sm font-semibold text-[#e6edf3]">{localIssue.assignee.name}</span>
                         </div>
                       ) : (
-                        <span className="text-sm text-[#7d8590]">No one—<Button variant="link" size="small" onClick={() => onUpdateIssue?.(issue.title, issue.content, issue.labels || [], issue.projects || [], user?.id)} sx={{ px: 0, fontSize: '14px', color: '#7d8590', '&:hover': { color: '#58a6ff', textDecoration: 'none' } }}>assign yourself</Button></span>
+                        <span className="text-sm text-[#7d8590]">No one—<Button variant="link" size="small" onClick={() => handleOptimisticUpdateIssue(localIssue.title, localIssue.content, localIssue.labels || [], localIssue.projects || [], String(user?.id))} sx={{ px: 0, fontSize: '14px', color: '#7d8590', '&:hover': { color: '#58a6ff', textDecoration: 'none' } }}>assign yourself</Button></span>
                       ))}
                     </div>
 
@@ -466,7 +503,7 @@ export function IssueDetailModal({
                             <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
                               <ActionMenu.Anchor>
                                 <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
-                                  {issue.labels?.length ? `${issue.labels.length} selected` : 'Edit'}
+                                  {localIssue.labels?.length ? `${localIssue.labels.length} selected` : 'Edit'}
                                 </button>
                               </ActionMenu.Anchor>
                               <ActionMenu.Anchor>
@@ -482,7 +519,7 @@ export function IssueDetailModal({
                           </div>
                           <ActionMenu.Anchor>
                             <button className="mt-2 flex min-h-11 w-full flex-wrap gap-1 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
-                              {issue.labels?.length ? issue.labels.map(label => (
+                              {localIssue.labels?.length ? localIssue.labels.map(label => (
                                 <LabelBadge key={label} label={label} size="small" />
                               )) : (
                                 <span className="text-sm text-[#7d8590]">None yet</span>
@@ -497,12 +534,12 @@ export function IssueDetailModal({
                               {(Object.keys(LABEL_CONFIG) as CommentLabel[]).filter(l => l.includes(labelFilter.toLowerCase())).map(label => (
                                 <ActionList.Item
                                   key={label}
-                                  selected={issue.labels?.includes(label)}
+                                  selected={localIssue.labels?.includes(label)}
                                   onSelect={() => {
-                                    const newLabels = issue.labels?.includes(label)
-                                      ? issue.labels.filter(l => l !== label)
-                                      : [...(issue.labels || []), label];
-                                    onUpdateIssue?.(issue.title, issue.content, newLabels, issue.projects || [], issue.assignee?.id);
+                                    const newLabels = localIssue.labels?.includes(label)
+                                      ? localIssue.labels.filter(l => l !== label)
+                                      : [...(localIssue.labels || []), label];
+                                    handleOptimisticUpdateIssue(localIssue.title, localIssue.content, newLabels, localIssue.projects || [], localIssue.assignee?.id);
                                   }}
                                 >
                                   <ActionList.LeadingVisual>
@@ -516,7 +553,7 @@ export function IssueDetailModal({
                         </ActionMenu>
                       ) : (
                         <div className="flex flex-wrap gap-1 mt-2">
-                          {issue.labels?.length ? issue.labels.map(label => (
+                          {localIssue.labels?.length ? localIssue.labels.map(label => (
                             <LabelBadge key={label} label={label} size="small" />
                           )) : (
                             <span className="text-sm text-[#7d8590]">None yet</span>
@@ -536,7 +573,7 @@ export function IssueDetailModal({
                             <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
                               <ActionMenu.Anchor>
                                 <button className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
-                                  {issue.projects?.filter(Boolean).length ? `${issue.projects.filter(Boolean).length} linked` : 'Edit'}
+                                  {localIssue.projects?.filter(Boolean).length ? `${localIssue.projects.filter(Boolean).length} linked` : 'Edit'}
                                 </button>
                               </ActionMenu.Anchor>
                               <ActionMenu.Anchor>
@@ -552,7 +589,7 @@ export function IssueDetailModal({
                           </div>
                           <ActionMenu.Anchor>
                             <button className="mt-2 flex min-h-11 w-full flex-col items-start gap-1 rounded-xl border border-white/5 bg-white/[0.02] px-3 py-2 text-left transition hover:border-cyan-400/30 hover:bg-cyan-400/[0.06]">
-                              {issue.projects?.filter(Boolean).length ? issue.projects.filter(Boolean).map(pid => {
+                              {localIssue.projects?.filter(Boolean).length ? localIssue.projects.filter(Boolean).map(pid => {
                                 const proj = projectsData.find(p => p.id === pid);
                                 const title = proj ? proj.title : pid;
                                 return (
@@ -574,12 +611,12 @@ export function IssueDetailModal({
                               {projectsData.filter(p => p.title.toLowerCase().includes(projectFilter.toLowerCase())).map(project => (
                                 <ActionList.Item
                                   key={project.id}
-                                  selected={issue.projects?.includes(project.id)}
+                                  selected={localIssue.projects?.includes(project.id)}
                                   onSelect={() => {
-                                    const newProjects = issue.projects?.includes(project.id)
-                                      ? issue.projects.filter(p => p !== project.id)
-                                      : [...(issue.projects || []), project.id];
-                                    onUpdateIssue?.(issue.title, issue.content, issue.labels || [], newProjects, issue.assignee?.id);
+                                    const newProjects = localIssue.projects?.includes(project.id)
+                                      ? localIssue.projects.filter(p => p !== project.id)
+                                      : [...(localIssue.projects || []), project.id];
+                                    handleOptimisticUpdateIssue(localIssue.title, localIssue.content, localIssue.labels || [], newProjects, localIssue.assignee?.id);
                                   }}
                                 >
                                   <ActionList.LeadingVisual><div className="w-3 h-3 bg-[#6e7681] rounded-sm" /></ActionList.LeadingVisual>
@@ -591,7 +628,7 @@ export function IssueDetailModal({
                         </ActionMenu>
                       ) : (
                         <div className="space-y-1 mt-2">
-                          {issue.projects?.length ? issue.projects.map(pid => {
+                          {localIssue.projects?.length ? localIssue.projects.map(pid => {
                             const proj = projectsData.find(p => p.id === pid);
                             const title = proj ? proj.title : pid;
                             return (
@@ -625,10 +662,10 @@ interface CommentItemProps {
   isOriginalPost?: boolean;
   onReact: (commentId: number, emoji: string) => Promise<void>;
   onReply?: (content: string, parentId: number) => Promise<void>;
-  onEdit?: () => void; // For original post (issue description)
-  onUpdateComment?: (commentId: number, content: string) => Promise<void>; // For regular comments
+  onEdit?: () => void;
+  onUpdateComment?: (commentId: number, content: string) => Promise<void>;
   onDeleteComment?: (commentId: number) => void;
-  onDelete?: () => void; // Keep for backward compatibility or specific use cases like the main issue
+  onDelete?: () => void;
   currentUserId?: string;
   showReplies?: boolean;
   showAvatar?: boolean;
@@ -636,58 +673,111 @@ interface CommentItemProps {
 
 function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpdateComment, onDelete, onDeleteComment, currentUserId, showReplies = true, showAvatar = false }: CommentItemProps) {
   const { user } = useAuth();
-  const authoredByAdmin = isAdminAuthor(comment);
+  
+  // OPTIMISTIC UI: Local state to represent the comment instantly
+  const [localComment, setLocalComment] = useState<Comment>(comment);
+
+  const authoredByAdmin = isAdminAuthor(localComment);
   const [visibleReplies, setVisibleReplies] = useState(5);
   const [isReplying, setIsReplying] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [replyContent, setReplyContent] = useState('');
-  const [editContent, setEditContent] = useState(() => {
-    if (!isOriginalPost) return comment.content;
+  
+  // OPTIMISTIC UI: Sync and protect nested fields
+  useEffect(() => {
+    setLocalComment(prev => ({
+      ...comment,
+      replies: (comment.replies && comment.replies.length > 0) ? comment.replies : prev.replies,
+      reactions: (comment.reactions && comment.reactions.length > 0) ? comment.reactions : prev.reactions,
+    }));
+  }, [comment]);
 
-    const lines = comment.content.split('\n');
-    if (lines.length === 0) return comment.content;
+  const [editContent, setEditContent] = useState(() => {
+    if (!isOriginalPost) return localComment.content;
+
+    const lines = localComment.content.split('\n');
+    if (lines.length === 0) return localComment.content;
 
     const firstLine = lines[0].trim();
 
-    // Check for "Title: [Title]" format
     if (firstLine.startsWith('Title:')) {
       return lines.slice(1).join('\n').trim();
     }
 
-    // Check if first line is exactly the title
-    if (comment.title && firstLine.toLowerCase() === comment.title.toLowerCase()) {
+    if (localComment.title && firstLine.toLowerCase() === localComment.title.toLowerCase()) {
       return lines.slice(1).join('\n').trim();
     }
 
-    return comment.content;
+    return localComment.content;
   });
 
   const handleReplySubmit = async () => {
     if (!replyContent.trim() || !onReply) return;
-    await onReply(replyContent, comment.id);
+    await onReply(replyContent, localComment.id);
     setIsReplying(false);
     setReplyContent('');
   };
 
   const handleUpdateSubmit = async () => {
     if (!editContent.trim() || !onUpdateComment) return;
-    await onUpdateComment(comment.id, editContent);
+    
+    // Optimistically update comment content
+    const prev = { ...localComment };
+    setLocalComment(p => ({ ...p, content: editContent }));
     setIsEditing(false);
+    
+    try {
+      await onUpdateComment(localComment.id, editContent);
+    } catch (e) {
+      setLocalComment(prev);
+      toast.error('Failed to update comment');
+    }
   };
 
-  // Let's handle replies-to-replies (depth > 1)
-  const hasReplies = showReplies && comment.replies && comment.replies.length > 0;
+  // OPTIMISTIC UI: Reaction Handler
+  const handleOptimisticReact = async (commentId: number, emoji: string) => {
+    if (!currentUserId) return; // Need to be logged in to react
+    
+    const previousComment = { ...localComment };
 
+    // Update state immediately
+    setLocalComment(prev => {
+      const reactions = prev.reactions || [];
+      const existingReaction = reactions.find(r => r.userId === currentUserId);
+      
+      let newReactions;
+
+      if (existingReaction?.emoji === emoji) {
+        // Toggle off if clicking the exact same emoji
+        newReactions = reactions.filter(r => r.userId !== currentUserId);
+      } else {
+        // Remove any existing emoji from this user, then add the new one
+        newReactions = [
+          ...reactions.filter(r => r.userId !== currentUserId),
+          { emoji, userId: currentUserId }
+        ];
+      }
+
+      return { ...prev, reactions: newReactions };
+    });
+
+    try {
+      await onReact(commentId, emoji);
+    } catch (e) {
+      setLocalComment(previousComment); // Rollback on fail
+      toast.error('Failed to add reaction');
+    }
+  };
+
+  const hasReplies = showReplies && localComment.replies && localComment.replies.length > 0;
   const REACTION_EMOJIS = ['👍', '👎', '😄', '🎉', '😕', '❤️', '🚀', '👀'];
-
-  // Determine if user can delete
-  const canDelete = (currentUserId && ((comment.user?.id && String(currentUserId).toLowerCase() === String(comment.user.id).toLowerCase()) || comment.user?.isAdmin));
+  const canDelete = (currentUserId && ((localComment.user?.id && String(currentUserId).toLowerCase() === String(localComment.user.id).toLowerCase()) || localComment.user?.isAdmin));
 
   const handleDelete = () => {
     if (onDelete) {
       onDelete();
     } else if (onDeleteComment) {
-      onDeleteComment(comment.id);
+      onDeleteComment(localComment.id);
     }
   };
 
@@ -700,8 +790,8 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
           {showAvatar && (
             <div className="flex-shrink-0 relative z-10">
               <Avatar
-                src={comment.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(comment.authorName)}&background=random`}
-                alt={comment.authorName}
+                src={localComment.user?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(localComment.authorName)}&background=random`}
+                alt={localComment.authorName}
                 size={40}
               />
             </div>
@@ -712,8 +802,8 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
             {/* Header */}
             <div className="px-4 py-2 border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-subtle)] rounded-t-md flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-[var(--fgColor-muted)]">
-                <span className="font-semibold text-[var(--fgColor-default)]">{comment.authorName}</span>
-                <span>commented {formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true })}</span>
+                <span className="font-semibold text-[var(--fgColor-default)]">{localComment.authorName}</span>
+                <span>commented {formatDistanceToNow(new Date(localComment.createdAt), { addSuffix: true })}</span>
                 {authoredByAdmin && <OwnerBadge />}
               </div>
               <div className="flex items-center gap-1">
@@ -732,8 +822,8 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                         key={emoji}
                         whileHover={{ scale: 1.1 }}
                         whileTap={{ scale: 0.9 }}
-                        onClick={() => onReact(comment.id, emoji)}
-                        className={`p-2 hover:bg-[var(--bgColor-neutral-muted)] rounded text-lg flex justify-center items-center ${comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId)
+                        onClick={() => handleOptimisticReact(localComment.id, emoji)}
+                        className={`p-2 hover:bg-[var(--bgColor-neutral-muted)] rounded text-lg flex justify-center items-center ${localComment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId)
                           ? 'bg-[var(--bgColor-accent-muted)] border border-[var(--borderColor-accent-muted)]'
                           : ''
                           }`}
@@ -772,11 +862,11 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                             Reply
                           </ActionList.Item>
                         )}
-                        {(onEdit || (onUpdateComment && (comment.user?.id === currentUserId || comment.user?.isAdmin))) && (
+                        {(onEdit || (onUpdateComment && (localComment.user?.id === currentUserId || localComment.user?.isAdmin))) && (
                           <ActionList.Item onSelect={() => {
                             if (onEdit) onEdit();
                             else {
-                              setEditContent(comment.content);
+                              setEditContent(localComment.content);
                               setIsEditing(true);
                             }
                           }}>
@@ -825,10 +915,10 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
               ) : (
                 <IssueMarkdown
                   content={(() => {
-                    if (!isOriginalPost) return comment.content;
+                    if (!isOriginalPost) return localComment.content;
 
-                    const lines = comment.content.split('\n');
-                    if (lines.length === 0) return comment.content;
+                    const lines = localComment.content.split('\n');
+                    if (lines.length === 0) return localComment.content;
 
                     const firstLine = lines[0].trim();
 
@@ -836,11 +926,11 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                       return lines.slice(1).join('\n').trim();
                     }
 
-                    if (comment.title && firstLine.toLowerCase() === comment.title.toLowerCase()) {
+                    if (localComment.title && firstLine.toLowerCase() === localComment.title.toLowerCase()) {
                       return lines.slice(1).join('\n').trim();
                     }
 
-                    return comment.content;
+                    return localComment.content;
                   })()}
                 />
               )}
@@ -851,13 +941,13 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
               {/* Reaction Pills */}
               <AnimatePresence mode="popLayout">
                 {(() => {
-                  const reactionCounts = comment.reactions?.reduce((acc, r) => {
+                  const reactionCounts = localComment.reactions?.reduce((acc, r) => {
                     acc[r.emoji] = (acc[r.emoji] || 0) + 1;
                     return acc;
                   }, {} as Record<string, number>);
 
                   return Object.entries(reactionCounts || {}).map(([emoji, count]) => {
-                    const hasReacted = comment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId);
+                    const hasReacted = localComment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId);
                     return (
                       <motion.button
                         key={emoji}
@@ -865,7 +955,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                         animate={{ scale: 1, opacity: 1 }}
                         exit={{ scale: 0, opacity: 0 }}
                         transition={{ duration: 0.2 }}
-                        onClick={() => onReact(comment.id, emoji)}
+                        onClick={() => handleOptimisticReact(localComment.id, emoji)}
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs border transition-colors ${hasReacted
                           ? 'bg-[var(--bgColor-accent-muted)] border-[var(--borderColor-accent-muted)] text-[var(--fgColor-accent)]'
                           : 'bg-[var(--bgColor-neutral-muted)] border-transparent text-[var(--fgColor-muted)] hover:bg-[var(--bgColor-neutral-emphasis)]'
@@ -920,7 +1010,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
             <div className="relative">
               <div className="absolute left-[-20px] top-0 bottom-0 w-0.5 bg-[var(--borderColor-muted)]"></div>
 
-              {comment.replies.slice(0, visibleReplies).map(reply => (
+              {localComment.replies.slice(0, visibleReplies).map(reply => (
                 <CommentItem
                   key={reply.id}
                   comment={reply}
@@ -932,14 +1022,14 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
                 />
               ))}
 
-              {comment.replies.length > visibleReplies && (
+              {localComment.replies.length > visibleReplies && (
                 <Button
                   variant="invisible"
                   size="small"
                   onClick={() => setVisibleReplies(prev => prev + 5)}
                   className="ml-4 mt-2"
                 >
-                  Load more replies ({comment.replies.length - visibleReplies} remaining)
+                  Load more replies ({localComment.replies.length - visibleReplies} remaining)
                 </Button>
               )}
             </div>
