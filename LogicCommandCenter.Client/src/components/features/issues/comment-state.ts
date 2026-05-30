@@ -17,6 +17,7 @@ export const mergeCommentState = <T extends MergeableComment>(existing: Comment 
     assignee: hasOwn(incoming, 'assignee') ? incoming.assignee ?? undefined : existing?.assignee,
     labels: hasOwn(incoming, 'labels') ? incoming.labels ?? [] : existing?.labels ?? [],
     projects: hasOwn(incoming, 'projects') ? incoming.projects ?? [] : existing?.projects ?? [],
+    timelineEvents: hasOwn(incoming, 'timelineEvents') ? incoming.timelineEvents ?? [] : existing?.timelineEvents ?? [],
   };
 };
 
