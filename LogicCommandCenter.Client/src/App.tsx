@@ -38,7 +38,8 @@ const tocSections = [
   { id: 'contact', label: 'Contact' },
 ] as const;
 
-const sectionContainerClass = 'container mx-auto w-full max-w-7xl px-4 md:px-6 lg:px-8 xl:pr-20 2xl:pr-24';
+// Keep the primary content centered on the viewport itself, not offset for floating UI.
+const sectionContainerClass = 'mx-auto w-full max-w-[1120px] px-5 sm:px-8 lg:px-10 2xl:px-12';
 
 export default function App() {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
@@ -128,7 +129,7 @@ export default function App() {
         <SystemStatus ref={systemStatusRef} />
 
         {/* Section TOC */}
-        <div className="pointer-events-none fixed right-1 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:right-2">
+        <div className="pointer-events-none fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:right-6">
           <motion.nav
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
