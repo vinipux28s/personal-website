@@ -106,9 +106,9 @@ public class CommentsController : ControllerBase
             return BadRequest("Content is required.");
         }
 
-        if (request.Content.Length > 2000)
+        if (request.Content.Length > 5000)
         {
-            return BadRequest("Comment content must be 2000 characters or less.");
+            return BadRequest("Comment content must be 5000 characters or less.");
         }
 
         // Get User
