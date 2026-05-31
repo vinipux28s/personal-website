@@ -30,7 +30,7 @@ import { useAuth } from '../../../../context/AuthContext';
 import { apiConfig } from '../../../../api/config';
 import { RepoHeader } from '../components/RepoHeader';
 import { MarkdownEditor } from '../MarkdownEditor';
-import { LABEL_CONFIG } from '../../../../types/guestbook';
+import { LABEL_CONFIG, OWNER_ASSIGNEE } from '../../../../types/guestbook';
 import type { CommentLabel, CreateCommentRequest } from '../../../../types/guestbook';
 import '../github-dark-theme.css';
 
@@ -317,28 +317,28 @@ export function NewIssuePage() {
                         <ActionMenu.Overlay width="small">
                           <ActionList selectionVariant="multiple">
                             <ActionList.Item
-                              selected={selectedAssigneeId === user.id}
-                              onSelect={() => setSelectedAssigneeId(selectedAssigneeId === user.id ? undefined : user.id)}
+                              selected={selectedAssigneeId === OWNER_ASSIGNEE.id}
+                              onSelect={() => setSelectedAssigneeId(selectedAssigneeId === OWNER_ASSIGNEE.id ? undefined : OWNER_ASSIGNEE.id)}
                             >
                               <ActionList.LeadingVisual>
-                                <Avatar src={user.avatarUrl} size={20} />
+                                <Avatar src={OWNER_ASSIGNEE.avatarUrl} size={20} />
                               </ActionList.LeadingVisual>
-                              {user.name}
+                              {OWNER_ASSIGNEE.name}
                             </ActionList.Item>
                           </ActionList>
                         </ActionMenu.Overlay>
                       </ActionMenu>
                       {selectedAssigneeId ? (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px' }}>
-                          <Avatar src={user.avatarUrl} size={20} />
-                          <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--fgColor-default)' }}>{user.name}</span>
+                          <Avatar src={OWNER_ASSIGNEE.avatarUrl} size={20} />
+                          <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--fgColor-default)' }}>{OWNER_ASSIGNEE.name}</span>
                         </div>
                       ) : (
                         <span style={{ fontSize: '12px', color: 'var(--fgColor-muted)' }}>
                           No one—
                           <button
                             type="button"
-                            onClick={() => setSelectedAssigneeId(user.id)}
+                            onClick={() => setSelectedAssigneeId(OWNER_ASSIGNEE.id)}
                             style={{ background: 'none', border: 'none', color: 'var(--fgColor-muted)', cursor: 'pointer', fontSize: '12px', padding: 0 }}
                             onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--fgColor-accent)'; }}
                             onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--fgColor-muted)'; }}

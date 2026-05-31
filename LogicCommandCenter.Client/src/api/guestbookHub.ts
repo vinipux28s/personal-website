@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import * as signalR from '@microsoft/signalr';
 import { apiConfig } from './config';
+import { normalizeComment } from '../types/guestbook';
 import type { Comment, CommentMessage, IssueTimelineEvent, ReactionMessage } from '../types/guestbook';
 import { useAuth } from '../context/AuthContext';
 import { mergeCommentState } from '../components/features/issues/comment-state';
@@ -90,7 +91,7 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
       connection.on('CommentAdded', (message: CommentMessage) => {
         console.log('New comment received:', message);
         setComments(prev => {
-          const newComment = message.comment;
+          const newComment = normalizeComment(message.comment);
           
           // Helper to recursively add reply
           const addReply = (comments: Comment[]): Comment[] => {

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useGuestbookHub } from '../api/guestbookHub';
 import { apiConfig } from '../api/config';
 import { useAuth } from '../context/AuthContext';
+import { normalizeComments } from '../../../types/guestbook';
 import type { Comment, CreateCommentRequest, AddReactionRequest } from '../types/guestbook';
 
 const AVAILABLE_EMOJIS = [
@@ -33,7 +34,7 @@ export function PeerReviewGuestbook() {
         const response = await fetch(`${apiConfig.baseUrl}/api/comments`);
         if (response.ok) {
           const data = await response.json();
-          setComments(data);
+          setComments(normalizeComments(data));
         }
       } catch (error) {
         console.error('Failed to load comments:', error);

@@ -13,6 +13,10 @@ namespace LogicCommandCenter.Api.Controllers;
 [Route("api/[controller]")]
 public class CommentsController : ControllerBase
 {
+    private const string OwnerAssigneeId = "owner";
+    private const string OwnerAssigneeUsername = "vinipux28";
+    private const string OwnerAssigneeAvatarUrl = "/profile_pic.jpg";
+
     private readonly LogicCommandCenterContext _context;
     private readonly IHubContext<GuestbookHub> _hubContext;
     private readonly ILogger<CommentsController> _logger;
@@ -34,23 +38,17 @@ public class CommentsController : ControllerBase
     {
         return _context.Comments
             .Include(c => c.User)
-            .Include(c => c.Assignee)
             .Include(c => c.TimelineEvents)
             .Include(c => c.Reactions)
                 .ThenInclude(r => r.User)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.User)
             .Include(c => c.Replies)
-                .ThenInclude(r => r.Assignee)
-            .Include(c => c.Replies)
                 .ThenInclude(r => r.Reactions)
                     .ThenInclude(rr => rr.User)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.Replies)
                     .ThenInclude(rr => rr.User)
-            .Include(c => c.Replies)
-                .ThenInclude(r => r.Replies)
-                    .ThenInclude(rr => rr.Assignee)
             .Include(c => c.Replies)
                 .ThenInclude(r => r.Replies)
                     .ThenInclude(rr => rr.Reactions)
@@ -156,7 +154,7 @@ public class CommentsController : ControllerBase
             Content = request.Content.Trim(),
             Labels = labels,
             Projects = request.Projects ?? new List<string>(),
-            AssigneeId = request.AssigneeId,
+            AssignedToOwner = IsOwnerAssignment(request.AssigneeId),
             Status = "open",
             ParentId = request.ParentId,
             IpAddress = ipAddress,
@@ -170,18 +168,19 @@ public class CommentsController : ControllerBase
 
         // Reload comment to include User
         await _context.Entry(comment).Reference(c => c.User).LoadAsync();
+        var createdCommentDto = MapToDto(comment, false);
 
         _logger.LogInformation("New comment created: {CommentId} by {Author} [{Labels}]", comment.Id, comment.AuthorName, string.Join(",", comment.Labels));
 
         // Broadcast to all connected clients via SignalR
-        await _hubContext.Clients.All.SendAsync("CommentAdded", new CommentMessage
+        await _hubContext.Clients.All.SendAsync("CommentAdded", new
         {
             Action = "add",
-            Comment = comment,
+            Comment = createdCommentDto,
             Timestamp = DateTime.UtcNow
         });
 
-        return CreatedAtAction(nameof(GetComment), new { id = comment.Id }, MapToDto(comment, false));
+        return CreatedAtAction(nameof(GetComment), new { id = comment.Id }, createdCommentDto);
     }
 
     /// <summary>
@@ -193,7 +192,6 @@ public class CommentsController : ControllerBase
     {
         var comment = await _context.Comments
             .Include(c => c.User)
-            .Include(c => c.Assignee)
             .FirstOrDefaultAsync(c => c.Id == id);
         if (comment == null) return NotFound();
 
@@ -212,8 +210,8 @@ public class CommentsController : ControllerBase
         var actor = await _context.Users.FindAsync(userId);
         var previousLabels = comment.Labels.ToList();
         var previousProjects = comment.Projects.ToList();
-        var previousAssigneeId = comment.AssigneeId;
-        var previousAssigneeName = comment.Assignee?.Name;
+        var previousAssignedToOwner = comment.AssignedToOwner;
+        var previousAssigneeName = previousAssignedToOwner ? OwnerAssigneeUsername : null;
 
         if (!string.IsNullOrWhiteSpace(request.Content))
         {
@@ -235,22 +233,17 @@ public class CommentsController : ControllerBase
             comment.Projects = request.Projects;
         }
 
-        User? newAssignee = comment.Assignee;
-        if (request.AssigneeId.HasValue)
+        var requestedOwnerAssignment = request.AssigneeId != null;
+        if (requestedOwnerAssignment)
         {
-            var assignee = await _context.Users.FindAsync(request.AssigneeId.Value);
-            if (assignee != null)
+            if (IsOwnerAssignment(request.AssigneeId))
             {
-                comment.AssigneeId = request.AssigneeId.Value;
-                comment.Assignee = assignee;
-                newAssignee = assignee;
+                comment.AssignedToOwner = true;
             }
         }
         else if (request.ClearAssignee && isAdmin)
         {
-            comment.AssigneeId = null;
-            comment.Assignee = null;
-            newAssignee = null;
+            comment.AssignedToOwner = false;
         }
 
         if (comment.ParentId == null)
@@ -267,16 +260,14 @@ public class CommentsController : ControllerBase
                 timelineEvents.Add(CreateTimelineEvent(comment.Id, actor, "projects-changed", addedProjects: projectDiff.Added, removedProjects: projectDiff.Removed));
             }
 
-            if (previousAssigneeId != comment.AssigneeId)
+            if (previousAssignedToOwner != comment.AssignedToOwner)
             {
                 timelineEvents.Add(CreateTimelineEvent(
                     comment.Id,
                     actor,
                     "assignee-changed",
-                    fromAssigneeId: previousAssigneeId,
                     fromAssigneeName: previousAssigneeName,
-                    toAssigneeId: comment.AssigneeId,
-                    toAssigneeName: newAssignee?.Name));
+                    toAssigneeName: comment.AssignedToOwner ? OwnerAssigneeUsername : null));
             }
         }
 
@@ -646,7 +637,7 @@ public class CommentsController : ControllerBase
             IsPinned = comment.IsPinned,
             Status = comment.Status,
             Projects = comment.Projects,
-            Assignee = comment.Assignee != null ? MapUserToDto(comment.Assignee) : null,
+            Assignee = comment.AssignedToOwner ? CreateOwnerAssigneeDto() : null,
             ParentId = comment.ParentId,
             IpAddress = includeAdmin ? comment.IpAddress : null,
             Location = includeAdmin ? comment.Location : null,
@@ -793,17 +784,39 @@ public class CommentsController : ControllerBase
 
         return new UserDto 
         { 
-            Id = user.Id, 
+            Id = user.Id.ToString(), 
             Name = user.Name, 
             AvatarUrl = avatarUrl,
             IsAdmin = user.IsAdmin
+        };
+    }
+
+    private static bool IsOwnerAssignment(string? assigneeId)
+    {
+        if (string.IsNullOrWhiteSpace(assigneeId))
+        {
+            return false;
+        }
+
+        return string.Equals(assigneeId, OwnerAssigneeId, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(assigneeId, OwnerAssigneeUsername, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static UserDto CreateOwnerAssigneeDto()
+    {
+        return new UserDto
+        {
+            Id = OwnerAssigneeId,
+            Name = OwnerAssigneeUsername,
+            AvatarUrl = OwnerAssigneeAvatarUrl,
+            IsAdmin = true
         };
     }
 }
 
 public class UserDto
 {
-    public Guid Id { get; set; }
+    public string Id { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
     public string AvatarUrl { get; set; } = string.Empty;
     public bool IsAdmin { get; set; }
@@ -871,7 +884,7 @@ public record CreateCommentRequest
     public string Content { get; init; } = string.Empty;
     public List<string>? Labels { get; init; }
     public List<string>? Projects { get; init; }
-    public Guid? AssigneeId { get; init; }
+    public string? AssigneeId { get; init; }
     public int? ParentId { get; init; }
 }
 
@@ -892,7 +905,7 @@ public record UpdateCommentRequest
     public string Content { get; init; } = string.Empty;
     public List<string>? Labels { get; init; }
     public List<string>? Projects { get; init; }
-    public Guid? AssigneeId { get; init; }
+    public string? AssigneeId { get; init; }
     public bool ClearAssignee { get; init; }
 }
 

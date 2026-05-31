@@ -65,14 +65,9 @@ public class Comment
     public List<string> Projects { get; set; } = new();
 
     /// <summary>
-    /// The user assigned to this issue
+    /// Whether this issue is assigned to the site owner
     /// </summary>
-    public Guid? AssigneeId { get; set; }
-
-    /// <summary>
-    /// Navigation property to the assignee
-    /// </summary>
-    public User? Assignee { get; set; }
+    public bool AssignedToOwner { get; set; }
     
     /// <summary>
     /// Parent comment ID for threaded replies (null for top-level comments)
