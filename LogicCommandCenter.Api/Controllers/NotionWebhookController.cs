@@ -1,3 +1,4 @@
+using System.Text.Json;
 using LogicCommandCenter.Api.Hubs;
 using LogicCommandCenter.Api.Models;
 using LogicCommandCenter.Api.Services;
@@ -23,7 +24,7 @@ public class NotionWebhookController : ControllerBase
     private readonly ILogger<NotionWebhookController> _logger;
 
     public NotionWebhookController(
-        INotionService notionService, 
+        INotionService notionService,
         INotionSyncService notionSyncService,
         IEventChannel eventChannel,
         IDashboardCache dashboardCache,
@@ -42,29 +43,38 @@ public class NotionWebhookController : ControllerBase
 
     // Next Actions database ID - only process webhooks from this database
     private const string NextActionsDatabaseId = "26d4cb0e-9b80-8071-989e-fdd0cd738fe9";
-    
+
     /// <summary>
     /// Receive Notion webhook for page updates.
     /// Processes the update, syncs to database, updates cache, and publishes event.
     /// </summary>
     [HttpPost]
-    public async Task<IActionResult> ReceiveWebhook([FromBody] NotionWebhookPayload payload)
+    public async Task<IActionResult> ReceiveWebhook([FromBody] JsonElement rawPayload)
     {
-        var rawText = payload.GetRawText();
-    
+        var rawText = rawPayload.GetRawText();
+
         // 1. Log the raw payload so you can copy the verification token from your server logs!
         _logger.LogInformation("RAW NOTION PAYLOAD: {Payload}", rawText);
+
+        // 2. Deserialize into your standard model
+        var payload = JsonSerializer.Deserialize<NotionWebhookPayload>(rawText, new JsonSerializerOptions
+        {
+            PropertyNameCaseInsensitive = true
+        });
+
+        // 3. Gracefully handle the verification ping without throwing a 400 error
         if (payload?.Entity == null || string.IsNullOrEmpty(payload.Entity.Id))
         {
-            return BadRequest("Invalid payload");
+            _logger.LogInformation("Received non-entity payload (likely verification). Returning 200 OK.");
+            return Ok(new { message = "Webhook verification received" });
         }
 
         var pageId = payload.Entity.Id;
         var parentId = payload.Data?.Parent?.Id;
-        
-        _logger.LogInformation("📋 Received Notion webhook for page {PageId}, type: {Type}, parent: {ParentId}", 
+
+        _logger.LogInformation("📋 Received Notion webhook for page {PageId}, type: {Type}, parent: {ParentId}",
             pageId, payload.Type, parentId ?? "unknown");
-        
+
         // Only process webhooks from Next Actions database
         if (parentId != NextActionsDatabaseId)
         {
@@ -76,19 +86,19 @@ public class NotionWebhookController : ControllerBase
         {
             // 1. Fetch full page properties
             var page = await _notionService.GetPageAsync(pageId);
-            
+
             // 2. Sync to local database
             await _notionSyncService.SyncPageAsync(page);
-            
+
             // 3. Extract task info for event publishing
             var taskInfo = ExtractTaskInfo(page);
-            
+
             // 4. Publish event to EventChannel for SSE subscribers
             if (taskInfo != null)
             {
-                _logger.LogInformation("📋 Publishing NotionTaskEvent: {Action} - {Title}", 
+                _logger.LogInformation("📋 Publishing NotionTaskEvent: {Action} - {Title}",
                     taskInfo.Action, taskInfo.Title);
-                
+
                 var taskEvent = new NotionTaskEvent
                 {
                     TaskId = page.Id ?? "",
@@ -97,27 +107,28 @@ public class NotionWebhookController : ControllerBase
                     ProjectName = taskInfo.ProjectName,
                     Action = taskInfo.Action
                 };
-                
+
                 await _eventChannel.PublishAsync(taskEvent);
-                
+
                 // Broadcast task event via SignalR
                 await _hubContext.Clients.All.SendAsync("ReceiveTaskEvent", taskEvent);
-                
+
                 // 5. Add to dashboard cache
                 _dashboardCache.AddEvent(taskEvent);
             }
-            
+
             // 6. Update GTD metrics in cache
             await RefreshGtdMetricsAsync();
-            
+
             // 7. Update Project metrics in cache
             await RefreshProjectMetricsAsync();
-            
+
             // 8. Update sync timestamp
             _dashboardCache.UpdateSyncTimestamp("notion");
-            
-            return Ok(new { 
-                message = "Processed", 
+
+            return Ok(new
+            {
+                message = "Processed",
                 pageId = page.Id,
                 action = taskInfo?.Action.ToString()
             });
@@ -125,7 +136,7 @@ public class NotionWebhookController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "❌ Error processing Notion webhook");
-            
+
             // Publish error event
             await _eventChannel.PublishAsync(new SystemStatusEvent
             {
@@ -133,7 +144,7 @@ public class NotionWebhookController : ControllerBase
                 StatusType = SystemStatusType.Error,
                 Details = $"Webhook processing failed: {ex.Message}"
             });
-            
+
             return StatusCode(500, "Internal server error");
         }
     }
@@ -150,15 +161,16 @@ public class NotionWebhookController : ControllerBase
             await RefreshGtdMetricsAsync();
             await RefreshProjectMetricsAsync();
             _dashboardCache.UpdateSyncTimestamp("notion");
-            
+
             await _eventChannel.PublishAsync(new SystemStatusEvent
             {
                 Source = "notion",
                 StatusType = SystemStatusType.Connected,
                 Details = "Manual refresh completed"
             });
-            
-            return Ok(new { 
+
+            return Ok(new
+            {
                 message = "Refreshed",
                 gtdMetrics = _dashboardCache.GtdMetrics,
                 projectMetrics = _dashboardCache.ProjectMetrics
@@ -228,20 +240,20 @@ public class NotionWebhookController : ControllerBase
     private static NotionTaskAction DetermineAction(string status, NotionPage page)
     {
         var normalizedStatus = status.ToLowerInvariant();
-        
+
         // Check for completion
         if (normalizedStatus.Contains("done") || normalizedStatus.Contains("complete"))
         {
             return NotionTaskAction.Completed;
         }
-        
+
         // Check if recently created (within last minute)
         var timeSinceCreation = DateTime.UtcNow - page.CreatedTime;
         if (timeSinceCreation.TotalMinutes < 1)
         {
             return NotionTaskAction.Created;
         }
-        
+
         // Default to updated
         return NotionTaskAction.Updated;
     }
@@ -255,10 +267,10 @@ public class NotionWebhookController : ControllerBase
         {
             var metrics = await _gtdService.GetGtdMetricsAsync();
             _dashboardCache.UpdateGtdMetrics(metrics);
-            
+
             // Broadcast full GTD metrics via SignalR (includes velocity, completed, total)
             await _hubContext.Clients.All.SendAsync("ReceiveGtdMetrics", metrics);
-            
+
             _logger.LogDebug("Refreshed GTD metrics: TasksToday={TasksToday}, InProgress={InProgress}, Velocity={Velocity}",
                 metrics.TasksDueToday, metrics.InProgressCount, metrics.AverageVelocity);
         }
@@ -277,10 +289,10 @@ public class NotionWebhookController : ControllerBase
         {
             var metrics = await _gtdService.GetProjectMetricsAsync();
             _dashboardCache.UpdateProjectMetrics(metrics);
-            
+
             // Broadcast ProjectMetrics update via SignalR
             await _hubContext.Clients.All.SendAsync("ReceiveProjectMetrics", metrics);
-            
+
             _logger.LogDebug("Refreshed Project metrics: ActiveProjects={Active}", metrics.ActiveProjects);
         }
         catch (Exception ex)
