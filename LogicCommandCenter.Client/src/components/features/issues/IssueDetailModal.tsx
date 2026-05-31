@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { formatDistanceToNow } from 'date-fns';
-import type { Comment, CommentLabel, IssueTimelineEvent, User as IssueUser } from '../../../types/guestbook';
+import { OWNER_ASSIGNEE } from '../../../types/guestbook';
+import type { Comment, CommentLabel, IssueTimelineEvent } from '../../../types/guestbook';
 import { useAuth } from '../../../context/AuthContext';
 import { toast } from 'sonner';
 import { MarkdownEditor } from './MarkdownEditor';
@@ -37,13 +38,6 @@ import {
   PencilIcon,
   GearIcon,
 } from '@primer/octicons-react';
-
-const MAIN_ASSIGNABLE_USER: IssueUser = {
-  id: 'cb562508-d7b9-4e82-ae35-6bb73e15791d',
-  name: 'vinipux28',
-  avatarUrl: 'https://avatars.githubusercontent.com/u/180724887?v=4',
-  isAdmin: true,
-};
 
 interface IssueDetailModalProps {
   issue: Comment;
@@ -106,7 +100,7 @@ export function IssueDetailModal({
   const [projectFilter, setProjectFilter] = useState('');
   const modalRef = useRef<HTMLDivElement>(null);
 
-  const filteredAssignees = [MAIN_ASSIGNABLE_USER]
+  const filteredAssignees = [OWNER_ASSIGNEE]
     .filter((assignee) => assignee.name.toLowerCase().includes(assigneeFilter.toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name));
   
@@ -156,7 +150,7 @@ export function IssueDetailModal({
     // 2. Predict Assignee Object
     let optimisticAssignee = previousIssue.assignee;
     if (assigneeId === undefined) optimisticAssignee = undefined;
-    else if (assigneeId === user?.id) optimisticAssignee = user as any;
+    else if (assigneeId === OWNER_ASSIGNEE.id) optimisticAssignee = OWNER_ASSIGNEE;
 
     // 3. Apply Update Locally Immediately
     setLocalIssue(prev => ({

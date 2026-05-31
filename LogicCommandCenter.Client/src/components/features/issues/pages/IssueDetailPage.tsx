@@ -36,7 +36,7 @@ import { apiConfig } from '../../../../api/config';
 import { RepoHeader } from '../components/RepoHeader';
 import { MarkdownEditor } from '../MarkdownEditor';
 import { IssueMarkdown } from '../IssueMarkdown';
-import { LABEL_CONFIG } from '../../../../types/guestbook';
+import { LABEL_CONFIG, OWNER_ASSIGNEE, normalizeComments } from '../../../../types/guestbook';
 import type { Comment, CommentLabel, CommentStatus } from '../../../../types/guestbook';
 import '../github-dark-theme.css';
 import { isAdminAuthor } from '../admin-utils';
@@ -79,7 +79,7 @@ export function IssueDetailPage() {
     const loadComments = async () => {
       try {
         const response = await fetch(`${apiConfig.baseUrl}/api/comments`);
-        if (response.ok) setComments(await response.json());
+        if (response.ok) setComments(normalizeComments(await response.json()));
       } catch (error) {
         console.error('Failed to load:', error);
       }
@@ -236,7 +236,7 @@ export function IssueDetailPage() {
       const response = await fetch(`${apiConfig.baseUrl}/api/comments/${issue.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ title: issue.title, content: issue.content, labels: issue.labels, projects: issue.projects, assigneeId: assigneeId ?? null }),
+        body: JSON.stringify({ title: issue.title, content: issue.content, labels: issue.labels, projects: issue.projects, assigneeId: assigneeId ?? null, clearAssignee: assigneeId === undefined }),
       });
       if (!response.ok) throw new Error('Failed');
       applyMergedIssue(await response.json());
@@ -522,10 +522,10 @@ export function IssueDetailPage() {
                       </div>
                       <ActionList selectionVariant="multiple">
                         <ActionList.Item onSelect={() => handleUpdateAssignee(undefined)}>Clear assignees</ActionList.Item>
-                        {user && user.name.toLowerCase().includes(assigneeFilter.toLowerCase()) && (
-                          <ActionList.Item selected={issue.assignee?.id === user.id} onSelect={() => handleUpdateAssignee(user.id)}>
-                            <ActionList.LeadingVisual><Avatar src={user.avatarUrl} size={20} /></ActionList.LeadingVisual>
-                            {user.name}
+                        {OWNER_ASSIGNEE.name.toLowerCase().includes(assigneeFilter.toLowerCase()) && (
+                          <ActionList.Item selected={issue.assignee?.id === OWNER_ASSIGNEE.id} onSelect={() => handleUpdateAssignee(OWNER_ASSIGNEE.id)}>
+                            <ActionList.LeadingVisual><Avatar src={OWNER_ASSIGNEE.avatarUrl} size={20} /></ActionList.LeadingVisual>
+                            {OWNER_ASSIGNEE.name}
                           </ActionList.Item>
                         )}
                       </ActionList>
@@ -540,7 +540,7 @@ export function IssueDetailPage() {
                     <span style={{ fontSize: '12px', color: 'var(--fgColor-muted)' }}>
                       No one—
                       <button
-                        onClick={() => user && handleUpdateAssignee(user.id)}
+                        onClick={() => handleUpdateAssignee(OWNER_ASSIGNEE.id)}
                         style={{ background: 'none', border: 'none', color: 'var(--fgColor-muted)', cursor: 'pointer', fontSize: '12px', padding: 0 }}
                         onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--fgColor-accent)'; }}
                         onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--fgColor-muted)'; }}

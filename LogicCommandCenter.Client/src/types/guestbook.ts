@@ -10,6 +10,31 @@ export interface User {
   isAdmin: boolean;
 }
 
+export const OWNER_ASSIGNEE_ID = 'owner';
+export const OWNER_ASSIGNEE_USERNAME = 'vinipux28';
+export const OWNER_ASSIGNEE_AVATAR_URL = '/profile_pic.jpg';
+export const OWNER_ASSIGNEE: User = {
+  id: OWNER_ASSIGNEE_ID,
+  name: OWNER_ASSIGNEE_USERNAME,
+  avatarUrl: OWNER_ASSIGNEE_AVATAR_URL,
+  isAdmin: true,
+};
+
+export const normalizeOwnerAvatar = <T extends { name?: string; avatarUrl?: string } | undefined>(value: T): T => {
+  if (!value) {
+    return value;
+  }
+
+  if (value.name?.toLowerCase() !== OWNER_ASSIGNEE_USERNAME.toLowerCase()) {
+    return value;
+  }
+
+  return {
+    ...value,
+    avatarUrl: OWNER_ASSIGNEE_AVATAR_URL,
+  };
+};
+
 export interface Comment {
   id: number;
   title: string;
@@ -32,6 +57,15 @@ export interface Comment {
   timelineEvents: IssueTimelineEvent[];
   replies: Comment[];
 }
+
+export const normalizeComment = (comment: Comment): Comment => ({
+  ...comment,
+  user: normalizeOwnerAvatar(comment.user),
+  assignee: normalizeOwnerAvatar(comment.assignee),
+  replies: (comment.replies || []).map(normalizeComment),
+});
+
+export const normalizeComments = (comments: Comment[]): Comment[] => comments.map(normalizeComment);
 
 export type IssueTimelineEventType =
   | 'status-changed'

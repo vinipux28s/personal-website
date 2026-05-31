@@ -39,6 +39,7 @@ import { useAuth } from '../../../context/AuthContext';
 
 import { IssueDetailModal } from './IssueDetailModal';
 import { MarkdownEditor } from './MarkdownEditor';
+import { OWNER_ASSIGNEE, normalizeComments } from '../../../types/guestbook';
 import type { Comment, CreateCommentRequest, AddReactionRequest, UpdateCommentRequest, UpdateStatusRequest, CommentStatus, CommentLabel } from '../../../types/guestbook';
 import { useGuestbookHub } from '../../../api/guestbookHub';
 import { isAdminAuthor } from './admin-utils';
@@ -174,14 +175,7 @@ const mergeNestedComment = (comments: Comment[], updatedComment: Comment): Comme
   });
 
 type AssignableUserLike = Pick<Comment['user'], 'id' | 'name' | 'avatarUrl' | 'isAdmin'>;
-const MAIN_ASSIGNABLE_USER: NonNullable<Comment['assignee']> = {
-  id: 'cb562508-d7b9-4e82-ae35-6bb73e15791d',
-  name: 'vinipux28',
-  avatarUrl: 'https://avatars.githubusercontent.com/u/180724887?v=4',
-  isAdmin: true,
-};
-
-const collectAvailableAssignees = (_comments: Comment[], _currentUser?: AssignableUserLike) => [MAIN_ASSIGNABLE_USER];
+const collectAvailableAssignees = (_comments: Comment[], _currentUser?: AssignableUserLike) => [OWNER_ASSIGNEE];
 
 export function FeedbackSection() {
   const { isAdmin } = useAdmin();
@@ -233,6 +227,7 @@ export function FeedbackSection() {
   const [visibleCount, setVisibleCount] = useState(20);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(() => window.innerWidth <= 767);
 
   const sectionRef = useRef<HTMLDivElement>(null);
 
@@ -398,7 +393,7 @@ export function FeedbackSection() {
         const response = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
         if (response.ok) {
           const data = await response.json();
-          setComments(data);
+          setComments(normalizeComments(data));
         }
       } catch (error) {
         console.error('Failed to load comments:', error);
@@ -409,6 +404,12 @@ export function FeedbackSection() {
   }, [setComments, isAdmin]);
 
   // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleResize = () => setIsMobileViewport(window.innerWidth <= 767);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (sectionRef.current && !sectionRef.current.contains(event.target as Node)) {
@@ -627,7 +628,7 @@ export function FeedbackSection() {
       const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
       if (commentsResponse.ok) {
         const data = await commentsResponse.json();
-        setComments(data);
+        setComments(normalizeComments(data));
       }
     } catch (error: any) {
       console.error('Failed to update status:', error);
@@ -822,7 +823,7 @@ export function FeedbackSection() {
       const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
       if (commentsResponse.ok) {
         const data = await commentsResponse.json();
-        setComments(data);
+        setComments(normalizeComments(data));
       }
 
       setSelectedIssues(new Set());
@@ -862,7 +863,7 @@ export function FeedbackSection() {
       const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
       if (commentsResponse.ok) {
         const data = await commentsResponse.json();
-        setComments(data);
+        setComments(normalizeComments(data));
       }
 
       toast.success(`Labels ${action === 'add' ? 'added to' : 'removed from'} ${issueIds.length} issues`);
@@ -892,7 +893,7 @@ export function FeedbackSection() {
       const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
       if (commentsResponse.ok) {
         const data = await commentsResponse.json();
-        setComments(data);
+        setComments(normalizeComments(data));
       }
 
       toast.success(`Assignee updated for ${issueIds.length} issues`);
@@ -930,7 +931,7 @@ export function FeedbackSection() {
       const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
       if (commentsResponse.ok) {
         const data = await commentsResponse.json();
-        setComments(data);
+        setComments(normalizeComments(data));
       }
 
       toast.success(`Project added to ${issueIds.length} issues`);
@@ -998,10 +999,10 @@ export function FeedbackSection() {
           .slice(0, 5)
           .forEach(p => suggestions.push(`project:${p}`));
       } else if (key === 'assignee') {
-        comments
+        [OWNER_ASSIGNEE.name, ...comments
           .map((comment) => comment.assignee?.name)
           .filter((name): name is string => Boolean(name))
-          .filter((name, index, all) => all.indexOf(name) === index)
+          .filter((name, index, all) => all.indexOf(name) === index)]
           .filter((name) => name.toLowerCase().includes(value))
           .slice(0, 5)
           .forEach((name) => suggestions.push(`assignee:${name}`));
@@ -1295,11 +1296,11 @@ export function FeedbackSection() {
                               {selectedAssigneeId ? (
                                 <div className="flex items-center gap-2">
                                   <Avatar 
-                                    src={selectedAssigneeId === MAIN_ASSIGNABLE_USER.id ? MAIN_ASSIGNABLE_USER.avatarUrl : ''} 
+                                    src={selectedAssigneeId === OWNER_ASSIGNEE.id ? OWNER_ASSIGNEE.avatarUrl : ''} 
                                     size={20} 
                                   />
                                   <Text sx={{ fontSize: '14px', color: '#e6edf3' }}>
-                                    {selectedAssigneeId === MAIN_ASSIGNABLE_USER.id ? MAIN_ASSIGNABLE_USER.name : 'Selected User'}
+                                    {selectedAssigneeId === OWNER_ASSIGNEE.id ? OWNER_ASSIGNEE.name : 'Selected User'}
                                   </Text>
                                 </div>
                               ) : (
@@ -1602,7 +1603,7 @@ export function FeedbackSection() {
             </div>
 
             {/* Bordered Issue Table - starts with filter header like GitHub */}
-            <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid #30363d', backgroundColor: '#0d1117', display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0 }}>
+            <div className="feedback-issues-frame" style={{ borderRadius: '6px', overflow: 'visible', border: '1px solid #30363d', backgroundColor: '#0d1117', display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0 }}>
 
             {/* Filter Toolbar - GitHub Grey Header */}
             <div
@@ -1613,6 +1614,8 @@ export function FeedbackSection() {
                 alignItems: 'center',
                 backgroundColor: '#161b22',
                 borderBottom: '1px solid #30363d',
+                position: 'relative',
+                zIndex: 5,
               }}
             >
               {/* Selection Checkbox */}
@@ -1704,7 +1707,7 @@ export function FeedbackSection() {
                               Author
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay width="medium">
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <div className="flex flex-col">
                                 <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
                                   <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by author</div>
@@ -1763,7 +1766,7 @@ export function FeedbackSection() {
                               Label
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay width="medium">
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <div className="flex flex-col">
                                 <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
                                   <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by label</div>
@@ -1825,7 +1828,7 @@ export function FeedbackSection() {
                               Projects
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay width="medium">
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <div className="flex flex-col">
                                 <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
                                   <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by project</div>
@@ -1881,7 +1884,7 @@ export function FeedbackSection() {
                               Assignee
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay width="medium">
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <div className="flex flex-col">
                                 <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
                                   <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by who's assigned</div>
@@ -1895,40 +1898,28 @@ export function FeedbackSection() {
                                   />
                                 </div>
                                 <ActionList selectionVariant="multiple">
-                                  <ActionList.Item
-                                    selected={parsedQuery.assignees?.includes('@me')}
-                                    onSelect={() => {
-                                      // Handle @me logic or simplfy
-                                      // omitting for brevity of change but mimicking structure
-                                    }}
-                                  >
-                                    <ActionList.LeadingVisual>
-                                      <Avatar src={user?.avatarUrl || `https://ui-avatars.com/api/?name=Me&background=random`} alt="@me" />
-                                    </ActionList.LeadingVisual>
-                                    Assigned to you
-                                  </ActionList.Item>
-                                  <ActionList.Divider />
-                                  {comments
+                                  {[OWNER_ASSIGNEE.name, ...comments
                                     .map((c) => c.assignee?.name)
                                     .filter(Boolean)
-                                    .filter((v, i, a) => a.indexOf(v) === i)
+                                    .filter((v, i, a) => a.indexOf(v) === i)]
                                     .filter((name) => (name as string).toLowerCase().includes(assigneeFilter.toLowerCase()))
                                     .sort()
                                     .length === 0 ? (
                                     <ActionList.Item disabled>No assignees found</ActionList.Item>
                                   ) : (
-                                    comments
+                                    [OWNER_ASSIGNEE, ...comments
                                       .map((c) => c.assignee)
-                                      .filter(a => a?.name)
-                                      .filter((v, i, a) => a.findIndex(item => item?.name === v?.name) === i) // Uniq by name
-                                      .filter((assignee) => assignee!.name.toLowerCase().includes(assigneeFilter.toLowerCase()))
-                                      .sort((a, b) => a!.name.localeCompare(b!.name))
+                                      .filter((assignee): assignee is NonNullable<typeof assignee> => Boolean(assignee?.name))
+                                      .filter((v, i, a) => a.findIndex(item => item.name === v.name) === i)]
+                                      .filter((assignee, index, list) => list.findIndex(item => item.name === assignee.name) === index)
+                                      .filter((assignee) => assignee.name.toLowerCase().includes(assigneeFilter.toLowerCase()))
+                                      .sort((a, b) => a.name.localeCompare(b.name))
                                       .map((assignee) => (
                                         <ActionList.Item
-                                          key={assignee!.name}
-                                          selected={parsedQuery.assignees?.includes(assignee!.name)}
+                                          key={assignee.name}
+                                          selected={parsedQuery.assignees?.includes(assignee.name)}
                                           onSelect={() => {
-                                            const assigneeName = assignee!.name;
+                                            const assigneeName = assignee.name;
                                             const hasAssignee = parsedQuery.assignees?.includes(assigneeName);
                                             if (hasAssignee) {
                                               const newAssignees = (parsedQuery.assignees || []).filter((a) => a !== assigneeName);
@@ -1939,9 +1930,9 @@ export function FeedbackSection() {
                                           }}
                                         >
                                           <ActionList.LeadingVisual>
-                                            <Avatar src={assignee?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(assignee!.name)}&background=random`} alt={assignee!.name} />
+                                            <Avatar src={assignee.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(assignee.name)}&background=random`} alt={assignee.name} />
                                           </ActionList.LeadingVisual>
-                                          {assignee!.name}
+                                          {assignee.name}
                                         </ActionList.Item>
                                       ))
                                   )}
@@ -1962,7 +1953,7 @@ export function FeedbackSection() {
                               Sort
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay width="medium">
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <ActionList>
                                 <ActionList.Item selected={sortBy === 'created' && sortOrder === 'desc'} onSelect={() => { setSortBy('created'); setSortOrder('desc'); }}>
                                   Newest
@@ -2010,7 +2001,7 @@ export function FeedbackSection() {
             )}
 
             {/* Scrollable Content Area */}
-            <div className="flex-1 overflow-y-auto">
+            <div className="feedback-issues-scroll flex-1 overflow-y-auto">
               {filteredComments.length === 0 ? (
                 /* No Results View - GitHub Style */
                 <div className="py-16 px-8 text-center" style={{ backgroundColor: 'var(--bgColor-canvas-default)' }}>
@@ -2139,8 +2130,8 @@ function CreateIssueModal({
 
   if (!isOpen) return null;
 
-  const selectedAssignee = selectedAssigneeId === MAIN_ASSIGNABLE_USER.id ? MAIN_ASSIGNABLE_USER : undefined;
-  const availableAssignees = [MAIN_ASSIGNABLE_USER].filter((assignee) =>
+  const selectedAssignee = selectedAssigneeId === OWNER_ASSIGNEE.id ? OWNER_ASSIGNEE : undefined;
+  const availableAssignees = [OWNER_ASSIGNEE].filter((assignee) =>
     assignee.name.toLowerCase().includes(assigneeFilter.toLowerCase())
   );
   const availableProjects = projectsData.filter((project) =>
