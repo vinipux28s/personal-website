@@ -301,7 +301,7 @@ export function IssueDetailModal({
                 onClose();
               }}
             />
-            <div className="relative flex h-full items-center justify-center overflow-y-auto p-4">
+            <div className="feedback-mobile-modal-scroll relative flex h-full items-center justify-center overflow-y-auto p-4">
               <motion.div
                 ref={modalRef}
                 initial={{ opacity: 0, scale: 0.95 }}
@@ -407,13 +407,13 @@ export function IssueDetailModal({
 
               {/* Content Body */}
               <div className="flex-1 overflow-y-auto">
-                <div className="flex flex-col lg:flex-row min-h-full">
+                <div className="feedback-mobile-modal-body flex flex-col lg:flex-row min-h-full">
 
                   {/* Left Column: Timeline */}
-                  <div className="flex-1 px-4 py-4 lg:pl-10 lg:pr-6 lg:py-6 max-w-full lg:max-w-[75%] border-r border-[#30363d]">
-                    <div className="relative pb-8 pt-2 pl-4">
+                  <div className="feedback-mobile-timeline-column flex-1 px-4 py-4 lg:pl-10 lg:pr-6 lg:py-6 max-w-full lg:max-w-[75%] border-r border-[#30363d]">
+                    <div className="feedback-mobile-timeline-gutter relative pb-8 pt-2 pl-4">
                       {/* Vertical Timeline Line */}
-                      <div className="absolute left-[35px] top-6 bottom-16 w-[2px] bg-[#30363d] z-0" />
+                      <div className="feedback-mobile-timeline-line absolute left-[35px] top-6 bottom-16 w-[2px] bg-[#30363d] z-0" />
 
                       <div className="space-y-8 relative z-10">
                         
@@ -505,12 +505,12 @@ export function IssueDetailModal({
                                     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSubmitComment();
                                   }}
                                 />
-                                <div className="flex items-center justify-between mt-2 px-2 pb-2">
+                                <div className="feedback-mobile-comment-composer flex items-center justify-between mt-2 px-2 pb-2">
                                   <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
                                     <SmileyIcon size={14} />
                                     <span>Styling with Markdown is supported</span>
                                   </div>
-                                  <div className="flex items-center gap-2">
+                                  <div className="feedback-mobile-comment-composer-actions flex items-center gap-2">
                                   {canChangeIssueStatus && isOpenStatus && (
                                     <Button
                                       variant="default"
@@ -561,7 +561,7 @@ export function IssueDetailModal({
                   </div>
 
                   {/* Right Column: Sidebar */}
-                  <div className="w-full lg:w-80 px-8 py-6 space-y-6">
+                  <div className="feedback-mobile-sidebar-column w-full lg:w-80 px-8 py-6 space-y-6">
                     <div className="border-b border-[#30363d] pb-4">
                       <div className="mb-3 flex items-center justify-between">
                         <span className="text-xs font-semibold uppercase tracking-[0.12em] text-[#7d8590]">Issue controls</span>
@@ -943,6 +943,8 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
   
   // OPTIMISTIC UI: Local state to represent the comment instantly
   const [localComment, setLocalComment] = useState<Comment>(comment);
+  const [showReactionPicker, setShowReactionPicker] = useState(false);
+  const reactionPickerRef = useRef<HTMLDivElement>(null);
 
   const authoredByAdmin = isAdminAuthor(localComment);
   const [visibleReplies, setVisibleReplies] = useState(5);
@@ -958,6 +960,26 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
       reactions: (comment.reactions && comment.reactions.length > 0) ? comment.reactions : prev.reactions,
     }));
   }, [comment]);
+
+  useEffect(() => {
+    if (!showReactionPicker) {
+      return;
+    }
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      if (reactionPickerRef.current && !reactionPickerRef.current.contains(event.target as Node)) {
+        setShowReactionPicker(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+    };
+  }, [showReactionPicker]);
 
   useEffect(() => {
     if (isEditing) return;
@@ -1072,6 +1094,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
 
     try {
       await onReact(commentId, emoji);
+      setShowReactionPicker(false);
     } catch (e) {
       setLocalComment(previousComment); // Rollback on fail
       toast.error('Failed to add reaction');
@@ -1093,7 +1116,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
   };
 
   return (
-    <div className="group relative w-full" style={{ marginLeft: timelineDepth * 24 }}>
+    <div className="feedback-mobile-comment group relative w-full" style={{ marginLeft: timelineDepth * 24 }}>
       <div className={`relative ${!isOriginalPost ? 'ml-0' : ''}`}>
 
         <div className="flex gap-4">
@@ -1111,7 +1134,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
           {/* Comment Box */}
           <div className={`flex-1 min-w-0 border rounded-md border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-default)]`}>
             {/* Header */}
-            <div className="px-4 py-2 border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-subtle)] rounded-t-md flex items-center justify-between">
+            <div className="feedback-mobile-comment-header px-4 py-2 border-b border-[var(--borderColor-default)] bg-[var(--bgColor-canvas-subtle)] rounded-t-md flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm text-[var(--fgColor-muted)]">
                 <span className="font-semibold text-[var(--fgColor-default)]">{localComment.authorName}</span>
                 <span>commented {formatDistanceToNow(new Date(localComment.createdAt), { addSuffix: true })}</span>
@@ -1119,30 +1142,32 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
               </div>
               <div className="flex items-center gap-1">
                 {/* Emoji Picker */}
-                <div className="relative group/reactions">
+                <div ref={reactionPickerRef} className="relative">
                   <IconButton
                     icon={SmileyIcon}
                     aria-label="Add reaction"
                     variant="invisible"
                     size="small"
+                    onClick={() => setShowReactionPicker((current) => !current)}
                   />
-                  {/* Emoji Picker Popup */}
-                  <div className="absolute right-0 top-full mt-0.5 w-64 bg-[var(--bgColor-canvas-overlay)] border border-[var(--borderColor-default)] rounded-lg shadow-xl p-2 hidden group-hover/reactions:grid grid-cols-4 gap-1 z-50">
-                    {REACTION_EMOJIS.map(emoji => (
-                      <motion.button
-                        key={emoji}
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.9 }}
-                        onClick={() => handleOptimisticReact(localComment.id, emoji)}
-                        className={`p-2 hover:bg-[var(--bgColor-neutral-muted)] rounded text-lg flex justify-center items-center ${localComment.reactions?.some(r => r.emoji === emoji && r.userId === currentUserId)
-                          ? 'bg-[var(--bgColor-accent-muted)] border border-[var(--borderColor-accent-muted)]'
-                          : ''
-                          }`}
-                      >
-                        {emoji}
-                      </motion.button>
-                    ))}
-                  </div>
+                  {showReactionPicker && (
+                    <div className="feedback-comment-reaction-picker">
+                      {REACTION_EMOJIS.map((emoji) => (
+                        <motion.button
+                          key={emoji}
+                          whileHover={{ scale: 1.06 }}
+                          whileTap={{ scale: 0.94 }}
+                          onClick={() => handleOptimisticReact(localComment.id, emoji)}
+                          className={`flex items-center justify-center rounded-xl p-2 text-lg transition-colors hover:bg-[var(--bgColor-neutral-muted)] ${localComment.reactions?.some((r) => r.emoji === emoji && r.userId === currentUserId)
+                            ? 'bg-[var(--bgColor-neutral-muted)]'
+                            : ''
+                            }`}
+                        >
+                          {emoji}
+                        </motion.button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {onEdit && (
