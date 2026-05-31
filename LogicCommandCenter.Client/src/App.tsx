@@ -13,6 +13,7 @@ import { ContactModal } from './components/features/contact/ContactModal';
 import { QuickContactModal } from './components/features/contact/QuickContactModal';
 import { ExperienceEducation } from './components/features/background/ExperienceEducation';
 import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContactGlow';
+import { useManagedSectionSnap } from './hooks/useManagedSectionSnap';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker, SiGooglecloud, SiCplusplus, SiPython, SiLinux } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
 
@@ -37,6 +38,7 @@ const tocSections = [
   { id: 'achievements', label: 'Vault' },
   { id: 'contact', label: 'Contact' },
 ] as const;
+const sectionIds = tocSections.map(({ id }) => id);
 
 // Keep the primary content centered on the viewport itself, not offset for floating UI.
 const sectionContainerClass = 'mx-auto w-full max-w-[1120px] px-5 sm:px-8 lg:px-10 2xl:px-12';
@@ -49,6 +51,11 @@ export default function App() {
   const systemStatusRef = useRef<{ toggleSidebar: () => void }>(null);
 
   const { isGlowing, currentElementIndex, contactElementIds, particles, lightningBolts } = useContactGlow();
+
+  useManagedSectionSnap({
+    containerRef: scrollContainerRef,
+    sectionIds,
+  });
 
   useEffect(() => {
     const root = scrollContainerRef.current;
@@ -101,7 +108,15 @@ export default function App() {
 
   return (
     <AdminProvider>
-      <div ref={scrollContainerRef} className="h-screen overflow-y-scroll snap-y snap-mandatory bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif', scrollbarGutter: 'stable' }}>
+      <div
+        ref={scrollContainerRef}
+        className="section-scroll-root h-screen overflow-y-scroll snap-y snap-mandatory bg-[#0a0a0f] text-white overflow-x-hidden"
+        style={{
+          height: '100svh',
+          fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif',
+          scrollbarGutter: 'stable',
+        }}
+      >
             {/* Glowing particles for contact animation */}
             <GlowingParticles particles={particles} lightningBolts={lightningBolts} />
         {/* Contact Modal */}
