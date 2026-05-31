@@ -1147,7 +1147,7 @@ export function FeedbackSection() {
         viewport={{ once: true }}
         className="mb-4"
       >
-        <div className="flex items-center gap-4 mb-2">
+        <div className="feedback-mobile-heading flex items-center gap-4 mb-2">
           <h2 className="text-white text-3xl md:text-4xl font-bold">
             Feedback
           </h2>
@@ -1405,7 +1405,7 @@ export function FeedbackSection() {
           </AnimatePresence>}
 
           {/* Login/Avatar - Inside Primer for proper button styling */}
-          <div className="flex items-center justify-end mb-4">
+          <div className="feedback-mobile-auth-row flex items-center justify-end mb-4">
             {!user ? (
               <Button variant="default" size="small" onClick={() => login('github')}>
                 <MarkGithubIcon size={16} />
@@ -1461,11 +1461,11 @@ export function FeedbackSection() {
           </div>
 
           {/* Issues Container - GitHub Style */}
-          <div className="flex flex-col" style={{ height: '600px', maxHeight: '70vh' }}>
+          <div className="feedback-issues-shell flex flex-col min-h-0">
             {/* GitHub-Style Search Bar - Outside the bordered table like real GitHub */}
-            <div style={{ padding: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <div className="feedback-mobile-searchbar" style={{ padding: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
               {/* Search Input */}
-              <div className="flex-1 relative">
+              <div className="feedback-mobile-search-input flex-1 relative">
                 <TextInput
                   ref={searchInputRef}
                   leadingVisual={SearchIcon}
@@ -1574,6 +1574,7 @@ export function FeedbackSection() {
               {/* Right: New Issue Button */}
               <Button
                 variant="primary"
+                className="feedback-mobile-search-cta"
                 onClick={() => {
                   setReplyingTo(null);
                   setTitle('');
@@ -1605,6 +1606,7 @@ export function FeedbackSection() {
 
             {/* Filter Toolbar - GitHub Grey Header */}
             <div
+              className="feedback-mobile-toolbar"
               style={{
                 padding: '12px 16px',
                 display: 'flex',
@@ -1648,7 +1650,7 @@ export function FeedbackSection() {
                   </div>
                 </div>
               ) : (
-                <div className="flex-1 min-w-0">
+                <div className="feedback-mobile-toolbar-main flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     {/* Status Tabs */}
                     <div className="flex items-center gap-4">
@@ -1691,7 +1693,7 @@ export function FeedbackSection() {
                     </div>
 
                     {/* Filter Dropdowns */}
-                    <div className="flex items-center gap-4 text-sm text-[#7d8590]">
+                    <div className="feedback-mobile-filters flex items-center gap-4 text-sm text-[#7d8590]">
                       {/* Author */}
                       <div className="relative">
                           <ActionMenu>
@@ -2508,7 +2510,7 @@ function CommentCard({
           if (!isSelected) e.currentTarget.style.backgroundColor = '#0d1117';
       }}
     >
-      <div className="flex gap-4 px-4 py-[12px] items-start">
+      <div className="feedback-mobile-card-row flex gap-4 px-4 py-[12px] items-start">
         {/* Checkbox */}
         <div className="flex-shrink-0 h-[22px] flex items-center">
           <input
@@ -2543,7 +2545,7 @@ function CommentCard({
             
             <button
               onClick={() => onClick(comment)}
-              className="bg-transparent border-none cursor-pointer p-0 text-left text-[16px] font-semibold text-[#e6edf3] transition-colors hover:text-[#58a6ff] leading-snug break-words"
+              className="feedback-mobile-card-title bg-transparent border-none cursor-pointer p-0 text-left text-[16px] font-semibold text-[#e6edf3] transition-colors hover:text-[#58a6ff] leading-snug break-words"
               style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' }}
             >
               {getDisplayTitle()}
@@ -2575,8 +2577,8 @@ function CommentCard({
           </div>
 
           {/* Metadata */}
-          <div className="flex items-center justify-between flex-wrap mt-1">
-            <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
+          <div className="feedback-mobile-meta flex items-center justify-between flex-wrap mt-1">
+            <div className="feedback-mobile-meta-main flex items-center gap-1.5 text-[12px] text-[#7d8590]">
               <span>#{comment.id}</span>
               <span>opened {formatDate(comment.createdAt)} by</span>
               <span className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
@@ -2592,7 +2594,7 @@ function CommentCard({
             </div>
 
             {/* Comment Count & Reactions */}
-            <div className="flex items-center gap-3 flex-shrink-0 text-[12px] text-[#7d8590]">
+            <div className="feedback-mobile-meta-side flex items-center gap-3 flex-shrink-0 text-[12px] text-[#7d8590]">
               {comment.reactions && comment.reactions.length > 0 && (
                 <div className="flex items-center gap-1.5">
                    <div className="flex -space-x-1">
