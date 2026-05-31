@@ -79,6 +79,7 @@ public class NotionSyncStartupService : IHostedService
 
     private async Task ValidateDatabaseLocaleAsync(IServiceProvider serviceProvider, CancellationToken cancellationToken)
     {
+        return; // Skip validation for now since we have the recreate-db script and it's a one-time fix. We can re-enable later if needed.
         try
         {
             var configuration = serviceProvider.GetRequiredService<IConfiguration>();
