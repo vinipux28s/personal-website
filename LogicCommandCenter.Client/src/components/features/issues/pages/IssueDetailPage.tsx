@@ -3,7 +3,7 @@
  * Pixel-perfect recreation of GitHub's /issues/:id page
  * Features: timeline, comments, sidebar, markdown, reactions, status actions
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import {
@@ -264,7 +264,7 @@ export function IssueDetailPage() {
           <RepoHeader activeTab="issues" issueCount={openCount} />
 
           {/* Content */}
-          <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px 32px' }}>
+          <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px clamp(16px, 3vw, 32px)' }}>
 
             {/* ─── Issue Title ────────────────────────────────────────── */}
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '8px' }}>
@@ -316,7 +316,7 @@ export function IssueDetailPage() {
             </div>
 
             {/* ─── Two Column Layout ─────────────────────────────────── */}
-            <div style={{ display: 'flex', gap: '24px' }}>
+            <div className="feedback-mobile-modal-body" style={{ display: 'flex', gap: '24px' }}>
               {/* Left Column: Timeline */}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Timeline>
@@ -730,8 +730,29 @@ interface CommentCardProps {
 
 function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, onDelete, onTogglePin, isPinned }: CommentCardProps) {
   const [showReactionPicker, setShowReactionPicker] = useState(false);
+  const reactionPickerRef = useRef<HTMLDivElement>(null);
   const createdAt = formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true });
   const authoredByAdmin = isAdminAuthor(comment);
+
+  useEffect(() => {
+    if (!showReactionPicker) {
+      return;
+    }
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      if (reactionPickerRef.current && !reactionPickerRef.current.contains(event.target as Node)) {
+        setShowReactionPicker(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+    };
+  }, [showReactionPicker]);
 
   return (
     <div style={{
@@ -739,7 +760,7 @@ function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, on
       overflow: 'hidden', backgroundColor: 'var(--bgColor-canvas-default)',
     }}>
       {/* Header */}
-      <div style={{
+      <div className="feedback-mobile-comment-header" style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '8px 16px',
         backgroundColor: 'var(--bgColor-canvas-subtle)',
@@ -843,7 +864,7 @@ function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, on
           })()}
 
           {/* Add reaction button */}
-          <div style={{ position: 'relative' }}>
+          <div ref={reactionPickerRef} style={{ position: 'relative' }}>
             <button
               onClick={() => setShowReactionPicker(!showReactionPicker)}
               style={{
@@ -859,12 +880,7 @@ function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, on
               <SmileyIcon size={14} />
             </button>
             {showReactionPicker && (
-              <div style={{
-                position: 'absolute', bottom: '100%', left: 0, marginBottom: '4px',
-                display: 'flex', gap: '2px', padding: '4px 8px',
-                backgroundColor: 'var(--bgColor-canvas-subtle)', border: '1px solid var(--borderColor-default)',
-                borderRadius: '6px', boxShadow: '0 4px 12px rgba(0,0,0,0.4)', zIndex: 10,
-              }}>
+              <div className="feedback-comment-reaction-picker">
                 {REACTION_EMOJIS.map(emoji => (
                   <button
                     key={emoji}
