@@ -69,7 +69,7 @@ namespace LogicCommandCenter.Api.Migrations
                     IsPinned = table.Column<bool>(type: "boolean", nullable: false),
                     Status = table.Column<string>(type: "text", nullable: false),
                     Projects = table.Column<List<string>>(type: "text[]", nullable: false),
-                    AssigneeId = table.Column<Guid>(type: "uuid", nullable: true),
+                    AssignedToOwner = table.Column<bool>(type: "boolean", nullable: false),
                     ParentId = table.Column<int>(type: "integer", nullable: true),
                     IpAddress = table.Column<string>(type: "text", nullable: true),
                     Location = table.Column<string>(type: "text", nullable: true),
@@ -84,11 +84,6 @@ namespace LogicCommandCenter.Api.Migrations
                         principalTable: "Comments",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_Comments_Users_AssigneeId",
-                        column: x => x.AssigneeId,
-                        principalTable: "Users",
-                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Comments_Users_UserId",
                         column: x => x.UserId,
@@ -161,11 +156,6 @@ namespace LogicCommandCenter.Api.Migrations
                         principalTable: "Users",
                         principalColumn: "Id");
                 });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Comments_AssigneeId",
-                table: "Comments",
-                column: "AssigneeId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Comments_ParentId",
