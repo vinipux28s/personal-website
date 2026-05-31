@@ -10,7 +10,7 @@ import { IssueMarkdown } from './IssueMarkdown';
 import { LABEL_CONFIG } from '../../../types/guestbook';
 import { projectsData } from '../projects/ProjectSlider';
 import './github-dark-theme.css';
-import { isAdminAuthor } from './admin-utils';
+import { canManageComment, isAdminAuthor } from './admin-utils';
 import { OwnerBadge } from './components/OwnerBadge';
 import { LabelBadge, getLabelHexColor } from './components/LabelBadge';
 
@@ -87,9 +87,7 @@ export function IssueDetailModal({
   onTogglePin
 }: IssueDetailModalProps) {
   const { user, login } = useAuth();
-  const canManageIssueMetadata = Boolean(
-    user && ((issue.user?.id && String(user.id).toLowerCase() === String(issue.user.id).toLowerCase()) || user.isAdmin)
-  );
+  const canManageIssueMetadata = canManageComment(user, issue);
   const canChangeIssueStatus = Boolean(user?.isAdmin);
   const canPinIssue = Boolean(user?.isAdmin);
     // Inline editing states
@@ -424,12 +422,12 @@ export function IssueDetailModal({
                               currentUserId={user?.id}
                               showReplies={false}
                               onUpdateComment={
-                                (user && ((localIssue.user?.id && String(user.id).toLowerCase() === String(localIssue.user.id).toLowerCase()) || user.isAdmin))
+                                canManageComment(user, localIssue)
                                   ? handleUpdateDescription
                                   : undefined
                               }
                               onDelete={
-                                (user && ((localIssue.user?.id && String(user.id).toLowerCase() === String(localIssue.user.id).toLowerCase()) || user.isAdmin))
+                                canManageComment(user, localIssue)
                                   ? onDeleteIssue
                                   : undefined
                               }
@@ -466,7 +464,7 @@ export function IssueDetailModal({
                                   showReplies={false}
                                   timelineDepth={entry.depth}
                                   onUpdateComment={
-                                    (user && ((entry.comment.user?.id && String(user.id).toLowerCase() === String(entry.comment.user.id).toLowerCase()) || user.isAdmin))
+                                    canManageComment(user, entry.comment)
                                       ? onUpdateComment
                                       : undefined
                                   }
