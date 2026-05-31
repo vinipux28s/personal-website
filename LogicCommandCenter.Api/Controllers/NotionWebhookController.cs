@@ -50,6 +50,10 @@ public class NotionWebhookController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> ReceiveWebhook([FromBody] NotionWebhookPayload payload)
     {
+        var rawText = payload.GetRawText();
+    
+        // 1. Log the raw payload so you can copy the verification token from your server logs!
+        _logger.LogInformation("RAW NOTION PAYLOAD: {Payload}", rawText);
         if (payload?.Entity == null || string.IsNullOrEmpty(payload.Entity.Id))
         {
             return BadRequest("Invalid payload");
