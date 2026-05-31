@@ -68,8 +68,13 @@ builder.Services.AddAuthentication(options =>
 })
 .AddGitHub(options =>
 {
-    options.ClientId = builder.Configuration["Authentication:GitHub:ClientId"] ?? "mock-github-id";
-    options.ClientSecret = builder.Configuration["Authentication:GitHub:ClientSecret"] ?? "mock-github-secret";
+    options.ClientId = builder.Configuration["Authentication:GitHub:ClientId"] 
+        ?? throw new InvalidOperationException("GitHub ClientId is missing");
+        
+    options.ClientSecret = builder.Configuration["Authentication:GitHub:ClientSecret"] 
+        ?? throw new InvalidOperationException("GitHub ClientSecret is missing");
+
+    options.CallbackPath = new PathString("/api/signin-github");
     options.SignInScheme = "Cookies";
     options.Scope.Add("user:email");
     options.ClaimActions.MapJsonKey("urn:github:avatar_url", "avatar_url");
@@ -116,17 +121,16 @@ builder.Services.AddRateLimiter(options =>
     };
 });
 
-// Configure CORS for React client
+// Configure CORS for React client (Reads from Environment Variables)
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactClient", policy =>
     {
-        policy.WithOrigins(
-                "http://localhost:5173",  // Vite dev server
-                "http://localhost:3000",  // Alternative dev port
-                "http://localhost:3001",  // Another alternative dev port
-                "https://localhost:5173"
-            )
+        // Dynamically pull allowed origins from appsettings/env vars
+        var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() 
+            ?? new[] { "http://localhost:5173", "http://localhost:3000", "https://localhost:5173" };
+
+        policy.WithOrigins(allowedOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();  // Required for SignalR
@@ -181,6 +185,24 @@ builder.Services.AddHostedService<GitHubBackgroundService>();
 builder.Services.AddHostedService<NotionSyncStartupService>();
 
 var app = builder.Build();
+
+// 🚨 APPLY DATABASE MIGRATIONS ON STARTUP 🚨
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        var context = services.GetRequiredService<LogicCommandCenterContext>();
+        // This executes your InitialProductionReset blueprint safely
+        context.Database.Migrate(); 
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "An error occurred while migrating the database.");
+        throw;
+    }
+}
 
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())

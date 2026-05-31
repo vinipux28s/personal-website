@@ -98,6 +98,14 @@ export function IssueDetailModal({
   );
   const canChangeIssueStatus = Boolean(user?.isAdmin);
   const canPinIssue = Boolean(user?.isAdmin);
+    // Inline editing states
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [editTitle, setEditTitle] = useState('');
+  const [assigneeFilter, setAssigneeFilter] = useState('');
+  const [labelFilter, setLabelFilter] = useState('');
+  const [projectFilter, setProjectFilter] = useState('');
+  const modalRef = useRef<HTMLDivElement>(null);
+
   const filteredAssignees = [MAIN_ASSIGNABLE_USER]
     .filter((assignee) => assignee.name.toLowerCase().includes(assigneeFilter.toLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -107,15 +115,6 @@ export function IssueDetailModal({
 
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Inline editing states
-  const [isEditingTitle, setIsEditingTitle] = useState(false);
-  const [editTitle, setEditTitle] = useState('');
-  const [assigneeFilter, setAssigneeFilter] = useState('');
-  const [labelFilter, setLabelFilter] = useState('');
-  const [projectFilter, setProjectFilter] = useState('');
-  const [sidebarTab, setSidebarTab] = useState<'write' | 'preview'>('write');
-  const modalRef = useRef<HTMLDivElement>(null);
 
   // OPTIMISTIC UI: Smart Sync with Parent Prop
   useEffect(() => {
