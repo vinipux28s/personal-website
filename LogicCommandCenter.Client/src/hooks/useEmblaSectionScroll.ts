@@ -15,6 +15,45 @@ type TouchState = {
   lastY: number;
 };
 
+const SCROLLABLE_OVERFLOW_VALUES = new Set(['auto', 'scroll', 'overlay']);
+
+function isScrollableY(element: HTMLElement) {
+  const style = window.getComputedStyle(element);
+  return (
+    SCROLLABLE_OVERFLOW_VALUES.has(style.overflowY) &&
+    element.scrollHeight > element.clientHeight
+  );
+}
+
+function canScrollInDirection(element: HTMLElement, deltaY: number) {
+  if (deltaY > 0) {
+    return element.scrollTop + element.clientHeight < element.scrollHeight - EDGE_THRESHOLD_PX;
+  }
+
+  return element.scrollTop > EDGE_THRESHOLD_PX;
+}
+
+function hasNestedScrollableTarget(
+  scroller: HTMLDivElement,
+  target: EventTarget | null,
+  deltaY: number
+) {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+
+  let current: HTMLElement | null = target;
+  while (current && current !== scroller) {
+    if (isScrollableY(current) && canScrollInDirection(current, deltaY)) {
+      return true;
+    }
+
+    current = current.parentElement;
+  }
+
+  return false;
+}
+
 export function useEmblaSectionScroll({ emblaApi, scrollerRefs }: Options) {
   useEffect(() => {
     if (!emblaApi) {
@@ -47,6 +86,11 @@ export function useEmblaSectionScroll({ emblaApi, scrollerRefs }: Options) {
 
       const handleWheel = (event: WheelEvent) => {
         if (Math.abs(event.deltaY) < Math.abs(event.deltaX)) {
+          return;
+        }
+
+        if (hasNestedScrollableTarget(scroller, event.target, event.deltaY)) {
+          wheelCarry = 0;
           return;
         }
 

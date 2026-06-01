@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, ExternalLink, Github, Play, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -107,10 +108,15 @@ export function ShowcaseDetailModal({
   primaryLinkLabel = 'Open',
 }: ShowcaseDetailModalProps) {
   const [mediaIndex, setMediaIndex] = useState(0);
+  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     setMediaIndex(0);
   }, [item.id]);
+
+  useEffect(() => {
+    setPortalTarget(document.body);
+  }, []);
 
   useEffect(() => {
     const handleEsc = (event: KeyboardEvent) => {
@@ -125,7 +131,11 @@ export function ShowcaseDetailModal({
 
   const primaryLink = item.links?.live ?? item.links?.demo;
 
-  return (
+  if (!portalTarget) {
+    return null;
+  }
+
+  return createPortal(
     <AnimatePresence>
       <motion.div
         initial={{ opacity: 0 }}
@@ -237,6 +247,7 @@ export function ShowcaseDetailModal({
           )}
         </motion.div>
       </motion.div>
-    </AnimatePresence>
+    </AnimatePresence>,
+    portalTarget
   );
 }
