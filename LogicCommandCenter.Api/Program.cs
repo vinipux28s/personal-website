@@ -239,7 +239,6 @@ app.MapGet("/", () => Results.Ok(new
     Endpoints = new
     {
         SystemStatus = "/api/systemstatus",
-        Achievements = "/api/achievements",
         Comments = "/api/comments",
         Notifications = "/api/notifications/stream",
         NotificationsSnapshot = "/api/notifications/snapshot",
