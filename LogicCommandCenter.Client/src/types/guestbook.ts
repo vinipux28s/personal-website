@@ -58,12 +58,12 @@ export interface Comment {
   replies: Comment[];
 }
 
-export const normalizeComment = (comment: Comment): Comment => ({
+export const normalizeComment = (comment: Comment): Comment => comment/*({
   ...comment,
   user: normalizeOwnerAvatar(comment.user),
   assignee: normalizeOwnerAvatar(comment.assignee),
   replies: (comment.replies || []).map(normalizeComment),
-});
+});*/
 
 export const normalizeComments = (comments: Comment[]): Comment[] => comments.map(normalizeComment);
 

@@ -200,8 +200,7 @@ public class CommentsController : ControllerBase
 
         var isAdmin = User.FindFirst("IsAdmin")?.Value == "True";
 
-        // Check permissions: Author or Admin
-        if (comment.UserId != userId && !isAdmin)
+        if (!CanManageComment(comment, userId, isAdmin))
         {
             return Forbid();
         }
@@ -542,8 +541,7 @@ public class CommentsController : ControllerBase
 
         var isAdmin = User.FindFirst("IsAdmin")?.Value == "True";
 
-        // Check permissions: Author or Admin
-        if (comment.UserId != userId && !isAdmin)
+        if (!CanManageComment(comment, userId, isAdmin))
         {
             return Forbid();
         }
@@ -811,6 +809,11 @@ public class CommentsController : ControllerBase
             AvatarUrl = OwnerAssigneeAvatarUrl,
             IsAdmin = true
         };
+    }
+
+    private static bool CanManageComment(Comment comment, Guid userId, bool isAdmin)
+    {
+        return isAdmin || comment.UserId == userId;
     }
 }
 

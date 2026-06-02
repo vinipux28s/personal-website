@@ -39,19 +39,3 @@ export interface SystemStatusResponse {
   system: SystemMetrics;
   timestamp: string;
 }
-
-export interface Achievement {
-  id: number;
-  title: string;
-  category: 'Academic' | 'Tech' | 'Olympiads';
-  year: string;
-  context?: string;
-  impact?: string;
-  featured: boolean;
-}
-
-export interface AchievementsResponse {
-  achievements: Achievement[];
-  totalCount: number;
-  featuredCount: number;
-}

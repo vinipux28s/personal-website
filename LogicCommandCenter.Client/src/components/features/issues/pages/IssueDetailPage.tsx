@@ -39,7 +39,7 @@ import { IssueMarkdown } from '../IssueMarkdown';
 import { LABEL_CONFIG, OWNER_ASSIGNEE, normalizeComments } from '../../../../types/guestbook';
 import type { Comment, CommentLabel, CommentStatus } from '../../../../types/guestbook';
 import '../github-dark-theme.css';
-import { isAdminAuthor } from '../admin-utils';
+import { canManageComment, isAdminAuthor } from '../admin-utils';
 import { OwnerBadge } from '../components/OwnerBadge';
 import { projectsData } from '../../projects/ProjectSlider';
 import { mergeCommentCollection, mergeCommentState } from '../comment-state';
@@ -114,7 +114,7 @@ export function IssueDetailPage() {
 
   const isOpen = issue.status === 'open';
   const issueAuthoredByAdmin = isAdminAuthor(issue);
-  const canManageMetadata = Boolean(user && (user.id === issue.user?.id || user.isAdmin));
+  const canManageMetadata = canManageComment(user, issue);
 
   // ─── Handlers ─────────────────────────────────────────────────────────────
   const handleUpdateTitle = async () => {
@@ -342,12 +342,12 @@ export function IssueDetailPage() {
                           onCancel: () => setEditingBodyCommentId(null),
                         } : undefined}
                         onStartEdit={
-                          (user && (user.id === issue.user?.id || user.isAdmin))
+                          canManageComment(user, issue)
                             ? () => { setEditingBodyCommentId(issue.id); setEditBodyContent(issue.content); }
                             : undefined
                         }
                         onDelete={
-                          (user && (user.id === issue.user?.id || user.isAdmin))
+                          canManageComment(user, issue)
                             ? handleDeleteIssue
                             : undefined
                         }
@@ -375,7 +375,7 @@ export function IssueDetailPage() {
                           comment={reply}
                           onReact={handleReact}
                           onDelete={
-                            (user && (user.id === reply.user?.id || user.isAdmin))
+                            canManageComment(user, reply)
                               ? () => handleDeleteComment(reply.id)
                               : undefined
                           }
@@ -667,7 +667,7 @@ export function IssueDetailPage() {
                 </SidebarSection>
 
                 {/* Actions */}
-                {user && (user.id === issue.user?.id || user.isAdmin) && (
+                {canManageComment(user, issue) && (
                   <div style={{ borderTop: '1px solid var(--borderColor-default)', paddingTop: '16px', marginTop: '16px' }}>
                     <button
                       onClick={handleTogglePin}
