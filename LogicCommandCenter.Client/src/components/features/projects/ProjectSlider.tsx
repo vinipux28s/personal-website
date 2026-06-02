@@ -1,17 +1,100 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
-import { ArrowUpRight, Zap, Database, Brain, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Zap,
+  Database,
+  Brain,
+  ChevronLeft,
+  ChevronRight,
+  Tag,
+  Play,
+  Pause,
+  Globe,
+  Rocket,
+} from 'lucide-react';
+import {
+  SiReact,
+  SiTypescript,
+  SiNextdotjs,
+  SiNodedotjs,
+  SiDotnet,
+  SiPostgresql,
+  SiSqlite,
+  SiPrisma,
+  SiSignal,
+  SiRust,
+  SiTauri,
+  SiDocker,
+  SiGithubactions,
+  SiFastapi,
+  SiKubernetes,
+  SiGooglecloud,
+  SiRedis,
+  SiOpenai,
+} from 'react-icons/si';
+import { TbBrandCSharp, TbBinaryTree2, TbTopologyStar3, TbBrandOauth, TbBrandFramerMotion } from 'react-icons/tb';
+import { PiBracketsCurlyBold, PiBrainBold } from 'react-icons/pi';
 import { ShowcaseDetailModal } from '../showcase/ShowcaseDetailModal';
 import { projectsData, type ProjectData } from './projects-data';
 
 export { projectsData } from './projects-data';
+
+const PROJECT_AUTOSCROLL_STORAGE_KEY = 'lcc-projects-autoscroll';
+type TagIconComponent = React.ComponentType<{ className?: string }>;
 
 const iconMap = {
   zap: Zap,
   database: Database,
   brain: Brain,
 };
+
+const tagIconMap: Record<string, TagIconComponent> = {
+  react: SiReact,
+  typescript: SiTypescript,
+  'next.js': SiNextdotjs,
+  'node.js': SiNodedotjs,
+  'asp.net core': SiDotnet,
+  '.net': SiDotnet,
+  '.net 8': SiDotnet,
+  postgresql: SiPostgresql,
+  sqlite: SiSqlite,
+  prisma: SiPrisma,
+  'ef core': TbBrandCSharp,
+  signalr: SiSignal,
+  sse: TbTopologyStar3,
+  yjs: PiBracketsCurlyBold,
+  crdt: PiBracketsCurlyBold,
+  rust: SiRust,
+  tauri: SiTauri,
+  tiptap: PiBracketsCurlyBold,
+  docker: SiDocker,
+  'github actions': SiGithubactions,
+  oauth: TbBrandOauth,
+  monaco: PiBracketsCurlyBold,
+  fastapi: SiFastapi,
+  kubernetes: SiKubernetes,
+  'cloud run': SiGooglecloud,
+  redis: SiRedis,
+  cqrs: TbBinaryTree2,
+  'ai ide': PiBrainBold,
+  llm: PiBrainBold,
+  groq: PiBrainBold,
+  'computer vision': OpenAiVisionProxyIcon,
+  gamification: Rocket,
+  'local-first': Globe,
+  'framer motion': TbBrandFramerMotion,
+  openai: SiOpenai,
+};
+
+function OpenAiVisionProxyIcon(props: { className?: string }) {
+  return <SiOpenai className={props.className} />;
+}
+
+function getTagIcon(tag: string): TagIconComponent {
+  return tagIconMap[tag.trim().toLowerCase()] ?? Tag;
+}
 
 function useProjectQueryParam() {
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -65,13 +148,7 @@ function ProjectCardEnhanced({
       onClick={onClick}
     >
       <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]">
-        {project.media && project.media.length > 0 && (
-          <div className="mb-4 -mx-2 -mt-2 h-32 overflow-hidden rounded-lg bg-white/5">
-            <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#0070f3]/20 to-[#00c3ff]/10">
-              <span className="text-sm text-gray-500">Preview</span>
-            </div>
-          </div>
-        )}
+        
 
         <div className="absolute inset-0 bg-gradient-to-br from-white/[0.03] to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
 
@@ -105,10 +182,21 @@ function ProjectCardEnhanced({
             )}
           </div>
 
-          {project.metrics && (
-            <div className="rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2">
-              <div className="mb-1 text-xs text-gray-500">Performance</div>
-              <div className="text-sm text-[#0070f3]">{project.metrics}</div>
+          {project.tags && project.tags.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {project.tags.slice(0, 4).map((tag) => {
+                const TagIcon = getTagIcon(tag);
+
+                return (
+                  <span
+                    key={tag}
+                    className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-gray-300"
+                  >
+                    <TagIcon className="h-3.5 w-3.5 shrink-0 text-[#66b3ff]" />
+                    {tag}
+                  </span>
+                );
+              })}
             </div>
           )}
         </div>
@@ -125,6 +213,14 @@ export function ProjectsSection() {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
+  const [isAutoscrollEnabled, setIsAutoscrollEnabled] = useState<boolean>(() => {
+    if (typeof window === 'undefined') {
+      return true;
+    }
+
+    const stored = window.localStorage.getItem(PROJECT_AUTOSCROLL_STORAGE_KEY);
+    return stored !== 'false';
+  });
   const autoplayTimerRef = useRef<NodeJS.Timeout | null>(null);
   const autoplayDirectionRef = useRef<'forward' | 'backward'>('forward');
 
@@ -156,6 +252,11 @@ export function ProjectsSection() {
   const resetAutoplay = useCallback(() => {
     if (autoplayTimerRef.current) {
       clearInterval(autoplayTimerRef.current);
+      autoplayTimerRef.current = null;
+    }
+
+    if (!isAutoscrollEnabled) {
+      return;
     }
 
     autoplayTimerRef.current = setInterval(() => {
@@ -182,7 +283,13 @@ export function ProjectsSection() {
         emblaApi.scrollNext();
       }
     }, 5000);
-  }, [emblaApi]);
+  }, [emblaApi, isAutoscrollEnabled]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(PROJECT_AUTOSCROLL_STORAGE_KEY, String(isAutoscrollEnabled));
+    }
+  }, [isAutoscrollEnabled]);
 
   const scrollPrev = useCallback(() => {
     if (!emblaApi) {
@@ -255,7 +362,16 @@ export function ProjectsSection() {
               />
             ))}
           </div>
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setIsAutoscrollEnabled((current) => !current)}
+              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-300 transition-all hover:bg-white/10 hover:text-white"
+              aria-pressed={isAutoscrollEnabled}
+            >
+              {isAutoscrollEnabled ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+              {isAutoscrollEnabled ? 'Autoscroll On' : 'Autoscroll Off'}
+            </button>
             <button
               type="button"
               onClick={scrollPrev}
