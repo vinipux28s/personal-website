@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace LogicCommandCenter.Api.Migrations
 {
     [DbContext(typeof(LogicCommandCenterContext))]
-    [Migration("20260530202604_InitialCreate")]
+    [Migration("20260531114130_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -81,8 +81,8 @@ namespace LogicCommandCenter.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<Guid?>("AssigneeId")
-                        .HasColumnType("uuid");
+                    b.Property<bool>("AssignedToOwner")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("AuthorEmail")
                         .HasColumnType("text");
@@ -133,8 +133,6 @@ namespace LogicCommandCenter.Api.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("AssigneeId");
 
                     b.HasIndex("ParentId");
 
@@ -298,10 +296,6 @@ namespace LogicCommandCenter.Api.Migrations
 
             modelBuilder.Entity("LogicCommandCenter.Api.Models.Comment", b =>
                 {
-                    b.HasOne("LogicCommandCenter.Api.Models.User", "Assignee")
-                        .WithMany()
-                        .HasForeignKey("AssigneeId");
-
                     b.HasOne("LogicCommandCenter.Api.Models.Comment", "Parent")
                         .WithMany("Replies")
                         .HasForeignKey("ParentId")
@@ -310,8 +304,6 @@ namespace LogicCommandCenter.Api.Migrations
                     b.HasOne("LogicCommandCenter.Api.Models.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId");
-
-                    b.Navigation("Assignee");
 
                     b.Navigation("Parent");
 

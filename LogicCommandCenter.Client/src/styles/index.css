@@ -13,6 +13,20 @@ body {
   background: #0a0a0f;
 }
 
+.section-embla {
+  touch-action: pan-y;
+}
+
+.section-embla__container {
+  will-change: transform;
+}
+
+.section-scroll-root {
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
+}
+
 /* Custom scrollbar styling - dark theme (Webkit/Blink browsers) */
 html::-webkit-scrollbar,
 body::-webkit-scrollbar,

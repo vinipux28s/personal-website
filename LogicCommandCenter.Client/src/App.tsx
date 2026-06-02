@@ -1,4 +1,5 @@
 import { motion } from 'motion/react';
+import useEmblaCarousel from 'embla-carousel-react';
 import { Github, Linkedin, Mail, Code2, Layers, Sparkles, Download, Calendar, Clock, Zap } from 'lucide-react';
 import { Toaster } from 'sonner';
 import { useEffect, useRef, useState } from 'react';
@@ -13,6 +14,7 @@ import { ContactModal } from './components/features/contact/ContactModal';
 import { QuickContactModal } from './components/features/contact/QuickContactModal';
 import { ExperienceEducation } from './components/features/background/ExperienceEducation';
 import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContactGlow';
+import { useEmblaSectionScroll } from './hooks/useEmblaSectionScroll';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker, SiGooglecloud, SiCplusplus, SiPython, SiLinux } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
 
@@ -38,69 +40,71 @@ const tocSections = [
   { id: 'contact', label: 'Contact' },
 ] as const;
 
-const sectionContainerClass = 'container mx-auto w-full max-w-7xl px-4 md:px-6 lg:px-8 xl:pr-20 2xl:pr-24';
+// Keep the primary content centered on the viewport itself, not offset for floating UI.
+const sectionContainerClass = 'mx-auto w-full max-w-[1240px] px-5 sm:px-8 lg:px-9 2xl:px-10';
 
 export default function App() {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isQuickContactOpen, setIsQuickContactOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<(typeof tocSections)[number]['id']>('about');
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const systemStatusRef = useRef<{ toggleSidebar: () => void }>(null);
+  const sectionScrollerRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [emblaRef, emblaApi] = useEmblaCarousel({
+    axis: 'y',
+    watchDrag: false,
+    containScroll: 'keepSnaps',
+    skipSnaps: false,
+  });
 
   const { isGlowing, currentElementIndex, contactElementIds, particles, lightningBolts } = useContactGlow();
 
+  useEmblaSectionScroll({
+    emblaApi,
+    scrollerRefs: sectionScrollerRefs,
+  });
+
   useEffect(() => {
-    const root = scrollContainerRef.current;
-    if (!root) {
+    if (!emblaApi) {
       return;
     }
 
-    const sections = tocSections
-      .map(({ id }) => document.getElementById(id))
-      .filter((section): section is HTMLElement => section !== null);
     const updateActiveSection = () => {
-      const activationLine = root.scrollTop + root.clientHeight * 0.2;
-      let currentSection = sections[0].id as (typeof tocSections)[number]['id'];
-
-      for (const section of sections) {
-        if (section.offsetTop <= activationLine) {
-          currentSection = section.id as (typeof tocSections)[number]['id'];
-          continue;
-        }
-
-        break;
+      const currentSection = tocSections[emblaApi.selectedScrollSnap()];
+      if (currentSection) {
+        setActiveSection(currentSection.id);
       }
-
-      setActiveSection(currentSection);
     };
 
     updateActiveSection();
-    root.addEventListener('scroll', updateActiveSection, { passive: true });
-    window.addEventListener('resize', updateActiveSection);
+    emblaApi.on('select', updateActiveSection);
+    emblaApi.on('reInit', updateActiveSection);
 
     return () => {
-      root.removeEventListener('scroll', updateActiveSection);
-      window.removeEventListener('resize', updateActiveSection);
+      emblaApi.off('select', updateActiveSection);
+      emblaApi.off('reInit', updateActiveSection);
     };
-  }, []);
+  }, [emblaApi]);
 
   const scrollToSection = (sectionId: (typeof tocSections)[number]['id']) => {
-    const section = document.getElementById(sectionId);
-    if (!section) {
+    const sectionIndex = tocSections.findIndex((section) => section.id === sectionId);
+    if (sectionIndex === -1) {
       return;
     }
 
+    sectionScrollerRefs.current[sectionIndex]?.scrollTo({ top: 0, behavior: 'smooth' });
     setActiveSection(sectionId);
-    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  const scrollToContact = () => {
-    scrollToSection('contact');
+    emblaApi?.scrollTo(sectionIndex);
   };
 
   return (
     <AdminProvider>
-      <div ref={scrollContainerRef} className="h-screen overflow-y-scroll snap-y snap-mandatory bg-[#0a0a0f] text-white overflow-x-hidden" style={{ fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif', scrollbarGutter: 'stable' }}>
+      <div
+        className="h-screen overflow-hidden bg-[#0a0a0f] text-white"
+        style={{
+          height: '100svh',
+          fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif',
+        }}
+      >
             {/* Glowing particles for contact animation */}
             <GlowingParticles particles={particles} lightningBolts={lightningBolts} />
         {/* Contact Modal */}
@@ -128,7 +132,7 @@ export default function App() {
         <SystemStatus ref={systemStatusRef} />
 
         {/* Section TOC */}
-        <div className="pointer-events-none fixed right-1 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:right-2">
+        <div className="pointer-events-none fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:right-6">
           <motion.nav
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
@@ -172,8 +176,17 @@ export default function App() {
           </motion.nav>
         </div>
 
+        <div ref={emblaRef} className="section-embla h-full overflow-hidden">
+          <div className="section-embla__container flex h-full touch-pan-y flex-col">
+            <div className="section-embla__slide min-h-0 flex-[0_0_100%]">
+              <div
+                ref={(node) => {
+                  sectionScrollerRefs.current[0] = node;
+                }}
+                className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
+              >
         {/* Hero Section - Compact Bento Grid */}
-        <section id="about" className="relative min-h-screen flex items-center justify-center overflow-hidden border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
+        <section id="about" className="relative min-h-screen flex items-center justify-center overflow-hidden border-b border-white/5 py-16 sm:py-20 md:py-12">
           <ParticleMesh />
 
           <div className={`relative z-10 ${sectionContainerClass}`}>
@@ -409,19 +422,39 @@ export default function App() {
             </div>
           </div>
         </section>
+              </div>
+            </div>
+
+            <div className="section-embla__slide min-h-0 flex-[0_0_100%]">
+              <div
+                ref={(node) => {
+                  sectionScrollerRefs.current[1] = node;
+                }}
+                className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
+              >
 
         {/* Background Section */}
         <section
           id="background"
-          className="relative min-h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden py-16 sm:py-20 md:py-12"
+          className="relative min-h-screen flex items-center justify-center border-b border-white/5 overflow-hidden py-16 sm:py-20 md:py-12"
         >
           <div className={sectionContainerClass}>
             <ExperienceEducation />
           </div>
         </section>
+              </div>
+            </div>
+
+            <div className="section-embla__slide min-h-0 flex-[0_0_100%]">
+              <div
+                ref={(node) => {
+                  sectionScrollerRefs.current[2] = node;
+                }}
+                className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
+              >
 
         {/* Projects Section */}
-        <section id="projects" className="relative min-h-screen flex items-center justify-center border-b border-white/5 snap-start snap-always overflow-hidden py-12 sm:py-16 md:py-10">
+        <section id="projects" className="relative min-h-screen flex items-center justify-center border-b border-white/5 overflow-hidden py-12 sm:py-16 md:py-10">
           <div className={sectionContainerClass}>
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -446,16 +479,36 @@ export default function App() {
             <ProjectsSection />
           </div>
         </section>
+              </div>
+            </div>
+
+            <div className="section-embla__slide min-h-0 flex-[0_0_100%]">
+              <div
+                ref={(node) => {
+                  sectionScrollerRefs.current[3] = node;
+                }}
+                className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
+              >
 
         {/* Achievement Vault Section */}
-        <section id="achievements" className="relative min-h-screen flex items-center border-b border-white/5 snap-start snap-always py-16 sm:py-20 md:py-12">
+        <section id="achievements" className="relative min-h-screen flex items-center border-b border-white/5 py-16 sm:py-20 md:py-12">
           <div className={sectionContainerClass}>
             <AchievementVault />
           </div>
         </section>
+              </div>
+            </div>
+
+            <div className="section-embla__slide min-h-0 flex-[0_0_100%]">
+              <div
+                ref={(node) => {
+                  sectionScrollerRefs.current[4] = node;
+                }}
+                className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
+              >
 
         {/* Footer */}
-        <footer id="contact" className="border-t border-white/5 min-h-screen flex flex-col justify-between snap-start snap-always py-16 sm:py-20 md:py-12">
+        <footer id="contact" className="border-t border-white/5 min-h-screen flex flex-col justify-between py-16 sm:py-20 md:py-12">
           <div className={`${sectionContainerClass} flex-1 flex flex-col justify-between`}>
 
             {/* Feedback Section */}
@@ -612,6 +665,10 @@ export default function App() {
             </div>
           </div>
         </footer>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </AdminProvider>
   );

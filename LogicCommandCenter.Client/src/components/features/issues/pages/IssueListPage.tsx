@@ -31,6 +31,7 @@ import { useAuth } from '../../../../context/AuthContext';
 import { useGuestbookHub } from '../../../../api/guestbookHub';
 import { apiConfig } from '../../../../api/config';
 import { RepoHeader } from '../components/RepoHeader';
+import { OWNER_ASSIGNEE, normalizeComments } from '../../../../types/guestbook';
 import type { CommentStatus, UpdateStatusRequest } from '../../../../types/guestbook';
 import '../github-dark-theme.css';
 
@@ -137,7 +138,7 @@ export function IssueListPage() {
     const loadComments = async () => {
       try {
         const response = await fetch(`${apiConfig.baseUrl}/api/comments`);
-        if (response.ok) setComments(await response.json());
+        if (response.ok) setComments(normalizeComments(await response.json()));
       } catch (error) {
         console.error('Failed to load comments:', error);
       }
@@ -173,6 +174,10 @@ export function IssueListPage() {
     return Array.from(labels).sort();
   };
   const getUniqueProjects = () => Array.from(new Set(comments.flatMap(c => c.projects || []))).sort();
+  const getUniqueAssignees = () =>
+    [OWNER_ASSIGNEE, ...comments.map(c => c.assignee).filter((assignee): assignee is NonNullable<typeof assignee> => Boolean(assignee?.name))]
+      .filter((assignee, index, arr) => arr.findIndex(item => item.name === assignee.name) === index)
+      .sort((a, b) => a.name.localeCompare(b.name));
 
   const generateSearchSuggestions = (query: string) => {
     const suggestions: string[] = [];
@@ -182,11 +187,13 @@ export function IssueListPage() {
       if (key === 'author') getUniqueAuthors().filter(a => a.toLowerCase().includes(value)).slice(0, 5).forEach(a => suggestions.push(`author:${a}`));
       else if (key === 'label') getUniqueLabels().filter(l => l.toLowerCase().includes(value)).slice(0, 5).forEach(l => suggestions.push(`label:${l}`));
       else if (key === 'project') getUniqueProjects().filter(p => p.toLowerCase().includes(value)).slice(0, 5).forEach(p => suggestions.push(`project:${p}`));
+      else if (key === 'assignee') getUniqueAssignees().filter(a => a.name.toLowerCase().includes(value)).slice(0, 5).forEach(a => suggestions.push(`assignee:${a.name}`));
       else if (key === 'is') ['open', 'closed'].filter(s => s.startsWith(value)).forEach(s => suggestions.push(`is:${s}`));
     } else if (lastWord.length > 0) {
       if ('author'.startsWith(lastWord)) suggestions.push('author:');
       if ('label'.startsWith(lastWord)) suggestions.push('label:');
       if ('project'.startsWith(lastWord)) suggestions.push('project:');
+      if ('assignee'.startsWith(lastWord)) suggestions.push('assignee:');
       if ('is'.startsWith(lastWord)) suggestions.push('is:');
     }
     return suggestions.slice(0, 5);
@@ -621,8 +628,7 @@ export function IssueListPage() {
                             <TextInput placeholder="Filter users" block onChange={(e) => setAssigneeFilter(e.target.value)} value={assigneeFilter} size="small" />
                           </div>
                           <ActionList selectionVariant="multiple">
-                            {comments.map(c => c.assignee).filter((a): a is NonNullable<typeof a> => !!a?.name)
-                              .filter((v, i, arr) => arr.findIndex(item => item.name === v.name) === i)
+                            {getUniqueAssignees()
                               .filter(a => a.name.toLowerCase().includes(assigneeFilter.toLowerCase()))
                               .sort((a, b) => a.name.localeCompare(b.name))
                               .map(assignee => (

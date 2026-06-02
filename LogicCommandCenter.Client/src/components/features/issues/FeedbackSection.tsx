@@ -31,6 +31,7 @@ import '@primer/css/dist/markdown.css';
 import './github-dark-theme.css';
 
 import { useState, useRef, useEffect, useCallback, createContext, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
 import { MessageSquare, Pin, CircleDot, CheckCircle2 } from 'lucide-react';
@@ -39,6 +40,7 @@ import { useAuth } from '../../../context/AuthContext';
 
 import { IssueDetailModal } from './IssueDetailModal';
 import { MarkdownEditor } from './MarkdownEditor';
+import { OWNER_ASSIGNEE, normalizeComments } from '../../../types/guestbook';
 import type { Comment, CreateCommentRequest, AddReactionRequest, UpdateCommentRequest, UpdateStatusRequest, CommentStatus, CommentLabel } from '../../../types/guestbook';
 import { useGuestbookHub } from '../../../api/guestbookHub';
 import { isAdminAuthor } from './admin-utils';
@@ -174,14 +176,7 @@ const mergeNestedComment = (comments: Comment[], updatedComment: Comment): Comme
   });
 
 type AssignableUserLike = Pick<Comment['user'], 'id' | 'name' | 'avatarUrl' | 'isAdmin'>;
-const MAIN_ASSIGNABLE_USER: NonNullable<Comment['assignee']> = {
-  id: 'cb562508-d7b9-4e82-ae35-6bb73e15791d',
-  name: 'vinipux28',
-  avatarUrl: 'https://avatars.githubusercontent.com/u/180724887?v=4',
-  isAdmin: true,
-};
-
-const collectAvailableAssignees = (_comments: Comment[], _currentUser?: AssignableUserLike) => [MAIN_ASSIGNABLE_USER];
+const collectAvailableAssignees = (_comments: Comment[], _currentUser?: AssignableUserLike) => [OWNER_ASSIGNEE];
 
 export function FeedbackSection() {
   const { isAdmin } = useAdmin();
@@ -233,6 +228,7 @@ export function FeedbackSection() {
   const [visibleCount, setVisibleCount] = useState(20);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement>(null);
+  const [isMobileViewport, setIsMobileViewport] = useState(() => window.innerWidth <= 767);
 
   const sectionRef = useRef<HTMLDivElement>(null);
 
@@ -398,7 +394,7 @@ export function FeedbackSection() {
         const response = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
         if (response.ok) {
           const data = await response.json();
-          setComments(data);
+          setComments(normalizeComments(data));
         }
       } catch (error) {
         console.error('Failed to load comments:', error);
@@ -409,6 +405,12 @@ export function FeedbackSection() {
   }, [setComments, isAdmin]);
 
   // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleResize = () => setIsMobileViewport(window.innerWidth <= 767);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (sectionRef.current && !sectionRef.current.contains(event.target as Node)) {
@@ -627,7 +629,7 @@ export function FeedbackSection() {
       const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
       if (commentsResponse.ok) {
         const data = await commentsResponse.json();
-        setComments(data);
+        setComments(normalizeComments(data));
       }
     } catch (error: any) {
       console.error('Failed to update status:', error);
@@ -822,7 +824,7 @@ export function FeedbackSection() {
       const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
       if (commentsResponse.ok) {
         const data = await commentsResponse.json();
-        setComments(data);
+        setComments(normalizeComments(data));
       }
 
       setSelectedIssues(new Set());
@@ -862,7 +864,7 @@ export function FeedbackSection() {
       const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
       if (commentsResponse.ok) {
         const data = await commentsResponse.json();
-        setComments(data);
+        setComments(normalizeComments(data));
       }
 
       toast.success(`Labels ${action === 'add' ? 'added to' : 'removed from'} ${issueIds.length} issues`);
@@ -892,7 +894,7 @@ export function FeedbackSection() {
       const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
       if (commentsResponse.ok) {
         const data = await commentsResponse.json();
-        setComments(data);
+        setComments(normalizeComments(data));
       }
 
       toast.success(`Assignee updated for ${issueIds.length} issues`);
@@ -930,7 +932,7 @@ export function FeedbackSection() {
       const commentsResponse = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
       if (commentsResponse.ok) {
         const data = await commentsResponse.json();
-        setComments(data);
+        setComments(normalizeComments(data));
       }
 
       toast.success(`Project added to ${issueIds.length} issues`);
@@ -998,10 +1000,10 @@ export function FeedbackSection() {
           .slice(0, 5)
           .forEach(p => suggestions.push(`project:${p}`));
       } else if (key === 'assignee') {
-        comments
+        [OWNER_ASSIGNEE.name, ...comments
           .map((comment) => comment.assignee?.name)
           .filter((name): name is string => Boolean(name))
-          .filter((name, index, all) => all.indexOf(name) === index)
+          .filter((name, index, all) => all.indexOf(name) === index)]
           .filter((name) => name.toLowerCase().includes(value))
           .slice(0, 5)
           .forEach((name) => suggestions.push(`assignee:${name}`));
@@ -1147,7 +1149,7 @@ export function FeedbackSection() {
         viewport={{ once: true }}
         className="mb-4"
       >
-        <div className="flex items-center gap-4 mb-2">
+        <div className="feedback-mobile-heading flex items-center gap-4 mb-2">
           <h2 className="text-white text-3xl md:text-4xl font-bold">
             Feedback
           </h2>
@@ -1295,11 +1297,11 @@ export function FeedbackSection() {
                               {selectedAssigneeId ? (
                                 <div className="flex items-center gap-2">
                                   <Avatar 
-                                    src={selectedAssigneeId === MAIN_ASSIGNABLE_USER.id ? MAIN_ASSIGNABLE_USER.avatarUrl : ''} 
+                                    src={selectedAssigneeId === OWNER_ASSIGNEE.id ? OWNER_ASSIGNEE.avatarUrl : ''} 
                                     size={20} 
                                   />
                                   <Text sx={{ fontSize: '14px', color: '#e6edf3' }}>
-                                    {selectedAssigneeId === MAIN_ASSIGNABLE_USER.id ? MAIN_ASSIGNABLE_USER.name : 'Selected User'}
+                                    {selectedAssigneeId === OWNER_ASSIGNEE.id ? OWNER_ASSIGNEE.name : 'Selected User'}
                                   </Text>
                                 </div>
                               ) : (
@@ -1405,7 +1407,7 @@ export function FeedbackSection() {
           </AnimatePresence>}
 
           {/* Login/Avatar - Inside Primer for proper button styling */}
-          <div className="flex items-center justify-end mb-4">
+          <div className="feedback-mobile-auth-row flex items-center justify-end mb-4">
             {!user ? (
               <Button variant="default" size="small" onClick={() => login('github')}>
                 <MarkGithubIcon size={16} />
@@ -1461,11 +1463,11 @@ export function FeedbackSection() {
           </div>
 
           {/* Issues Container - GitHub Style */}
-          <div className="flex flex-col" style={{ height: '600px', maxHeight: '70vh' }}>
+          <div className="feedback-issues-shell flex flex-col min-h-0">
             {/* GitHub-Style Search Bar - Outside the bordered table like real GitHub */}
-            <div style={{ padding: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <div className="feedback-mobile-searchbar" style={{ padding: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
               {/* Search Input */}
-              <div className="flex-1 relative">
+              <div className="feedback-mobile-search-input flex-1 relative">
                 <TextInput
                   ref={searchInputRef}
                   leadingVisual={SearchIcon}
@@ -1574,6 +1576,7 @@ export function FeedbackSection() {
               {/* Right: New Issue Button */}
               <Button
                 variant="primary"
+                className="feedback-mobile-search-cta"
                 onClick={() => {
                   setReplyingTo(null);
                   setTitle('');
@@ -1601,16 +1604,19 @@ export function FeedbackSection() {
             </div>
 
             {/* Bordered Issue Table - starts with filter header like GitHub */}
-            <div style={{ borderRadius: '6px', overflow: 'hidden', border: '1px solid #30363d', backgroundColor: '#0d1117', display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0 }}>
+            <div className="feedback-issues-frame" style={{ borderRadius: '6px', overflow: 'visible', border: '1px solid #30363d', backgroundColor: '#0d1117', display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0 }}>
 
             {/* Filter Toolbar - GitHub Grey Header */}
             <div
+              className="feedback-mobile-toolbar"
               style={{
                 padding: '12px 16px',
                 display: 'flex',
                 alignItems: 'center',
                 backgroundColor: '#161b22',
                 borderBottom: '1px solid #30363d',
+                position: 'relative',
+                zIndex: 5,
               }}
             >
               {/* Selection Checkbox */}
@@ -1648,7 +1654,7 @@ export function FeedbackSection() {
                   </div>
                 </div>
               ) : (
-                <div className="flex-1 min-w-0">
+                <div className="feedback-mobile-toolbar-main flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     {/* Status Tabs */}
                     <div className="flex items-center gap-4">
@@ -1691,7 +1697,7 @@ export function FeedbackSection() {
                     </div>
 
                     {/* Filter Dropdowns */}
-                    <div className="flex items-center gap-4 text-sm text-[#7d8590]">
+                    <div className="feedback-mobile-filters flex items-center gap-4 text-sm text-[#7d8590]">
                       {/* Author */}
                       <div className="relative">
                           <ActionMenu>
@@ -1702,7 +1708,7 @@ export function FeedbackSection() {
                               Author
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay width="medium">
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <div className="flex flex-col">
                                 <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
                                   <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by author</div>
@@ -1761,7 +1767,7 @@ export function FeedbackSection() {
                               Label
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay width="medium">
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <div className="flex flex-col">
                                 <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
                                   <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by label</div>
@@ -1823,7 +1829,7 @@ export function FeedbackSection() {
                               Projects
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay width="medium">
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <div className="flex flex-col">
                                 <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
                                   <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by project</div>
@@ -1879,7 +1885,7 @@ export function FeedbackSection() {
                               Assignee
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay width="medium">
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <div className="flex flex-col">
                                 <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
                                   <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by who's assigned</div>
@@ -1893,40 +1899,28 @@ export function FeedbackSection() {
                                   />
                                 </div>
                                 <ActionList selectionVariant="multiple">
-                                  <ActionList.Item
-                                    selected={parsedQuery.assignees?.includes('@me')}
-                                    onSelect={() => {
-                                      // Handle @me logic or simplfy
-                                      // omitting for brevity of change but mimicking structure
-                                    }}
-                                  >
-                                    <ActionList.LeadingVisual>
-                                      <Avatar src={user?.avatarUrl || `https://ui-avatars.com/api/?name=Me&background=random`} alt="@me" />
-                                    </ActionList.LeadingVisual>
-                                    Assigned to you
-                                  </ActionList.Item>
-                                  <ActionList.Divider />
-                                  {comments
+                                  {[OWNER_ASSIGNEE.name, ...comments
                                     .map((c) => c.assignee?.name)
                                     .filter(Boolean)
-                                    .filter((v, i, a) => a.indexOf(v) === i)
+                                    .filter((v, i, a) => a.indexOf(v) === i)]
                                     .filter((name) => (name as string).toLowerCase().includes(assigneeFilter.toLowerCase()))
                                     .sort()
                                     .length === 0 ? (
                                     <ActionList.Item disabled>No assignees found</ActionList.Item>
                                   ) : (
-                                    comments
+                                    [OWNER_ASSIGNEE, ...comments
                                       .map((c) => c.assignee)
-                                      .filter(a => a?.name)
-                                      .filter((v, i, a) => a.findIndex(item => item?.name === v?.name) === i) // Uniq by name
-                                      .filter((assignee) => assignee!.name.toLowerCase().includes(assigneeFilter.toLowerCase()))
-                                      .sort((a, b) => a!.name.localeCompare(b!.name))
+                                      .filter((assignee): assignee is NonNullable<typeof assignee> => Boolean(assignee?.name))
+                                      .filter((v, i, a) => a.findIndex(item => item.name === v.name) === i)]
+                                      .filter((assignee, index, list) => list.findIndex(item => item.name === assignee.name) === index)
+                                      .filter((assignee) => assignee.name.toLowerCase().includes(assigneeFilter.toLowerCase()))
+                                      .sort((a, b) => a.name.localeCompare(b.name))
                                       .map((assignee) => (
                                         <ActionList.Item
-                                          key={assignee!.name}
-                                          selected={parsedQuery.assignees?.includes(assignee!.name)}
+                                          key={assignee.name}
+                                          selected={parsedQuery.assignees?.includes(assignee.name)}
                                           onSelect={() => {
-                                            const assigneeName = assignee!.name;
+                                            const assigneeName = assignee.name;
                                             const hasAssignee = parsedQuery.assignees?.includes(assigneeName);
                                             if (hasAssignee) {
                                               const newAssignees = (parsedQuery.assignees || []).filter((a) => a !== assigneeName);
@@ -1937,9 +1931,9 @@ export function FeedbackSection() {
                                           }}
                                         >
                                           <ActionList.LeadingVisual>
-                                            <Avatar src={assignee?.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(assignee!.name)}&background=random`} alt={assignee!.name} />
+                                            <Avatar src={assignee.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(assignee.name)}&background=random`} alt={assignee.name} />
                                           </ActionList.LeadingVisual>
-                                          {assignee!.name}
+                                          {assignee.name}
                                         </ActionList.Item>
                                       ))
                                   )}
@@ -1960,7 +1954,7 @@ export function FeedbackSection() {
                               Sort
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
-                            <ActionMenu.Overlay width="medium">
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <ActionList>
                                 <ActionList.Item selected={sortBy === 'created' && sortOrder === 'desc'} onSelect={() => { setSortBy('created'); setSortOrder('desc'); }}>
                                   Newest
@@ -2008,7 +2002,7 @@ export function FeedbackSection() {
             )}
 
             {/* Scrollable Content Area */}
-            <div className="flex-1 overflow-y-auto">
+            <div className="feedback-issues-scroll flex-1 overflow-y-auto">
               {filteredComments.length === 0 ? (
                 /* No Results View - GitHub Style */
                 <div className="py-16 px-8 text-center" style={{ backgroundColor: 'var(--bgColor-canvas-default)' }}>
@@ -2135,17 +2129,17 @@ function CreateIssueModal({
   const [labelFilter, setLabelFilter] = useState('');
   const [projectFilter, setProjectFilter] = useState('');
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
-  const selectedAssignee = selectedAssigneeId === MAIN_ASSIGNABLE_USER.id ? MAIN_ASSIGNABLE_USER : undefined;
-  const availableAssignees = [MAIN_ASSIGNABLE_USER].filter((assignee) =>
+  const selectedAssignee = selectedAssigneeId === OWNER_ASSIGNEE.id ? OWNER_ASSIGNEE : undefined;
+  const availableAssignees = [OWNER_ASSIGNEE].filter((assignee) =>
     assignee.name.toLowerCase().includes(assigneeFilter.toLowerCase())
   );
   const availableProjects = projectsData.filter((project) =>
     project.title.toLowerCase().includes(projectFilter.toLowerCase())
   );
 
-  return (
+  return createPortal(
     <AnimatePresence>
       <div className="fixed inset-0 z-[100]">
         <div
@@ -2434,6 +2428,8 @@ function CreateIssueModal({
         </div>
       </div>
     </AnimatePresence>
+    ,
+    document.body
   );
 }
 
@@ -2508,7 +2504,7 @@ function CommentCard({
           if (!isSelected) e.currentTarget.style.backgroundColor = '#0d1117';
       }}
     >
-      <div className="flex gap-4 px-4 py-[12px] items-start">
+      <div className="feedback-mobile-card-row flex gap-4 px-4 py-[12px] items-start">
         {/* Checkbox */}
         <div className="flex-shrink-0 h-[22px] flex items-center">
           <input
@@ -2543,7 +2539,7 @@ function CommentCard({
             
             <button
               onClick={() => onClick(comment)}
-              className="bg-transparent border-none cursor-pointer p-0 text-left text-[16px] font-semibold text-[#e6edf3] transition-colors hover:text-[#58a6ff] leading-snug break-words"
+              className="feedback-mobile-card-title bg-transparent border-none cursor-pointer p-0 text-left text-[16px] font-semibold text-[#e6edf3] transition-colors hover:text-[#58a6ff] leading-snug break-words"
               style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' }}
             >
               {getDisplayTitle()}
@@ -2575,8 +2571,8 @@ function CommentCard({
           </div>
 
           {/* Metadata */}
-          <div className="flex items-center justify-between flex-wrap mt-1">
-            <div className="flex items-center gap-1.5 text-[12px] text-[#7d8590]">
+          <div className="feedback-mobile-meta flex items-center justify-between flex-wrap mt-1">
+            <div className="feedback-mobile-meta-main flex items-center gap-1.5 text-[12px] text-[#7d8590]">
               <span>#{comment.id}</span>
               <span>opened {formatDate(comment.createdAt)} by</span>
               <span className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
@@ -2592,7 +2588,7 @@ function CommentCard({
             </div>
 
             {/* Comment Count & Reactions */}
-            <div className="flex items-center gap-3 flex-shrink-0 text-[12px] text-[#7d8590]">
+            <div className="feedback-mobile-meta-side flex items-center gap-3 flex-shrink-0 text-[12px] text-[#7d8590]">
               {comment.reactions && comment.reactions.length > 0 && (
                 <div className="flex items-center gap-1.5">
                    <div className="flex -space-x-1">

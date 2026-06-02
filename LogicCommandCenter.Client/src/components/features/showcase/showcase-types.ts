@@ -1,4 +1,4 @@
-export type ShowcaseMediaType = 'image' | 'video';
+export type ShowcaseMediaType = 'image' | 'video' | 'pdf';
 
 export interface ShowcaseMedia {
   id: string;

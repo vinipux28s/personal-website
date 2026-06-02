@@ -3,7 +3,7 @@
  * Pixel-perfect recreation of GitHub's /issues/:id page
  * Features: timeline, comments, sidebar, markdown, reactions, status actions
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import {
@@ -36,10 +36,10 @@ import { apiConfig } from '../../../../api/config';
 import { RepoHeader } from '../components/RepoHeader';
 import { MarkdownEditor } from '../MarkdownEditor';
 import { IssueMarkdown } from '../IssueMarkdown';
-import { LABEL_CONFIG } from '../../../../types/guestbook';
+import { LABEL_CONFIG, OWNER_ASSIGNEE, normalizeComments } from '../../../../types/guestbook';
 import type { Comment, CommentLabel, CommentStatus } from '../../../../types/guestbook';
 import '../github-dark-theme.css';
-import { isAdminAuthor } from '../admin-utils';
+import { canManageComment, isAdminAuthor } from '../admin-utils';
 import { OwnerBadge } from '../components/OwnerBadge';
 import { projectsData } from '../../projects/ProjectSlider';
 import { mergeCommentCollection, mergeCommentState } from '../comment-state';
@@ -79,7 +79,7 @@ export function IssueDetailPage() {
     const loadComments = async () => {
       try {
         const response = await fetch(`${apiConfig.baseUrl}/api/comments`);
-        if (response.ok) setComments(await response.json());
+        if (response.ok) setComments(normalizeComments(await response.json()));
       } catch (error) {
         console.error('Failed to load:', error);
       }
@@ -114,7 +114,7 @@ export function IssueDetailPage() {
 
   const isOpen = issue.status === 'open';
   const issueAuthoredByAdmin = isAdminAuthor(issue);
-  const canManageMetadata = Boolean(user && (user.id === issue.user?.id || user.isAdmin));
+  const canManageMetadata = canManageComment(user, issue);
 
   // ─── Handlers ─────────────────────────────────────────────────────────────
   const handleUpdateTitle = async () => {
@@ -236,7 +236,7 @@ export function IssueDetailPage() {
       const response = await fetch(`${apiConfig.baseUrl}/api/comments/${issue.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify({ title: issue.title, content: issue.content, labels: issue.labels, projects: issue.projects, assigneeId: assigneeId ?? null }),
+        body: JSON.stringify({ title: issue.title, content: issue.content, labels: issue.labels, projects: issue.projects, assigneeId: assigneeId ?? null, clearAssignee: assigneeId === undefined }),
       });
       if (!response.ok) throw new Error('Failed');
       applyMergedIssue(await response.json());
@@ -264,7 +264,7 @@ export function IssueDetailPage() {
           <RepoHeader activeTab="issues" issueCount={openCount} />
 
           {/* Content */}
-          <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px 32px' }}>
+          <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px clamp(16px, 3vw, 32px)' }}>
 
             {/* ─── Issue Title ────────────────────────────────────────── */}
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '8px' }}>
@@ -316,7 +316,7 @@ export function IssueDetailPage() {
             </div>
 
             {/* ─── Two Column Layout ─────────────────────────────────── */}
-            <div style={{ display: 'flex', gap: '24px' }}>
+            <div className="feedback-mobile-modal-body" style={{ display: 'flex', gap: '24px' }}>
               {/* Left Column: Timeline */}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Timeline>
@@ -342,12 +342,12 @@ export function IssueDetailPage() {
                           onCancel: () => setEditingBodyCommentId(null),
                         } : undefined}
                         onStartEdit={
-                          (user && (user.id === issue.user?.id || user.isAdmin))
+                          canManageComment(user, issue)
                             ? () => { setEditingBodyCommentId(issue.id); setEditBodyContent(issue.content); }
                             : undefined
                         }
                         onDelete={
-                          (user && (user.id === issue.user?.id || user.isAdmin))
+                          canManageComment(user, issue)
                             ? handleDeleteIssue
                             : undefined
                         }
@@ -375,7 +375,7 @@ export function IssueDetailPage() {
                           comment={reply}
                           onReact={handleReact}
                           onDelete={
-                            (user && (user.id === reply.user?.id || user.isAdmin))
+                            canManageComment(user, reply)
                               ? () => handleDeleteComment(reply.id)
                               : undefined
                           }
@@ -522,10 +522,10 @@ export function IssueDetailPage() {
                       </div>
                       <ActionList selectionVariant="multiple">
                         <ActionList.Item onSelect={() => handleUpdateAssignee(undefined)}>Clear assignees</ActionList.Item>
-                        {user && user.name.toLowerCase().includes(assigneeFilter.toLowerCase()) && (
-                          <ActionList.Item selected={issue.assignee?.id === user.id} onSelect={() => handleUpdateAssignee(user.id)}>
-                            <ActionList.LeadingVisual><Avatar src={user.avatarUrl} size={20} /></ActionList.LeadingVisual>
-                            {user.name}
+                        {OWNER_ASSIGNEE.name.toLowerCase().includes(assigneeFilter.toLowerCase()) && (
+                          <ActionList.Item selected={issue.assignee?.id === OWNER_ASSIGNEE.id} onSelect={() => handleUpdateAssignee(OWNER_ASSIGNEE.id)}>
+                            <ActionList.LeadingVisual><Avatar src={OWNER_ASSIGNEE.avatarUrl} size={20} /></ActionList.LeadingVisual>
+                            {OWNER_ASSIGNEE.name}
                           </ActionList.Item>
                         )}
                       </ActionList>
@@ -540,7 +540,7 @@ export function IssueDetailPage() {
                     <span style={{ fontSize: '12px', color: 'var(--fgColor-muted)' }}>
                       No one—
                       <button
-                        onClick={() => user && handleUpdateAssignee(user.id)}
+                        onClick={() => handleUpdateAssignee(OWNER_ASSIGNEE.id)}
                         style={{ background: 'none', border: 'none', color: 'var(--fgColor-muted)', cursor: 'pointer', fontSize: '12px', padding: 0 }}
                         onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--fgColor-accent)'; }}
                         onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--fgColor-muted)'; }}
@@ -667,7 +667,7 @@ export function IssueDetailPage() {
                 </SidebarSection>
 
                 {/* Actions */}
-                {user && (user.id === issue.user?.id || user.isAdmin) && (
+                {canManageComment(user, issue) && (
                   <div style={{ borderTop: '1px solid var(--borderColor-default)', paddingTop: '16px', marginTop: '16px' }}>
                     <button
                       onClick={handleTogglePin}
@@ -730,8 +730,29 @@ interface CommentCardProps {
 
 function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, onDelete, onTogglePin, isPinned }: CommentCardProps) {
   const [showReactionPicker, setShowReactionPicker] = useState(false);
+  const reactionPickerRef = useRef<HTMLDivElement>(null);
   const createdAt = formatDistanceToNow(new Date(comment.createdAt), { addSuffix: true });
   const authoredByAdmin = isAdminAuthor(comment);
+
+  useEffect(() => {
+    if (!showReactionPicker) {
+      return;
+    }
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      if (reactionPickerRef.current && !reactionPickerRef.current.contains(event.target as Node)) {
+        setShowReactionPicker(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+    };
+  }, [showReactionPicker]);
 
   return (
     <div style={{
@@ -739,7 +760,7 @@ function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, on
       overflow: 'hidden', backgroundColor: 'var(--bgColor-canvas-default)',
     }}>
       {/* Header */}
-      <div style={{
+      <div className="feedback-mobile-comment-header" style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '8px 16px',
         backgroundColor: 'var(--bgColor-canvas-subtle)',
@@ -843,7 +864,7 @@ function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, on
           })()}
 
           {/* Add reaction button */}
-          <div style={{ position: 'relative' }}>
+          <div ref={reactionPickerRef} style={{ position: 'relative' }}>
             <button
               onClick={() => setShowReactionPicker(!showReactionPicker)}
               style={{
@@ -859,12 +880,7 @@ function CommentCard({ comment, isOriginalPost, onReact, onEdit, onStartEdit, on
               <SmileyIcon size={14} />
             </button>
             {showReactionPicker && (
-              <div style={{
-                position: 'absolute', bottom: '100%', left: 0, marginBottom: '4px',
-                display: 'flex', gap: '2px', padding: '4px 8px',
-                backgroundColor: 'var(--bgColor-canvas-subtle)', border: '1px solid var(--borderColor-default)',
-                borderRadius: '6px', boxShadow: '0 4px 12px rgba(0,0,0,0.4)', zIndex: 10,
-              }}>
+              <div className="feedback-comment-reaction-picker">
                 {REACTION_EMOJIS.map(emoji => (
                   <button
                     key={emoji}

@@ -310,3 +310,193 @@
 .github-issues-app .primer-wrapper .markdown-body img {
   border-radius: 1rem;
 }
+
+.feedback-issues-shell {
+  height: min(70vh, 600px);
+  max-height: 70vh;
+}
+
+.feedback-issues-frame {
+  overflow: visible;
+}
+
+.feedback-issues-scroll {
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
+}
+
+.feedback-comment-reaction-picker {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  display: grid;
+  width: 16rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+  border: 1px solid var(--borderColor-default);
+  border-radius: 0.9rem;
+  padding: 0.6rem;
+  background: var(--bgColor-canvas-overlay);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+  z-index: 70;
+}
+
+@media (max-width: 767px) {
+  .feedback-issues-shell {
+    height: min(75vh, 720px);
+    max-height: 75vh;
+  }
+
+  .feedback-mobile-heading {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .feedback-mobile-auth-row {
+    justify-content: flex-start;
+  }
+
+  .feedback-mobile-searchbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .feedback-mobile-searchbar > .feedback-mobile-search-input {
+    width: 100%;
+  }
+
+  .feedback-mobile-searchbar > .feedback-mobile-search-cta {
+    width: 100%;
+  }
+
+  .feedback-mobile-toolbar {
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .feedback-mobile-toolbar-main {
+    width: 100%;
+  }
+
+  .feedback-mobile-toolbar-main > div {
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    justify-content: flex-start;
+  }
+
+  .feedback-mobile-filters {
+    width: 100%;
+    flex-wrap: wrap;
+    overflow: visible;
+    padding-bottom: 0.25rem;
+    gap: 0.5rem;
+  }
+
+  .feedback-mobile-filters > .relative {
+    flex: 0 0 auto;
+  }
+
+  .feedback-mobile-card-row {
+    gap: 0.75rem;
+    padding: 0.85rem 0.85rem 1rem;
+  }
+
+  .feedback-mobile-card-title {
+    font-size: 15px;
+  }
+
+  .feedback-mobile-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+
+  .feedback-mobile-meta-main {
+    flex-wrap: wrap;
+  }
+
+  .feedback-mobile-meta-side {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .feedback-mobile-modal-scroll {
+    align-items: stretch;
+    padding: 0;
+  }
+
+  .feedback-modal-card {
+    max-height: 100vh;
+    border-radius: 0;
+  }
+
+  .feedback-modal-header {
+    padding: 1rem 1rem 0;
+  }
+
+  .feedback-mobile-modal-body {
+    flex-direction: column;
+  }
+
+  .feedback-mobile-timeline-column {
+    max-width: 100%;
+    border-right: 0;
+    border-bottom: 1px solid #30363d;
+    padding: 1rem;
+  }
+
+  .feedback-mobile-sidebar-column {
+    width: 100%;
+    padding: 1rem;
+  }
+
+  .feedback-mobile-timeline-gutter {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .feedback-mobile-timeline-line {
+    left: 19px;
+  }
+
+  .feedback-mobile-comment {
+    margin-left: 0 !important;
+  }
+
+  .feedback-mobile-comment-header {
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .feedback-mobile-comment-header > div:first-child {
+    flex-wrap: wrap;
+  }
+
+  .feedback-mobile-comment-composer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .feedback-mobile-comment-composer-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  /* Use a bottom sheet on touch-sized viewports so the picker stays reachable. */
+  .feedback-comment-reaction-picker {
+    position: fixed;
+    left: 1rem;
+    right: 1rem;
+    top: auto;
+    bottom: 1rem;
+    width: auto;
+    border-radius: 1.25rem;
+    padding: 0.85rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: rgba(15, 18, 28, 0.98);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    z-index: 120;
+  }
+}

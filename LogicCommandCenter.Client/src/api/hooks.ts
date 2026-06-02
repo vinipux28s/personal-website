@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { apiConfig, apiFetch } from './config';
-import type { SystemStatusResponse, AchievementsResponse, GtdMetrics, GymStatus } from '../types/api';
+import type { SystemStatusResponse, GtdMetrics, GymStatus } from '../types/api';
 
 // Default fallback data for when API is unavailable
 const defaultSystemStatus: SystemStatusResponse = {
@@ -137,43 +137,6 @@ export function useGymStatus(): UseGymStatusResult {
 
     fetchGym();
   }, []);
-
-  return { data, loading, error };
-}
-
-interface UseAchievementsResult {
-  data: AchievementsResponse | null;
-  loading: boolean;
-  error: Error | null;
-}
-
-/**
- * Hook to fetch achievements from the backend API
- */
-export function useAchievements(featuredOnly = false): UseAchievementsResult {
-  const [data, setData] = useState<AchievementsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  useEffect(() => {
-    const fetchAchievements = async () => {
-      try {
-        const endpoint = featuredOnly
-          ? apiConfig.endpoints.featuredAchievements
-          : apiConfig.endpoints.achievements;
-        const response = await apiFetch<AchievementsResponse>(endpoint);
-        setData(response);
-        setError(null);
-      } catch (err) {
-        console.warn('Failed to fetch achievements:', err);
-        setError(err instanceof Error ? err : new Error('Unknown error'));
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchAchievements();
-  }, [featuredOnly]);
 
   return { data, loading, error };
 }
