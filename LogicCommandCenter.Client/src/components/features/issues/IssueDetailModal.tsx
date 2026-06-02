@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { formatDistanceToNow } from 'date-fns';
 import { OWNER_ASSIGNEE } from '../../../types/guestbook';
@@ -271,7 +272,7 @@ export function IssueDetailModal({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const isOpenStatus = localIssue.status === 'open';
   const createdDate = new Date(localIssue.createdAt);
@@ -281,7 +282,7 @@ export function IssueDetailModal({
     ...(localIssue.timelineEvents || []),
   ].sort((a, b) => new Date('createdAt' in a ? a.createdAt : a.comment.createdAt).getTime() - new Date('createdAt' in b ? b.createdAt : b.comment.createdAt).getTime());
 
-  return (
+  return createPortal(
     <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
       <BaseStyles>
         <div className="primer-wrapper github-issues-app feedback-ui">
@@ -825,6 +826,8 @@ export function IssueDetailModal({
         </div>
       </BaseStyles>
     </ThemeProvider>
+    ,
+    document.body
   );
 }
 
@@ -1095,8 +1098,9 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
 
   const hasReplies = showReplies && localComment.replies && localComment.replies.length > 0;
   const REACTION_EMOJIS = ['👍', '👎', '😄', '🎉', '😕', '❤️', '🚀', '👀'];
-  const canDelete = Boolean(currentUserId && ((localComment.user?.id && String(currentUserId).toLowerCase() === String(localComment.user.id).toLowerCase()) || user?.isAdmin));
-  const canEditComment = Boolean(onUpdateComment && currentUserId && ((localComment.user?.id && String(currentUserId).toLowerCase() === String(localComment.user.id).toLowerCase()) || user?.isAdmin));
+  const currentUser = currentUserId ? { id: currentUserId, isAdmin: user?.isAdmin } : undefined;
+  const canDelete = canManageComment(currentUser, localComment);
+  const canEditComment = Boolean(onUpdateComment && canManageComment(currentUser, localComment));
   const hasMenuActions = Boolean(onReply || onEdit || canEditComment || (canDelete && (onDelete || onDeleteComment)));
 
   const handleDelete = () => {

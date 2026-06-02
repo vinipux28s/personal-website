@@ -31,6 +31,7 @@ import '@primer/css/dist/markdown.css';
 import './github-dark-theme.css';
 
 import { useState, useRef, useEffect, useCallback, createContext, useContext } from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
 import { MessageSquare, Pin, CircleDot, CheckCircle2 } from 'lucide-react';
@@ -2128,7 +2129,7 @@ function CreateIssueModal({
   const [labelFilter, setLabelFilter] = useState('');
   const [projectFilter, setProjectFilter] = useState('');
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const selectedAssignee = selectedAssigneeId === OWNER_ASSIGNEE.id ? OWNER_ASSIGNEE : undefined;
   const availableAssignees = [OWNER_ASSIGNEE].filter((assignee) =>
@@ -2138,7 +2139,7 @@ function CreateIssueModal({
     project.title.toLowerCase().includes(projectFilter.toLowerCase())
   );
 
-  return (
+  return createPortal(
     <AnimatePresence>
       <div className="fixed inset-0 z-[100]">
         <div
@@ -2427,6 +2428,8 @@ function CreateIssueModal({
         </div>
       </div>
     </AnimatePresence>
+    ,
+    document.body
   );
 }
 
