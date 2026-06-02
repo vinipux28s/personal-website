@@ -18,7 +18,7 @@ const experienceItems: BackgroundItem[] = [
       'Part of the VSCPI educational course. Built backend services utilizing ASP.NET and Java Spring Boot.',
   },
   {
-    date: 'Oct 2025 - May 2026',
+    date: 'Oct 2025 - APR 2026',
     title: 'Co-founder',
     organization: 'Vectant (formerly Synthi)',
     description:
@@ -147,14 +147,6 @@ export function ExperienceEducation() {
             </span>
           </div>
           <h2 className="text-2xl font-bold text-white md:text-3xl">Experience & Education</h2>
-          <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-gray-400 md:text-sm">
-            Two compact tracks inside one bento surface, sized to stay inside a single snap.
-          </p>
-        </div>
-
-        <div className="inline-flex w-fit items-center gap-2 rounded-2xl border border-white/10 bg-black/20 px-3.5 py-2 text-[11px] text-white/60">
-          <span className="h-2 w-2 rounded-full bg-sky-400 shadow-[0_0_12px_rgba(56,189,248,0.6)]" />
-          One-screen overview
         </div>
       </div>
 
