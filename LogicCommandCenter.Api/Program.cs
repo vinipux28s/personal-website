@@ -173,6 +173,7 @@ builder.Services.AddScoped<IGtdService, GtdService>();
 builder.Services.AddScoped<INotionService, NotionService>();
 builder.Services.AddScoped<INotionSyncService, NotionSyncService>();
 builder.Services.AddScoped<IGitHubService, GitHubService>();
+builder.Services.AddSingleton<IDatabaseMigrationRecoveryService, DatabaseMigrationRecoveryService>();
 
 // Register Real-time Sync Engine (singletons for cross-request state)
 builder.Services.AddSingleton<IEventChannel, EventChannel>();
