@@ -7,8 +7,6 @@ export const apiConfig = {
     systemStatus: `${API_BASE_URL}/api/systemstatus`,
     gtdMetrics: `${API_BASE_URL}/api/systemstatus/gtd`,
     gymStatus: `${API_BASE_URL}/api/systemstatus/gym`,
-    achievements: `${API_BASE_URL}/api/achievements`,
-    featuredAchievements: `${API_BASE_URL}/api/achievements/featured`,
     health: `${API_BASE_URL}/api/systemstatus/health`,
     syncTrigger: `${API_BASE_URL}/api/sync/trigger`,
     syncStatus: `${API_BASE_URL}/api/sync/status`,
