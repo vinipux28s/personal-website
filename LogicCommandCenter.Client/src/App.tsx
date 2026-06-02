@@ -41,7 +41,7 @@ const tocSections = [
 ] as const;
 
 // Keep the primary content centered on the viewport itself, not offset for floating UI.
-const sectionContainerClass = 'mx-auto w-full max-w-[1120px] px-5 sm:px-8 lg:px-10 2xl:px-12';
+const sectionContainerClass = 'mx-auto w-full max-w-[1240px] px-5 sm:px-8 lg:px-9 2xl:px-10';
 
 export default function App() {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
