@@ -187,24 +187,6 @@ builder.Services.AddHostedService<NotionSyncStartupService>();
 
 var app = builder.Build();
 
-// 🚨 APPLY DATABASE MIGRATIONS ON STARTUP 🚨
-using (var scope = app.Services.CreateScope())
-{
-    var services = scope.ServiceProvider;
-    try
-    {
-        var context = services.GetRequiredService<LogicCommandCenterContext>();
-        // This executes your InitialProductionReset blueprint safely
-        context.Database.Migrate(); 
-    }
-    catch (Exception ex)
-    {
-        var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "An error occurred while migrating the database.");
-        throw;
-    }
-}
-
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
 {
