@@ -163,6 +163,18 @@ export const achievementsData: AchievementRecord[] = [
         src: asset('microsoft-office-specialist-excel-associate-microsoft-365-apps.png'),
         caption: 'Microsoft Office Specialist Excel Associate badge',
       },
+      {
+        id: 'excel-associate-certificate',
+        type: 'pdf',
+        src: asset('Cert52883113524.pdf'),
+        caption: 'Microsoft Office Specialist Excel Associate certificate',
+      },
+      {
+        id: 'excel-associate-score',
+        type: 'pdf',
+        src: asset('Result368153837137.pdf'),
+        caption: 'Microsoft Office Specialist Excel Associate Score Report',
+      }
     ],
     links: {
       live: asset('Cert52883113524.pdf'),
@@ -185,6 +197,14 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'International',
     issuer: 'Cisco Networking Academy',
     metrics: 'Completed 31 Jan 2025',
+    media: [
+      {
+        id: 'it-essentials-2025-certificate',
+        type: 'pdf',
+        src: asset('24-25_IT_Essentials_certificate_vooleksandrov22-codingburgas-bg_68fd9354-bc6d-47c7-b973-cb4e5e6bd861.pdf'),
+        caption: 'Cisco IT Essentials completion certificate',
+      },
+    ],
     links: {
       live: asset('24-25_IT_Essentials_certificate_vooleksandrov22-codingburgas-bg_68fd9354-bc6d-47c7-b973-cb4e5e6bd861.pdf'),
     },
@@ -206,6 +226,14 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'International',
     issuer: 'Cisco Networking Academy / VSCPI Burgas',
     metrics: 'Completed 30 Oct 2024',
+    media: [
+      {
+        id: 'network-defense-2024-certificate',
+        type: 'pdf',
+        src: asset('Network_Defense_certificate_vooleksandrov22-codingburgas-bg_d9856d1e-17da-4366-b954-95bc29583712.pdf'),
+        caption: 'Cisco Network Defense certificate',
+      },
+    ],
     links: {
       live: asset('Network_Defense_certificate_vooleksandrov22-codingburgas-bg_d9856d1e-17da-4366-b954-95bc29583712.pdf'),
     },
@@ -248,6 +276,14 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'International',
     issuer: 'SoloLearn',
     metrics: 'Issued 18 Jun 2024',
+    media: [
+      {
+        id: 'javascript-sololearn-2024-certificate',
+        type: 'pdf',
+        src: asset('Cert7618322268.pdf'),
+        caption: 'SoloLearn JavaScript certificate',
+      },
+    ],
     links: {
       live: asset('Cert7618322268.pdf'),
     },
@@ -269,6 +305,14 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'International',
     issuer: 'SoloLearn',
     metrics: 'Issued 18 Dec 2025',
+    media: [
+      {
+        id: 'java-sololearn-2025-certificate',
+        type: 'pdf',
+        src: asset('Cert69283143599.pdf'),
+        caption: 'SoloLearn Java certificate',
+      },
+    ],
     links: {
       live: asset('Cert69283143599.pdf'),
     },
@@ -290,6 +334,14 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'International',
     issuer: 'IBM / Cognitive Class',
     metrics: 'Issued 11 Mar 2026',
+    media: [
+      {
+        id: 'cloud-intro-ibm-2026-certificate',
+        type: 'pdf',
+        src: asset('IBM CC0101EN Certificate _ Cognitive Class.pdf'),
+        caption: 'IBM Introduction to Cloud certificate',
+      },
+    ],
     links: {
       live: asset('IBM CC0101EN Certificate _ Cognitive Class.pdf'),
     },
@@ -311,6 +363,14 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'International',
     issuer: 'IBM / Cognitive Class',
     metrics: 'Issued 11 Mar 2026',
+    media: [
+      {
+        id: 'docker-essentials-ibm-2026-certificate',
+        type: 'pdf',
+        src: asset('IBM CO0101EN Certificate _ Cognitive Class.pdf'),
+        caption: 'IBM Docker Essentials certificate',
+      },
+    ],
     links: {
       live: asset('IBM CO0101EN Certificate _ Cognitive Class.pdf'),
     },
@@ -332,6 +392,14 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'International',
     issuer: 'DataCamp',
     metrics: '3 hours',
+    media: [
+      {
+        id: 'kubernetes-datacamp-2026-certificate',
+        type: 'pdf',
+        src: asset('certificate.pdf'),
+        caption: 'DataCamp Introduction to Kubernetes certificate',
+      },
+    ],
     links: {
       live: asset('certificate.pdf'),
     },
@@ -353,6 +421,14 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'International',
     issuer: 'IBM / Cognitive Class',
     metrics: 'Issued 12 Mar 2026',
+    media: [
+      {
+        id: 'data-science-methodology-ibm-2026-certificate',
+        type: 'pdf',
+        src: asset('IBM DS0103EN Certificate _ Cognitive Class.pdf'),
+        caption: 'IBM Data Science Methodology certificate',
+      },
+    ],
     links: {
       live: asset('IBM DS0103EN Certificate _ Cognitive Class.pdf'),
     },
@@ -374,6 +450,14 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'Regional',
     issuer: 'AIBEST',
     metrics: 'Burgas, 28 Jul 2025',
+    media: [
+      {
+        id: 'aibest-tech-academy-2025-certificate',
+        type: 'pdf',
+        src: asset('2025_aibest_hackaton.pdf'),
+        caption: 'AIBEST Tech Academy certificate',
+      },
+    ],
     links: {
       live: asset('2025_aibest_hackaton.pdf'),
     },
@@ -395,6 +479,14 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'School',
     issuer: 'Kharkiv Physics and Mathematics Scientific Lyceum No. 27',
     metrics: 'I degree',
+    media: [
+      {
+        id: 'lyceum-physics-intellect-27-certificate',
+        type: 'pdf',
+        src: asset('25-26-physics-1st.pdf'),
+        caption: 'Physics Olympiad "Intellect-27" diploma',
+      },
+    ],
     links: {
       live: asset('25-26-physics-1st.pdf'),
     },
@@ -416,6 +508,14 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'School',
     issuer: 'Kharkiv Physics and Mathematics Scientific Lyceum No. 27',
     metrics: 'III degree',
+    media: [
+      {
+        id: 'lyceum-astronomy-intellect-27-certificate',
+        type: 'pdf',
+        src: asset('25-26-astronomiq-1st.pdf'),
+        caption: 'Astronomy Olympiad "Intellect-27" diploma',
+      },
+    ],
     links: {
       live: asset('25-26-astronomiq-1st.pdf'),
     },
@@ -454,5 +554,63 @@ export const achievementsData: AchievementRecord[] = [
       'Text explicitly congratulates the recipient on the victory',
     ],
     tags: ['Chemistry', 'Biology', 'Tournament', 'University'],
+  },
+  {
+    id: 'mos-bulgaria-national-2026',
+    title: '4th Place, Microsoft Office Specialist Bulgaria National Championship',
+    description: 'Placed fourth in the Bulgaria national championship for Microsoft Office Specialist in Microsoft Excel (Microsoft 365 Apps).',
+    longDescription: 'The photographed certificate shows Oleksandr Vinichenko placing 4th in the Microsoft Office Specialist Bulgaria national championship in 2026 for Microsoft Excel (Microsoft 365 Apps). This is a strong competitive result on top of the underlying certification track.',
+    category: 'Programming',
+    yearLabel: '2026',
+    featured: true,
+    scope: 'National',
+    issuer: 'Microsoft Office Specialist / Certiport',
+    metrics: '4th place, Bulgaria national championship',
+    media: [
+      {
+        id: 'mos-bulgaria-national-2026-photo',
+        type: 'image',
+        src: asset('photo_2026-05-22_16-20-04.jpg'),
+        caption: 'Photograph of the Microsoft Office Specialist championship certificate',
+      },
+    ],
+    links: {
+      live: asset('photo_2026-05-22_16-20-04.jpg'),
+    },
+    bullets: [
+      'Certificate text shows Microsoft Excel (Microsoft 365 Apps)',
+      'Placement shown on the document: 4 place',
+      'Competition scope shown on the document: Bulgaria national championship 2026',
+    ],
+    tags: ['Microsoft', 'Excel', 'Office Specialist', 'National', 'Competition'],
+  },
+  {
+    id: 'certificate-archive-x6ejpz-2026',
+    title: 'Certificate Archive Entry: X6EJPZiqrz5O6EpDmsMMKOnvKXOOhL',
+    description: 'PDF certificate added to the vault and available for inline preview.',
+    longDescription: 'This entry preserves an uploaded certificate PDF in the achievement vault with direct inline preview support. The exact certificate title should be updated once the PDF contents are reviewed or transcribed.',
+    category: 'Academic',
+    yearLabel: '2026',
+    featured: false,
+    scope: 'Academic',
+    issuer: 'Needs labeling',
+    metrics: 'PDF certificate on file',
+    media: [
+      {
+        id: 'certificate-archive-x6ejpz-pdf',
+        type: 'pdf',
+        src: asset('X6EJPZiqrz5O6EpDmsMMKOnvKXOOhL.pdf'),
+        caption: 'Uploaded PDF certificate',
+      },
+    ],
+    links: {
+      live: asset('X6EJPZiqrz5O6EpDmsMMKOnvKXOOhL.pdf'),
+    },
+    bullets: [
+      'Stored as a PDF asset in the public achievements archive',
+      'Inline preview is enabled in the vault modal',
+      'Title, issuer, and scope should be refined after reviewing the document contents',
+    ],
+    tags: ['PDF', 'Certificate', 'Archive'],
   },
 ];
