@@ -1,116 +1,91 @@
 # Logic Command Center
 
-Full-stack personal operating system and portfolio that turns a personal site into a live dashboard for work, learning, fitness, and public feedback.
+This is my personal website, but I wanted it to feel more like a small product that I actually operate. It shows my projects, GitHub activity, workout data, synced tasks, system health, and a public guestbook/issue tracker in one place.
 
 [Live Demo](https://oleksandr-vinichenko.xyz) - [GitHub](https://github.com/vinipux28/personal-website)
 
-## Project Card
+## What It Does
 
-Project name:
-Logic Command Center
+- Shows a live dashboard for GitHub, workouts, tasks, and system status
+- Displays my projects, achievements, map, profile, and CV
+- Includes a GitHub-style public feedback area with issues, labels, replies, reactions, and timeline events
+- Uses SignalR and SSE for real-time updates and notifications
+- Syncs data from GitHub, Hevy, and Notion in the background
+- Tracks activity for all of my projects with self-hosted Umami
+- Uses self-hosted Beszel and GoAccess for server, container, and traffic monitoring
 
-One-line pitch:
-A public personal website that doubles as a real-time command center for portfolio content, GitHub activity, workout data, task sync, and GitHub-style visitor feedback.
+## Stack
 
-Problem:
-Most portfolio sites are static and low-signal. This project solves that by turning a portfolio into a living product that shows current work, operational health, activity streams, and structured feedback in one place.
+Frontend:
+React 19, TypeScript, Vite, Tailwind CSS, Motion, Embla, Leaflet, Recharts, Primer UI
 
-Role:
-Solo full-stack engineer
+Backend:
+ASP.NET Core, SignalR, Server-Sent Events, JWT auth, OAuth
 
-Status:
-Live
+Database:
+PostgreSQL, Entity Framework Core
 
-Dates:
-December 2025 - Present
+Infra:
+Docker, Docker Compose, GitHub Actions, Nginx
 
-Stack:
-Frontend: React 19, TypeScript, Vite, Tailwind CSS, Motion, Embla, Leaflet, Recharts, Primer UI
-Backend: ASP.NET Core, SignalR, Server-Sent Events, JWT auth, OAuth
-Database: PostgreSQL, Entity Framework Core
-Infra: Docker, Docker Compose, GitHub Actions, Nginx
-AI/tools: GitHub API, Notion API, Hevy API, EmailJS
+Integrations:
+GitHub API, Notion API, Hevy API, EmailJS
 
-Core features:
-- Real-time system dashboard for GitHub, workouts, and task metrics
-- GitHub-style issue tracker and guestbook with labels, assignees, reactions, replies, and timeline events
-- Live notifications over SSE plus SignalR-powered bidirectional updates
-- OAuth login with GitHub and Google plus JWT-based session handling
-- Interactive portfolio sections including map, projects, achievements, and downloadable CV
-- Manual sync pipeline with cooldowns, cached snapshots, and background workers
+Observability:
+self-hosted Umami, Beszel, GoAccess
 
-Technical depth:
-- Built a hybrid real-time architecture using both SignalR and SSE for different delivery patterns
-- Implemented background sync workers for GitHub, Hevy, and Notion with deduplication, caching, and manual-trigger orchestration
-- Designed a GitHub-inspired issue system on top of a custom relational model with nested replies, reactions, labels, projects, and timeline history
-- Added rate-limited sync triggers, startup migrations, OAuth flows, and environment-driven container deployment
+## Why I Built It
 
-Scale/signals:
-- 170 tracked files in the repo
-- ~21.5k lines across `*.cs`, `*.ts`, and `*.tsx`
-- 58 frontend source files and 40 C# backend files
-- 3 Dockerized services: client, API, PostgreSQL
-- 3 background sync workers and 2 real-time hubs
-- Public production deployment responding on `https://oleksandr-vinichenko.xyz`
+Most portfolio sites are static. I wanted mine to be useful to me after shipping it, not just something people look at once. That is why the site has a real dashboard, background workers, auth, public feedback, and monitoring around it.
 
-My contribution:
-Based on the repository, this looks like an end-to-end solo build: frontend UI, backend API, database model, auth, real-time transport, external integrations, Docker setup, and CI/CD. No team-specific ownership split is visible in the repo.
-
-Architecture summary:
-The frontend is a Vite/React SPA served separately from an ASP.NET Core API. The API persists relational data in PostgreSQL, exposes REST endpoints for app features, uses SignalR hubs for live client updates, and streams system events over SSE for notification-style delivery. Background workers poll GitHub and Hevy on intervals, Notion sync populates task data, and all external results are normalized into a shared dashboard cache so the UI can read fast cached snapshots instead of triggering expensive live fetches.
-
-Screenshots:
-Desktop: not currently versioned in the repo as a polished product screenshot
-Mobile: not currently versioned in the repo
-
-Demo URL:
-https://oleksandr-vinichenko.xyz
-
-GitHub URL:
-https://github.com/vinipux28/personal-website
-
-Case study URL:
-Not available yet
-
-Highlight metrics:
-- ~21.5k lines of app source
-- 3 external data integrations
-- 2 real-time transports in one product
-
-Tags:
-React, TypeScript, .NET, ASP.NET Core, PostgreSQL, SignalR, SSE, OAuth, Docker, GitHub Actions, Notion API, Hevy API
-
-Lessons learned:
-- Mixing SSE and SignalR works well when each transport has a narrow responsibility instead of forcing one abstraction everywhere.
-- A cache-first backend makes dashboards feel instant and protects external APIs from unnecessary burst traffic.
-- Recreating a familiar workflow like GitHub Issues inside a portfolio is a strong way to demonstrate product thinking, not just visual polish.
-
-Media available:
-- Public live demo
-- Logo/icon: `LogicCommandCenter.Client/public/icon.png`
-- Profile and CV assets in `LogicCommandCenter.Client/public/`
-- No dedicated desktop/mobile product screenshots are versioned in the repo right now
-
-## Why It Stands Out
-
-This is stronger than a normal portfolio because it behaves like an operated product. It combines product design, frontend execution, backend systems, authentication, real-time messaging, background processing, external API integration, and deployment discipline in one cohesive application.
-
-The most impressive part is the ambition of the scope relative to the format: a personal website that includes a live operational dashboard and a GitHub-like collaboration surface instead of static cards and screenshots.
+The portfolio is also connected to the same kind of tooling I use for my other projects. Umami tracks user activity across my projects, Beszel monitors the host and containers, and GoAccess gives me access-log analytics. Everything here is self-hosted.
 
 ## Architecture
 
 ```text
 React SPA
-  -> REST API for reads/writes
+  -> REST API for reads and writes
   -> SignalR hubs for live state updates
   -> SSE stream for dashboard notifications
 
 ASP.NET Core API
   -> PostgreSQL via EF Core
-  -> Background workers for GitHub, Hevy, Notion sync
-  -> Dashboard cache for low-latency reads
+  -> Background workers for GitHub, Hevy, and Notion sync
+  -> Dashboard cache for fast reads
   -> OAuth + JWT auth for user identity
 ```
+
+The frontend is a Vite/React app served separately from the ASP.NET Core API. The API stores app data in PostgreSQL, exposes REST endpoints, sends live updates through SignalR, and streams notification-style events with SSE.
+
+The background workers poll GitHub and Hevy on intervals, while Notion sync fills the task data. External API results are normalized into a dashboard cache so the UI can read quickly instead of making every screen wait on third-party services.
+
+## Project Details
+
+- Solo full-stack build
+- Live since December 2025
+- About 21.5k lines across C#, TypeScript, and TSX
+- 170 tracked files
+- 58 frontend source files and 40 backend C# files
+- 3 Dockerized services: client, API, PostgreSQL
+- 3 background sync workers
+- 2 real-time transports: SignalR and SSE
+- 3 self-hosted observability tools: Umami, Beszel, GoAccess
+
+## Screenshots
+
+Portfolio UI:
+
+- `LogicCommandCenter.Client/public/portfolio_screenshot.png`
+- `LogicCommandCenter.Client/public/portfolio_screenshot2.png`
+- `LogicCommandCenter.Client/public/portfolio_screenshot3.png`
+- `LogicCommandCenter.Client/public/portfolio_screenshot4.png`
+- `LogicCommandCenter.Client/public/portfolio_screenshot5.png`
+
+Self-hosted observability:
+
+- `LogicCommandCenter.Client/public/portfolio_pic1.png` - Umami portfolio analytics
+- `LogicCommandCenter.Client/public/portfolio_pic2.png` - Beszel host and container monitoring
+- `LogicCommandCenter.Client/public/portfolio_pic3.png` - GoAccess traffic analytics
 
 ## Repository Layout
 
@@ -145,7 +120,8 @@ Copy `.env.example` to `.env` and provide values for:
 docker compose up --build
 ```
 
-Frontend: `http://localhost:3000`  
+Frontend: `http://localhost:3000`
+
 API: `http://localhost:8080`
 
 ### Run Services Separately
@@ -161,15 +137,10 @@ npm install
 npm run dev
 ```
 
-## Selected Engineering Notes
+## Engineering Notes
 
+- I use SignalR for bidirectional live updates and SSE for lightweight notification streams.
+- Manual sync requests return immediately and finish in background workers.
+- The dashboard reads cached snapshots instead of blocking on every external API call.
+- The feedback system models issues, replies, reactions, assignees, labels, and timeline events as real backend data.
 - The API applies EF Core migrations on startup.
-- Manual sync requests return immediately and complete asynchronously in background workers.
-- The dashboard reads cached state instead of blocking on third-party APIs.
-- The feedback system models issues, replies, reactions, assignees, labels, and timeline events as first-class backend data.
-
-## Current Gaps
-
-- The repo does not currently include polished product screenshots for desktop and mobile.
-- There are no visible public usage metrics such as MAU, latency dashboards, or production traffic volumes checked into the repo.
-- Some public assets in `public/` are personal certificates rather than product media, so a cleaner media pack would improve presentation.
