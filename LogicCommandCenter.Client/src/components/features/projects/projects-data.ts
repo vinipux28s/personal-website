@@ -126,6 +126,7 @@ export const projectsData: ProjectData[] = [
     tags: ['React', 'TypeScript', 'Tauri', 'Rust', 'ASP.NET Core', 'SignalR', 'Yjs', 'CRDT', 'SQLite', 'PostgreSQL', 'TipTap', 'Local-First'],
     links: {
       github: 'https://github.com/vinipux28/motion',
+      live: 'https://motion.oleksandr-vinichenko.xyz',
     },
   },
   {
