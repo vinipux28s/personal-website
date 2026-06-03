@@ -13,14 +13,15 @@ export const projectsData: ProjectData[] = [
     id: 'personal-website',
     title: 'Portfolio Website',
     description:
-      'A public personal website that doubles as a real-time command center for portfolio content, GitHub activity, workout data, task sync, and GitHub-style visitor feedback.',
+      'A public personal website that doubles as a real-time command center for portfolio content, GitHub activity, workout data, task sync, visitor feedback, and self-hosted observability.',
     longDescription:
-      'Logic Command Center turns a portfolio into a live product instead of a static brochure. It combines a React SPA, an ASP.NET Core API, PostgreSQL persistence, SignalR hubs, SSE notifications, and background sync workers for GitHub, Hevy, and Notion into one cohesive personal operating system.',
+      'Logic Command Center turns a portfolio into a live product instead of a static brochure. It combines a React SPA, an ASP.NET Core API, PostgreSQL persistence, SignalR hubs, SSE notifications, and background sync workers for GitHub, Hevy, and Notion into one cohesive personal operating system. I also connected all of my projects to self-hosted Umami for user activity tracking, with self-hosted Beszel and GoAccess covering host, container, and traffic observability.',
     features: [
       'Real-time dashboard for GitHub, workouts, and task metrics',
       'GitHub-style issue tracker and guestbook with labels, reactions, and replies',
       'Live notifications over SSE plus SignalR-powered updates',
       'GitHub and Google OAuth with JWT sessions',
+      'Self-hosted Umami, Beszel, and GoAccess across project activity and operations',
       'Interactive map, project showcase, achievements, and CV download',
       'Manual sync pipeline with cooldowns and cached snapshots',
     ],
@@ -40,10 +41,11 @@ export const projectsData: ProjectData[] = [
       'Hybrid real-time architecture using both SignalR and SSE',
       'Background sync workers for GitHub, Hevy, and Notion with deduplication and cache-first reads',
       'Custom issue system with nested replies, reactions, labels, projects, and timeline history',
+      'Self-hosted Umami tracks user activity across my projects, while Beszel and GoAccess cover server health and traffic logs',
       'Rate-limited sync triggers, startup migrations, OAuth flows, and containerized deployment',
       '170 tracked files, 58 frontend source files, and 40 backend C# files',
     ],
-    tags: ['React', 'TypeScript', '.NET', 'ASP.NET Core', 'PostgreSQL', 'SignalR', 'SSE', 'OAuth', 'Docker', 'GitHub Actions'],
+    tags: ['React', 'TypeScript', '.NET', 'ASP.NET Core', 'PostgreSQL', 'SignalR', 'SSE', 'OAuth', 'Docker', 'GitHub Actions', 'Umami', 'Beszel', 'GoAccess'],
     links: {
       github: 'https://github.com/vinipux28/personal-website',
       live: 'https://oleksandr-vinichenko.xyz',
