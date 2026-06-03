@@ -107,6 +107,8 @@ export const projectsData: ProjectData[] = [
     media: [
       { id: 'motion-1', type: 'image', src: '/motion_screenshot.png', caption: 'Motion editor and workspace view' },
       { id: 'motion-2', type: 'image', src: '/motion_screenshot2.png', caption: 'Additional Motion interface detail' },
+      { id: 'motion-landing', type: 'image', src: '/motion_pic1.png', caption: 'Motion landing page and product positioning' },
+      { id: 'motion-workspace', type: 'image', src: '/motion_pic2.png', caption: 'Motion local-first collaborative workspace preview' },
     ],
     bullets: [
       'React 19, TypeScript, TipTap, Tailwind 4, Zustand, TanStack Query, Framer Motion, and Yjs on the frontend',
