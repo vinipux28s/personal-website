@@ -32,6 +32,9 @@ export const projectsData: ProjectData[] = [
       { id: 'portfolio-3', type: 'image', src: '/portfolio_screenshot3.png', caption: 'Live status and system surfaces' },
       { id: 'portfolio-4', type: 'image', src: '/portfolio_screenshot4.png', caption: 'Projects and featured work' },
       { id: 'portfolio-5', type: 'image', src: '/portfolio_screenshot5.png', caption: 'Additional portfolio detail view' },
+      { id: 'portfolio-umami', type: 'image', src: '/portfolio_pic1.png', caption: 'Self-hosted Umami portfolio analytics' },
+      { id: 'portfolio-beszel', type: 'image', src: '/portfolio_pic2.png', caption: 'Self-hosted Beszel host and container monitoring' },
+      { id: 'portfolio-goaccess', type: 'image', src: '/portfolio_pic3.png', caption: 'Self-hosted GoAccess traffic analytics' },
     ],
     bullets: [
       'Hybrid real-time architecture using both SignalR and SSE',
