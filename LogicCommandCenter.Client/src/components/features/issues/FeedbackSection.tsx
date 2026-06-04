@@ -683,6 +683,8 @@ export function FeedbackSection() {
   const handleTogglePin = async (commentId: number) => {
     if (!token) return;
     try {
+      const currentIssue = comments.find((comment) => comment.id === commentId) ?? selectedIssue ?? undefined;
+
       const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}/pin`, {
         method: 'POST',
         headers: {
@@ -694,7 +696,7 @@ export function FeedbackSection() {
 
       const updatedComment = await response.json();
 
-      const mergedComment = mergeCommentState(currentComment, updatedComment);
+      const mergedComment = mergeCommentState(currentIssue, updatedComment);
 
       // Update local state
       setComments(prev => mergeCommentCollection(prev, mergedComment));
@@ -740,7 +742,6 @@ export function FeedbackSection() {
   };
 
   const handleDeleteIssue = async (commentId: number) => {
-    if (!confirm('Are you sure you want to delete this issue?')) return;
     try {
       const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}`, {
         method: 'DELETE',
@@ -751,10 +752,12 @@ export function FeedbackSection() {
 
       if (!response.ok) throw new Error('Failed to delete');
 
+      setComments((prev) => prev.filter((comment) => comment.id !== commentId));
       setSelectedIssue(null);
       // toast.success('Issue deleted');
     } catch (error) {
       toast.error('Failed to delete issue');
+      throw error;
     }
   };
 

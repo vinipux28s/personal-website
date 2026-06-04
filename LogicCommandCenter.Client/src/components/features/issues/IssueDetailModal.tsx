@@ -38,6 +38,7 @@ import {
   KebabHorizontalIcon,
   PencilIcon,
   GearIcon,
+  TrashIcon,
 } from '@primer/octicons-react';
 
 interface IssueDetailModalProps {
@@ -91,6 +92,7 @@ export function IssueDetailModal({
   const canManageIssueMetadata = canManageComment(user, issue);
   const canChangeIssueStatus = Boolean(user?.isAdmin);
   const canPinIssue = Boolean(user?.isAdmin);
+  const canDeleteIssue = Boolean(onDeleteIssue && canManageComment(user, issue));
     // Inline editing states
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editTitle, setEditTitle] = useState('');
@@ -108,6 +110,8 @@ export function IssueDetailModal({
 
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showDeleteIssueDialog, setShowDeleteIssueDialog] = useState(false);
+  const [isDeletingIssue, setIsDeletingIssue] = useState(false);
 
   // OPTIMISTIC UI: Smart Sync with Parent Prop
   useEffect(() => {
@@ -237,6 +241,32 @@ export function IssueDetailModal({
     } catch (error) {
       setLocalIssue((prev) => ({ ...prev, isPinned: previousPinned }));
       toast.error('Failed to update pin status');
+    }
+  };
+
+  const openDeleteIssueDialog = () => {
+    if (!canDeleteIssue) {
+      toast.error('You do not have permission to delete this issue');
+      return;
+    }
+
+    setShowDeleteIssueDialog(true);
+  };
+
+  const handleConfirmDeleteIssue = async () => {
+    if (!onDeleteIssue || !canDeleteIssue || isDeletingIssue) {
+      return;
+    }
+
+    setIsDeletingIssue(true);
+
+    try {
+      await onDeleteIssue();
+      setShowDeleteIssueDialog(false);
+    } catch {
+      // Parent handler is responsible for the toast; keep the dialog open for retry.
+    } finally {
+      setIsDeletingIssue(false);
     }
   };
 
@@ -429,7 +459,7 @@ export function IssueDetailModal({
                               }
                               onDelete={
                                 canManageComment(user, localIssue)
-                                  ? onDeleteIssue
+                                  ? openDeleteIssueDialog
                                   : undefined
                               }
                             />
@@ -816,6 +846,23 @@ export function IssueDetailModal({
                       )}
                     </div>
 
+                    {canDeleteIssue && (
+                      <div className="pb-1">
+                        <div className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#7d8590]">Danger zone</div>
+                        <button
+                          type="button"
+                          onClick={openDeleteIssueDialog}
+                          className="flex w-full items-center justify-between rounded-xl border border-red-500/25 bg-red-500/[0.08] px-3 py-2.5 text-left text-sm text-red-100 transition hover:border-red-400/40 hover:bg-red-500/[0.12]"
+                        >
+                          <span className="flex items-center gap-2">
+                            <TrashIcon size={14} />
+                            Delete this issue
+                          </span>
+                          <span className="text-xs text-red-200/80">Remove</span>
+                        </button>
+                      </div>
+                    )}
+
                   </div>
                 </div>
               </div>
@@ -824,6 +871,62 @@ export function IssueDetailModal({
             </div>
           </div>
         </div>
+        <AnimatePresence>
+          {showDeleteIssueDialog && (
+            <div className="fixed inset-0 z-[80] flex items-center justify-center px-4">
+              <motion.div
+                className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => !isDeletingIssue && setShowDeleteIssueDialog(false)}
+              />
+              <motion.div
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="delete-issue-dialog-title"
+                aria-describedby="delete-issue-dialog-description"
+                className="relative z-[81] w-full max-w-md rounded-2xl border border-red-500/20 bg-[#0d1117] p-6 shadow-2xl"
+                initial={{ opacity: 0, scale: 0.96, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 12 }}
+                transition={{ duration: 0.18, ease: 'easeOut' }}
+              >
+                <div className="mb-5 flex items-start gap-3">
+                  <div className="mt-0.5 flex h-10 w-10 items-center justify-center rounded-full border border-red-500/25 bg-red-500/10 text-red-200">
+                    <TrashIcon size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <h3 id="delete-issue-dialog-title" className="text-base font-semibold text-[#e6edf3]">
+                      Delete this issue?
+                    </h3>
+                    <p id="delete-issue-dialog-description" className="mt-1 text-sm leading-6 text-[#9da7b3]">
+                      This will permanently remove the issue and its discussion timeline. This action cannot be undone.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteIssueDialog(false)}
+                    disabled={isDeletingIssue}
+                    className="rounded-lg border border-white/10 px-4 py-2 text-sm text-[#c9d1d9] transition hover:border-white/20 hover:text-[#e6edf3] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleConfirmDeleteIssue()}
+                    disabled={isDeletingIssue}
+                    className="rounded-lg border border-red-500/30 bg-red-500/90 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-70"
+                  >
+                    {isDeletingIssue ? 'Deleting...' : 'Delete issue'}
+                  </button>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
       </BaseStyles>
     </ThemeProvider>
     ,
