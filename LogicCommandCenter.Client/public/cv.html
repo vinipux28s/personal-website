@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oleksandr Vinichenko - Full-Stack &amp; Systems Engineer CV</title>
+  <style>
+    :root {
+      --primary: #0f172a;       /* Deep Slate */
+      --accent: #1d4ed8;        /* Bold Royal Blue */
+      --text: #1e293b;          /* Dark Slate for optimal contrast */
+      --text-light: #475569;    /* Readable Medium Slate */
+      --text-muted: #64748b;    /* Light Slate for secondary details */
+      --bg: #ffffff;
+      --border: #e2e8f0;
+      --banded-bg: #f8fafc;     /* Soft slate background for banded column */
+      --tag-bg: #eff6ff;        /* Accent tint for tech tags */
+      --tag-border: #bfdbfe;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      background-color: var(--bg);
+      line-height: 1.3;
+      font-size: 11.5px; /* Perfectly optimized for readability while guaranteeing 1-page fit */
+      padding: 20px;
+      max-width: 960px;
+      margin: 0 auto;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      border-bottom: 2.5px solid var(--primary);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .header-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    h1 {
+      font-size: 24px;
+      color: var(--primary);
+      font-weight: 850;
+      text-transform: uppercase;
+      letter-spacing: -0.5px;
+      line-height: 1.1;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 700;
+      margin-top: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .contact-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      margin-top: 8px;
+      font-size: 10.5px;
+      color: var(--text-light);
+    }
+
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .contact-item a {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 500;
+      border-bottom: 1px dotted var(--text-muted);
+    }
+
+    .contact-item a:hover {
+      color: var(--accent);
+      border-bottom-style: solid;
+    }
+
+    .cv-layout {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 14px;
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .right-col {
+      background-color: var(--banded-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    section {
+      margin-bottom: 2px;
+    }
+
+    h2 {
+      font-size: 12.5px;
+      color: var(--primary);
+      border-bottom: 1.5px solid var(--border);
+      padding-bottom: 3px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 700;
+    }
+
+    .right-col h2 {
+      border-bottom-color: #cbd5e1;
+    }
+
+    .summary-text {
+      font-size: 11px;
+      line-height: 1.35;
+      text-align: justify;
+    }
+
+    .entry {
+      margin-bottom: 8px;
+    }
+
+    .entry:last-child {
+      margin-bottom: 0;
+    }
+
+    .entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 2px;
+    }
+
+    .entry-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .entry-org {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .entry-meta {
+      font-size: 10px;
+      color: var(--text-light);
+      text-align: right;
+      line-height: 1.2;
+    }
+
+    .edu-school {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-light);
+      margin-bottom: 2px;
+    }
+
+    .tech-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      margin: 3px 0;
+    }
+
+    .tag {
+      font-size: 9px;
+      background-color: var(--tag-bg);
+      border: 1px solid var(--tag-border);
+      color: var(--accent);
+      padding: 0px 4px;
+      border-radius: 2px;
+      font-weight: 600;
+    }
+
+    ul {
+      list-style-type: square;
+      margin-left: 12px;
+      font-size: 10.5px;
+      color: var(--text);
+    }
+
+    li {
+      margin-bottom: 2px;
+      line-height: 1.3;
+    }
+
+    .skill-box {
+      margin-bottom: 6px;
+    }
+
+    .skill-box:last-child {
+      margin-bottom: 0;
+    }
+
+    .skill-category {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 1px;
+      text-transform: uppercase;
+    }
+
+    .skill-value {
+      font-size: 10.5px;
+      color: var(--text);
+      line-height: 1.3;
+    }
+
+    .achievement {
+      margin-bottom: 6px;
+      font-size: 10.5px;
+      line-height: 1.3;
+    }
+
+    .ach-title {
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    @media print {
+      body {
+        padding: 0;
+        font-size: 10.5px;
+        color: #000000;
+        background-color: #ffffff;
+      }
+      header {
+        border-bottom-width: 2px;
+        margin-bottom: 8px;
+        padding-bottom: 4px;
+      }
+      h1 { font-size: 20px; }
+      .subtitle { font-size: 11px; }
+      h2 { font-size: 11px; margin-bottom: 4px; }
+      .cv-layout { 
+        gap: 10px; 
+      }
+      .right-col {
+        background-color: transparent !important;
+        border: none !important;
+        padding: 0 !important;
+        border-left: 1.5px solid #cbd5e1;
+        border-radius: 0;
+        padding-left: 10px !important;
+      }
+      .tag {
+        background-color: transparent !important;
+        border: 1px solid #94a3b8;
+        font-size: 8px;
+      }
+      li { margin-bottom: 1px; }
+      @page {
+        size: A4;
+        margin: 0.35in;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-main">
+      <div>
+        <h1>Oleksandr Vinichenko</h1>
+        <div class="subtitle">Full-Stack &amp; Systems Engineer (.NET &amp; React)</div>
+      </div>
+    </div>
+    
+    <div class="contact-bar">
+      <div class="contact-item">📍 Burgas, Bulgaria</div>
+      <div class="contact-item">✉️ <a href="mailto:viniwell2807@gmail.com">viniwell2807@gmail.com</a></div>
+      <div class="contact-item">📞 <a href="tel:+359886812273">+359 88 681 2273</a></div>
+      <div class="contact-item">💻 <a href="https://github.com/vinipux28" target="_blank">github.com/vinipux28</a></div>
+      <div class="contact-item">🔗 <a href="https://linkedin.com/in/oleksandr-vinichenko-vinipux28" target="_blank">linkedin.com/in/oleksandr-vinichenko</a></div>
+      <div class="contact-item">🌐 <a href="https://oleksandr-vinichenko.xyz" target="_blank">oleksandr-vinichenko.xyz</a></div>
+    </div>
+  </header>
+
+  <div class="cv-layout">
+    
+    <!-- LEFT COLUMN -->
+    <div class="left-col">
+      
+      <section>
+        <h2>Professional Profile</h2>
+        <p class="summary-text">
+          Highly analytical Systems and Full-Stack Engineer with a rigorous foundation in physics and mathematics. Specialized in building product-shaped systems with real-time multiplayer coordination (CRDTs), offline-first storage, background service workers, and self-hosted observability stacks. Operates Dockerized web architectures using clean SOLID/CQRS patterns in .NET and React.
+        </p>
+      </section>
+
+      <section>
+        <h2>Professional Experience</h2>
+        
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <span class="entry-title">Co-founder &amp; Full-Stack Architect (Ex)</span> | 
+              <span class="entry-org">Vectant (formerly Synthi)</span>
+            </div>
+            <div class="entry-meta">
+              <span>Oct 2025 – Apr 2026</span><br>
+              <span>Remote / Startup</span>
+            </div>
+          </div>
+          <div class="tech-tags">
+            <span class="tag">Next.js</span>
+            <span class="tag">React</span>
+            <span class="tag">Node.js</span>
+            <span class="tag">Rust HMR</span>
+            <span class="tag">Yjs (CRDT)</span>
+            <span class="tag">WebRTC</span>
+            <span class="tag">FastAPI</span>
+          </div>
+          <ul>
+            <li>Architected real-time multiplayer document editing with shared cursor presence using WebRTC and Yjs.</li>
+            <li>Designed a browser-based AI IDE integrating Monaco Editor with Rust-powered hot module reloading (HMR).</li>
+            <li>Managed multi-service runtime environments and isolated execution compilation loops over WebSockets.</li>
+          </ul>
+        </div>
+
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <span class="entry-title">Software Engineering Intern (Backend Services)</span> | 
+              <span class="entry-org">Technologica</span>
+            </div>
+            <div class="entry-meta">
+              <span>Dec 2025 – Jun 2026</span><br>
+              <span>Burgas, Bulgaria</span>
+            </div>
+          </div>
+          <div class="tech-tags">
+            <span class="tag">ASP.NET Core</span>
+            <span class="tag">Java Spring Boot</span>
+            <span class="tag">PostgreSQL</span>
+            <span class="tag">Hibernate</span>
+            <span class="tag">REST APIs</span>
+            <span class="tag">JWT Auth</span>
+          </div>
+          <ul>
+            <li>Engineered and optimized reliable REST APIs as part of the formal VSCPI dual-education internship program.</li>
+            <li>Optimized Postgres relational schemas, queries, and index lookups, reducing server response latency.</li>
+            <li>Constructed modular layered backends adopting Repository and Unit of Work patterns.</li>
+          </ul>
+        </div>
+
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <span class="entry-title">Software Engineering Intern (Low-Level Systems)</span> | 
+              <span class="entry-org">Technologica</span>
+            </div>
+            <div class="entry-meta">
+              <span>Dec 2024 – Jul 2025</span><br>
+              <span>Burgas, Bulgaria</span>
+            </div>
+          </div>
+          <div class="tech-tags">
+            <span class="tag">C++</span>
+            <span class="tag">Data Structures</span>
+            <span class="tag">Algorithms</span>
+            <span class="tag">Memory Management</span>
+          </div>
+          <ul>
+            <li>Engineered core memory-efficient data parsers and localized algorithms using raw object-oriented C++.</li>
+            <li>Conducted software diagnostics, optimization routines, and algorithmic performance assessments.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>Technical Projects</h2>
+
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <span class="entry-title">Logic Command Center (Personal Website)</span>
+            </div>
+            <div class="entry-meta">
+              <span><a href="https://github.com/vinipux28/personal-website" target="_blank">github.com/.../personal-website</a></span>
+            </div>
+          </div>
+          <div class="tech-tags">
+            <span class="tag">React</span>
+            <span class="tag">ASP.NET Core</span>
+            <span class="tag">PostgreSQL</span>
+            <span class="tag">SignalR / SSE</span>
+            <span class="tag">Docker</span>
+            <span class="tag">Observability</span>
+          </div>
+          <ul>
+            <li>Designed and operated a 21.5k LOC system pulling background metrics (Notion, GitHub, Hevy).</li>
+            <li>Self-hosts observability systems (Umami, Beszel, GoAccess) inside a production Docker stack.</li>
+          </ul>
+        </div>
+
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <span class="entry-title">Motion: Local-First Workspace Engine</span>
+            </div>
+            <div class="entry-meta">
+              <span><a href="https://github.com/vinipux28/motion" target="_blank">github.com/vinipux28/motion</a></span>
+            </div>
+          </div>
+          <div class="tech-tags">
+            <span class="tag">Tauri</span>
+            <span class="tag">React</span>
+            <span class="tag">Rust</span>
+            <span class="tag">SQLite</span>
+            <span class="tag">Yjs CRDT</span>
+            <span class="tag">SignalR</span>
+          </div>
+          <ul>
+            <li>Built an offline-first Notion alternative using Tauri and dual-storage persistence (SQLite + Yjs).</li>
+            <li>Engineered full-text search with local database indexing, updating clients via cloud relays.</li>
+          </ul>
+        </div>
+
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <span class="entry-title">DotLink: Developer Social Network &amp; API</span>
+            </div>
+            <div class="entry-meta">
+              <span><a href="https://github.com/vinipux28/DotLink" target="_blank">github.com/vinipux28/DotLink</a></span>
+            </div>
+          </div>
+          <div class="tech-tags">
+            <span class="tag">C# .NET 8</span>
+            <span class="tag">Clean Architecture</span>
+            <span class="tag">CQRS (MediatR)</span>
+            <span class="tag">Redis</span>
+            <span class="tag">Hangfire</span>
+            <span class="tag">xUnit</span>
+          </div>
+          <ul>
+            <li>Constructed an Onion-architecture platform supporting community feeds and AI post moderation.</li>
+            <li>Deployed Redis cache pipelines, Hangfire tasks, and extensive validation layers (FluentValidation).</li>
+          </ul>
+        </div>
+      </section>
+
+    </div>
+    
+    <!-- RIGHT COLUMN (BANDED BACKGROUND) -->
+    <div class="right-col">
+      
+      <section>
+        <h2>Technical Core Stack</h2>
+        <div class="skills-grid">
+          
+          <div class="skill-box">
+            <div class="skill-category">Frontend &amp; App UI</div>
+            <div class="skill-value">React, Next.js, TypeScript, ES6+, TailwindCSS, Monaco Editor, HTML5/CSS3, Responsive Design</div>
+          </div>
+
+          <div class="skill-box">
+            <div class="skill-category">Backend &amp; Systems</div>
+            <div class="skill-value">C# (.NET 8), ASP.NET Core, Java Spring Boot, FastAPI, Python, C++, OOP, SOLID, Clean Architecture, CQRS, MediatR</div>
+          </div>
+
+          <div class="skill-box">
+            <div class="skill-category">Data &amp; Orchestration</div>
+            <div class="skill-value">PostgreSQL, MS SQL Server, SQLite, Redis, Entity Framework, Hibernate, Docker, Git</div>
+          </div>
+
+          <div class="skill-box">
+            <div class="skill-category">Real-time &amp; Offline</div>
+            <div class="skill-value">Yjs (CRDTs), WebRTC, SignalR, Websockets, Server-Sent Events (SSE), Tauri desktop wrappers</div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Education</h2>
+        
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <span class="entry-title">VSCPI Burgas</span>
+            </div>
+            <div class="entry-meta">Expected 2027</div>
+          </div>
+          <div class="edu-school">Burgas, Bulgaria</div>
+          <ul>
+            <li>Honing advanced systems architectures and full-stack software development competencies.</li>
+          </ul>
+        </div>
+
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <span class="entry-title">Kharkiv Physics &amp; Math Lyceum No. 27</span>
+            </div>
+            <div class="entry-meta">Graduated 2026</div>
+          </div>
+          <div class="edu-school">Kharkiv, Ukraine</div>
+          <ul>
+            <li>Rigorous mathematics and physics curriculum forming analytical system modeling habits.</li>
+          </ul>
+        </div>
+
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <span class="entry-title">Python Programming Academy</span>
+            </div>
+            <div class="entry-meta">2021 – 2022</div>
+          </div>
+          <div class="edu-school">Kharkiv, Ukraine</div>
+          <ul>
+            <li>128-hour foundational programming certificate (OOP, logic, and early scripting automation).</li>
+          </ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>Science &amp; Tech Awards</h2>
+        
+        <div class="achievement">
+          <span class="ach-title">Autumn National Physics Competition (Bulgaria)</span>: 
+          <span>Awarded III Prize (2024). Competitive physics modeling.</span>
+        </div>
+
+        <div class="achievement">
+          <span class="ach-title">Olympiads in Astronomy &amp; Physics</span>: 
+          <span>1st-degree Physics Olympiad and 3rd-degree Astronomy Olympiad at Lyceum "Intellect-27".</span>
+        </div>
+
+        <div class="achievement">
+          <span class="ach-title">Rotary Club Bourgas Math Competition</span>: 
+          <span>1st Place (2024).</span>
+        </div>
+
+        <div class="achievement">
+          <span class="ach-title">4th Place MOS Bulgaria National</span>: 
+          <span>Ranked 4th nationally in Microsoft Office Specialist Excel Championship (2026).</span>
+        </div>
+
+        <div class="achievement">
+          <span class="ach-title">Supporting Certifications</span>:
+          <ul>
+            <li>Microsoft Applied Skills: C# &amp; OOP (2025)</li>
+            <li>MOS Excel Associate Certification (2026)</li>
+            <li>Certiport IT Specialist - JavaScript</li>
+            <li>Cisco Network Defense &amp; IT Essentials</li>
+          </ul>
+        </div>
+      </section>
+
+      <section>
+        <h2>Languages</h2>
+        <p class="skill-value">
+          <strong>English</strong> (C1 - Certified Advanced)<br>
+          <strong>Bulgarian</strong> (C1 - Advanced Proficiency)<br>
+          <strong>Ukrainian / Russian</strong> (Native)<br>
+          <strong>German</strong> (B1 - Certified Intermediate)
+        </p>
+      </section>
+
+    </div>
+  </div>
+
+</body>
+</html>
