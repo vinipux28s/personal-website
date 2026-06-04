@@ -38,6 +38,7 @@ import {
   KebabHorizontalIcon,
   PencilIcon,
   GearIcon,
+  TrashIcon,
 } from '@primer/octicons-react';
 
 interface IssueDetailModalProps {
@@ -91,6 +92,7 @@ export function IssueDetailModal({
   const canManageIssueMetadata = canManageComment(user, issue);
   const canChangeIssueStatus = Boolean(user?.isAdmin);
   const canPinIssue = Boolean(user?.isAdmin);
+  const canDeleteIssue = Boolean(onDeleteIssue && canManageComment(user, issue));
     // Inline editing states
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editTitle, setEditTitle] = useState('');
@@ -815,6 +817,23 @@ export function IssueDetailModal({
                         </div>
                       )}
                     </div>
+
+                    {canDeleteIssue && (
+                      <div className="pb-1">
+                        <div className="mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#7d8590]">Danger zone</div>
+                        <button
+                          type="button"
+                          onClick={() => void onDeleteIssue?.()}
+                          className="flex w-full items-center justify-between rounded-xl border border-red-500/25 bg-red-500/[0.08] px-3 py-2.5 text-left text-sm text-red-100 transition hover:border-red-400/40 hover:bg-red-500/[0.12]"
+                        >
+                          <span className="flex items-center gap-2">
+                            <TrashIcon size={14} />
+                            Delete this issue
+                          </span>
+                          <span className="text-xs text-red-200/80">Remove</span>
+                        </button>
+                      </div>
+                    )}
 
                   </div>
                 </div>
