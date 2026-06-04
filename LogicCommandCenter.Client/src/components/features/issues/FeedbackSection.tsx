@@ -742,7 +742,6 @@ export function FeedbackSection() {
   };
 
   const handleDeleteIssue = async (commentId: number) => {
-    if (!confirm('Are you sure you want to delete this issue?')) return;
     try {
       const response = await fetch(`${apiConfig.baseUrl}/api/comments/${commentId}`, {
         method: 'DELETE',
@@ -753,10 +752,12 @@ export function FeedbackSection() {
 
       if (!response.ok) throw new Error('Failed to delete');
 
+      setComments((prev) => prev.filter((comment) => comment.id !== commentId));
       setSelectedIssue(null);
       // toast.success('Issue deleted');
     } catch (error) {
       toast.error('Failed to delete issue');
+      throw error;
     }
   };
 
