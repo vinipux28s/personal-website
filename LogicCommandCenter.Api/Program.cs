@@ -187,6 +187,12 @@ builder.Services.AddHostedService<NotionSyncStartupService>();
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var migrationRecoveryService = scope.ServiceProvider.GetRequiredService<IDatabaseMigrationRecoveryService>();
+    await migrationRecoveryService.EnsureDatabaseReadyAsync();
+}
+
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
 {
