@@ -99,5 +99,7 @@ jobs:
             VITE_EMAILJS_SERVICE_ID=${{ secrets.VITE_EMAILJS_SERVICE_ID || 'mock_service_id' }}
             VITE_EMAILJS_TEMPLATE_ID=${{ secrets.VITE_EMAILJS_TEMPLATE_ID || 'mock_template_id' }}
             VITE_EMAILJS_PUBLIC_KEY=${{ secrets.VITE_EMAILJS_PUBLIC_KEY || 'mock_public_key' }}
+            VITE_VINI_JR_SPLINE_SCENE_URL=${{ secrets.VITE_VINI_JR_SPLINE_SCENE_URL || '' }}
+            VITE_ASSISTANT_STREAM_MODE=mock
           cache-from: type=gha
           cache-to: type=gha,mode=max
