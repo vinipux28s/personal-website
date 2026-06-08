@@ -22,6 +22,7 @@ interface ViniJrMascotProps {
 const sceneUrl = import.meta.env.VITE_VINI_JR_SPLINE_SCENE_URL as string | undefined;
 
 export function ViniJrMascot({ phase, compact = false, className = '' }: ViniJrMascotProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const splineRef = useRef<SplineApplication | null>(null);
   const [isSplineReady, setIsSplineReady] = useState(false);
   const sizeClass = compact ? 'h-24 w-24' : 'h-32 w-32';
@@ -48,6 +49,24 @@ export function ViniJrMascot({ phase, compact = false, className = '' }: ViniJrM
     }
   }, [isSplineReady, phase]);
 
+  useEffect(() => {
+    if (!sceneUrl) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      const viewer = containerRef.current?.querySelector('spline-viewer');
+      const logo = viewer?.shadowRoot?.querySelector('#logo');
+
+      if (logo) {
+        logo.remove();
+        window.clearInterval(intervalId);
+      }
+    }, 100);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
   const handleLoad = (splineApp: SplineApplication) => {
     splineRef.current = splineApp;
     splineApp.play?.();
@@ -60,6 +79,7 @@ export function ViniJrMascot({ phase, compact = false, className = '' }: ViniJrM
 
   return (
     <motion.div
+      ref={containerRef}
       className={`relative ${sizeClass} ${className}`}
       animate={{ y: [0, -7, 0] }}
       transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
