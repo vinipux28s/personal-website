@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
 import { AlertTriangle, Bot, Loader2, MessageCircle, Send, X } from 'lucide-react';
 import { streamAssistantResponse } from '../../../api/assistant';
 import type { AssistantMessage, AssistantPhase } from '../../../types/assistant';
@@ -23,6 +22,7 @@ const createMessageId = () => {
 };
 
 export function ViniJrWidget() {
+  const [hasEntered, setHasEntered] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<AssistantMessage[]>([INITIAL_MESSAGE]);
   const [inputValue, setInputValue] = useState('');
@@ -51,6 +51,14 @@ export function ViniJrWidget() {
 
     return 'Ready';
   }, [phase]);
+
+  useEffect(() => {
+    const frameId = window.requestAnimationFrame(() => {
+      setHasEntered(true);
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, []);
 
   useEffect(() => {
     scrollContainerRef.current?.scrollTo({
@@ -185,56 +193,43 @@ export function ViniJrWidget() {
     }
   };
 
-  const handleClosePanel = () => {
-    setIsOpen(false);
-  };
-
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-[45] md:bottom-6 md:right-6">
-      <AnimatePresence mode="wait">
-        {!isOpen ? (
-          <motion.div
-            key="vini-jr-collapsed"
-            initial={{ opacity: 0, x: 300, scale: 0.9 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 80, scale: 0.95 }}
-            transition={{ type: 'spring', stiffness: 190, damping: 18, delay: 0.6 }}
-            className="pointer-events-auto"
-          >
-            <button
-              type="button"
-              onClick={() => setIsOpen(true)}
-              className="group flex items-center gap-2 rounded-2xl border border-cyan-300/20 bg-[#08111f]/90 py-2 pl-2 pr-3 text-left text-white shadow-[0_20px_70px_rgba(0,0,0,0.45)] backdrop-blur-2xl transition-all hover:border-cyan-300/45 hover:bg-[#0b1729]/95"
-              aria-label="Open Vini jr. assistant"
-            >
-              <ViniJrMascot phase={phase} compact />
-              <span className="flex min-w-0 flex-col pr-1">
-                <span className="flex items-center gap-1.5 text-sm font-semibold leading-none">
-                  <Bot className="h-3.5 w-3.5 text-cyan-200" />
-                  Vini jr.
-                </span>
-                <span className="mt-1 flex items-center gap-1.5 text-[11px] text-cyan-100/65">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,0.75)]" />
-                  {statusLabel}
-                </span>
+    <div
+      className={`pointer-events-none fixed bottom-4 right-4 z-[45] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] md:bottom-6 md:right-6 ${
+        hasEntered ? 'translate-x-0 opacity-100' : 'translate-x-20 opacity-0'
+      }`}
+    >
+      {!isOpen ? (
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          className="pointer-events-auto block bg-transparent text-left"
+          aria-label="Open Vini jr. assistant"
+        >
+          <ViniJrMascot phase={phase} compact className="h-[196px] w-[280px] sm:h-[210px] sm:w-[308px]">
+            <div className="max-w-[212px] rounded-2xl border border-cyan-300/20 bg-[#08111f]/92 px-4 py-3 text-white shadow-[0_20px_70px_rgba(0,0,0,0.45)] backdrop-blur-2xl transition-colors hover:border-cyan-300/45 hover:bg-[#0b1729]/96">
+              <span className="flex items-center gap-1.5 text-sm font-semibold leading-none">
+                <Bot className="h-3.5 w-3.5 text-cyan-200" />
+                Vini jr.
               </span>
-            </button>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="vini-jr-open"
-            initial={{ opacity: 0, x: 120, y: 18, scale: 0.94 }}
-            animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 80, y: 8, scale: 0.96 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="pointer-events-auto relative w-[min(calc(100vw-2rem),390px)]"
-          >
-            <div className="absolute -right-1 -top-[86px] z-10">
-              <ViniJrMascot phase={phase} compact />
+              <span className="mt-2 flex items-center gap-1.5 text-[11px] text-cyan-100/65">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,0.75)]" />
+                {statusLabel}
+              </span>
+              <p className="mt-2 text-xs leading-relaxed text-white/65">
+                Ask about Oleksandr&apos;s stack, projects, or experience.
+              </p>
             </div>
-
+          </ViniJrMascot>
+        </button>
+      ) : (
+        <div className="pointer-events-auto">
+          <ViniJrMascot
+            phase={phase}
+            className="h-[560px] w-[min(calc(100vw-2rem),410px)] sm:h-[610px] sm:w-[410px]"
+          >
             <section
-              className="flex max-h-[min(640px,calc(100svh-2rem))] min-h-[460px] flex-col overflow-hidden rounded-2xl border border-cyan-300/18 bg-[#07101d]/95 text-white shadow-[0_24px_90px_rgba(0,0,0,0.55)] backdrop-blur-2xl"
+              className="flex max-h-[min(500px,calc(100svh-6rem))] min-h-[430px] w-full flex-col overflow-hidden rounded-[28px] border border-cyan-300/18 bg-[#07101d]/95 text-white shadow-[0_24px_90px_rgba(0,0,0,0.55)] backdrop-blur-2xl"
               aria-label="Vini jr. assistant chat"
             >
               <header className="flex items-center justify-between border-b border-white/10 px-4 py-3">
@@ -247,7 +242,7 @@ export function ViniJrWidget() {
                 </div>
                 <button
                   type="button"
-                  onClick={handleClosePanel}
+                  onClick={() => setIsOpen(false)}
                   className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/55 transition hover:bg-white/10 hover:text-white"
                   aria-label="Close Vini jr. assistant"
                 >
@@ -263,10 +258,7 @@ export function ViniJrWidget() {
                   const isAssistant = message.role === 'assistant';
 
                   return (
-                    <div
-                      key={message.id}
-                      className={`flex ${isAssistant ? 'justify-start' : 'justify-end'}`}
-                    >
+                    <div key={message.id} className={`flex ${isAssistant ? 'justify-start' : 'justify-end'}`}>
                       <div
                         className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
                           isAssistant
@@ -324,9 +316,9 @@ export function ViniJrWidget() {
                 </div>
               </form>
             </section>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </ViniJrMascot>
+        </div>
+      )}
     </div>
   );
 }
