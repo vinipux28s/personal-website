@@ -115,7 +115,7 @@ export default function App() {
 
         {/* Toast notifications - always visible regardless of panel state */}
         <Toaster
-          position="bottom-right"
+          position="bottom-left"
           theme="dark"
           toastOptions={{
             unstyled: true,
