@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AlertTriangle, Bot, Loader2, MessageCircle, Send, X } from 'lucide-react';
+import { AlertTriangle, Loader2, MessageCircle, Send, X } from 'lucide-react';
 import { streamAssistantResponse } from '../../../api/assistant';
 import type { AssistantMessage, AssistantPhase } from '../../../types/assistant';
 import { ViniJrMascot } from './ViniJrMascot';
@@ -203,33 +203,20 @@ export function ViniJrWidget() {
         <button
           type="button"
           onClick={() => setIsOpen(true)}
-          className="pointer-events-auto block bg-transparent text-left"
+          className="pointer-events-auto block bg-transparent text-left transition-transform duration-300 hover:-translate-y-1"
           aria-label="Open Vini jr. assistant"
         >
-          <ViniJrMascot phase={phase} compact className="h-[196px] w-[280px] sm:h-[210px] sm:w-[308px]">
-            <div className="max-w-[212px] rounded-2xl border border-cyan-300/20 bg-[#08111f]/92 px-4 py-3 text-white shadow-[0_20px_70px_rgba(0,0,0,0.45)] backdrop-blur-2xl transition-colors hover:border-cyan-300/45 hover:bg-[#0b1729]/96">
-              <span className="flex items-center gap-1.5 text-sm font-semibold leading-none">
-                <Bot className="h-3.5 w-3.5 text-cyan-200" />
-                Vini jr.
-              </span>
-              <span className="mt-2 flex items-center gap-1.5 text-[11px] text-cyan-100/65">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300 shadow-[0_0_10px_rgba(110,231,183,0.75)]" />
-                {statusLabel}
-              </span>
-              <p className="mt-2 text-xs leading-relaxed text-white/65">
-                Ask about Oleksandr&apos;s stack, projects, or experience.
-              </p>
-            </div>
-          </ViniJrMascot>
+          <ViniJrMascot phase={phase} variant="compact" className="h-[128px] w-[132px] sm:h-[140px] sm:w-[144px]" />
         </button>
       ) : (
         <div className="pointer-events-auto">
           <ViniJrMascot
             phase={phase}
-            className="h-[560px] w-[min(calc(100vw-2rem),410px)] sm:h-[610px] sm:w-[410px]"
+            variant="expanded"
+            className="h-[612px] w-[min(calc(100vw-1rem),440px)] sm:h-[660px] sm:w-[460px]"
           >
             <section
-              className="flex max-h-[min(500px,calc(100svh-6rem))] min-h-[430px] w-full flex-col overflow-hidden rounded-[28px] border border-cyan-300/18 bg-[#07101d]/95 text-white shadow-[0_24px_90px_rgba(0,0,0,0.55)] backdrop-blur-2xl"
+              className="ml-auto flex max-h-[min(500px,calc(100svh-5rem))] min-h-[430px] w-full max-w-[372px] flex-col overflow-hidden rounded-[28px] border border-cyan-300/18 bg-[#07101d]/95 text-white shadow-[0_24px_90px_rgba(0,0,0,0.55)] backdrop-blur-2xl sm:max-w-[388px]"
               aria-label="Vini jr. assistant chat"
             >
               <header className="flex items-center justify-between border-b border-white/10 px-4 py-3">
