@@ -52,6 +52,41 @@ export const projectsData: ProjectData[] = [
     },
   },
   {
+    id: 'atomity-frontend-challenge',
+    title: 'Atomity Frontend Challenge',
+    description:
+      'A polished, animated single-section recreation of Atomity\'s cost-allocation drilldown flow, built as a focused frontend engineering exercise.',
+    longDescription:
+      'This project demonstrates how a cloud-optimization UI can move from high-level cost allocation into product-level and metric-level investigation without losing clarity, responsiveness, or motion quality. I built the hierarchy and motion system from scratch in a single section, with shared-layout drilldowns, staged count-up animation, responsive card/table/chart behavior, and explicit loading, error, and success states. The code-quality constraints from the brief were implemented directly: self-built components only, no pre-made UI library, token-driven styling, reusable structure, caching, and prefers-reduced-motion support.',
+    features: [
+      'Animated scroll-triggered section',
+      'Category-to-product-to-metric drilldown',
+      '7D, 30D, and 90D range controls',
+      'Cached async API loading states',
+      'Dark/light theme toggle',
+      'Accessible keyboard-friendly interactions',
+    ],
+    icon: 'zap',
+    metrics: '4 hours focused build - 17 commits - 17 source files',
+    media: [
+      { id: 'atomity-1', type: 'image', src: '/atomity_scrn.png', caption: 'Atomity cost-allocation drilldown surface' },
+      { id: 'atomity-2', type: 'image', src: '/atomity_scrn1.png', caption: 'Atomity responsive drilldown and metrics view' },
+    ],
+    bullets: [
+      'Solo implementation with 100% ownership of interaction design, components, data fetching, animation, layout, docs, and deployment',
+      'Next.js 16 frontend with React 19, TypeScript, Tailwind CSS, Framer Motion, and TanStack Query',
+      'DummyJSON public API data transformed into a three-level allocation model with cached loading states',
+      'Vercel deployment with localStorage-based theme persistence and no backend or database',
+      'Accessible, responsive behavior across desktop, tablet, and mobile with reduced-motion support',
+      'Public demo and source were completed in about 4 hours of focused work',
+    ],
+    tags: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Framer Motion', 'TanStack Query', 'Responsive Design', 'Accessibility', 'Public API', 'Dark Mode'],
+    links: {
+      github: 'https://github.com/vinipux28/atomity-technical-task',
+      live: 'https://atomity-technical-task.vercel.app/',
+    },
+  },
+  {
     id: 'synthi',
     title: 'Synthi IDE / Vectant',
     description:
