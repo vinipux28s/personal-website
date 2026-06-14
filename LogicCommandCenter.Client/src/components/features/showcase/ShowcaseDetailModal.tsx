@@ -325,11 +325,14 @@ export function ShowcaseDetailModal({
           {item.bullets && item.bullets.length > 0 && (
             <div className="mb-8">
               <h3 className="mb-3 text-lg text-white">{bulletsTitle}</h3>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="grid auto-rows-fr grid-cols-1 gap-3 md:grid-cols-2">
                 {item.bullets.map((bullet) => (
-                  <div key={bullet} className="flex items-center gap-3 text-gray-400">
-                    <div className="h-2 w-2 rounded-full bg-[#0070f3]" />
-                    <span>{bullet}</span>
+                  <div
+                    key={bullet}
+                    className="flex h-full min-h-[4.5rem] items-start gap-3 text-gray-400"
+                  >
+                    <div className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#0070f3]" />
+                    <span className="text-sm leading-6">{bullet}</span>
                   </div>
                 ))}
               </div>
