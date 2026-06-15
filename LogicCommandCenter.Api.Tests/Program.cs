@@ -19,6 +19,7 @@ internal static class AssistantChatServiceVerification
         await ContextBackedQuestionStreamsGroqTokensAsync();
         await ContextBackedQuestionBuildsStrictPromptAsync();
         await WorkExperienceQuestionBuildsCompletenessPromptAsync();
+        await PromptBuildsThirdPersonPerspectiveRuleAsync();
 
         Console.WriteLine("Assistant backend verification passed.");
     }
@@ -171,6 +172,34 @@ internal static class AssistantChatServiceVerification
             "Work-experience prompt should explicitly forbid skipping roles.");
         Assert(systemPrompt.Contains("highlight the title, company, dates, and the core technologies used", StringComparison.Ordinal),
             "Work-experience prompt should require role metadata and technologies.");
+    }
+
+    private static async Task PromptBuildsThirdPersonPerspectiveRuleAsync()
+    {
+        var vectorSearch = new FakeVectorSearchService(
+        [
+            new AssistantContextDocument(
+                "I pivoted away from my startup co-founder role after building WebRTC and Yjs CRDT collaboration loops.",
+                "Founder FAQ",
+                "faq",
+                0.89)
+        ]);
+        var chatCompletion = new FakeChatCompletionService(["Third-person answer."]);
+        var service = CreateService(new FakeGuardrailService(false), vectorSearch, chatCompletion);
+
+        await CollectAsync(service.StreamResponseAsync(
+            new AssistantChatRequest { Message = "Why did you leave your startup?" },
+            CancellationToken.None));
+
+        var systemPrompt = chatCompletion.LastMessages.Single(message => message.Role == "system").Content;
+        Assert(systemPrompt.Contains("CRITICAL PERSPECTIVE RULE", StringComparison.Ordinal),
+            "System prompt should define the assistant perspective explicitly.");
+        Assert(systemPrompt.Contains("You are NOT Oleksandr.", StringComparison.Ordinal),
+            "System prompt should prohibit first-person identity drift.");
+        Assert(systemPrompt.Contains("must ALWAYS refer to Oleksandr in the third person", StringComparison.Ordinal),
+            "System prompt should enforce third-person references.");
+        Assert(systemPrompt.Contains("must dynamically translate them into the third person", StringComparison.Ordinal),
+            "System prompt should require pronoun translation from retrieved first-person context.");
     }
 
     private static AssistantChatService CreateService(
