@@ -11,11 +11,46 @@ internal static class AssistantChatServiceVerification
 
     public static async Task RunAsync()
     {
+        await DisabledAssistantReturnsServerErrorAsync();
+        await EmptyInputReturnsGuardrailErrorAsync();
         await OffTopicInputReturnsGuardrailWithoutRetrievalAsync();
         await MissingContextReturnsGuardrailWithoutGroqAsync();
         await ContextBackedQuestionStreamsGroqTokensAsync();
 
         Console.WriteLine("Assistant backend verification passed.");
+    }
+
+    private static async Task DisabledAssistantReturnsServerErrorAsync()
+    {
+        var service = CreateService(
+            new FakeGuardrailService(false),
+            new FakeVectorSearchService([]),
+            new FakeChatCompletionService([]),
+            options => options.Enabled = false);
+
+        var events = await CollectAsync(service.StreamResponseAsync(
+            new AssistantChatRequest { Message = "Tell me about Oleksandr's projects." },
+            CancellationToken.None));
+
+        var error = events.OfType<AssistantErrorEvent>().SingleOrDefault();
+        Assert(error?.Code == "server_error", "Disabled assistant should return a server_error event.");
+    }
+
+    private static async Task EmptyInputReturnsGuardrailErrorAsync()
+    {
+        var vectorSearch = new FakeVectorSearchService([]);
+        var chatCompletion = new FakeChatCompletionService([]);
+        var service = CreateService(new FakeGuardrailService(false), vectorSearch, chatCompletion);
+
+        var events = await CollectAsync(service.StreamResponseAsync(
+            new AssistantChatRequest { Message = "   " },
+            CancellationToken.None));
+
+        var error = events.OfType<AssistantErrorEvent>().SingleOrDefault();
+        Assert(error?.Code == "guardrail", "Empty input should return a guardrail error event.");
+        Assert(error?.Message == GuardrailReply, "Empty input should use the configured guardrail reply.");
+        Assert(vectorSearch.CallCount == 0, "Empty input should not query vector search.");
+        Assert(chatCompletion.CallCount == 0, "Empty input should not call Groq.");
     }
 
     private static async Task OffTopicInputReturnsGuardrailWithoutRetrievalAsync()
@@ -81,15 +116,19 @@ internal static class AssistantChatServiceVerification
     private static AssistantChatService CreateService(
         IAssistantGuardrailService guardrails,
         IAssistantVectorSearchService vectorSearch,
-        IChatCompletionService chatCompletion)
+        IChatCompletionService chatCompletion,
+        Action<AssistantOptions>? configureOptions = null)
     {
-        var options = Options.Create(new AssistantOptions
+        var assistantOptions = new AssistantOptions
         {
             Enabled = true,
             MinimumContextMatches = 1,
             MaxContextCharacters = 6000,
             GuardrailReply = GuardrailReply
-        });
+        };
+
+        configureOptions?.Invoke(assistantOptions);
+        var options = Options.Create(assistantOptions);
 
         return new AssistantChatService(guardrails, vectorSearch, chatCompletion, options);
     }
