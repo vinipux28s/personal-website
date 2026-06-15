@@ -1,6 +1,7 @@
 using LogicCommandCenter.Api.Services;
 using LogicCommandCenter.Api.Hubs;
 using LogicCommandCenter.Api.BackgroundServices;
+using LogicCommandCenter.Api.Models;
 
 using LogicCommandCenter.Api.Data;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.Configure<AssistantOptions>(builder.Configuration.GetSection(AssistantOptions.SectionName));
 
 // Database Context
 builder.Services.AddDbContext<LogicCommandCenterContext>(options =>
@@ -98,6 +100,18 @@ builder.Services.AddRateLimiter(options =>
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 QueueLimit = 0 // Don't queue, reject immediately
             }));
+
+    // Chat endpoint: enough for normal visitor use, strict enough to protect Groq/vector quotas
+    options.AddPolicy("AssistantChatPolicy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
     
     // Global fallback for other endpoints
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
@@ -164,6 +178,16 @@ builder.Services.AddHttpClient<IGitHubService, GitHubService>(client =>
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 
+builder.Services.AddHttpClient<IAssistantVectorSearchService, AssistantVectorSearchService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
+
+builder.Services.AddHttpClient<IChatCompletionService, GroqChatCompletionService>(client =>
+{
+    client.Timeout = Timeout.InfiniteTimeSpan;
+});
+
 // Register generic HttpClient for IP geolocation
 builder.Services.AddHttpClient();
 
@@ -173,6 +197,8 @@ builder.Services.AddScoped<IGtdService, GtdService>();
 builder.Services.AddScoped<INotionService, NotionService>();
 builder.Services.AddScoped<INotionSyncService, NotionSyncService>();
 builder.Services.AddScoped<IGitHubService, GitHubService>();
+builder.Services.AddScoped<IAssistantGuardrailService, AssistantGuardrailService>();
+builder.Services.AddScoped<IAssistantChatService, AssistantChatService>();
 builder.Services.AddSingleton<IDatabaseMigrationRecoveryService, DatabaseMigrationRecoveryService>();
 
 // Register Real-time Sync Engine (singletons for cross-request state)
@@ -231,6 +257,7 @@ app.MapGet("/", () => Results.Ok(new
         Comments = "/api/comments",
         Notifications = "/api/notifications/stream",
         NotificationsSnapshot = "/api/notifications/snapshot",
+        AssistantChat = "/api/assistant/chat/stream",
         GuestbookHub = "/hubs/guestbook",
         SystemHealthHub = "/hubs/systemhealth"
     }
