@@ -161,6 +161,7 @@ data: {"code":"rate_limited|timeout|guardrail|server_error","message":"..."}
 ```
 
 The browser only talks to the .NET API. Groq, Pinecone, and Supabase keys must stay in API environment variables.
+The full backend configuration shape is documented in `LogicCommandCenter.Api/appsettings.Assistant.example.json`.
 
 ### Required Client Setting
 
@@ -288,6 +289,8 @@ Run:
 ```bash
 docker compose up --build
 ```
+
+The compose build defaults `VITE_ASSISTANT_STREAM_MODE` to `api`, so the deployed client calls the .NET stream endpoint unless you explicitly override it.
 
 ### Guardrails And Failure Handling
 
