@@ -1,5 +1,6 @@
 using LogicCommandCenter.Api.Models;
 using LogicCommandCenter.Api.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 await AssistantChatServiceVerification.RunAsync();
@@ -16,6 +17,8 @@ internal static class AssistantChatServiceVerification
         await OffTopicInputReturnsGuardrailWithoutRetrievalAsync();
         await MissingContextReturnsGuardrailWithoutGroqAsync();
         await ContextBackedQuestionStreamsGroqTokensAsync();
+        await ContextBackedQuestionBuildsStrictPromptAsync();
+        await WorkExperienceQuestionBuildsCompletenessPromptAsync();
 
         Console.WriteLine("Assistant backend verification passed.");
     }
@@ -113,6 +116,63 @@ internal static class AssistantChatServiceVerification
         Assert(chatCompletion.CallCount == 1, "Context-backed input should call Groq once.");
     }
 
+    private static async Task ContextBackedQuestionBuildsStrictPromptAsync()
+    {
+        var vectorSearch = new FakeVectorSearchService(
+        [
+            new AssistantContextDocument(
+                "DotLink uses CQRS, MediatR, Redis, Hangfire, SignalR, and PostgreSQL.",
+                "DotLink stack",
+                "project",
+                0.88)
+        ]);
+        var chatCompletion = new FakeChatCompletionService(["Precise answer."]);
+        var service = CreateService(new FakeGuardrailService(false), vectorSearch, chatCompletion);
+
+        await CollectAsync(service.StreamResponseAsync(
+            new AssistantChatRequest { Message = "What stack did you use for DotLink?" },
+            CancellationToken.None));
+
+        var systemPrompt = chatCompletion.LastMessages.Single(message => message.Role == "system").Content;
+        Assert(systemPrompt.Contains("using ONLY the provided context blocks below.", StringComparison.Ordinal),
+            "System prompt should strictly force context-only answers.");
+        Assert(systemPrompt.Contains("Do not hallucinate projects, tools, or experience not present in the context.", StringComparison.Ordinal),
+            "System prompt should explicitly forbid hallucinated project details.");
+        Assert(systemPrompt.Contains("Mention exact frameworks, libraries, infrastructure, and architectural patterns", StringComparison.Ordinal),
+            "System prompt should require precise technical details.");
+    }
+
+    private static async Task WorkExperienceQuestionBuildsCompletenessPromptAsync()
+    {
+        var vectorSearch = new FakeVectorSearchService(
+        [
+            new AssistantContextDocument(
+                "Vectant | Co-founder | 2023-2024 | WebRTC, Yjs, CRDT, TypeScript, collaborative editing.",
+                "Vectant role",
+                "experience",
+                0.91),
+            new AssistantContextDocument(
+                "Technologica | Full-stack developer | 2022-2023 | .NET, React, PostgreSQL.",
+                "Technologica role",
+                "experience",
+                0.87)
+        ]);
+        var chatCompletion = new FakeChatCompletionService(["Structured answer."]);
+        var service = CreateService(new FakeGuardrailService(false), vectorSearch, chatCompletion);
+
+        await CollectAsync(service.StreamResponseAsync(
+            new AssistantChatRequest { Message = "Tell me about your work experience." },
+            CancellationToken.None));
+
+        var systemPrompt = chatCompletion.LastMessages.Single(message => message.Role == "system").Content;
+        Assert(systemPrompt.Contains("provide a comprehensive, structured bulleted list", StringComparison.Ordinal),
+            "Work-experience prompt should require structured completeness.");
+        Assert(systemPrompt.Contains("Never truncate or skip roles.", StringComparison.Ordinal),
+            "Work-experience prompt should explicitly forbid skipping roles.");
+        Assert(systemPrompt.Contains("highlight the title, company, dates, and the core technologies used", StringComparison.Ordinal),
+            "Work-experience prompt should require role metadata and technologies.");
+    }
+
     private static AssistantChatService CreateService(
         IAssistantGuardrailService guardrails,
         IAssistantVectorSearchService vectorSearch,
@@ -130,7 +190,7 @@ internal static class AssistantChatServiceVerification
         configureOptions?.Invoke(assistantOptions);
         var options = Options.Create(assistantOptions);
 
-        return new AssistantChatService(guardrails, vectorSearch, chatCompletion, options);
+        return new AssistantChatService(guardrails, vectorSearch, chatCompletion, options, NullLogger<AssistantChatService>.Instance);
     }
 
     private static async Task<List<AssistantStreamEvent>> CollectAsync(IAsyncEnumerable<AssistantStreamEvent> events)
@@ -181,12 +241,14 @@ internal static class AssistantChatServiceVerification
     private sealed class FakeChatCompletionService(IReadOnlyList<string> tokens) : IChatCompletionService
     {
         public int CallCount { get; private set; }
+        public IReadOnlyList<AssistantChatMessage> LastMessages { get; private set; } = [];
 
         public async IAsyncEnumerable<string> StreamCompletionAsync(
             IReadOnlyList<AssistantChatMessage> messages,
             [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
         {
             CallCount++;
+            LastMessages = messages.ToArray();
             foreach (var token in tokens)
             {
                 cancellationToken.ThrowIfCancellationRequested();

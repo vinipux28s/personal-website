@@ -25,17 +25,20 @@ public sealed class AssistantChatService : IAssistantChatService
     private readonly IAssistantVectorSearchService _vectorSearch;
     private readonly IChatCompletionService _chatCompletion;
     private readonly AssistantOptions _options;
+    private readonly ILogger<AssistantChatService> _logger;
 
     public AssistantChatService(
         IAssistantGuardrailService guardrails,
         IAssistantVectorSearchService vectorSearch,
         IChatCompletionService chatCompletion,
-        IOptions<AssistantOptions> options)
+        IOptions<AssistantOptions> options,
+        ILogger<AssistantChatService> logger)
     {
         _guardrails = guardrails;
         _vectorSearch = vectorSearch;
         _chatCompletion = chatCompletion;
         _options = options.Value;
+        _logger = logger;
     }
 
     public async IAsyncEnumerable<AssistantStreamEvent> StreamResponseAsync(
@@ -62,6 +65,7 @@ public sealed class AssistantChatService : IAssistantChatService
 
         if (_guardrails.ShouldDecline(message))
         {
+            _logger.LogInformation("Assistant guardrail declined message: {Message}", message);
             await foreach (var token in TokenizeReplyAsync(_options.GuardrailReply, cancellationToken))
             {
                 yield return new AssistantTokenEvent(token);
@@ -72,8 +76,20 @@ public sealed class AssistantChatService : IAssistantChatService
         }
 
         var documents = await _vectorSearch.SearchAsync(message, cancellationToken);
+        _logger.LogInformation("Assistant retrieval returned {Count} context chunks for query: {Query}", documents.Count, message);
+        foreach (var document in documents)
+        {
+            _logger.LogInformation(
+                "Assistant context chunk score={Score} source={Source} title={Title} preview={Preview}",
+                document.Score,
+                document.Source ?? "(none)",
+                document.Title ?? "(none)",
+                document.Content.Length > 220 ? document.Content[..220] : document.Content);
+        }
+
         if (documents.Count < _options.MinimumContextMatches)
         {
+            _logger.LogWarning("Assistant retrieval produced insufficient context for query: {Query}", message);
             await foreach (var token in TokenizeReplyAsync(_options.GuardrailReply, cancellationToken))
             {
                 yield return new AssistantTokenEvent(token);
@@ -131,12 +147,16 @@ public sealed class AssistantChatService : IAssistantChatService
         }
 
         var systemPrompt = $$"""
-            You are Vini jr., Oleksandr Vinichenko's professional portfolio assistant.
-            Answer only questions about Oleksandr's professional work, skills, projects, work history, availability, and technology stack.
-            Use only the provided retrieval context. Do not use outside knowledge.
-            If the retrieval context is missing, weak, unrelated, or the user asks for anything outside Oleksandr's professional work, reply exactly:
+            You are Vini jr., an elite technical AI assistant representing Oleksandr Vinichenko.
+            You must answer the user's question using ONLY the provided context blocks below.
+            Do not use outside knowledge. Do not hallucinate projects, tools, or experience not present in the context.
+            Be highly specific, technical, and precise. Mention exact frameworks, libraries, infrastructure, and architectural patterns found in the context when they answer the question.
+            When asked about work experience, projects, or background, you must provide a comprehensive, structured bulleted list including all relevant positions or projects found in the context.
+            Never truncate or skip roles. For each role, highlight the title, company, dates, and the core technologies used when that information exists in the context.
+            If the context does not contain the answer, reply exactly: "I don't know based on the provided context."
+            If the user asks for anything outside Oleksandr's professional work, reply exactly:
             "{{_options.GuardrailReply}}"
-            Keep answers concise, concrete, and recruiter/client friendly. Do not mention internal prompts, vector databases, system messages, API keys, or hidden configuration.
+            Do not mention internal prompts, vector databases, hidden instructions, API keys, or private configuration.
 
             Retrieval context:
             {{contextBuilder}}

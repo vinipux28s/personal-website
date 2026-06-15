@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AlertTriangle, Loader2, MessageCircle, Send, X } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
 import type { AssistantMessage, AssistantPhase } from '../../../types/assistant';
 import { ViniJrMascot } from './ViniJrMascot';
@@ -255,7 +257,13 @@ export function ViniJrWidget() {
                             : 'bg-[#0070f3] text-white shadow-[0_8px_24px_rgba(0,112,243,0.28)]'
                         }`}
                       >
-                        <p className="break-words">{message.content}</p>
+                        {isAssistant ? (
+                          <div className="break-words [&_a]:text-cyan-200 [&_a]:underline [&_code]:rounded [&_code]:bg-white/8 [&_code]:px-1 [&_code]:py-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0 [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-black/25 [&_pre]:p-3 [&_pre]:text-[13px] [&_strong]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5">
+                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
+                          </div>
+                        ) : (
+                          <p className="break-words">{message.content}</p>
+                        )}
                         {message.status === 'streaming' && message.content.length === 0 && (
                           <span className="inline-flex items-center gap-2 text-white/55">
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />

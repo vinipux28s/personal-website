@@ -62,7 +62,7 @@ public sealed class PineconeOptions
     public string Host { get; set; } = string.Empty;
     public string Namespace { get; set; } = "oleksandr-profile";
     public int TopK { get; set; } = 6;
-    public double MinScore { get; set; } = 0.25;
+    public double MinScore { get; set; } = 0.0;
     public string TextField { get; set; } = "text";
     public string TitleField { get; set; } = "title";
     public string SourceField { get; set; } = "source";

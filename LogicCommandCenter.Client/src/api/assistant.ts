@@ -69,12 +69,12 @@ export async function* streamAssistantResponse(
   request: AssistantChatRequest,
   options: AssistantStreamOptions = {},
 ): AsyncGenerator<AssistantStreamEvent> {
-  if (import.meta.env.VITE_ASSISTANT_STREAM_MODE === 'api') {
-    yield* streamAssistantResponseFromApi(request, options);
+  if (import.meta.env.VITE_ASSISTANT_STREAM_MODE === 'mock') {
+    yield* streamMockAssistantResponse(request, options);
     return;
   }
 
-  yield* streamMockAssistantResponse(request, options);
+  yield* streamAssistantResponseFromApi(request, options);
 }
 
 async function* streamMockAssistantResponse(
