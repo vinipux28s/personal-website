@@ -12,6 +12,20 @@ export interface AssistantMessage {
   status: AssistantMessageStatus;
 }
 
+export type AssistantUiActionType =
+  | 'scroll_to_project'
+  | 'open_contact_modal'
+  | 'download_cv'
+  | 'open_scheduler'
+  | 'scroll_to_feedback';
+
+export interface AssistantUiAction {
+  type: AssistantUiActionType;
+  target?: string;
+  parameter?: string;
+  label: string;
+}
+
 export interface AssistantChatRequest {
   message: string;
   conversationId?: string;
