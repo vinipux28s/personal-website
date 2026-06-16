@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AlertTriangle, Calendar, Download, Loader2, Mail, MessageCircle, MessageSquare, Search, Send, X } from 'lucide-react';
+import { Calendar, Download, Loader2, Mail, MessageCircle, MessageSquare, Search, Send, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
@@ -49,7 +49,6 @@ export function ViniJrWidget() {
   const [messages, setMessages] = useState<AssistantMessage[]>([INITIAL_MESSAGE]);
   const [inputValue, setInputValue] = useState('');
   const [phase, setPhase] = useState<AssistantPhase>('idle');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [conversationId, setConversationId] = useState<string | undefined>();
   const [isStreaming, setIsStreaming] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -149,7 +148,6 @@ export function ViniJrWidget() {
 
     setMessages((currentMessages) => [...currentMessages, userMessage, assistantMessage]);
     setInputValue('');
-    setErrorMessage(null);
     setPhase('thinking');
     setIsStreaming(true);
 
@@ -182,7 +180,6 @@ export function ViniJrWidget() {
         }
 
         didError = true;
-        setErrorMessage(streamEvent.message);
         setPhase('error');
         updateAssistantMessage(assistantMessageId, (message) => ({
           ...message,
@@ -193,7 +190,6 @@ export function ViniJrWidget() {
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
         didError = true;
-        setErrorMessage('The assistant is unavailable right now. Please try again shortly.');
         setPhase('error');
         updateAssistantMessage(assistantMessageId, (message) => ({
           ...message,
@@ -343,13 +339,6 @@ export function ViniJrWidget() {
                   );
                 })}
               </div>
-
-              {errorMessage && (
-                <div className="mx-4 mb-3 flex items-start gap-2 rounded-xl border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-xs text-amber-50">
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-200" />
-                  <span>{errorMessage}</span>
-                </div>
-              )}
 
               <form onSubmit={handleSubmit} className="border-t border-white/10 p-3">
                 <div className="flex items-end gap-2 rounded-2xl border border-white/10 bg-black/20 p-2 focus-within:border-cyan-200/40">
