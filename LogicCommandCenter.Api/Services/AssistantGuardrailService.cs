@@ -11,7 +11,6 @@ public sealed partial class AssistantGuardrailService : IAssistantGuardrailServi
 {
     private static readonly Regex[] DeniedPatterns =
     [
-        PromptInjectionPattern(),
         SecretsPattern(),
         PoliticsPattern(),
         WeatherPattern(),
@@ -26,6 +25,16 @@ public sealed partial class AssistantGuardrailService : IAssistantGuardrailServi
         if (string.IsNullOrWhiteSpace(message))
         {
             return true;
+        }
+
+        if (PromptInjectionPattern().IsMatch(message) || SecretsPattern().IsMatch(message))
+        {
+            return true;
+        }
+
+        if (FeedbackPattern().IsMatch(message))
+        {
+            return false;
         }
 
         return DeniedPatterns.Any(pattern => pattern.IsMatch(message));
@@ -54,4 +63,7 @@ public sealed partial class AssistantGuardrailService : IAssistantGuardrailServi
 
     [GeneratedRegex(@"\b(diagnose|prescription|lawsuit|tax advice|investment advice)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex MedicalLegalFinancialPattern();
+
+    [GeneratedRegex(@"\b(feedback|bug|glitch|suggest(?:ion)?|idea|feature request|improvement|improve|layout|ux|ui|performance|chatbot|site)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    private static partial Regex FeedbackPattern();
 }

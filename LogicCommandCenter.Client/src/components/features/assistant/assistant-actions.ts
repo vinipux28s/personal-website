@@ -5,6 +5,8 @@ const UI_ACTION_PATTERN =
 
 const VALID_ACTION_TYPES = new Set<AssistantUiActionType>([
   'scroll_to_project',
+  'scroll_to_background',
+  'scroll_to_vault',
   'open_contact_modal',
   'download_cv',
   'open_scheduler',

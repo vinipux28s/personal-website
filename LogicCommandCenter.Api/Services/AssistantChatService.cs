@@ -41,6 +41,16 @@ public sealed class AssistantChatService : IAssistantChatService
         null,
         "💬 Go to Feedback Section");
 
+    private static readonly UiActionDefinition BackgroundAction = new(
+        "scroll_to_background",
+        null,
+        "⏳ View Professional Timeline");
+
+    private static readonly UiActionDefinition VaultAction = new(
+        "scroll_to_vault",
+        null,
+        "🏆 Open Achievements Vault");
+
     private static readonly ProjectActionDefinition[] ProjectActions =
     [
         new("Logic Command Center", ["logic command center", "portfolio", "personal website"]),
@@ -122,6 +132,22 @@ public sealed class AssistantChatService : IAssistantChatService
         if (documents.Count < _options.MinimumContextMatches)
         {
             _logger.LogWarning("Assistant retrieval produced insufficient context for query: {Query}", message);
+            if (TryBuildOnTopicActionFallback(message, actionTokens, out var fallbackReply))
+            {
+                await foreach (var token in TokenizeReplyAsync(fallbackReply, cancellationToken))
+                {
+                    yield return new AssistantTokenEvent(token);
+                }
+
+                foreach (var actionToken in actionTokens)
+                {
+                    yield return new AssistantTokenEvent(FormatUiAction(actionToken));
+                }
+
+                yield return new AssistantDoneEvent(GetConversationId(request.ConversationId));
+                yield break;
+            }
+
             await foreach (var token in TokenizeReplyAsync(_options.GuardrailReply, cancellationToken))
             {
                 yield return new AssistantTokenEvent(token);
@@ -247,9 +273,34 @@ public sealed class AssistantChatService : IAssistantChatService
             actions.Add(FeedbackAction);
         }
 
+        if (IsBackgroundIntent(message))
+        {
+            actions.Add(BackgroundAction);
+        }
+
+        if (IsVaultIntent(message))
+        {
+            actions.Add(VaultAction);
+        }
+
         return actions
             .DistinctBy(action => $"{action.Type}:{action.Parameter ?? string.Empty}")
             .ToArray();
+    }
+
+    private static bool TryBuildOnTopicActionFallback(
+        string message,
+        IReadOnlyList<UiActionDefinition> actions,
+        out string reply)
+    {
+        if (actions.Any(action => action.Type == "scroll_to_feedback") && IsFeedbackIntent(message))
+        {
+            reply = "I would love to hear ideas, bug reports, or feature suggestions for improving the site. Oleksandr has a dedicated feedback section built right into the portfolio where those notes can be submitted directly.";
+            return true;
+        }
+
+        reply = string.Empty;
+        return false;
     }
 
     private static UiActionDefinition? ResolveProjectAction(
@@ -295,7 +346,17 @@ public sealed class AssistantChatService : IAssistantChatService
 
     private static bool IsFeedbackIntent(string message)
     {
-        return ContainsAny(message, "feedback", "bug", "glitch", "issue", "suggestion", "feature request", "broken", "layout problem");
+        return ContainsAny(message, "feedback", "bug", "glitch", "issue", "suggestion", "feature request", "broken", "layout problem", "idea", "improvement", "improve", "layout", "performance", "chatbot", "site");
+    }
+
+    private static bool IsBackgroundIntent(string message)
+    {
+        return ContainsAny(message, "background", "biography", "bio", "career timeline", "timeline", "history", "how he started", "started in programming", "started out", "physics journey", "programming journey");
+    }
+
+    private static bool IsVaultIntent(string message)
+    {
+        return ContainsAny(message, "award", "awards", "achievement", "achievements", "vault", "physics competition", "physics competitions", "astronomy olympiad", "astronomy olympiads", "math contest", "math contests", "olympiad", "olympiads", "certificate", "certified achievements");
     }
 
     private static bool ContainsAny(string value, params string[] terms)

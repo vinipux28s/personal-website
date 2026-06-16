@@ -117,6 +117,16 @@ export default function App() {
         return;
       }
 
+      if (action.type === 'scroll_to_background') {
+        scrollToSection('background');
+        return;
+      }
+
+      if (action.type === 'scroll_to_vault') {
+        scrollToSection('achievements');
+        return;
+      }
+
       if (action.type === 'scroll_to_project') {
         scrollToSection('projects');
         window.setTimeout(() => {

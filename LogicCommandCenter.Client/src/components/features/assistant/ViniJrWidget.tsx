@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Calendar, Download, Loader2, Mail, MessageCircle, MessageSquare, Search, Send, X } from 'lucide-react';
+import { Award, Calendar, Download, Hourglass, Loader2, Mail, MessageCircle, MessageSquare, Search, Send, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
@@ -28,6 +28,10 @@ const getActionIcon = (action: AssistantUiAction) => {
   switch (action.type) {
     case 'scroll_to_project':
       return Search;
+    case 'scroll_to_background':
+      return Hourglass;
+    case 'scroll_to_vault':
+      return Award;
     case 'open_contact_modal':
       return Mail;
     case 'download_cv':
