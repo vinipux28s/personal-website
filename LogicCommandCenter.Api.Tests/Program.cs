@@ -20,11 +20,15 @@ internal static class AssistantChatServiceVerification
         await ContextBackedQuestionStreamsGroqTokensAsync();
         await ContextBackedQuestionBuildsStrictPromptAsync();
         await WorkExperienceQuestionBuildsCompletenessPromptAsync();
+        await PromptBuildsExperienceAndAchievementTokenRulesAsync();
         await PromptBuildsThirdPersonPerspectiveRuleAsync();
         await PromptBuildsMetadataMaskingRuleAsync();
         await ProjectQuestionAppendsProjectActionAsync();
         await BackgroundQuestionAppendsBackgroundActionAsync();
         await VaultQuestionAppendsVaultActionAsync();
+        await WorkExperienceQuestionAlwaysAppendsBackgroundActionAsync();
+        await ResumeQuestionAppendsDownloadAndBackgroundActionsAsync();
+        await AchievementQuestionAlwaysAppendsVaultActionAsync();
         await GuardrailAppendsContactActionAsync();
         await RecruiterIntentAppendsCvAndSchedulerActionsAsync();
         await FeedbackIntentAppendsFeedbackActionAsync();
@@ -192,6 +196,36 @@ internal static class AssistantChatServiceVerification
             "Work-experience prompt should require role metadata and technologies.");
     }
 
+    private static async Task PromptBuildsExperienceAndAchievementTokenRulesAsync()
+    {
+        var vectorSearch = new FakeVectorSearchService(
+        [
+            new AssistantContextDocument(
+                "Vectant | Co-founder & Full-Stack Architect | Technologica | Backend Intern | Technologica | Low-Level Systems Intern",
+                "Career",
+                "experience",
+                0.9)
+        ]);
+        var chatCompletion = new FakeChatCompletionService(["Structured answer."]);
+        var service = CreateService(new FakeGuardrailService(false), vectorSearch, chatCompletion);
+
+        await CollectAsync(service.StreamResponseAsync(
+            new AssistantChatRequest { Message = "Summarize his work experience and awards." },
+            CancellationToken.None));
+
+        var systemPrompt = chatCompletion.LastMessages.Single(message => message.Role == "system").Content;
+        Assert(systemPrompt.Contains("Co-founder & Full-Stack Architect role at Vectant", StringComparison.Ordinal),
+            "Prompt should explicitly preserve the Vectant co-founder role.");
+        Assert(systemPrompt.Contains("Backend Intern role at Technologica", StringComparison.Ordinal),
+            "Prompt should explicitly preserve the Technologica backend internship.");
+        Assert(systemPrompt.Contains("Low-Level Systems Intern role at Technologica", StringComparison.Ordinal),
+            "Prompt should explicitly preserve the Technologica low-level systems internship.");
+        Assert(systemPrompt.Contains("[UI_ACTION: scroll_to_background, label=\"⏳ View Professional Timeline\"]", StringComparison.Ordinal),
+            "Prompt should require the background action token for experience answers.");
+        Assert(systemPrompt.Contains("[UI_ACTION: scroll_to_vault, label=\"🏆 Open Achievements Vault\"]", StringComparison.Ordinal),
+            "Prompt should require the vault action token for achievements answers.");
+    }
+
     private static async Task PromptBuildsThirdPersonPerspectiveRuleAsync()
     {
         var vectorSearch = new FakeVectorSearchService(
@@ -315,6 +349,79 @@ internal static class AssistantChatServiceVerification
         Assert(text.Contains("[UI_ACTION: scroll_to_vault", StringComparison.Ordinal)
             && text.Contains("Open Achievements Vault", StringComparison.Ordinal),
             "Awards and achievement questions should append a vault navigation action token.");
+    }
+
+    private static async Task WorkExperienceQuestionAlwaysAppendsBackgroundActionAsync()
+    {
+        var service = CreateService(
+            new FakeGuardrailService(false),
+            new FakeVectorSearchService(
+            [
+                new AssistantContextDocument(
+                    "Vectant | Co-founder & Full-Stack Architect | 2023-2024 | WebRTC, Yjs, CRDT.",
+                    "Vectant role",
+                    "experience",
+                    0.92)
+            ]),
+            new FakeChatCompletionService(["Experience answer."]));
+
+        var events = await CollectAsync(service.StreamResponseAsync(
+            new AssistantChatRequest { Message = "Tell me about his work experience." },
+            CancellationToken.None));
+
+        var text = CombinedTokenText(events);
+        Assert(text.Contains("[UI_ACTION: scroll_to_background", StringComparison.Ordinal)
+            && text.Contains("View Professional Timeline", StringComparison.Ordinal),
+            "Work-experience answers should always append the background action token.");
+    }
+
+    private static async Task ResumeQuestionAppendsDownloadAndBackgroundActionsAsync()
+    {
+        var service = CreateService(
+            new FakeGuardrailService(false),
+            new FakeVectorSearchService(
+            [
+                new AssistantContextDocument(
+                    "Oleksandr can share a verified CV and his career history spans Vectant and Technologica roles.",
+                    "Resume",
+                    "cv",
+                    0.91)
+            ]),
+            new FakeChatCompletionService(["Resume answer."]));
+
+        var events = await CollectAsync(service.StreamResponseAsync(
+            new AssistantChatRequest { Message = "Give me a resume summary." },
+            CancellationToken.None));
+
+        var text = CombinedTokenText(events);
+        Assert(text.Contains("[UI_ACTION: download_cv", StringComparison.Ordinal),
+            "Resume answers should still append the CV download action token.");
+        Assert(text.Contains("[UI_ACTION: scroll_to_background", StringComparison.Ordinal),
+            "Resume answers should also append the background timeline action token.");
+    }
+
+    private static async Task AchievementQuestionAlwaysAppendsVaultActionAsync()
+    {
+        var service = CreateService(
+            new FakeGuardrailService(false),
+            new FakeVectorSearchService(
+            [
+                new AssistantContextDocument(
+                    "Oleksandr placed in physics and math competitions and holds multiple academic certificates.",
+                    "Achievements",
+                    "vault",
+                    0.93)
+            ]),
+            new FakeChatCompletionService(["Achievement answer."]));
+
+        var events = await CollectAsync(service.StreamResponseAsync(
+            new AssistantChatRequest { Message = "Tell me about his achievements and certificates." },
+            CancellationToken.None));
+
+        var text = CombinedTokenText(events);
+        Assert(text.Contains("[UI_ACTION: scroll_to_vault", StringComparison.Ordinal)
+            && text.Contains("Open Achievements Vault", StringComparison.Ordinal),
+            "Achievement answers should always append the vault action token.");
     }
 
     private static async Task GuardrailAppendsContactActionAsync()

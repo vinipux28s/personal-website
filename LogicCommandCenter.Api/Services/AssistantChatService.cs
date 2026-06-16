@@ -221,6 +221,9 @@ public sealed class AssistantChatService : IAssistantChatService
             Be highly specific, technical, and precise. Mention exact frameworks, libraries, infrastructure, and architectural patterns found in the context when they answer the question.
             When asked about work experience, projects, or background, you must provide a comprehensive, structured bulleted list including all relevant positions or projects found in the context.
             Never truncate or skip roles. For each role, highlight the title, company, dates, and the core technologies used when that information exists in the context.
+            WORK EXPERIENCE ENFORCEMENT RULE: Every work-experience, career-history, or resume-summary answer must explicitly include Oleksandr's Co-founder & Full-Stack Architect role at Vectant, Backend Intern role at Technologica, and Low-Level Systems Intern role at Technologica whenever those roles are present in the retrieved context.
+            Every response about career history, resume summary, work experience, biography, or professional background must end with the exact final-line token [UI_ACTION: scroll_to_background, label="⏳ View Professional Timeline"].
+            ACHIEVEMENTS ENFORCEMENT RULE: Every response about awards, olympiads, certificates, competition placements, or achievements must end with the exact final-line token [UI_ACTION: scroll_to_vault, label="🏆 Open Achievements Vault"].
             CRITICAL METADATA MASKING RULE: You must NEVER mention, list, or expose internal database source IDs, chunk names, file tags, or technical metadata keys to the user.
             Values like "cv_profile_2026", "cv_experience_technologica", source labels, chunk ids, and retrieval metadata are strictly internal indexing data.
             When asked about Oleksandr's CV or resume, summarize his actual professional skills and experience in a clean, human-readable format and let the download_cv UI action handle file delivery.
@@ -273,12 +276,12 @@ public sealed class AssistantChatService : IAssistantChatService
             actions.Add(FeedbackAction);
         }
 
-        if (IsBackgroundIntent(message))
+        if (IsExperienceIntent(message) || IsBackgroundIntent(message) || IsCvIntent(message))
         {
             actions.Add(BackgroundAction);
         }
 
-        if (IsVaultIntent(message))
+        if (IsAchievementIntent(message) || IsVaultIntent(message))
         {
             actions.Add(VaultAction);
         }
@@ -349,9 +352,19 @@ public sealed class AssistantChatService : IAssistantChatService
         return ContainsAny(message, "feedback", "bug", "glitch", "issue", "suggestion", "feature request", "broken", "layout problem", "idea", "improvement", "improve", "layout", "performance", "chatbot", "site");
     }
 
+    private static bool IsExperienceIntent(string message)
+    {
+        return ContainsAny(message, "work experience", "experience", "career history", "career", "resume summary", "employment", "jobs", "professional background");
+    }
+
     private static bool IsBackgroundIntent(string message)
     {
         return ContainsAny(message, "background", "biography", "bio", "career timeline", "timeline", "history", "how he started", "started in programming", "started out", "physics journey", "programming journey");
+    }
+
+    private static bool IsAchievementIntent(string message)
+    {
+        return ContainsAny(message, "award", "awards", "achievement", "achievements", "certificate", "certificates", "competition placements", "placement", "placements");
     }
 
     private static bool IsVaultIntent(string message)
