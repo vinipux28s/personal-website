@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { Github, Linkedin, Mail, Code2, Layers, Sparkles, Download, Calendar, Clock, Zap } from 'lucide-react';
 import { Toaster } from 'sonner';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ParticleMesh } from './components/ui/ParticleMesh';
 import { AchievementVault } from './components/features/dashboard/AchievementVault';
 import { ProjectsSection } from './components/features/projects/ProjectSlider';
@@ -17,6 +17,7 @@ import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContac
 import { useEmblaSectionScroll } from './hooks/useEmblaSectionScroll';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker, SiGooglecloud, SiCplusplus, SiPython, SiLinux } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
+import type { AssistantUiAction } from './types/assistant';
 
 // Tech stack with real icons
 const techStack = [
@@ -85,7 +86,7 @@ export default function App() {
     };
   }, [emblaApi]);
 
-  const scrollToSection = (sectionId: (typeof tocSections)[number]['id']) => {
+  const scrollToSection = useCallback((sectionId: (typeof tocSections)[number]['id']) => {
     const sectionIndex = tocSections.findIndex((section) => section.id === sectionId);
     if (sectionIndex === -1) {
       return;
@@ -94,7 +95,39 @@ export default function App() {
     sectionScrollerRefs.current[sectionIndex]?.scrollTo({ top: 0, behavior: 'smooth' });
     setActiveSection(sectionId);
     emblaApi?.scrollTo(sectionIndex);
-  };
+  }, [emblaApi]);
+
+  useEffect(() => {
+    const handleAssistantAction = (event: Event) => {
+      const action = (event as CustomEvent<AssistantUiAction>).detail;
+      if (!action) {
+        return;
+      }
+
+      if (action.type === 'open_contact_modal') {
+        setIsQuickContactOpen(true);
+        return;
+      }
+
+      if (action.type === 'scroll_to_feedback') {
+        scrollToSection('contact');
+        window.setTimeout(() => {
+          document.getElementById('feedback')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 250);
+        return;
+      }
+
+      if (action.type === 'scroll_to_project') {
+        scrollToSection('projects');
+        window.setTimeout(() => {
+          window.dispatchEvent(new CustomEvent('lcc:open-project', { detail: { target: action.target ?? action.parameter } }));
+        }, 350);
+      }
+    };
+
+    window.addEventListener('lcc:assistant-action', handleAssistantAction);
+    return () => window.removeEventListener('lcc:assistant-action', handleAssistantAction);
+  }, [scrollToSection]);
 
   return (
     <AdminProvider>
@@ -512,7 +545,7 @@ export default function App() {
           <div className={`${sectionContainerClass} flex-1 flex flex-col justify-between`}>
 
             {/* Feedback Section */}
-            <div className="w-full mb-12">
+            <div id="feedback" className="w-full mb-12 scroll-mt-8">
               <FeedbackSection />
             </div>
 

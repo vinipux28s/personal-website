@@ -44,6 +44,18 @@ export { projectsData } from './projects-data';
 const PROJECT_AUTOSCROLL_STORAGE_KEY = 'lcc-projects-autoscroll';
 type TagIconComponent = React.ComponentType<{ className?: string }>;
 
+const PROJECT_TARGET_ALIASES: Record<string, string> = {
+  logiccommandcenter: 'personal-website',
+  personalwebsite: 'personal-website',
+  portfolio: 'personal-website',
+  cloudcostallocation: 'atomity-frontend-challenge',
+  cloudcost: 'atomity-frontend-challenge',
+  atomity: 'atomity-frontend-challenge',
+  vectant: 'synthi',
+  synthiide: 'synthi',
+  hivemindconnectconquerthrive: 'hivemind',
+};
+
 const iconMap = {
   zap: Zap,
   database: Database,
@@ -90,6 +102,10 @@ const tagIconMap: Record<string, TagIconComponent> = {
 
 function OpenAiVisionProxyIcon(props: { className?: string }) {
   return <SiOpenai className={props.className} />;
+}
+
+function normalizeProjectTarget(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
 function getTagIcon(tag: string): TagIconComponent {
@@ -317,6 +333,34 @@ export function ProjectsSection() {
     emblaApi.scrollTo(index);
     resetAutoplay();
   }, [emblaApi, resetAutoplay]);
+
+  useEffect(() => {
+    const openProjectFromAssistant = (event: Event) => {
+      const target = (event as CustomEvent<{ target?: string }>).detail?.target;
+      if (!target) {
+        return;
+      }
+
+      const normalizedTarget = normalizeProjectTarget(target);
+      const aliasedProjectId = PROJECT_TARGET_ALIASES[normalizedTarget];
+      const projectIndex = projectsData.findIndex((project) => {
+        return [project.id, project.title].some((value) => normalizeProjectTarget(value) === normalizedTarget) || project.id === aliasedProjectId;
+      });
+
+      if (projectIndex === -1) {
+        return;
+      }
+
+      const project = projectsData[projectIndex];
+      setSelectedIndex(projectIndex);
+      setProjectId(project.id);
+      emblaApi?.scrollTo(projectIndex);
+      resetAutoplay();
+    };
+
+    window.addEventListener('lcc:open-project', openProjectFromAssistant);
+    return () => window.removeEventListener('lcc:open-project', openProjectFromAssistant);
+  }, [emblaApi, resetAutoplay, setProjectId]);
 
   useEffect(() => {
     if (!emblaApi) {
