@@ -248,47 +248,18 @@ public sealed class AssistantChatService : IAssistantChatService
         string message,
         IReadOnlyList<AssistantContextDocument> documents)
     {
-        var actions = new List<UiActionDefinition>();
-
         var projectAction = ResolveProjectAction(message, documents);
-        if (projectAction is not null)
-        {
-            actions.Add(projectAction);
-        }
+        UiActionDefinition? action =
+            IsFeedbackIntent(message) ? FeedbackAction :
+            IsExperienceIntent(message) || IsBackgroundIntent(message) ? BackgroundAction :
+            IsAchievementIntent(message) || IsVaultIntent(message) ? VaultAction :
+            projectAction is not null ? projectAction :
+            IsSchedulerIntent(message) ? SchedulerAction :
+            IsCvIntent(message) ? DownloadCvAction :
+            IsContactIntent(message) ? ContactAction :
+            null;
 
-        if (IsContactIntent(message))
-        {
-            actions.Add(ContactAction);
-        }
-
-        if (IsCvIntent(message))
-        {
-            actions.Add(DownloadCvAction);
-        }
-
-        if (IsSchedulerIntent(message))
-        {
-            actions.Add(SchedulerAction);
-        }
-
-        if (IsFeedbackIntent(message))
-        {
-            actions.Add(FeedbackAction);
-        }
-
-        if (IsExperienceIntent(message) || IsBackgroundIntent(message) || IsCvIntent(message))
-        {
-            actions.Add(BackgroundAction);
-        }
-
-        if (IsAchievementIntent(message) || IsVaultIntent(message))
-        {
-            actions.Add(VaultAction);
-        }
-
-        return actions
-            .DistinctBy(action => $"{action.Type}:{action.Parameter ?? string.Empty}")
-            .ToArray();
+        return action is null ? [] : [action];
     }
 
     private static bool TryBuildOnTopicActionFallback(

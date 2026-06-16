@@ -394,10 +394,9 @@ internal static class AssistantChatServiceVerification
             CancellationToken.None));
 
         var text = CombinedTokenText(events);
-        Assert(text.Contains("[UI_ACTION: download_cv", StringComparison.Ordinal),
-            "Resume answers should still append the CV download action token.");
+        Assert(CountUiActions(text) == 1, "Resume-summary answers should emit exactly one UI action token.");
         Assert(text.Contains("[UI_ACTION: scroll_to_background", StringComparison.Ordinal),
-            "Resume answers should also append the background timeline action token.");
+            "Resume-summary answers should end with the background timeline action token.");
     }
 
     private static async Task AchievementQuestionAlwaysAppendsVaultActionAsync()
@@ -459,10 +458,9 @@ internal static class AssistantChatServiceVerification
             CancellationToken.None));
 
         var text = CombinedTokenText(events);
-        Assert(text.Contains("[UI_ACTION: download_cv, label=\"📥 Download Verified CV (PDF)\"]", StringComparison.Ordinal),
-            "CV intent should append a download action token.");
-        Assert(text.Contains("[UI_ACTION: open_scheduler, label=\"📅 Book a 15-Min Chat\"]", StringComparison.Ordinal),
-            "Meeting intent should append a scheduler action token.");
+        Assert(CountUiActions(text) == 1, "Recruiter flows should emit exactly one UI action token.");
+        Assert(text.Contains("[UI_ACTION: open_scheduler", StringComparison.Ordinal),
+            "Combined CV and interview intent should prioritize a single scheduler action token.");
     }
 
     private static async Task FeedbackIntentAppendsFeedbackActionAsync()
@@ -548,6 +546,11 @@ internal static class AssistantChatServiceVerification
     private static string CombinedTokenText(IReadOnlyList<AssistantStreamEvent> events)
     {
         return string.Concat(events.OfType<AssistantTokenEvent>().Select(token => token.Text));
+    }
+
+    private static int CountUiActions(string text)
+    {
+        return text.Split("[UI_ACTION:", StringSplitOptions.None).Length - 1;
     }
 
     private static void Assert(bool condition, string message)
