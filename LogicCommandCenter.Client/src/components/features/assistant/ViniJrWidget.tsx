@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AlertTriangle, Loader2, MessageCircle, Send, X } from 'lucide-react';
+import { AlertTriangle, Calendar, Download, Loader2, Mail, MessageCircle, MessageSquare, Search, Send, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
-import type { AssistantMessage, AssistantPhase } from '../../../types/assistant';
+import type { AssistantMessage, AssistantPhase, AssistantUiAction } from '../../../types/assistant';
+import { parseAssistantContent } from './assistant-actions';
 import { ViniJrMascot } from './ViniJrMascot';
 
 const INITIAL_MESSAGE: AssistantMessage = {
@@ -21,6 +22,25 @@ const createMessageId = () => {
   }
 
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+};
+
+const getActionIcon = (action: AssistantUiAction) => {
+  switch (action.type) {
+    case 'scroll_to_project':
+      return Search;
+    case 'open_contact_modal':
+      return Mail;
+    case 'download_cv':
+      return Download;
+    case 'open_scheduler':
+      return Calendar;
+    case 'scroll_to_feedback':
+      return MessageSquare;
+  }
+};
+
+const dispatchAssistantAction = (action: AssistantUiAction) => {
+  window.dispatchEvent(new CustomEvent('lcc:assistant-action', { detail: action }));
 };
 
 export function ViniJrWidget() {
@@ -245,6 +265,7 @@ export function ViniJrWidget() {
               >
                 {messages.map((message) => {
                   const isAssistant = message.role === 'assistant';
+                  const parsedMessage = isAssistant ? parseAssistantContent(message.content) : null;
 
                   return (
                     <div key={message.id} className={`flex ${isAssistant ? 'justify-start' : 'justify-end'}`}>
@@ -258,9 +279,56 @@ export function ViniJrWidget() {
                         }`}
                       >
                         {isAssistant ? (
-                          <div className="break-words [&_a]:text-cyan-200 [&_a]:underline [&_code]:rounded [&_code]:bg-white/8 [&_code]:px-1 [&_code]:py-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0 [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-black/25 [&_pre]:p-3 [&_pre]:text-[13px] [&_strong]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5">
-                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
-                          </div>
+                          <>
+                            <div className="break-words [&_a]:text-cyan-200 [&_a]:underline [&_code]:rounded [&_code]:bg-white/8 [&_code]:px-1 [&_code]:py-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0 [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-black/25 [&_pre]:p-3 [&_pre]:text-[13px] [&_strong]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5">
+                              <ReactMarkdown remarkPlugins={[remarkGfm]}>{parsedMessage?.content ?? ''}</ReactMarkdown>
+                            </div>
+                            {parsedMessage && parsedMessage.actions.length > 0 && (
+                              <div className="mt-3 flex flex-col gap-2">
+                                {parsedMessage.actions.map((action) => {
+                                  const Icon = getActionIcon(action);
+                                  const baseClass =
+                                    'inline-flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-200/20 bg-cyan-200/10 px-3 py-2 text-left text-xs font-semibold text-cyan-50 transition hover:border-cyan-200/40 hover:bg-cyan-200/16';
+
+                                  if (action.type === 'download_cv') {
+                                    return (
+                                      <a key={`${message.id}-${action.type}-${action.label}`} href="/cv.pdf" download className={baseClass}>
+                                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                                        {action.label}
+                                      </a>
+                                    );
+                                  }
+
+                                  if (action.type === 'open_scheduler') {
+                                    return (
+                                      <a
+                                        key={`${message.id}-${action.type}-${action.label}`}
+                                        href="https://cal.com/oleksandr-vinichenko"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={baseClass}
+                                      >
+                                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                                        {action.label}
+                                      </a>
+                                    );
+                                  }
+
+                                  return (
+                                    <button
+                                      key={`${message.id}-${action.type}-${action.target ?? action.parameter ?? action.label}`}
+                                      type="button"
+                                      onClick={() => dispatchAssistantAction(action)}
+                                      className={baseClass}
+                                    >
+                                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                                      {action.label}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </>
                         ) : (
                           <p className="break-words">{message.content}</p>
                         )}
