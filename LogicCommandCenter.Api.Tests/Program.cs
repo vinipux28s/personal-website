@@ -20,6 +20,7 @@ internal static class AssistantChatServiceVerification
         await ContextBackedQuestionBuildsStrictPromptAsync();
         await WorkExperienceQuestionBuildsCompletenessPromptAsync();
         await PromptBuildsThirdPersonPerspectiveRuleAsync();
+        await PromptBuildsMetadataMaskingRuleAsync();
         await ProjectQuestionAppendsProjectActionAsync();
         await GuardrailAppendsContactActionAsync();
         await RecruiterIntentAppendsCvAndSchedulerActionsAsync();
@@ -204,6 +205,32 @@ internal static class AssistantChatServiceVerification
             "System prompt should enforce third-person references.");
         Assert(systemPrompt.Contains("must dynamically translate them into the third person", StringComparison.Ordinal),
             "System prompt should require pronoun translation from retrieved first-person context.");
+    }
+
+    private static async Task PromptBuildsMetadataMaskingRuleAsync()
+    {
+        var vectorSearch = new FakeVectorSearchService(
+        [
+            new AssistantContextDocument(
+                "Oleksandr's CV highlights low-level systems, startup architecture, and full-stack development.",
+                "cv_profile_2026",
+                "cv_experience_technologica",
+                0.9)
+        ]);
+        var chatCompletion = new FakeChatCompletionService(["Masked answer."]);
+        var service = CreateService(new FakeGuardrailService(false), vectorSearch, chatCompletion);
+
+        await CollectAsync(service.StreamResponseAsync(
+            new AssistantChatRequest { Message = "Can I see his CV?" },
+            CancellationToken.None));
+
+        var systemPrompt = chatCompletion.LastMessages.Single(message => message.Role == "system").Content;
+        Assert(systemPrompt.Contains("CRITICAL METADATA MASKING RULE", StringComparison.Ordinal),
+            "System prompt should explicitly define metadata masking.");
+        Assert(systemPrompt.Contains("must NEVER mention, list, or expose internal database source IDs", StringComparison.Ordinal),
+            "System prompt should forbid exposing internal source identifiers.");
+        Assert(systemPrompt.Contains("download_cv UI action handle file delivery", StringComparison.Ordinal),
+            "System prompt should redirect CV asset delivery to the UI action.");
     }
 
     private static async Task ProjectQuestionAppendsProjectActionAsync()
