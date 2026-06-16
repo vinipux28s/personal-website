@@ -43,6 +43,10 @@ const dispatchAssistantAction = (action: AssistantUiAction) => {
   window.dispatchEvent(new CustomEvent('lcc:assistant-action', { detail: action }));
 };
 
+const formatActionLabel = (label: string) => {
+  return label.replace(/^[^\p{L}\p{N}]+/u, '');
+};
+
 export function ViniJrWidget() {
   const [hasEntered, setHasEntered] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -283,6 +287,7 @@ export function ViniJrWidget() {
                               <div className="mt-3 flex flex-col gap-2">
                                 {parsedMessage.actions.map((action) => {
                                   const Icon = getActionIcon(action);
+                                  const displayLabel = formatActionLabel(action.label);
                                   const baseClass =
                                     'inline-flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-200/20 bg-cyan-200/10 px-3 py-2 text-left text-xs font-semibold text-cyan-50 transition hover:border-cyan-200/40 hover:bg-cyan-200/16';
 
@@ -290,7 +295,7 @@ export function ViniJrWidget() {
                                     return (
                                       <a key={`${message.id}-${action.type}-${action.label}`} href="/cv.pdf" download className={baseClass}>
                                         <Icon className="h-3.5 w-3.5 shrink-0" />
-                                        {action.label}
+                                        {displayLabel}
                                       </a>
                                     );
                                   }
@@ -305,7 +310,7 @@ export function ViniJrWidget() {
                                         className={baseClass}
                                       >
                                         <Icon className="h-3.5 w-3.5 shrink-0" />
-                                        {action.label}
+                                        {displayLabel}
                                       </a>
                                     );
                                   }
@@ -318,7 +323,7 @@ export function ViniJrWidget() {
                                       className={baseClass}
                                     >
                                       <Icon className="h-3.5 w-3.5 shrink-0" />
-                                      {action.label}
+                                      {displayLabel}
                                     </button>
                                   );
                                 })}
