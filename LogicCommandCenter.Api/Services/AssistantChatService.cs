@@ -21,6 +21,36 @@ public sealed record AssistantErrorEvent(string Code, string Message) : Assistan
 
 public sealed class AssistantChatService : IAssistantChatService
 {
+    private static readonly UiActionDefinition ContactAction = new(
+        "open_contact_modal",
+        null,
+        "✉️ Open Direct Contact Form");
+
+    private static readonly UiActionDefinition DownloadCvAction = new(
+        "download_cv",
+        null,
+        "📥 Download Verified CV (PDF)");
+
+    private static readonly UiActionDefinition SchedulerAction = new(
+        "open_scheduler",
+        null,
+        "📅 Book a 15-Min Chat");
+
+    private static readonly UiActionDefinition FeedbackAction = new(
+        "scroll_to_feedback",
+        null,
+        "💬 Go to Feedback Section");
+
+    private static readonly ProjectActionDefinition[] ProjectActions =
+    [
+        new("Logic Command Center", ["logic command center", "portfolio", "personal website"]),
+        new("DotLink", ["dotlink", "dot link"]),
+        new("Motion", ["motion"]),
+        new("Synthi", ["synthi"]),
+        new("HiveMind", ["hivemind", "hive mind"]),
+        new("Cloud Cost Allocation", ["cloud cost allocation", "cloud cost", "cost allocation"])
+    ];
+
     private readonly IAssistantGuardrailService _guardrails;
     private readonly IAssistantVectorSearchService _vectorSearch;
     private readonly IChatCompletionService _chatCompletion;
@@ -71,11 +101,13 @@ public sealed class AssistantChatService : IAssistantChatService
                 yield return new AssistantTokenEvent(token);
             }
 
+            yield return new AssistantTokenEvent(FormatUiAction(ContactAction));
             yield return new AssistantDoneEvent(GetConversationId(request.ConversationId));
             yield break;
         }
 
         var documents = await _vectorSearch.SearchAsync(message, cancellationToken);
+        var actionTokens = ResolveUiActions(message, documents);
         _logger.LogInformation("Assistant retrieval returned {Count} context chunks for query: {Query}", documents.Count, message);
         foreach (var document in documents)
         {
@@ -95,6 +127,7 @@ public sealed class AssistantChatService : IAssistantChatService
                 yield return new AssistantTokenEvent(token);
             }
 
+            yield return new AssistantTokenEvent(FormatUiAction(ContactAction));
             yield return new AssistantDoneEvent(GetConversationId(request.ConversationId));
             yield break;
         }
@@ -114,6 +147,11 @@ public sealed class AssistantChatService : IAssistantChatService
             {
                 yield return new AssistantTokenEvent(token);
             }
+        }
+
+        foreach (var actionToken in actionTokens)
+        {
+            yield return new AssistantTokenEvent(FormatUiAction(actionToken));
         }
 
         yield return new AssistantDoneEvent(GetConversationId(request.ConversationId));
@@ -157,6 +195,7 @@ public sealed class AssistantChatService : IAssistantChatService
             Be highly specific, technical, and precise. Mention exact frameworks, libraries, infrastructure, and architectural patterns found in the context when they answer the question.
             When asked about work experience, projects, or background, you must provide a comprehensive, structured bulleted list including all relevant positions or projects found in the context.
             Never truncate or skip roles. For each role, highlight the title, company, dates, and the core technologies used when that information exists in the context.
+            UI ACTION TOKEN PROTOCOL: The backend may append tokens like [UI_ACTION: action_type, parameter="value", label="Button Display Text"] after your answer. Do not explain, modify, wrap, quote, escape, or format those tokens as markdown.
             If the context does not contain the answer, reply exactly: "I don't know based on the provided context."
             If the user asks for anything outside Oleksandr's professional work, reply exactly:
             "{{_options.GuardrailReply}}"
@@ -171,6 +210,106 @@ public sealed class AssistantChatService : IAssistantChatService
             new AssistantChatMessage("system", systemPrompt),
             new AssistantChatMessage("user", userMessage)
         ];
+    }
+
+    private static IReadOnlyList<UiActionDefinition> ResolveUiActions(
+        string message,
+        IReadOnlyList<AssistantContextDocument> documents)
+    {
+        var actions = new List<UiActionDefinition>();
+
+        var projectAction = ResolveProjectAction(message, documents);
+        if (projectAction is not null)
+        {
+            actions.Add(projectAction);
+        }
+
+        if (IsContactIntent(message))
+        {
+            actions.Add(ContactAction);
+        }
+
+        if (IsCvIntent(message))
+        {
+            actions.Add(DownloadCvAction);
+        }
+
+        if (IsSchedulerIntent(message))
+        {
+            actions.Add(SchedulerAction);
+        }
+
+        if (IsFeedbackIntent(message))
+        {
+            actions.Add(FeedbackAction);
+        }
+
+        return actions
+            .DistinctBy(action => $"{action.Type}:{action.Parameter ?? string.Empty}")
+            .ToArray();
+    }
+
+    private static UiActionDefinition? ResolveProjectAction(
+        string message,
+        IReadOnlyList<AssistantContextDocument> documents)
+    {
+        var normalizedMessage = message.ToLowerInvariant();
+        var context = string.Join(
+            "\n",
+            documents.Select(document => $"{document.Title} {document.Source} {document.Content}")).ToLowerInvariant();
+
+        foreach (var project in ProjectActions)
+        {
+            var mentionedByUser = project.Aliases.Any(alias => normalizedMessage.Contains(alias, StringComparison.Ordinal));
+            var retrievedInContext = project.Aliases.Any(alias => context.Contains(alias, StringComparison.Ordinal));
+
+            if (mentionedByUser && retrievedInContext)
+            {
+                return new UiActionDefinition(
+                    "scroll_to_project",
+                    project.Name,
+                    $"🔍 Inspect {project.Name} Card");
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsContactIntent(string message)
+    {
+        return ContainsAny(message, "contact", "email", "hire", "hiring", "message", "reach out", "work with", "client work", "opportunity");
+    }
+
+    private static bool IsCvIntent(string message)
+    {
+        return ContainsAny(message, "resume", "cv", "curriculum vitae");
+    }
+
+    private static bool IsSchedulerIntent(string message)
+    {
+        return ContainsAny(message, "schedule", "meeting", "interview", "call", "chat", "book");
+    }
+
+    private static bool IsFeedbackIntent(string message)
+    {
+        return ContainsAny(message, "feedback", "bug", "glitch", "issue", "suggestion", "feature request", "broken", "layout problem");
+    }
+
+    private static bool ContainsAny(string value, params string[] terms)
+    {
+        var normalizedValue = value.ToLowerInvariant();
+        return terms.Any(term => normalizedValue.Contains(term, StringComparison.Ordinal));
+    }
+
+    private static string FormatUiAction(UiActionDefinition action)
+    {
+        var parameter = action.Parameter is null ? string.Empty : $", target=\"{EscapeTokenValue(action.Parameter)}\"";
+        return $" [UI_ACTION: {action.Type}{parameter}, label=\"{EscapeTokenValue(action.Label)}\"]";
+    }
+
+    private static string EscapeTokenValue(string value)
+    {
+        return value.Replace("\"", "\\\"", StringComparison.Ordinal);
     }
 
     private static string GetConversationId(string? existingConversationId)
@@ -191,4 +330,8 @@ public sealed class AssistantChatService : IAssistantChatService
             await Task.Yield();
         }
     }
+
+    private sealed record UiActionDefinition(string Type, string? Parameter, string Label);
+
+    private sealed record ProjectActionDefinition(string Name, string[] Aliases);
 }
