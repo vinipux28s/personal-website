@@ -51,6 +51,12 @@ public sealed class AssistantChatService : IAssistantChatService
         null,
         "🏆 Open Achievements Vault");
 
+    private static readonly UiActionDefinition LiveMetricsAction = new(
+        "open_metric_drawer",
+        "all",
+        "📊 Inspect Live Dev Metrics",
+        "category");
+
     private static readonly ProjectActionDefinition[] ProjectActions =
     [
         new("Logic Command Center", ["logic command center", "portfolio", "personal website"]),
@@ -103,21 +109,46 @@ public sealed class AssistantChatService : IAssistantChatService
             message = message[.._options.MaxInputCharacters];
         }
 
+        var localeRequest = ResolveLocaleRequest(message);
+        var requestedLocale = localeRequest?.Locale;
+        var immediateActions = DeduplicateActions(ResolveImmediateUiActions(message, requestedLocale));
+
         if (_guardrails.ShouldDecline(message))
         {
             _logger.LogInformation("Assistant guardrail declined message: {Message}", message);
-            await foreach (var token in TokenizeReplyAsync(_options.GuardrailReply, cancellationToken))
+            await foreach (var token in TokenizeReplyAsync(LocalizeGuardrailReply(requestedLocale), cancellationToken))
             {
                 yield return new AssistantTokenEvent(token);
             }
 
-            yield return new AssistantTokenEvent(FormatUiAction(ContactAction));
+            foreach (var actionToken in AppendFallbackAction(immediateActions, ContactAction))
+            {
+                yield return new AssistantTokenEvent(FormatUiAction(actionToken, localeRequest));
+            }
+
+            yield return new AssistantDoneEvent(GetConversationId(request.ConversationId));
+            yield break;
+        }
+
+        if (immediateActions.Any(action => action.Type is "open_metric_drawer" or "set_theme")
+            && TryBuildImmediateActionFallback(message, requestedLocale, immediateActions, localeRequest?.IsExplicit ?? false, out var directReply))
+        {
+            await foreach (var token in TokenizeReplyAsync(directReply, cancellationToken))
+            {
+                yield return new AssistantTokenEvent(token);
+            }
+
+            foreach (var actionToken in immediateActions)
+            {
+                yield return new AssistantTokenEvent(FormatUiAction(actionToken, localeRequest));
+            }
+
             yield return new AssistantDoneEvent(GetConversationId(request.ConversationId));
             yield break;
         }
 
         var documents = await _vectorSearch.SearchAsync(message, cancellationToken);
-        var actionTokens = ResolveUiActions(message, documents);
+        var actionTokens = DeduplicateActions(ResolveUiActions(message, documents, requestedLocale, immediateActions));
         _logger.LogInformation("Assistant retrieval returned {Count} context chunks for query: {Query}", documents.Count, message);
         foreach (var document in documents)
         {
@@ -132,6 +163,22 @@ public sealed class AssistantChatService : IAssistantChatService
         if (documents.Count < _options.MinimumContextMatches)
         {
             _logger.LogWarning("Assistant retrieval produced insufficient context for query: {Query}", message);
+            if (TryBuildImmediateActionFallback(message, requestedLocale, immediateActions, localeRequest?.IsExplicit ?? false, out var immediateReply))
+            {
+                await foreach (var token in TokenizeReplyAsync(immediateReply, cancellationToken))
+                {
+                    yield return new AssistantTokenEvent(token);
+                }
+
+                foreach (var actionToken in actionTokens)
+                {
+                    yield return new AssistantTokenEvent(FormatUiAction(actionToken, localeRequest));
+                }
+
+                yield return new AssistantDoneEvent(GetConversationId(request.ConversationId));
+                yield break;
+            }
+
             if (TryBuildOnTopicActionFallback(message, actionTokens, out var fallbackReply))
             {
                 await foreach (var token in TokenizeReplyAsync(fallbackReply, cancellationToken))
@@ -141,24 +188,28 @@ public sealed class AssistantChatService : IAssistantChatService
 
                 foreach (var actionToken in actionTokens)
                 {
-                    yield return new AssistantTokenEvent(FormatUiAction(actionToken));
+                    yield return new AssistantTokenEvent(FormatUiAction(actionToken, localeRequest));
                 }
 
                 yield return new AssistantDoneEvent(GetConversationId(request.ConversationId));
                 yield break;
             }
 
-            await foreach (var token in TokenizeReplyAsync(_options.GuardrailReply, cancellationToken))
+            await foreach (var token in TokenizeReplyAsync(LocalizeGuardrailReply(requestedLocale), cancellationToken))
             {
                 yield return new AssistantTokenEvent(token);
             }
 
-            yield return new AssistantTokenEvent(FormatUiAction(ContactAction));
+            foreach (var actionToken in AppendFallbackAction(immediateActions, ContactAction))
+            {
+                yield return new AssistantTokenEvent(FormatUiAction(actionToken, localeRequest));
+            }
+
             yield return new AssistantDoneEvent(GetConversationId(request.ConversationId));
             yield break;
         }
 
-        var messages = BuildPrompt(message, documents);
+        var messages = BuildPrompt(message, requestedLocale, documents);
         var yieldedAnyToken = false;
 
         await foreach (var token in _chatCompletion.StreamCompletionAsync(messages, cancellationToken))
@@ -177,7 +228,7 @@ public sealed class AssistantChatService : IAssistantChatService
 
         foreach (var actionToken in actionTokens)
         {
-            yield return new AssistantTokenEvent(FormatUiAction(actionToken));
+            yield return new AssistantTokenEvent(FormatUiAction(actionToken, localeRequest));
         }
 
         yield return new AssistantDoneEvent(GetConversationId(request.ConversationId));
@@ -185,6 +236,7 @@ public sealed class AssistantChatService : IAssistantChatService
 
     private IReadOnlyList<AssistantChatMessage> BuildPrompt(
         string userMessage,
+        string? requestedLocale,
         IReadOnlyList<AssistantContextDocument> documents)
     {
         var contextBuilder = new StringBuilder();
@@ -228,6 +280,8 @@ public sealed class AssistantChatService : IAssistantChatService
             Values like "cv_profile_2026", "cv_experience_technologica", source labels, chunk ids, and retrieval metadata are strictly internal indexing data.
             When asked about Oleksandr's CV or resume, summarize his actual professional skills and experience in a clean, human-readable format and let the download_cv UI action handle file delivery.
             UI ACTION TOKEN PROTOCOL: The backend may append tokens like [UI_ACTION: action_type, parameter="value", label="Button Display Text"] after your answer. Do not explain, modify, wrap, quote, escape, or format those tokens as markdown.
+            LANGUAGE RULE: If a requested locale is provided below, respond natively in that language while keeping UI action tokens unchanged.
+            Requested locale: {{(requestedLocale ?? "none")}}
             If the context does not contain the answer, reply exactly: "I don't know based on the provided context."
             If the user asks for anything outside Oleksandr's professional work, reply exactly:
             "{{_options.GuardrailReply}}"
@@ -236,6 +290,39 @@ public sealed class AssistantChatService : IAssistantChatService
             Retrieval context:
             {{contextBuilder}}
             """;
+
+        systemPrompt = systemPrompt
+            .Replace(
+                "Every response about career history, resume summary, work experience, biography, or professional background must end with the exact final-line token [UI_ACTION: scroll_to_background, label=\"â³ View Professional Timeline\"].",
+                "BACKGROUND ACTION RULE: Responses about career history, resume summary, work experience, biography, or professional background should leave UI action emission to the backend, which will append the professional timeline action when appropriate.",
+                StringComparison.Ordinal)
+            .Replace(
+                "ACHIEVEMENTS ENFORCEMENT RULE: Every response about awards, olympiads, certificates, competition placements, or achievements must end with the exact final-line token [UI_ACTION: scroll_to_vault, label=\"ðŸ† Open Achievements Vault\"].",
+                "ACHIEVEMENTS ACTION RULE: Responses about awards, olympiads, certificates, competition placements, or achievements should leave UI action emission to the backend, which will append the achievements vault action when appropriate.",
+                StringComparison.Ordinal)
+            .Replace(
+                "UI ACTION TOKEN PROTOCOL: The backend may append tokens like [UI_ACTION: action_type, parameter=\"value\", label=\"Button Display Text\"] after your answer. Do not explain, modify, wrap, quote, escape, or format those tokens as markdown.",
+                "UI ACTION TOKEN PROTOCOL: The backend exclusively owns UI action emission.\nYou must NEVER generate [UI_ACTION: ...] tokens yourself.\nThe backend may append multiple distinct tokens like [UI_ACTION: action_type, parameter=\"value\", label=\"Button Display Text\"] after your answer when the user's request triggers more than one relevant action.\nDuplicate UI action tokens in a single response are forbidden.",
+                StringComparison.Ordinal);
+
+        systemPrompt = string.Join(
+            '\n',
+            systemPrompt.Split('\n').Select(line =>
+            {
+                var trimmedLine = line.TrimStart();
+
+                if (trimmedLine.StartsWith("Every response about career history, resume summary, work experience, biography, or professional background must end with the exact final-line token", StringComparison.Ordinal))
+                {
+                    return "BACKGROUND ACTION RULE: Responses about career history, resume summary, work experience, biography, or professional background should leave UI action emission to the backend, which will append the professional timeline action when appropriate.";
+                }
+
+                if (trimmedLine.StartsWith("ACHIEVEMENTS ENFORCEMENT RULE: Every response about awards, olympiads, certificates, competition placements, or achievements must end with the exact final-line token", StringComparison.Ordinal))
+                {
+                    return "ACHIEVEMENTS ACTION RULE: Responses about awards, olympiads, certificates, competition placements, or achievements should leave UI action emission to the backend, which will append the achievements vault action when appropriate.";
+                }
+
+                return trimmedLine;
+            }));
 
         return
         [
@@ -246,7 +333,9 @@ public sealed class AssistantChatService : IAssistantChatService
 
     private static IReadOnlyList<UiActionDefinition> ResolveUiActions(
         string message,
-        IReadOnlyList<AssistantContextDocument> documents)
+        IReadOnlyList<AssistantContextDocument> documents,
+        string? requestedLocale,
+        IReadOnlyList<UiActionDefinition> immediateActions)
     {
         var projectAction = ResolveProjectAction(message, documents);
         UiActionDefinition? action =
@@ -259,7 +348,32 @@ public sealed class AssistantChatService : IAssistantChatService
             IsContactIntent(message) ? ContactAction :
             null;
 
-        return action is null ? [] : [action];
+        return action is null
+            ? immediateActions
+            : [.. immediateActions, action];
+    }
+
+    private static IReadOnlyList<UiActionDefinition> ResolveImmediateUiActions(string message, string? requestedLocale)
+    {
+        var actions = new List<UiActionDefinition>();
+
+        if (IsLiveMetricsIntent(message))
+        {
+            actions.Add(LiveMetricsAction);
+        }
+
+        if (requestedLocale is not null)
+        {
+            actions.Add(CreateLanguageAction(requestedLocale));
+        }
+
+        var requestedTheme = ResolveRequestedTheme(message);
+        if (requestedTheme is not null)
+        {
+            actions.Add(CreateThemeAction(requestedTheme));
+        }
+
+        return actions;
     }
 
     private static bool TryBuildOnTopicActionFallback(
@@ -270,6 +384,63 @@ public sealed class AssistantChatService : IAssistantChatService
         if (actions.Any(action => action.Type == "scroll_to_feedback") && IsFeedbackIntent(message))
         {
             reply = "I would love to hear ideas, bug reports, or feature suggestions for improving the site. Oleksandr has a dedicated feedback section built right into the portfolio where those notes can be submitted directly.";
+            return true;
+        }
+
+        reply = string.Empty;
+        return false;
+    }
+
+    private static bool TryBuildImmediateActionFallback(
+        string message,
+        string? requestedLocale,
+        IReadOnlyList<UiActionDefinition> actions,
+        bool isExplicitLocaleRequest,
+        out string reply)
+    {
+        if (actions.Any(action => action.Type == "open_metric_drawer") && IsLiveMetricsIntent(message))
+        {
+            reply = LocalizeReply(
+                requestedLocale,
+                "The .NET backend keeps background metric streams warm by syncing external APIs for Notion task flow, GitHub engineering activity, and Hevy workout tracking. I can open the live drawer so you can inspect those active data streams directly.",
+                "Бекендът на .NET поддържа живи метрики чрез фоново синхронизиране с външни API за Notion задачи, GitHub активност и Hevy тренировки. Мога да отворя панела, за да видиш активните потоци директно.",
+                "Das .NET-Backend hält Live-Metriken bereit, indem es externe APIs für Notion-Aufgaben, GitHub-Entwicklungsaktivität und Hevy-Workouts im Hintergrund synchronisiert. Ich kann den Live-Bereich öffnen, damit du die aktiven Datenströme direkt prüfen kannst.",
+                "Бекенд на .NET постійно підтримує живі метрики через фонову синхронізацію із зовнішніми API для Notion-завдань, GitHub-активності та Hevy-тренувань. Я можу відкрити панель, щоб ти напряму переглянув активні потоки даних.",
+                "Бэкенд на .NET постоянно поддерживает живые метрики через фоновую синхронизацию с внешними API для задач Notion, активности GitHub и тренировок Hevy. Я могу открыть панель, чтобы ты напрямую посмотрел активные потоки данных.");
+            return true;
+        }
+
+        var themeAction = actions.FirstOrDefault(action => action.Type == "set_theme");
+        if (themeAction is not null)
+        {
+            reply = themeAction.Parameter == "light"
+                ? LocalizeReply(
+                    requestedLocale,
+                    "Switching to a brighter view.",
+                    "Превключвам към по-светъл изглед.",
+                    "Ich schalte auf eine hellere Ansicht um.",
+                    "Перемикаю на світліший вигляд.",
+                    "Переключаю на более светлый вид.")
+                : LocalizeReply(
+                    requestedLocale,
+                    "Let me dim the lights for you.",
+                    "Нека приглуша светлината.",
+                    "Ich dimme die Ansicht für dich.",
+                    "Трохи приглушую світло.",
+                    "Приглушаю свет для тебя.");
+            return true;
+        }
+
+        var languageAction = actions.FirstOrDefault(action => action.Type == "switch_language");
+        if (languageAction is not null && isExplicitLocaleRequest)
+        {
+            reply = LocalizeReply(
+                languageAction.Parameter,
+                "I will keep speaking English and align the website layout language with the conversation.",
+                "Ще говоря на български и ще синхронизирам езика на сайта с разговора.",
+                "Ich spreche weiter auf Deutsch und passe die Sprache der Website-Oberfläche an das Gespräch an.",
+                "Я говоритиму українською і синхронізую мову інтерфейсу сайту з розмовою.",
+                "Я буду говорить по-русски и синхронизирую язык интерфейса сайта с разговором.");
             return true;
         }
 
@@ -300,6 +471,50 @@ public sealed class AssistantChatService : IAssistantChatService
             }
         }
 
+        #if false
+        if (ContainsAny(normalizedMessage, "berufserfahrung", "karriere", "werdegang"))
+        {
+            return new LocaleRequest("de", false);
+        }
+
+        if (ContainsAny(normalizedMessage, "Ð¿Ñ€Ð¾Ñ„ÐµÑÐ¸Ð¾Ð½Ð°Ð»", "Ð¾Ð¿Ð¸Ñ‚", "ÐºÐ°Ñ€Ð¸ÐµÑ€Ð°"))
+        {
+            return new LocaleRequest("bg", false);
+        }
+
+        if (ContainsAny(normalizedMessage, "Ð¿Ñ€Ð¾Ñ„ÐµÑÑ–Ð¹", "Ð´Ð¾ÑÐ²Ñ–Ð´", "ÐºÐ°Ñ€'Ñ”Ñ€"))
+        {
+            return new LocaleRequest("uk", false);
+        }
+
+        if (ContainsAny(normalizedMessage, "Ð¿Ñ€Ð¾Ñ„ÐµÑÑÐ¸Ð¾Ð½Ð°Ð»", "Ð¾Ð¿Ñ‹Ñ‚", "ÐºÐ°Ñ€ÑŒÐµÑ€"))
+        {
+            return new LocaleRequest("ru", false);
+        }
+
+        #endif
+        #if false
+        if (ContainsAny(normalizedMessage, "Ð¿Ñ€Ð¾Ñ„ÐµÑÐ¸Ð¾Ð½Ð°Ð»", "Ð¾Ð¿Ð¸Ñ‚", "ÐºÐ°Ñ€Ð¸ÐµÑ€Ð°"))
+        {
+            return new LocaleRequest("bg", false);
+        }
+
+        if (ContainsAny(normalizedMessage, "Ð¿Ñ€Ð¾Ñ„ÐµÑÑ–Ð¹", "Ð´Ð¾ÑÐ²Ñ–Ð´", "ÐºÐ°Ñ€'Ñ”Ñ€"))
+        {
+            return new LocaleRequest("uk", false);
+        }
+
+        if (ContainsAny(normalizedMessage, "Ð¿Ñ€Ð¾Ñ„ÐµÑÑÐ¸Ð¾Ð½Ð°Ð»", "Ð¾Ð¿Ñ‹Ñ‚", "ÐºÐ°Ñ€ÑŒÐµÑ€"))
+        {
+            return new LocaleRequest("ru", false);
+        }
+
+        if (ContainsAny(normalizedMessage, "berufserfahrung", "karriere", "werdegang"))
+        {
+            return new LocaleRequest("de", false);
+        }
+
+        #endif
         return null;
     }
 
@@ -325,12 +540,59 @@ public sealed class AssistantChatService : IAssistantChatService
 
     private static bool IsExperienceIntent(string message)
     {
-        return ContainsAny(message, "work experience", "experience", "career history", "career", "resume summary", "employment", "jobs", "professional background");
+        return ContainsAny(
+            message,
+            "work experience",
+            "experience",
+            "career history",
+            "career",
+            "resume summary",
+            "employment",
+            "jobs",
+            "professional background",
+            "професионал",
+            "опит",
+            "кариера",
+            "досегашен опит",
+            "професій",
+            "досвід",
+            "кар'єр",
+            "професиональн",
+            "опыт",
+            "карьер",
+            "berufserfahrung",
+            "karriere",
+            "lebenslauf");
     }
 
     private static bool IsBackgroundIntent(string message)
     {
-        return ContainsAny(message, "background", "biography", "bio", "career timeline", "timeline", "history", "how he started", "started in programming", "started out", "physics journey", "programming journey");
+        return ContainsAny(
+            message,
+            "background",
+            "biography",
+            "bio",
+            "career timeline",
+            "timeline",
+            "history",
+            "how he started",
+            "started in programming",
+            "started out",
+            "physics journey",
+            "programming journey",
+            "биография",
+            "хронология",
+            "история",
+            "началото",
+            "біограф",
+            "хронолог",
+            "істор",
+            "биограф",
+            "хронолог",
+            "истор",
+            "biografie",
+            "lebenslauf",
+            "werdegang");
     }
 
     private static bool IsAchievementIntent(string message)
@@ -343,16 +605,260 @@ public sealed class AssistantChatService : IAssistantChatService
         return ContainsAny(message, "award", "awards", "achievement", "achievements", "vault", "physics competition", "physics competitions", "astronomy olympiad", "astronomy olympiads", "math contest", "math contests", "olympiad", "olympiads", "certificate", "certified achievements");
     }
 
+    private static bool IsLiveMetricsIntent(string message)
+    {
+        return ContainsAny(
+            message,
+            "working on right now",
+            "what is he working on",
+            "current activity",
+            "activity level",
+            "active coding streak",
+            "coding streak",
+            "recent workout",
+            "recent workouts",
+            "hevy",
+            "notion",
+            "live metrics",
+            "real-time metrics",
+            "realtime metrics",
+            "aggregates real-time",
+            "aggregates realtime",
+            "data streams");
+    }
+
+    private static string? ResolveRequestedTheme(string message)
+    {
+        if (ContainsAny(
+            message,
+            "light mode",
+            "bright mode",
+            "brighter",
+            "make it light",
+            "switch to light",
+            "engage light",
+            "daytime reading",
+            "reading during the day",
+            "daylight reading",
+            "светъл режим",
+            "по-светло",
+            "светла тема",
+            "світлий режим",
+            "світліше",
+            "светлый режим",
+            "светлее",
+            "hellmodus",
+            "heller",
+            "helle ansicht"))
+        {
+            return "light";
+        }
+
+        if (ContainsAny(
+            message,
+            "dark mode",
+            "dim",
+            "too bright",
+            "brightness",
+            "make it dark",
+            "switch to dark",
+            "engage dark",
+            "alternate theme",
+            "theme style",
+            "change the theme",
+            "hard to read",
+            "readability",
+            "eye strain",
+            "long text",
+            "late at night",
+            "night reading",
+            "reading at night",
+            "тъмен режим",
+            "затъмни",
+            "тъмна тема",
+            "твърде ярко",
+            "темний режим",
+            "затемни",
+            "занадто яскраво",
+            "темный режим",
+            "затемни",
+            "слишком ярко",
+            "dunkelmodus",
+            "dunkel",
+            "zu hell",
+            "abdunkeln"))
+        {
+            return "dark";
+        }
+
+        return null;
+    }
+
+    private static LocaleRequest? ResolveLocaleRequest(string message)
+    {
+        var normalizedMessage = message.ToLowerInvariant();
+
+        if (ContainsAny(normalizedMessage, "switch to english", "change to english", "translate to english", "english layout"))
+        {
+            return new LocaleRequest("en", true);
+        }
+
+        if (ContainsAny(normalizedMessage, "български", "bulgarian", "преведи сайта", "смени езика"))
+        {
+            return new LocaleRequest("bg", true);
+        }
+
+        if (ContainsAny(normalizedMessage, "українською", "ukrainian", "переклади сайт", "зміни мову"))
+        {
+            return new LocaleRequest("uk", true);
+        }
+
+        if (ContainsAny(normalizedMessage, "русский", "по-русски", "russian", "переведи сайт", "смени язык"))
+        {
+            return new LocaleRequest("ru", true);
+        }
+
+        if (ContainsAny(normalizedMessage, "deutsch", "german", "sprache", "übersetze", "wechsel"))
+        {
+            return new LocaleRequest("de", true);
+        }
+
+        if (ContainsAny(normalizedMessage, "какво", "работи ли", "сайтът", "тъмен", "светъл", "твърде", "ярко", "кажи", "може ли"))
+        {
+            return new LocaleRequest("bg", false);
+        }
+
+        if (ContainsAny(normalizedMessage, "що", "зараз", "працює", "темний", "світлий", "яскраво", "розкажи", "можеш"))
+        {
+            return new LocaleRequest("uk", false);
+        }
+
+        if (ContainsAny(normalizedMessage, "что", "сейчас", "работает", "темный", "светлый", "ярко", "расскажи", "можешь"))
+        {
+            return new LocaleRequest("ru", false);
+        }
+
+        if (ContainsAny(normalizedMessage, "was macht", "heller", "dunkel", "erzähl", "kannst du", "zu hell", "lesbarkeit"))
+        {
+            return new LocaleRequest("de", false);
+        }
+
+        return null;
+    }
+
+    private static UiActionDefinition CreateLanguageAction(string locale)
+    {
+        var language = locale switch
+        {
+            "bg" => "Bulgarian",
+            "de" => "German",
+            "uk" => "Ukrainian",
+            "ru" => "Russian",
+            _ => "English"
+        };
+
+        return new UiActionDefinition(
+            "switch_language",
+            locale,
+            $"🌐 Switch Website Layout to {language}",
+            "locale");
+    }
+
+    private static UiActionDefinition CreateThemeAction(string mode)
+    {
+        return new UiActionDefinition(
+            "set_theme",
+            mode,
+            mode == "light" ? "☀️ Engage Light Mode" : "🌙 Engage Dark Mode",
+            "mode");
+    }
+
+    private static IReadOnlyList<UiActionDefinition> AppendFallbackAction(
+        IReadOnlyList<UiActionDefinition> actions,
+        UiActionDefinition fallbackAction)
+    {
+        return DeduplicateActions([.. actions, fallbackAction]);
+    }
+
+    private static IReadOnlyList<UiActionDefinition> DeduplicateActions(IReadOnlyList<UiActionDefinition> actions)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var uniqueActions = new List<UiActionDefinition>(actions.Count);
+
+        foreach (var action in actions)
+        {
+            var key = $"{action.Type}|{action.ParameterName}|{action.Parameter ?? string.Empty}";
+            if (!seen.Add(key))
+            {
+                continue;
+            }
+
+            uniqueActions.Add(action);
+        }
+
+        return uniqueActions;
+    }
+
+    private string LocalizeGuardrailReply(string? locale)
+    {
+        return LocalizeReply(
+            locale,
+            _options.GuardrailReply,
+            "Съжалявам, обсъждам само професионалната работа на Олександр. Нека говорим за неговия технологичен стек!",
+            "Entschuldigung, ich bespreche nur Oleksandrs professionelle Arbeit. Lass uns über seinen Tech-Stack sprechen!",
+            "Вибач, я обговорюю лише професійну роботу Олександра. Поговорімо про його технологічний стек!",
+            "Извини, я обсуждаю только профессиональную работу Олександра. Давай поговорим о его технологическом стеке!");
+    }
+
+    private static string LocalizeReply(
+        string? locale,
+        string english,
+        string bulgarian,
+        string german,
+        string ukrainian,
+        string russian)
+    {
+        return locale switch
+        {
+            "bg" => bulgarian,
+            "de" => german,
+            "uk" => ukrainian,
+            "ru" => russian,
+            _ => english
+        };
+    }
+
     private static bool ContainsAny(string value, params string[] terms)
     {
         var normalizedValue = value.ToLowerInvariant();
         return terms.Any(term => normalizedValue.Contains(term, StringComparison.Ordinal));
     }
 
+    private static string FormatUiAction(UiActionDefinition action, LocaleRequest? localeRequest)
+    {
+        if (action.Type == "switch_language" && localeRequest is { IsExplicit: false })
+        {
+            return $" {BuildLanguageSuggestion(localeRequest.Locale)}{FormatUiAction(action)}";
+        }
+
+        return FormatUiAction(action);
+    }
+
     private static string FormatUiAction(UiActionDefinition action)
     {
-        var parameter = action.Parameter is null ? string.Empty : $", target=\"{EscapeTokenValue(action.Parameter)}\"";
+        var parameter = action.Parameter is null ? string.Empty : $", {action.ParameterName}=\"{EscapeTokenValue(action.Parameter)}\"";
         return $" [UI_ACTION: {action.Type}{parameter}, label=\"{EscapeTokenValue(action.Label)}\"]";
+    }
+
+    private static string BuildLanguageSuggestion(string locale)
+    {
+        return LocalizeReply(
+            locale,
+            "Would you like me to switch the whole website layout to English as well?",
+            "Искаш ли да превключа и целия интерфейс на сайта на български?",
+            "Möchtest du, dass ich auch die gesamte Website-Oberfläche auf Deutsch umstelle?",
+            "Хочеш, щоб я також перемкнув увесь інтерфейс сайту українською?",
+            "Хочешь, чтобы я также переключил весь интерфейс сайта на русский?");
     }
 
     private static string EscapeTokenValue(string value)
@@ -379,7 +885,9 @@ public sealed class AssistantChatService : IAssistantChatService
         }
     }
 
-    private sealed record UiActionDefinition(string Type, string? Parameter, string Label);
+    private sealed record UiActionDefinition(string Type, string? Parameter, string Label, string ParameterName = "target");
+
+    private sealed record LocaleRequest(string Locale, bool IsExplicit);
 
     private sealed record ProjectActionDefinition(string Name, string[] Aliases);
 }
