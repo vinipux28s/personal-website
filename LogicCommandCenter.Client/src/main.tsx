@@ -7,7 +7,6 @@ import { AuthProvider } from './context/AuthContext'
 import { IssueListPage } from './components/features/issues/pages/IssueListPage'
 import { IssueDetailPage } from './components/features/issues/pages/IssueDetailPage'
 import { NewIssuePage } from './components/features/issues/pages/NewIssuePage'
-import { ViniJrWidget } from './components/features/assistant/ViniJrWidget'
 
 function RootShell() {
   return (
@@ -19,7 +18,6 @@ function RootShell() {
         <Route path="/issues/new" element={<NewIssuePage />} />
         <Route path="/issues/:id" element={<IssueDetailPage />} />
       </Routes>
-      <ViniJrWidget />
     </>
   )
 }
