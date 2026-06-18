@@ -19,12 +19,18 @@ export type AssistantUiActionType =
   | 'open_contact_modal'
   | 'download_cv'
   | 'open_scheduler'
-  | 'scroll_to_feedback';
+  | 'scroll_to_feedback'
+  | 'open_metric_drawer'
+  | 'switch_language'
+  | 'set_theme';
 
 export interface AssistantUiAction {
   type: AssistantUiActionType;
   target?: string;
   parameter?: string;
+  category?: string;
+  locale?: 'bg' | 'de' | 'uk' | 'ru' | 'en';
+  mode?: 'light' | 'dark';
   label: string;
 }
 
