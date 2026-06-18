@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
-import { Award, Calendar, Download, Hourglass, Loader2, Mail, MessageCircle, MessageSquare, Search, Send, X } from 'lucide-react';
+import type { FormEvent, PointerEvent } from 'react';
+import { Activity, Award, Calendar, Download, Hourglass, Languages, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Send, Sun, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
@@ -40,6 +40,12 @@ const getActionIcon = (action: AssistantUiAction) => {
       return Calendar;
     case 'scroll_to_feedback':
       return MessageSquare;
+    case 'open_metric_drawer':
+      return Activity;
+    case 'switch_language':
+      return Languages;
+    case 'set_theme':
+      return action.mode === 'light' ? Sun : Moon;
   }
 };
 
@@ -51,9 +57,15 @@ const formatActionLabel = (label: string) => {
   return label.replace(/^[^\p{L}\p{N}]+/u, '');
 };
 
-export function ViniJrWidget() {
+interface ViniJrWidgetProps {
+  isOpen?: boolean;
+  onOpenChange?: (isOpen: boolean) => void;
+  showLauncher?: boolean;
+}
+
+export function ViniJrWidget({ isOpen: controlledIsOpen, onOpenChange, showLauncher = true }: ViniJrWidgetProps) {
   const [hasEntered, setHasEntered] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
+  const [uncontrolledIsOpen, setUncontrolledIsOpen] = useState(false);
   const [messages, setMessages] = useState<AssistantMessage[]>([INITIAL_MESSAGE]);
   const [inputValue, setInputValue] = useState('');
   const [phase, setPhase] = useState<AssistantPhase>('idle');
@@ -62,8 +74,23 @@ export function ViniJrWidget() {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const idleTimeoutRef = useRef<number | null>(null);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStateRef = useRef({
+    isDragging: false,
+    pointerId: 0,
+    startX: 0,
+    startY: 0,
+    originX: 0,
+    originY: 0,
+    nextX: 0,
+    nextY: 0,
+    frameId: 0,
+  });
 
   const canSend = inputValue.trim().length > 0 && !isStreaming;
+  const isControlled = controlledIsOpen !== undefined;
+  const isOpen = controlledIsOpen ?? uncontrolledIsOpen;
 
   const statusLabel = useMemo(() => {
     if (phase === 'thinking') {
@@ -97,13 +124,119 @@ export function ViniJrWidget() {
   }, [messages]);
 
   useEffect(() => {
+    const openAssistant = () => {
+      if (!isControlled) {
+        setUncontrolledIsOpen(true);
+      }
+
+      onOpenChange?.(true);
+    };
+
+    const closeAssistant = () => {
+      if (!isControlled) {
+        setUncontrolledIsOpen(false);
+      }
+
+      onOpenChange?.(false);
+    };
+
+    window.addEventListener('lcc:assistant-open', openAssistant);
+    window.addEventListener('lcc:assistant-close', closeAssistant);
+
     return () => {
       abortControllerRef.current?.abort();
       if (idleTimeoutRef.current) {
         window.clearTimeout(idleTimeoutRef.current);
       }
+      if (dragStateRef.current.frameId) {
+        window.cancelAnimationFrame(dragStateRef.current.frameId);
+      }
+
+      window.removeEventListener('lcc:assistant-open', openAssistant);
+      window.removeEventListener('lcc:assistant-close', closeAssistant);
     };
-  }, []);
+  }, [isControlled, onOpenChange]);
+
+  const setWidgetOpen = (nextOpen: boolean) => {
+    if (!isControlled) {
+      setUncontrolledIsOpen(nextOpen);
+    }
+
+    onOpenChange?.(nextOpen);
+  };
+
+  const shouldSkipDrag = (target: EventTarget | null) => {
+    return target instanceof HTMLElement && Boolean(target.closest('button,a,textarea,input,select,[data-no-drag]'));
+  };
+
+  const clampDragOffset = (x: number, y: number) => {
+    const viewportWidth = window.innerWidth || 1024;
+    const viewportHeight = window.innerHeight || 768;
+
+    return {
+      x: Math.min(32, Math.max(x, -viewportWidth + 420)),
+      y: Math.min(viewportHeight - 180, Math.max(y, -viewportHeight + 180)),
+    };
+  };
+
+  const scheduleDragUpdate = () => {
+    const dragState = dragStateRef.current;
+    if (dragState.frameId) {
+      return;
+    }
+
+    dragState.frameId = window.requestAnimationFrame(() => {
+      dragState.frameId = 0;
+      setDragOffset({ x: dragState.nextX, y: dragState.nextY });
+    });
+  };
+
+  const handleDragStart = (event: PointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || shouldSkipDrag(event.target)) {
+      return;
+    }
+
+    const dragState = dragStateRef.current;
+    dragState.isDragging = true;
+    dragState.pointerId = event.pointerId;
+    dragState.startX = event.clientX;
+    dragState.startY = event.clientY;
+    dragState.originX = dragOffset.x;
+    dragState.originY = dragOffset.y;
+    dragState.nextX = dragOffset.x;
+    dragState.nextY = dragOffset.y;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setIsDragging(true);
+  };
+
+  const handleDragMove = (event: PointerEvent<HTMLElement>) => {
+    const dragState = dragStateRef.current;
+    if (!dragState.isDragging || event.pointerId !== dragState.pointerId) {
+      return;
+    }
+
+    const nextOffset = clampDragOffset(
+      dragState.originX + event.clientX - dragState.startX,
+      dragState.originY + event.clientY - dragState.startY,
+    );
+
+    dragState.nextX = nextOffset.x;
+    dragState.nextY = nextOffset.y;
+    scheduleDragUpdate();
+  };
+
+  const stopDragging = (event: PointerEvent<HTMLElement>) => {
+    const dragState = dragStateRef.current;
+    if (!dragState.isDragging || event.pointerId !== dragState.pointerId) {
+      return;
+    }
+
+    dragState.isDragging = false;
+    setIsDragging(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
 
   const resetToIdleSoon = (delay = 900) => {
     if (idleTimeoutRef.current) {
@@ -226,16 +359,28 @@ export function ViniJrWidget() {
       }`}
     >
       {!isOpen ? (
+        showLauncher ? (
         <button
           type="button"
-          onClick={() => setIsOpen(true)}
+          onClick={() => setWidgetOpen(true)}
           className="pointer-events-auto block bg-transparent text-left transition-transform duration-300 hover:-translate-y-1"
           aria-label="Open Vini jr. assistant"
         >
           <ViniJrMascot phase={phase} variant="compact" className="h-[128px] w-[132px] sm:h-[140px] sm:w-[144px]" />
         </button>
+        ) : null
       ) : (
-        <div className="pointer-events-auto">
+        <div
+          className={`pointer-events-auto touch-none select-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+          onPointerDown={handleDragStart}
+          onPointerMove={handleDragMove}
+          onPointerUp={stopDragging}
+          onPointerCancel={stopDragging}
+          style={{
+            transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)`,
+            willChange: 'transform',
+          }}
+        >
           <ViniJrMascot
             phase={phase}
             variant="expanded"
@@ -255,7 +400,8 @@ export function ViniJrWidget() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setIsOpen(false)}
+                  data-no-drag
+                  onClick={() => setWidgetOpen(false)}
                   className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/55 transition hover:bg-white/10 hover:text-white"
                   aria-label="Close Vini jr. assistant"
                 >
@@ -264,8 +410,9 @@ export function ViniJrWidget() {
               </header>
 
               <div
+                data-no-drag
                 ref={scrollContainerRef}
-                className="flex-1 space-y-3 overflow-y-auto px-4 py-4 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/10"
+                className="flex-1 touch-pan-y space-y-3 overflow-y-auto px-4 py-4 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/10"
               >
                 {messages.map((message) => {
                   const isAssistant = message.role === 'assistant';
@@ -349,7 +496,7 @@ export function ViniJrWidget() {
                 })}
               </div>
 
-              <form onSubmit={handleSubmit} className="border-t border-white/10 p-3">
+              <form data-no-drag onSubmit={handleSubmit} className="border-t border-white/10 p-3">
                 <div className="flex items-end gap-2 rounded-2xl border border-white/10 bg-black/20 p-2 focus-within:border-cyan-200/40">
                   <textarea
                     value={inputValue}
