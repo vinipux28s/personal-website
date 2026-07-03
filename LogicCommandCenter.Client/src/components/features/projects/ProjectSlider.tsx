@@ -37,9 +37,13 @@ import {
 import { TbBrandCSharp, TbBinaryTree2, TbTopologyStar3, TbBrandOauth, TbBrandFramerMotion } from 'react-icons/tb';
 import { PiBracketsCurlyBold, PiBrainBold } from 'react-icons/pi';
 import { ShowcaseDetailModal } from '../showcase/ShowcaseDetailModal';
-import { projectsData, type ProjectData } from './projects-data';
+import { type ProjectData } from './projects-data';
+import { useSiteLocale } from '../../../i18n/locale-context';
+import { useThemeMode } from '../../../hooks/useThemeMode';
+import { getProjectsData } from '../../../i18n/localized-data';
 
 export { projectsData } from './projects-data';
+export { getProjectsData } from '../../../i18n/localized-data';
 
 const PROJECT_AUTOSCROLL_STORAGE_KEY = 'lcc-projects-autoscroll';
 type TagIconComponent = React.ComponentType<{ className?: string }>;
@@ -141,10 +145,12 @@ function ProjectCardEnhanced({
   project,
   onClick,
   isActive,
+  moreFeaturesLabel,
 }: {
   project: ProjectData;
   onClick: () => void;
   isActive: boolean;
+  moreFeaturesLabel: string;
 }) {
   const Icon = iconMap[project.icon];
 
@@ -194,7 +200,7 @@ function ProjectCardEnhanced({
               </div>
             ))}
             {project.features.length > 2 && (
-              <span className="text-xs text-gray-600">+{project.features.length - 2} more</span>
+              <span className="text-xs text-gray-600">+{project.features.length - 2} {moreFeaturesLabel}</span>
             )}
           </div>
 
@@ -224,6 +230,9 @@ function ProjectCardEnhanced({
 }
 
 export function ProjectsSection() {
+  const { locale, copy } = useSiteLocale();
+  const { isLightTheme } = useThemeMode();
+  const projectsData = getProjectsData(locale);
   const { projectId, setProjectId } = useProjectQueryParam();
   const selectedProject = projectsData.find((project) => project.id === projectId);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -360,7 +369,7 @@ export function ProjectsSection() {
 
     window.addEventListener('lcc:open-project', openProjectFromAssistant);
     return () => window.removeEventListener('lcc:open-project', openProjectFromAssistant);
-  }, [emblaApi, resetAutoplay, setProjectId]);
+  }, [emblaApi, projectsData, resetAutoplay, setProjectId]);
 
   useEffect(() => {
     if (!emblaApi) {
@@ -390,6 +399,11 @@ export function ProjectsSection() {
     };
   }, [emblaApi, resetAutoplay]);
 
+  const controlButtonClass = isLightTheme
+    ? 'border-slate-200/80 bg-white/85 text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
+    : 'border-white/10 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white';
+  const dotInactiveClass = isLightTheme ? 'bg-slate-300' : 'bg-white/20';
+
   return (
     <>
       <div className="relative">
@@ -401,7 +415,7 @@ export function ProjectsSection() {
                 type="button"
                 onClick={() => scrollTo(idx)}
                 className={`h-2 rounded-full transition-all ${
-                  idx === selectedIndex ? 'w-8 bg-[#0070f3]' : 'w-2 bg-white/20'
+                  idx === selectedIndex ? 'w-8 bg-[#0070f3]' : `w-2 ${dotInactiveClass}`
                 }`}
               />
             ))}
@@ -410,17 +424,17 @@ export function ProjectsSection() {
             <button
               type="button"
               onClick={() => setIsAutoscrollEnabled((current) => !current)}
-              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-300 transition-all hover:bg-white/10 hover:text-white"
+              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-all ${controlButtonClass}`}
               aria-pressed={isAutoscrollEnabled}
             >
               {isAutoscrollEnabled ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              {isAutoscrollEnabled ? 'Autoscroll On' : 'Autoscroll Off'}
+              {isAutoscrollEnabled ? copy.projects.autoscrollOn : copy.projects.autoscrollOff}
             </button>
             <button
               type="button"
               onClick={scrollPrev}
               disabled={!canScrollPrev}
-              className="rounded-lg border border-white/10 bg-white/5 p-2 text-gray-400 transition-all hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-white/5 disabled:hover:text-gray-400"
+              className={`rounded-lg border p-2 transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -428,7 +442,7 @@ export function ProjectsSection() {
               type="button"
               onClick={scrollNext}
               disabled={!canScrollNext}
-              className="rounded-lg border border-white/10 bg-white/5 p-2 text-gray-400 transition-all hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-white/5 disabled:hover:text-gray-400"
+              className={`rounded-lg border p-2 transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -443,6 +457,7 @@ export function ProjectsSection() {
                 project={project}
                 onClick={() => setProjectId(project.id)}
                 isActive={idx === selectedIndex}
+                moreFeaturesLabel={copy.projects.moreFeatures}
               />
             ))}
           </div>
@@ -455,10 +470,10 @@ export function ProjectsSection() {
             item={selectedProject}
             icon={iconMap[selectedProject.icon]}
             onClose={() => setProjectId(null)}
-            descriptionTitle="About"
-            bulletsTitle="Features"
-            tagsTitle="Tech Stack"
-            primaryLinkLabel="Live Demo"
+            descriptionTitle={copy.projects.about}
+            bulletsTitle={copy.projects.features}
+            tagsTitle={copy.projects.techStack}
+            primaryLinkLabel={copy.projects.liveDemo}
           />
         )}
       </AnimatePresence>

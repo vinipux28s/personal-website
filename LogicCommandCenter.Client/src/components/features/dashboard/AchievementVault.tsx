@@ -4,10 +4,16 @@ import { Award, Code2, Medal, Search, Sparkles, Star, Target, Trophy } from 'luc
 import { ShowcaseDetailModal } from '../showcase/ShowcaseDetailModal';
 import {
   achievementCategories,
-  achievementsData,
   type AchievementCategory,
   type AchievementRecord,
 } from './achievement-data';
+import { useSiteLocale } from '../../../i18n/locale-context';
+import {
+  getAchievementCategoryLabel,
+  getAchievementScopeLabel,
+  getAchievementsData,
+} from '../../../i18n/localized-data';
+import { useThemeMode } from '../../../hooks/useThemeMode';
 
 const categoryIcons: Record<AchievementCategory, typeof Trophy> = {
   Physics: Trophy,
@@ -26,6 +32,9 @@ const categoryColors: Record<AchievementCategory, string> = {
 };
 
 export function AchievementVault() {
+  const { locale, copy } = useSiteLocale();
+  const { isLightTheme } = useThemeMode();
+  const achievementsData = getAchievementsData(locale);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'All' | AchievementCategory>('All');
   const [featuredOnly, setFeaturedOnly] = useState(true);
@@ -63,7 +72,35 @@ export function AchievementVault() {
         }
         return right.yearLabel.localeCompare(left.yearLabel);
       });
-  }, [featuredOnly, searchQuery, selectedCategory]);
+  }, [achievementsData, featuredOnly, searchQuery, selectedCategory]);
+
+  const titleClass = isLightTheme ? 'text-slate-950' : 'text-white';
+  const mutedClass = isLightTheme ? 'text-slate-600' : 'text-gray-500';
+  const chipIdleClass = isLightTheme
+    ? 'border-slate-200/80 bg-white/80 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+    : 'border-white/10 bg-white/5 text-gray-400 hover:border-white/20 hover:bg-white/10';
+  const panelClass = isLightTheme
+    ? 'border-slate-200/80 bg-gradient-to-br from-white via-slate-50/95 to-white shadow-[0_24px_70px_rgba(15,23,42,0.08)]'
+    : 'border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c]';
+  const inputClass = isLightTheme
+    ? 'border-slate-200/80 bg-white/90 text-slate-950 placeholder:text-slate-400 focus:border-[#0070f3]/50 focus:bg-white'
+    : 'border-white/10 bg-white/5 text-white placeholder:text-gray-500 focus:border-[#0070f3]/50 focus:bg-white/10';
+  const rowBorderClass = isLightTheme ? 'border-slate-200/70' : 'border-white/5';
+  const rowHoverClass = isLightTheme ? 'hover:bg-slate-50' : 'hover:bg-white/[0.02]';
+  const rowTitleClass = isLightTheme
+    ? 'text-slate-900 transition-colors group-hover:text-[#0070f3]'
+    : 'text-white transition-colors group-hover:text-[#66b3ff]';
+  const tagClass = isLightTheme
+    ? 'border-slate-200 bg-slate-50 text-slate-600'
+    : 'border-white/10 bg-white/5 text-gray-400';
+  const featuredChipClass = isLightTheme
+    ? 'border-amber-400/50 bg-amber-400/15 text-amber-700'
+    : 'border-amber-400/40 bg-amber-400/15 text-amber-200';
+  const statsValueClass = isLightTheme ? 'text-slate-950' : 'text-white';
+  const ledgerChipClass = isLightTheme
+    ? 'border-slate-200/80 bg-white/80'
+    : 'border-white/10 bg-white/5';
+  const scopeTextClass = isLightTheme ? 'text-slate-600' : 'text-gray-400';
 
   return (
     <div className="space-y-12">
@@ -75,16 +112,16 @@ export function AchievementVault() {
           className="mb-6"
         >
           <div className="mb-1 flex items-center gap-3">
-            <h3 className="text-white" style={{ fontSize: '2rem', fontWeight: 600 }}>
-              Achievement Ledger
+            <h3 className={titleClass} style={{ fontSize: '2rem', fontWeight: 600 }}>
+              {copy.vault.title}
             </h3>
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-2 backdrop-blur-sm">
+            <div className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 backdrop-blur-sm ${ledgerChipClass}`}>
               <Target className="h-4 w-4 text-[#0070f3]" />
-              <span className="font-mono text-sm text-gray-400">achievement.ledger</span>
+              <span className={`font-mono text-sm ${mutedClass}`}>achievement.ledger</span>
             </div>
           </div>
-          <p className="max-w-2xl text-sm text-gray-500">
-            Featured results stay visible by default. Smaller certificates can be grouped into single archive rows and expanded only when needed.
+          <p className={`max-w-2xl text-sm ${mutedClass}`}>
+            {copy.vault.subtitle}
           </p>
         </motion.div>
 
@@ -99,10 +136,10 @@ export function AchievementVault() {
               <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
               <input
                 type="text"
-                placeholder="Search titles, tags, years, or notes..."
+                placeholder={copy.vault.searchPlaceholder}
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                className="w-full rounded-lg border border-white/10 bg-white/5 py-3 pl-11 pr-4 text-sm text-white placeholder:text-gray-500 backdrop-blur-sm transition-all focus:border-[#0070f3]/50 focus:bg-white/10 focus:outline-none"
+                className={`w-full rounded-lg border py-3 pl-11 pr-4 text-sm backdrop-blur-sm transition-all focus:outline-none ${inputClass}`}
               />
             </div>
 
@@ -112,12 +149,12 @@ export function AchievementVault() {
                 onClick={() => setFeaturedOnly((current) => !current)}
                 className={`inline-flex items-center gap-2 rounded-lg border px-4 py-3 text-sm transition-all ${
                   featuredOnly
-                    ? 'border-amber-400/40 bg-amber-400/15 text-amber-200'
-                    : 'border-white/10 bg-white/5 text-gray-400 hover:border-white/20 hover:bg-white/10'
+                    ? featuredChipClass
+                    : chipIdleClass
                 }`}
               >
                 <Star className={`h-4 w-4 ${featuredOnly ? 'fill-current' : ''}`} />
-                Featured
+                {copy.vault.featured}
               </button>
               <button
                 type="button"
@@ -125,10 +162,10 @@ export function AchievementVault() {
                 className={`rounded-lg px-4 py-3 text-sm transition-all ${
                   selectedCategory === 'All'
                     ? 'border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
-                    : 'border border-white/10 bg-white/5 text-gray-400 hover:border-white/20 hover:bg-white/10'
+                    : chipIdleClass
                 }`}
               >
-                All
+                {copy.vault.all}
               </button>
               {achievementCategories.map((category) => (
                 <button
@@ -138,10 +175,10 @@ export function AchievementVault() {
                   className={`rounded-lg px-4 py-3 text-sm transition-all ${
                     selectedCategory === category
                       ? 'border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
-                      : 'border border-white/10 bg-white/5 text-gray-400 hover:border-white/20 hover:bg-white/10'
+                      : chipIdleClass
                   }`}
                 >
-                  {category}
+                  {getAchievementCategoryLabel(locale, category)}
                 </button>
               ))}
             </div>
@@ -152,23 +189,23 @@ export function AchievementVault() {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] backdrop-blur-xl"
+          className={`overflow-hidden rounded-xl border backdrop-blur-xl ${panelClass}`}
         >
-          <div className="max-h-[480px] overflow-x-auto overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20">
+          <div className={`max-h-[480px] overflow-x-auto overflow-y-auto scrollbar-thin scrollbar-track-transparent ${isLightTheme ? 'scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400' : 'scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20'}`}>
             <table className="w-full min-w-[760px]">
               <thead>
-                <tr className="border-b border-white/5">
-                  <th className="px-6 py-4 text-left font-mono text-xs uppercase tracking-wider text-gray-500">
-                    Achievement
+                <tr className={`border-b ${rowBorderClass}`}>
+                  <th className={`px-6 py-4 text-left font-mono text-xs uppercase tracking-wider ${mutedClass}`}>
+                    {copy.vault.columnAchievement}
                   </th>
-                  <th className="px-6 py-4 text-left font-mono text-xs uppercase tracking-wider text-gray-500">
-                    Category
+                  <th className={`px-6 py-4 text-left font-mono text-xs uppercase tracking-wider ${mutedClass}`}>
+                    {copy.vault.columnCategory}
                   </th>
-                  <th className="px-6 py-4 text-left font-mono text-xs uppercase tracking-wider text-gray-500">
-                    Scope
+                  <th className={`px-6 py-4 text-left font-mono text-xs uppercase tracking-wider ${mutedClass}`}>
+                    {copy.vault.columnScope}
                   </th>
-                  <th className="px-6 py-4 text-left font-mono text-xs uppercase tracking-wider text-gray-500">
-                    Year
+                  <th className={`px-6 py-4 text-left font-mono text-xs uppercase tracking-wider ${mutedClass}`}>
+                    {copy.vault.columnYear}
                   </th>
                 </tr>
               </thead>
@@ -189,8 +226,8 @@ export function AchievementVault() {
                         onMouseEnter={() => setHoveredAchievement(achievement.id)}
                         onMouseLeave={() => setHoveredAchievement(null)}
                         onClick={() => setSelectedAchievement(achievement)}
-                        className={`group cursor-pointer border-b border-white/5 transition-all hover:bg-white/[0.02] ${
-                          achievement.featured ? 'bg-amber-500/[0.03]' : ''
+                        className={`group cursor-pointer border-b transition-all ${rowBorderClass} ${rowHoverClass} ${
+                          achievement.featured ? (isLightTheme ? 'bg-amber-400/10' : 'bg-amber-500/[0.03]') : ''
                         }`}
                       >
                         <td className="px-6 py-4">
@@ -199,16 +236,16 @@ export function AchievementVault() {
                               {achievement.featured && (
                                 <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
                               )}
-                              <span className="text-sm text-white transition-colors group-hover:text-[#66b3ff]">
+                              <span className={`text-sm ${rowTitleClass}`}>
                                 {achievement.title}
                               </span>
                               {achievement.bundleCount && (
-                                <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-gray-400">
-                                  {achievement.bundleCount} items
+                                <span className={`rounded-full border px-2 py-0.5 text-[11px] ${tagClass}`}>
+                                  {achievement.bundleCount} {copy.vault.items}
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs leading-relaxed text-gray-500">
+                            <p className={`text-xs leading-relaxed ${mutedClass}`}>
                               {achievement.description}
                             </p>
                             <AnimatePresence>
@@ -222,7 +259,7 @@ export function AchievementVault() {
                                   {achievement.tags.slice(0, 4).map((tag) => (
                                     <span
                                       key={tag}
-                                      className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-gray-400"
+                                      className={`rounded-full border px-2 py-0.5 text-[11px] ${tagClass}`}
                                     >
                                       {tag}
                                     </span>
@@ -235,14 +272,14 @@ export function AchievementVault() {
                         <td className="px-6 py-4">
                           <div className={`inline-flex items-center gap-2 ${colorClassName}`}>
                             <Icon className="h-4 w-4" />
-                            <span className="text-sm">{achievement.category}</span>
+                            <span className="text-sm">{getAchievementCategoryLabel(locale, achievement.category)}</span>
                           </div>
                         </td>
                         <td className="px-6 py-4">
-                          <span className="text-sm text-gray-400">{achievement.scope}</span>
+                          <span className={`text-sm ${scopeTextClass}`}>{getAchievementScopeLabel(locale, achievement.scope)}</span>
                         </td>
                         <td className="px-6 py-4">
-                          <span className="font-mono text-sm text-gray-400">{achievement.yearLabel}</span>
+                          <span className={`font-mono text-sm ${scopeTextClass}`}>{achievement.yearLabel}</span>
                         </td>
                       </motion.tr>
                     );
@@ -252,8 +289,8 @@ export function AchievementVault() {
             </table>
 
             {filteredAchievements.length === 0 && (
-              <div className="py-12 text-center text-gray-500">
-                No achievements found for the current filters.
+              <div className={`py-12 text-center ${mutedClass}`}>
+                {copy.vault.empty}
               </div>
             )}
           </div>
@@ -263,11 +300,11 @@ export function AchievementVault() {
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
-          className="mt-4 flex items-center justify-between font-mono text-xs text-gray-600"
+          className={`mt-4 flex items-center justify-between font-mono text-xs ${mutedClass}`}
         >
           <span>
             <span className="text-[#0070f3]">$</span> achievements.visible:{' '}
-            <span className="text-white">{filteredAchievements.length}</span>
+            <span className={statsValueClass}>{filteredAchievements.length}</span>
           </span>
           <span>{featuredOnly ? 'featured_only=true' : 'featured_only=false'}</span>
         </motion.div>
@@ -280,10 +317,10 @@ export function AchievementVault() {
             icon={categoryIcons[selectedAchievement.category]}
             onClose={() => setSelectedAchievement(null)}
             accentColorClassName={categoryColors[selectedAchievement.category]}
-            descriptionTitle="Context"
-            bulletsTitle="Notes"
-            tagsTitle="Tags"
-            primaryLinkLabel="Open"
+            descriptionTitle={copy.vault.context}
+            bulletsTitle={copy.vault.notes}
+            tagsTitle={copy.vault.tags}
+            primaryLinkLabel={copy.vault.open}
           />
         )}
       </AnimatePresence>

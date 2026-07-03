@@ -4,13 +4,20 @@ import { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useSiteLocale } from '../../../i18n/locale-context';
+
+const localeToIntl: Record<string, string> = {
+  en: 'en-US',
+  bg: 'bg-BG',
+  de: 'de-DE',
+  uk: 'uk-UA',
+  ru: 'ru-RU',
+};
 
 // Meden Rudnik, Burgas, Bulgaria coordinates
 const LOCATION = {
   lat: 42.4642834,
   lng: 27.4077246,
-  city: 'Burgas',
-  country: 'Bulgaria',
 };
 
 // Custom marker icon
@@ -51,6 +58,7 @@ function MapAnimator() {
 }
 
 export function InteractiveMap() {
+  const { locale, copy } = useSiteLocale();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isMapReady, setIsMapReady] = useState(false);
 
@@ -62,11 +70,11 @@ export function InteractiveMap() {
     return () => clearInterval(timer);
   }, []);
 
-  const formattedTime = currentTime.toLocaleTimeString('en-US', { 
-    hour: '2-digit', 
+  const formattedTime = currentTime.toLocaleTimeString(localeToIntl[locale] ?? 'en-US', {
+    hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
-    timeZone: 'Europe/Sofia' 
+    timeZone: 'Europe/Sofia',
   });
 
   return (
@@ -176,14 +184,14 @@ export function InteractiveMap() {
           <div>
             <div className="flex items-center gap-1.5 mb-0.5">
               <Navigation className="h-3 w-3 text-[#0070f3]" />
-              <p className="text-white font-medium text-sm">{LOCATION.city}, {LOCATION.country}</p>
+              <p className="text-white font-medium text-sm">{copy.map.city}, {copy.map.country}</p>
             </div>
             <p className="text-gray-400 text-xs font-mono">
               {LOCATION.lat.toFixed(2)}°N, {LOCATION.lng.toFixed(2)}°E
             </p>
           </div>
           <div className="text-right">
-            <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-0.5">Local time</p>
+            <p className="text-[10px] text-gray-500 uppercase tracking-wider mb-0.5">{copy.map.localTime}</p>
             <p className="text-white text-sm font-mono tabular-nums">
               {formattedTime}
             </p>

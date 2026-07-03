@@ -3,6 +3,7 @@ import { X, Mail, User, FileText, MessageSquare, Send, AlertCircle } from 'lucid
 import { useState, useEffect } from 'react';
 import emailjs from '@emailjs/browser';
 import { canSubmit, recordSubmission } from '../../../utils/rateLimiter';
+import { useSiteLocale } from '../../../i18n/locale-context';
 
 interface QuickContactModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface QuickContactModalProps {
 }
 
 export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
+  const { copy } = useSiteLocale();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -162,7 +164,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
               <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
                 <div className="flex items-center gap-2">
                   <Mail className="h-5 w-5 text-[#0070f3]" />
-                  <h3 className="text-lg font-semibold">Quick Contact</h3>
+                  <h3 className="text-lg font-semibold">{copy.contact.quickTitle}</h3>
                 </div>
                 <button
                   onClick={onClose}
@@ -188,7 +190,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                     >
                       <AlertCircle className="h-8 w-8 text-red-400" />
                     </motion.div>
-                    <h4 className="text-lg font-semibold text-white mb-2">Oops!</h4>
+                    <h4 className="text-lg font-semibold text-white mb-2">{copy.contact.errorTitle}</h4>
                     <p className="text-sm text-gray-400 max-w-sm">
                       {errorMessage}
                     </p>
@@ -207,9 +209,9 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                     >
                       <Send className="h-8 w-8 text-emerald-400" />
                     </motion.div>
-                    <h4 className="text-lg font-semibold text-white mb-2">Message Sent!</h4>
+                    <h4 className="text-lg font-semibold text-white mb-2">{copy.contact.successTitle}</h4>
                     <p className="text-sm text-gray-400">
-                      Thank you for reaching out. I'll get back to you within 24 hours.
+                      {copy.contact.successBody}
                     </p>
                   </motion.div>
                 ) : (
@@ -217,7 +219,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                     <div>
                       <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-300">
                         <User className="h-4 w-4" />
-                        Full Name
+                        {copy.contact.fullName}
                       </label>
                       <input
                         type="text"
@@ -225,7 +227,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                         value={formData.name}
                         onChange={handleChange}
                         required
-                        placeholder="John Doe"
+                        placeholder={copy.contact.namePlaceholder}
                         className="w-full rounded-lg border border-white/20 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-gray-500 backdrop-blur-sm transition-all focus:border-[#0070f3]/50 focus:outline-none focus:ring-2 focus:ring-[#0070f3]/20"
                       />
                     </div>
@@ -233,7 +235,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                     <div>
                       <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-300">
                         <Mail className="h-4 w-4" />
-                        Email Address
+                        {copy.contact.email}
                       </label>
                       <input
                         type="email"
@@ -241,7 +243,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                         value={formData.email}
                         onChange={handleChange}
                         required
-                        placeholder="john@example.com"
+                        placeholder={copy.contact.emailPlaceholder}
                         className="w-full rounded-lg border border-white/20 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-gray-500 backdrop-blur-sm transition-all focus:border-[#0070f3]/50 focus:outline-none focus:ring-2 focus:ring-[#0070f3]/20"
                       />
                     </div>
@@ -249,7 +251,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                     <div>
                       <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-300">
                         <FileText className="h-4 w-4" />
-                        Subject
+                        {copy.contact.subject}
                       </label>
                       <input
                         type="text"
@@ -257,7 +259,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                         value={formData.subject}
                         onChange={handleChange}
                         required
-                        placeholder="Project collaboration opportunity"
+                        placeholder={copy.contact.subjectPlaceholder}
                         className="w-full rounded-lg border border-white/20 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-gray-500 backdrop-blur-sm transition-all focus:border-[#0070f3]/50 focus:outline-none focus:ring-2 focus:ring-[#0070f3]/20"
                       />
                     </div>
@@ -283,7 +285,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                     <div>
                       <label className="mb-2 flex items-center gap-2 text-sm font-medium text-gray-300">
                         <MessageSquare className="h-4 w-4" />
-                        Message
+                        {copy.contact.message}
                       </label>
                       <textarea
                         name="message"
@@ -291,7 +293,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                         onChange={handleChange}
                         required
                         rows={4}
-                        placeholder="Tell me about your project or inquiry..."
+                        placeholder={copy.contact.messagePlaceholder}
                         className="w-full rounded-lg border border-white/20 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-gray-500 backdrop-blur-sm transition-all focus:border-[#0070f3]/50 focus:outline-none focus:ring-2 focus:ring-[#0070f3]/20 resize-none"
                       />
                     </div>
@@ -304,7 +306,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                         whileTap={{ scale: 0.98 }}
                         className="flex-1 rounded-lg border border-white/20 bg-white/5 px-4 py-2.5 text-sm font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10"
                       >
-                        Cancel
+                        {copy.contact.cancel}
                       </motion.button>
                       <motion.button
                         type="submit"
@@ -320,12 +322,12 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                               transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                               className="h-4 w-4 border-2 border-white border-t-transparent rounded-full"
                             />
-                            Sending...
+                            {copy.contact.sending}
                           </>
                         ) : (
                           <>
                             <Send className="h-4 w-4" />
-                            Send Message
+                            {copy.contact.send}
                           </>
                         )}
                       </motion.button>
