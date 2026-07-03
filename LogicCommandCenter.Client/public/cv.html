@@ -243,7 +243,31 @@
       color: var(--primary);
     }
 
+    .cv-print-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 100;
+      border: 1px solid var(--primary);
+      background: #ffffff;
+      color: var(--primary);
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+    }
+
+    .cv-print-btn:hover {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
     @media print {
+      .cv-print-btn {
+        display: none;
+      }
       body {
         padding: 0;
         font-size: 10.5px;
@@ -284,16 +308,18 @@
 </head>
 <body>
 
+  <button id="cv-print-btn" type="button" class="cv-print-btn" data-i18n="ui.printCv">Print / Save PDF</button>
+
   <header>
     <div class="header-main">
       <div>
-        <h1>Oleksandr Vinichenko</h1>
-        <div class="subtitle">Full-Stack &amp; Systems Engineer (.NET &amp; React)</div>
+        <h1 data-i18n="header.name">Oleksandr Vinichenko</h1>
+        <div class="subtitle" data-i18n="header.subtitle" data-i18n-html>Full-Stack &amp; Systems Engineer (.NET &amp; React)</div>
       </div>
     </div>
     
     <div class="contact-bar">
-      <div class="contact-item">📍 Burgas, Bulgaria</div>
+      <div class="contact-item">📍 <span data-i18n="header.location">Burgas, Bulgaria</span></div>
       <div class="contact-item">✉️ <a href="mailto:viniwell2807@gmail.com">viniwell2807@gmail.com</a></div>
       <div class="contact-item">📞 <a href="tel:+359886812273">+359 88 681 2273</a></div>
       <div class="contact-item">💻 <a href="https://github.com/vinipux28" target="_blank">github.com/vinipux28</a></div>
@@ -308,24 +334,24 @@
     <div class="left-col">
       
       <section>
-        <h2>Professional Profile</h2>
-        <p class="summary-text">
+        <h2 data-i18n="sections.profile.title">Professional Profile</h2>
+        <p class="summary-text" data-i18n="sections.profile.text">
           Highly analytical Systems and Full-Stack Engineer with a rigorous foundation in physics and mathematics. Specialized in building product-shaped systems with real-time multiplayer coordination (CRDTs), offline-first storage, background service workers, and self-hosted observability stacks. Operates Dockerized web architectures using clean SOLID/CQRS patterns in .NET and React.
         </p>
       </section>
 
       <section>
-        <h2>Professional Experience</h2>
+        <h2 data-i18n="sections.experience.title">Professional Experience</h2>
         
         <div class="entry">
           <div class="entry-header">
             <div>
-              <span class="entry-title">Co-founder &amp; Full-Stack Architect (Ex)</span> | 
-              <span class="entry-org">Vectant (formerly Synthi)</span>
+              <span class="entry-title" data-i18n="sections.experience.items.0.title" data-i18n-html>Co-founder &amp; Full-Stack Architect (Ex)</span> | 
+              <span class="entry-org" data-i18n="sections.experience.items.0.org">Vectant (formerly Synthi)</span>
             </div>
             <div class="entry-meta">
-              <span>Oct 2025 – Apr 2026</span><br>
-              <span>Remote / Startup</span>
+              <span data-i18n="sections.experience.items.0.period">Oct 2025 – Apr 2026</span><br>
+              <span data-i18n="sections.experience.items.0.location">Remote / Startup</span>
             </div>
           </div>
           <div class="tech-tags">
@@ -338,21 +364,21 @@
             <span class="tag">FastAPI</span>
           </div>
           <ul>
-            <li>Architected real-time multiplayer document editing with shared cursor presence using WebRTC and Yjs.</li>
-            <li>Designed a browser-based AI IDE integrating Monaco Editor with Rust-powered hot module reloading (HMR).</li>
-            <li>Managed multi-service runtime environments and isolated execution compilation loops over WebSockets.</li>
+            <li data-i18n="sections.experience.items.0.bullets.0">Architected real-time multiplayer document editing with shared cursor presence using WebRTC and Yjs.</li>
+            <li data-i18n="sections.experience.items.0.bullets.1">Designed a browser-based AI IDE integrating Monaco Editor with Rust-powered hot module reloading (HMR).</li>
+            <li data-i18n="sections.experience.items.0.bullets.2">Managed multi-service runtime environments and isolated execution compilation loops over WebSockets.</li>
           </ul>
         </div>
 
         <div class="entry">
           <div class="entry-header">
             <div>
-              <span class="entry-title">Software Engineering Intern (Backend Services)</span> | 
-              <span class="entry-org">Technologica</span>
+              <span class="entry-title" data-i18n="sections.experience.items.1.title">Software Engineering Intern (Backend Services)</span> | 
+              <span class="entry-org" data-i18n="sections.experience.items.1.org">Technologica</span>
             </div>
             <div class="entry-meta">
-              <span>Dec 2025 – Jun 2026</span><br>
-              <span>Burgas, Bulgaria</span>
+              <span data-i18n="sections.experience.items.1.period">Dec 2025 – Jun 2026</span><br>
+              <span data-i18n="sections.experience.items.1.location">Burgas, Bulgaria</span>
             </div>
           </div>
           <div class="tech-tags">
@@ -364,21 +390,21 @@
             <span class="tag">JWT Auth</span>
           </div>
           <ul>
-            <li>Engineered and optimized reliable REST APIs as part of the formal VSCPI dual-education internship program.</li>
-            <li>Optimized Postgres relational schemas, queries, and index lookups, reducing server response latency.</li>
-            <li>Constructed modular layered backends adopting Repository and Unit of Work patterns.</li>
+            <li data-i18n="sections.experience.items.1.bullets.0">Engineered and optimized reliable REST APIs as part of the formal VSCPI dual-education internship program.</li>
+            <li data-i18n="sections.experience.items.1.bullets.1">Optimized Postgres relational schemas, queries, and index lookups, reducing server response latency.</li>
+            <li data-i18n="sections.experience.items.1.bullets.2">Constructed modular layered backends adopting Repository and Unit of Work patterns.</li>
           </ul>
         </div>
 
         <div class="entry">
           <div class="entry-header">
             <div>
-              <span class="entry-title">Software Engineering Intern (Low-Level Systems)</span> | 
-              <span class="entry-org">Technologica</span>
+              <span class="entry-title" data-i18n="sections.experience.items.2.title">Software Engineering Intern (Low-Level Systems)</span> | 
+              <span class="entry-org" data-i18n="sections.experience.items.2.org">Technologica</span>
             </div>
             <div class="entry-meta">
-              <span>Dec 2024 – Jul 2025</span><br>
-              <span>Burgas, Bulgaria</span>
+              <span data-i18n="sections.experience.items.2.period">Dec 2024 – Jul 2025</span><br>
+              <span data-i18n="sections.experience.items.2.location">Burgas, Bulgaria</span>
             </div>
           </div>
           <div class="tech-tags">
@@ -388,19 +414,19 @@
             <span class="tag">Memory Management</span>
           </div>
           <ul>
-            <li>Engineered core memory-efficient data parsers and localized algorithms using raw object-oriented C++.</li>
-            <li>Conducted software diagnostics, optimization routines, and algorithmic performance assessments.</li>
+            <li data-i18n="sections.experience.items.2.bullets.0">Engineered core memory-efficient data parsers and localized algorithms using raw object-oriented C++.</li>
+            <li data-i18n="sections.experience.items.2.bullets.1">Conducted software diagnostics, optimization routines, and algorithmic performance assessments.</li>
           </ul>
         </div>
       </section>
 
       <section>
-        <h2>Technical Projects</h2>
+        <h2 data-i18n="sections.projects.title">Technical Projects</h2>
 
         <div class="entry">
           <div class="entry-header">
             <div>
-              <span class="entry-title">Logic Command Center (Personal Website)</span>
+              <span class="entry-title" data-i18n="sections.projects.items.0.title">Logic Command Center (Personal Website)</span>
             </div>
             <div class="entry-meta">
               <span><a href="https://github.com/vinipux28/personal-website" target="_blank">github.com/.../personal-website</a></span>
@@ -415,15 +441,15 @@
             <span class="tag">Observability</span>
           </div>
           <ul>
-            <li>Designed and operated a 21.5k LOC system pulling background metrics (Notion, GitHub, Hevy).</li>
-            <li>Self-hosts observability systems (Umami, Beszel, GoAccess) inside a production Docker stack.</li>
+            <li data-i18n="sections.projects.items.0.bullets.0">Designed and operated a 21.5k LOC system pulling background metrics (Notion, GitHub, Hevy).</li>
+            <li data-i18n="sections.projects.items.0.bullets.1">Self-hosts observability systems (Umami, Beszel, GoAccess) inside a production Docker stack.</li>
           </ul>
         </div>
 
         <div class="entry">
           <div class="entry-header">
             <div>
-              <span class="entry-title">Motion: Local-First Workspace Engine</span>
+              <span class="entry-title" data-i18n="sections.projects.items.1.title">Motion: Local-First Workspace Engine</span>
             </div>
             <div class="entry-meta">
               <span><a href="https://github.com/vinipux28/motion" target="_blank">github.com/vinipux28/motion</a></span>
@@ -438,15 +464,15 @@
             <span class="tag">SignalR</span>
           </div>
           <ul>
-            <li>Built an offline-first Notion alternative using Tauri and dual-storage persistence (SQLite + Yjs).</li>
-            <li>Engineered full-text search with local database indexing, updating clients via cloud relays.</li>
+            <li data-i18n="sections.projects.items.1.bullets.0">Built an offline-first Notion alternative using Tauri and dual-storage persistence (SQLite + Yjs).</li>
+            <li data-i18n="sections.projects.items.1.bullets.1">Engineered full-text search with local database indexing, updating clients via cloud relays.</li>
           </ul>
         </div>
 
         <div class="entry">
           <div class="entry-header">
             <div>
-              <span class="entry-title">DotLink: Developer Social Network &amp; API</span>
+              <span class="entry-title" data-i18n="sections.projects.items.2.title" data-i18n-html>DotLink: Developer Social Network &amp; API</span>
             </div>
             <div class="entry-meta">
               <span><a href="https://github.com/vinipux28/DotLink" target="_blank">github.com/vinipux28/DotLink</a></span>
@@ -461,8 +487,8 @@
             <span class="tag">xUnit</span>
           </div>
           <ul>
-            <li>Constructed an Onion-architecture platform supporting community feeds and AI post moderation.</li>
-            <li>Deployed Redis cache pipelines, Hangfire tasks, and extensive validation layers (FluentValidation).</li>
+            <li data-i18n="sections.projects.items.2.bullets.0">Constructed an Onion-architecture platform supporting community feeds and AI post moderation.</li>
+            <li data-i18n="sections.projects.items.2.bullets.1">Deployed Redis cache pipelines, Hangfire tasks, and extensive validation layers (FluentValidation).</li>
           </ul>
         </div>
       </section>
@@ -473,120 +499,121 @@
     <div class="right-col">
       
       <section>
-        <h2>Technical Core Stack</h2>
+        <h2 data-i18n="sections.skills.title">Technical Core Stack</h2>
         <div class="skills-grid">
           
           <div class="skill-box">
-            <div class="skill-category">Frontend &amp; App UI</div>
-            <div class="skill-value">React, Next.js, TypeScript, ES6+, TailwindCSS, Monaco Editor, HTML5/CSS3, Responsive Design</div>
+            <div class="skill-category" data-i18n="sections.skills.items.0.category" data-i18n-html>Frontend &amp; App UI</div>
+            <div class="skill-value" data-i18n="sections.skills.items.0.value">React, Next.js, TypeScript, ES6+, TailwindCSS, Monaco Editor, HTML5/CSS3, Responsive Design</div>
           </div>
 
           <div class="skill-box">
-            <div class="skill-category">Backend &amp; Systems</div>
-            <div class="skill-value">C# (.NET 8), ASP.NET Core, Java Spring Boot, FastAPI, Python, C++, OOP, SOLID, Clean Architecture, CQRS, MediatR</div>
+            <div class="skill-category" data-i18n="sections.skills.items.1.category" data-i18n-html>Backend &amp; Systems</div>
+            <div class="skill-value" data-i18n="sections.skills.items.1.value">C# (.NET 8), ASP.NET Core, Java Spring Boot, FastAPI, Python, C++, OOP, SOLID, Clean Architecture, CQRS, MediatR</div>
           </div>
 
           <div class="skill-box">
-            <div class="skill-category">Data &amp; Orchestration</div>
-            <div class="skill-value">PostgreSQL, MS SQL Server, SQLite, Redis, Entity Framework, Hibernate, Docker, Git</div>
+            <div class="skill-category" data-i18n="sections.skills.items.2.category" data-i18n-html>Data &amp; Orchestration</div>
+            <div class="skill-value" data-i18n="sections.skills.items.2.value">PostgreSQL, MS SQL Server, SQLite, Redis, Entity Framework, Hibernate, Docker, Git</div>
           </div>
 
           <div class="skill-box">
-            <div class="skill-category">Real-time &amp; Offline</div>
-            <div class="skill-value">Yjs (CRDTs), WebRTC, SignalR, Websockets, Server-Sent Events (SSE), Tauri desktop wrappers</div>
+            <div class="skill-category" data-i18n="sections.skills.items.3.category" data-i18n-html>Real-time &amp; Offline</div>
+            <div class="skill-value" data-i18n="sections.skills.items.3.value">Yjs (CRDTs), WebRTC, SignalR, Websockets, Server-Sent Events (SSE), Tauri desktop wrappers</div>
           </div>
         </div>
       </section>
 
       <section>
-        <h2>Education</h2>
+        <h2 data-i18n="sections.education.title">Education</h2>
         
         <div class="entry">
           <div class="entry-header">
             <div>
-              <span class="entry-title">VSCPI Burgas</span>
+              <span class="entry-title" data-i18n="sections.education.items.0.title">VSCPI Burgas</span>
             </div>
-            <div class="entry-meta">Expected 2027</div>
+            <div class="entry-meta" data-i18n="sections.education.items.0.meta">Expected 2027</div>
           </div>
-          <div class="edu-school">Burgas, Bulgaria</div>
+          <div class="edu-school" data-i18n="sections.education.items.0.location">Burgas, Bulgaria</div>
           <ul>
-            <li>Honing advanced systems architectures and full-stack software development competencies.</li>
+            <li data-i18n="sections.education.items.0.bullets.0">Honing advanced systems architectures and full-stack software development competencies.</li>
           </ul>
         </div>
 
         <div class="entry">
           <div class="entry-header">
             <div>
-              <span class="entry-title">Kharkiv Physics &amp; Math Lyceum No. 27</span>
+              <span class="entry-title" data-i18n="sections.education.items.1.title" data-i18n-html>Kharkiv Physics &amp; Math Lyceum No. 27</span>
             </div>
-            <div class="entry-meta">Graduated 2026</div>
+            <div class="entry-meta" data-i18n="sections.education.items.1.meta">Graduated 2026</div>
           </div>
-          <div class="edu-school">Kharkiv, Ukraine</div>
+          <div class="edu-school" data-i18n="sections.education.items.1.location">Kharkiv, Ukraine</div>
           <ul>
-            <li>Rigorous mathematics and physics curriculum forming analytical system modeling habits.</li>
+            <li data-i18n="sections.education.items.1.bullets.0">Rigorous mathematics and physics curriculum forming analytical system modeling habits.</li>
           </ul>
         </div>
 
         <div class="entry">
           <div class="entry-header">
             <div>
-              <span class="entry-title">Python Programming Academy</span>
+              <span class="entry-title" data-i18n="sections.education.items.2.title">Python Programming Academy</span>
             </div>
-            <div class="entry-meta">2021 – 2022</div>
+            <div class="entry-meta" data-i18n="sections.education.items.2.meta">2021 – 2022</div>
           </div>
-          <div class="edu-school">Kharkiv, Ukraine</div>
+          <div class="edu-school" data-i18n="sections.education.items.2.location">Kharkiv, Ukraine</div>
           <ul>
-            <li>128-hour foundational programming certificate (OOP, logic, and early scripting automation).</li>
+            <li data-i18n="sections.education.items.2.bullets.0">128-hour foundational programming certificate (OOP, logic, and early scripting automation).</li>
           </ul>
         </div>
       </section>
 
       <section>
-        <h2>Science &amp; Tech Awards</h2>
+        <h2 data-i18n="sections.awards.title" data-i18n-html>Science &amp; Tech Awards</h2>
         
         <div class="achievement">
-          <span class="ach-title">Autumn National Physics Competition (Bulgaria)</span>: 
-          <span>Awarded III Prize (2024). Competitive physics modeling.</span>
+          <span class="ach-title" data-i18n="sections.awards.items.0.title">Autumn National Physics Competition (Bulgaria)</span>: 
+          <span data-i18n="sections.awards.items.0.text">Awarded III Prize (2024). Competitive physics modeling.</span>
         </div>
 
         <div class="achievement">
-          <span class="ach-title">Olympiads in Astronomy &amp; Physics</span>: 
-          <span>1st-degree Physics Olympiad and 3rd-degree Astronomy Olympiad at Lyceum "Intellect-27".</span>
+          <span class="ach-title" data-i18n="sections.awards.items.1.title" data-i18n-html>Olympiads in Astronomy &amp; Physics</span>: 
+          <span data-i18n="sections.awards.items.1.text">1st-degree Physics Olympiad and 3rd-degree Astronomy Olympiad at Lyceum "Intellect-27".</span>
         </div>
 
         <div class="achievement">
-          <span class="ach-title">Rotary Club Bourgas Math Competition</span>: 
-          <span>1st Place (2024).</span>
+          <span class="ach-title" data-i18n="sections.awards.items.2.title">Rotary Club Bourgas Math Competition</span>: 
+          <span data-i18n="sections.awards.items.2.text">1st Place (2024).</span>
         </div>
 
         <div class="achievement">
-          <span class="ach-title">4th Place MOS Bulgaria National</span>: 
-          <span>Ranked 4th nationally in Microsoft Office Specialist Excel Championship (2026).</span>
+          <span class="ach-title" data-i18n="sections.awards.items.3.title">4th Place MOS Bulgaria National</span>: 
+          <span data-i18n="sections.awards.items.3.text">Ranked 4th nationally in Microsoft Office Specialist Excel Championship (2026).</span>
         </div>
 
         <div class="achievement">
-          <span class="ach-title">Supporting Certifications</span>:
+          <span class="ach-title" data-i18n="sections.awards.items.4.title">Supporting Certifications</span>:
           <ul>
-            <li>Microsoft Applied Skills: C# &amp; OOP (2025)</li>
-            <li>MOS Excel Associate Certification (2026)</li>
-            <li>Certiport IT Specialist - JavaScript</li>
-            <li>Cisco Network Defense &amp; IT Essentials</li>
+            <li data-i18n="sections.awards.items.4.certs.0" data-i18n-html>Microsoft Applied Skills: C# &amp; OOP (2025)</li>
+            <li data-i18n="sections.awards.items.4.certs.1">MOS Excel Associate Certification (2026)</li>
+            <li data-i18n="sections.awards.items.4.certs.2">Certiport IT Specialist - JavaScript</li>
+            <li data-i18n="sections.awards.items.4.certs.3">Cisco Network Defense &amp; IT Essentials</li>
           </ul>
         </div>
       </section>
 
       <section>
-        <h2>Languages</h2>
+        <h2 data-i18n="sections.languages.title">Languages</h2>
         <p class="skill-value">
-          <strong>English</strong> (C1 - Certified Advanced)<br>
-          <strong>Bulgarian</strong> (C1 - Advanced Proficiency)<br>
-          <strong>Ukrainian / Russian</strong> (Native)<br>
-          <strong>German</strong> (B1 - Certified Intermediate)
+          <span data-i18n="sections.languages.english" data-i18n-html><strong>English</strong> (C1 - Certified Advanced)</span><br>
+          <span data-i18n="sections.languages.bulgarian" data-i18n-html><strong>Bulgarian</strong> (C1 - Advanced Proficiency)</span><br>
+          <span data-i18n="sections.languages.ukrainianRussian" data-i18n-html><strong>Ukrainian / Russian</strong> (Native)</span><br>
+          <span data-i18n="sections.languages.german" data-i18n-html><strong>German</strong> (B1 - Certified Intermediate)</span>
         </p>
       </section>
 
     </div>
   </div>
 
+  <script src="/cv-i18n.js" defer></script>
 </body>
 </html>
