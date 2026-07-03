@@ -12,6 +12,7 @@ import { useSystemStatus, NAVIGATE_TO_SECTION_EVENT } from '../../../hooks/useSy
 import type { BuildStatus, RecentActivity, ContributionDay, NavigateToSectionDetail } from '../../../hooks/useSystemStatus';
 import { apiConfig } from '../../../api/config';
 import { formatDistanceToNow } from 'date-fns';
+import { useSiteLocale } from '../../../i18n/locale-context';
 import {
   useFloating,
   autoUpdate,
@@ -148,9 +149,19 @@ function ErrorBanner({ message }: { message: string }) {
 }
 
 // Coding streak calendar (mini heatmap)
-function StreakCalendar({ contributions }: { contributions: ContributionDay[] }) {
+function StreakCalendar({
+  contributions,
+  emptyMessage,
+  noDataLabel,
+  contributionsLabel,
+}: {
+  contributions: ContributionDay[];
+  emptyMessage: string;
+  noDataLabel: string;
+  contributionsLabel: string;
+}) {
   if (!contributions || contributions.length === 0) {
-    return <EmptyState icon={Code2} message="No contribution data yet. Time to write some code! 🚀" />;
+    return <EmptyState icon={Code2} message={emptyMessage} />;
   }
 
   const maxCount = Math.max(...contributions.map(d => d.count), 1);
@@ -177,7 +188,7 @@ function StreakCalendar({ contributions }: { contributions: ContributionDay[] })
         {days.map((day, idx) => (
           <Tooltip 
             key={idx} 
-            content={day.date ? `${new Date(day.date).toLocaleDateString()}: ${day.count} contributions` : 'No data'}
+            content={day.date ? `${new Date(day.date).toLocaleDateString()}: ${day.count} ${contributionsLabel}` : noDataLabel}
           >
             <div 
               className={`w-5 h-5 rounded-sm ${getIntensity(day.count)} transition-colors cursor-pointer hover:ring-1 hover:ring-white/30`}
@@ -257,6 +268,8 @@ function ActivityItem({ activity }: { activity: RecentActivity }) {
 }
 
 export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDrawer: () => void }>((_props, ref) => {
+  const { copy } = useSiteLocale();
+  const s = copy.systemStatus;
   // SignalR hook with change detection (sonner toasts handled internally)
   const { status, gtdVelocity, githubDashboard, isConnected, loading, error, lastSynced } = useSystemStatus();
   
@@ -390,7 +403,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
           transition={{ duration: 2, repeat: Infinity }}
           className="h-2 w-2 rounded-full bg-[#0070f3]"
         />
-        <span className="text-sm font-semibold text-slate-900 dark:text-white">Live Status</span>
+        <span className="text-sm font-semibold text-slate-900 dark:text-white">{s.liveStatus}</span>
         <Activity className="h-4 w-4 text-[#0070f3]" />
       </motion.button>
 
@@ -422,19 +435,19 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                   <div>
                     <div className="flex items-center gap-2">
                       <Activity className="h-5 w-5 text-[#0070f3]" />
-                      <h2 className="text-lg font-semibold text-slate-950 dark:text-white">Command Center</h2>
+                      <h2 className="text-lg font-semibold text-slate-950 dark:text-white">{s.commandCenter}</h2>
                       {loading && <Loader2 className="h-4 w-4 text-gray-500 animate-spin" />}
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">Real-time life metrics</p>
+                    <p className="text-xs text-gray-500 mt-1">{s.subtitle}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     {/* Last synced indicator */}
                     {lastSynced && (
                       <span className="text-[10px] text-gray-500 mr-2">
-                        Synced {formatDistanceToNow(lastSynced, { addSuffix: true })}
+                        {s.synced.replace('{time}', formatDistanceToNow(lastSynced, { addSuffix: true }))}
                       </span>
                     )}
-                    <Tooltip content={isRefreshing ? 'Syncing...' : 'Refresh all data'}>
+                    <Tooltip content={isRefreshing ? s.syncing : s.refresh}>
                       <motion.button
                         whileHover={{ scale: isRefreshing ? 1 : 1.1 }}
                         whileTap={{ scale: isRefreshing ? 1 : 0.9 }}
@@ -442,7 +455,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                         disabled={isRefreshing}
                         className={`flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 
                           ${isRefreshing ? 'text-gray-600 cursor-not-allowed' : 'text-gray-400 hover:text-white'}`}
-                        aria-label="Refresh data"
+                        aria-label={s.refreshData}
                         aria-busy={isRefreshing}
                       >
                         <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -469,7 +482,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                 <section data-section="github">
                   <div className="flex items-center gap-2 mb-3">
                     <Github className="h-4 w-4 text-[#0070f3]" />
-                    <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Development</h3>
+                    <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">{s.development}</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">GitHub</span>
                   </div>
                   <div className={`rounded-xl border bg-white/80 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-all duration-500 dark:bg-gradient-to-br dark:from-[#0a0a0f] dark:to-[#14141c] dark:text-white ${
@@ -480,7 +493,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                     {!hasGitHubData ? (
                       <EmptyState 
                         icon={Code2} 
-                        message="GitHub data not available. Check your API token or try again later." 
+                        message={s.githubUnavailable} 
                       />
                     ) : (
                       <>
@@ -497,7 +510,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                             >
                               <div className="flex items-center gap-2 mb-1">
                                 <GitCommit className="h-4 w-4 text-[#0070f3]" />
-                                <span className="text-xs text-gray-500">Commits (2w)</span>
+                                <span className="text-xs text-gray-500">{s.commits2w}</span>
                               </div>
                               <p className="text-xl font-bold text-slate-950 dark:text-white">{system.codeCommits}</p>
                               <p className={`text-xs ${system.commitTrend.startsWith('+') ? 'text-emerald-400' : 'text-red-400'}`}>
@@ -516,10 +529,10 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                             >
                               <div className="flex items-center gap-2 mb-1">
                                 <Flame className="h-4 w-4 text-orange-400" />
-                                <span className="text-xs text-gray-500">Streak</span>
+                                <span className="text-xs text-gray-500">{s.streak}</span>
                               </div>
                               <p className="text-xl font-bold text-slate-950 dark:text-white">{codingStreak.currentStreak}d</p>
-                              <p className="text-xs text-gray-500">Best: {codingStreak.longestStreak}d</p>
+                              <p className="text-xs text-gray-500">{s.best.replace('{days}', String(codingStreak.longestStreak))}</p>
                             </div>
                           </Tooltip>
                         </div>
@@ -528,9 +541,14 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                         <div className="pt-3 border-t border-white/5">
                           <div className="flex items-center gap-1 mb-2">
                             <Code2 className="h-3 w-3 text-gray-500" />
-                            <span className="text-[10px] text-gray-500 uppercase">Last 3 Weeks</span>
+                            <span className="text-[10px] text-gray-500 uppercase">{s.last3Weeks}</span>
                           </div>
-                          <StreakCalendar contributions={codingStreak.recentContributions} />
+                          <StreakCalendar
+                            contributions={codingStreak.recentContributions}
+                            emptyMessage={s.emptyContributions}
+                            noDataLabel={s.noData}
+                            contributionsLabel={s.contributions}
+                          />
                         </div>
 
                         {/* Build Status */}
@@ -539,7 +557,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                             <Tooltip content="Current status of my fragile house of cards">
                               <div className="flex items-center gap-1 mb-2">
                                 <Activity className="h-3 w-3 text-gray-500" />
-                                <span className="text-[10px] text-gray-500 uppercase">Build Health</span>
+                                <span className="text-[10px] text-gray-500 uppercase">{s.buildHealth}</span>
                               </div>
                             </Tooltip>
                             <div className="space-y-2">
@@ -563,7 +581,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                             <Tooltip content="Evidence I wasn't just reorganizing my terminal themes all week">
                               <div className="flex items-center gap-1 mb-2">
                                 <Activity className="h-3 w-3 text-gray-500" />
-                                <span className="text-[10px] text-gray-500 uppercase">Recent Activity</span>
+                                <span className="text-[10px] text-gray-500 uppercase">{s.recentActivity}</span>
                               </div>
                             </Tooltip>
                             <div 
@@ -585,7 +603,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                 <section data-section="gtd">
                   <div className="flex items-center gap-2 mb-3">
                     <Target className="h-4 w-4 text-emerald-400" />
-                    <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Productivity</h3>
+                    <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">{s.productivity}</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">Notion</span>
                   </div>
                   <div className={`rounded-xl border bg-white/80 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-all duration-500 dark:bg-gradient-to-br dark:from-[#0a0a0f] dark:to-[#14141c] dark:text-white ${
@@ -594,7 +612,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                       : 'border-white/10'
                   }`}>
                     {!hasGtdData ? (
-                      <EmptyState icon={Target} message="No tasks synced yet." />
+                      <EmptyState icon={Target} message={s.noTasks} />
                     ) : (
                       <div className="space-y-6">
                         
@@ -604,7 +622,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                             <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/80 cursor-help dark:border-white/5 dark:bg-white/5">
                               <div className="flex items-center gap-2 mb-1 text-gray-400">
                                 <Layers className="h-3.5 w-3.5" />
-                                <span className="text-[10px] uppercase font-medium">Active Projects</span>
+                                <span className="text-[10px] uppercase font-medium">{s.activeProjects}</span>
                               </div>
                               <div className="flex items-baseline gap-2">
                                 <span className="text-xl font-bold text-slate-950 dark:text-white">{system.activeProjects}</span>
@@ -623,11 +641,11 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                             >
                                <div className="flex items-center gap-2 mb-1 text-gray-400">
                                 <Zap className="h-3.5 w-3.5 text-yellow-400" />
-                                <span className="text-[10px] uppercase font-medium">Daily Velocity</span>
+                                <span className="text-[10px] uppercase font-medium">{s.dailyVelocity}</span>
                               </div>
                                <div className="flex items-baseline gap-2">
                                 <span className="text-xl font-bold text-slate-950 dark:text-white">{gtd.averageVelocity.toFixed(1)}</span>
-                                <span className="text-xs text-gray-500">tasks/day</span>
+                                <span className="text-xs text-gray-500">{s.tasksPerDay}</span>
                               </div>
                             </div>
                           </Tooltip>
@@ -661,7 +679,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                               </svg>
                               <div className="absolute inset-0 flex flex-col items-center justify-center">
                                 <span className="text-2xl font-bold text-slate-950 tracking-tight dark:text-white">{Math.round(gtd.velocityPercentage)}%</span>
-                                <span className="text-[10px] text-gray-500 font-medium uppercase mt-0.5">Done</span>
+                                <span className="text-[10px] text-gray-500 font-medium uppercase mt-0.5">{s.done}</span>
                               </div>
                             </div>
                           </Tooltip>
@@ -703,7 +721,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                 <section data-section="gym">
                   <div className="flex items-center gap-2 mb-3">
                     <Dumbbell className="h-4 w-4 text-purple-400" />
-                    <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Gym & Recovery</h3>
+                    <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">{s.gym}</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">Hevy</span>
                   </div>
                   <div className={`rounded-xl border bg-white/80 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-all duration-500 dark:bg-gradient-to-br dark:from-[#0a0a0f] dark:to-[#14141c] dark:text-white ${
@@ -722,7 +740,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                         }`}
                       >
                         <StatusBar
-                          label="Recovery"
+                          label={s.recovery}
                           status={gym.status}
                           percentage={gym.recoveryPercentage}
                         />
@@ -758,7 +776,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                         >
                           <div className="flex items-center gap-1 mb-1">
                             <Clock className="h-3 w-3 text-blue-400" />
-                            <span className="text-[10px] text-gray-500">Total</span>
+                            <span className="text-[10px] text-gray-500">{s.total}</span>
                           </div>
                           <p className="text-lg font-semibold text-slate-950 dark:text-white">
                             {gym.totalMinutesThisMonth > 0 
@@ -771,7 +789,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                         <div>
                           <div className="flex items-center gap-1 mb-1">
                             <Activity className="h-3 w-3 text-emerald-400" />
-                            <span className="text-[10px] text-gray-500">Avg</span>
+                            <span className="text-[10px] text-gray-500">{s.avg}</span>
                           </div>
                           <p className="text-lg font-semibold text-slate-950 dark:text-white">{Math.round(gym.averageSessionMinutes)}m</p>
                         </div>
@@ -790,7 +808,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                       <Tooltip content="Weights I've lifted exactly once and will never attempt again">
                         <div className="flex items-center gap-1 mb-2">
                           <Trophy className="h-3 w-3 text-yellow-400" />
-                          <span className="text-[10px] text-gray-500 uppercase">Recent PRs</span>
+                          <span className="text-[10px] text-gray-500 uppercase">{s.recentPrs}</span>
                         </div>
                       </Tooltip>
                       {gym.recentPRs.length > 0 ? (
@@ -820,7 +838,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                   className="border-t border-white/10 pt-4"
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs text-gray-500">Got thoughts?</span>
+                    <span className="text-xs text-gray-500">{s.gotThoughts}</span>
                     <div className="flex gap-2">
                       <motion.button
                         whileHover={{ scale: 1.05 }}
@@ -838,7 +856,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                         className="flex items-center gap-1 px-2 py-1 text-xs text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
                       >
                         <MessageSquare className="h-3 w-3" />
-                        Share Feedback
+                        {s.shareFeedback}
                       </motion.button>
                       <motion.a
                         href="https://github.com/vinipux28/personal-website"
@@ -849,7 +867,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                         className="flex items-center gap-1 px-2 py-1 text-xs text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
                       >
                         <Github className="h-3 w-3" />
-                        Contribute
+                        {s.contribute}
                       </motion.a>
                     </div>
                   </div>
@@ -860,9 +878,9 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
               <div className="sticky bottom-0 border-t border-slate-200 bg-white/95 px-6 py-3 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a0a0f]/95">
                 <div className="flex items-center justify-between text-xs text-gray-600 font-mono">
                   <span>
-                    <span className="text-[#0070f3]">$</span> status:{' '}
+                    <span className="text-[#0070f3]">$</span>{' '}
                     <span className={isConnected ? 'text-emerald-500' : 'text-yellow-500'}>
-                      {isConnected ? 'live' : 'offline'}
+                      {isConnected ? s.statusLive : s.statusOffline}
                     </span>
                   </span>
                   <motion.button
@@ -871,7 +889,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                     className="flex items-center gap-1 text-gray-400 hover:text-[#0070f3]"
                   >
                     <ChevronLeft className="h-3 w-3" />
-                    Close
+                    {s.close}
                   </motion.button>
                 </div>
               </div>

@@ -45,7 +45,9 @@ import type { Comment, CreateCommentRequest, AddReactionRequest, UpdateCommentRe
 import { useGuestbookHub } from '../../../api/guestbookHub';
 import { isAdminAuthor } from './admin-utils';
 import { mergeCommentCollection, mergeCommentState } from './comment-state';
-import { projectsData } from '../projects/ProjectSlider';
+import { getProjectsData } from '../../../i18n/localized-data';
+import { useSiteLocale } from '../../../i18n/locale-context';
+import { useThemeMode } from '../../../hooks/useThemeMode';
 import { LabelBadge, getLabelHexColor } from './components/LabelBadge';
 import { LABEL_CONFIG } from '../../../types/guestbook';
 
@@ -179,6 +181,9 @@ type AssignableUserLike = Pick<Comment['user'], 'id' | 'name' | 'avatarUrl' | 'i
 const collectAvailableAssignees = (_comments: Comment[], _currentUser?: AssignableUserLike) => [OWNER_ASSIGNEE];
 
 export function FeedbackSection() {
+  const { locale, copy } = useSiteLocale();
+  const { isLightTheme } = useThemeMode();
+  const projectsData = getProjectsData(locale);
   const { isAdmin } = useAdmin();
   const { user, login, logout, token } = useAuth();
 
@@ -1153,16 +1158,16 @@ export function FeedbackSection() {
         className="mb-4"
       >
         <div className="feedback-mobile-heading flex items-center gap-4 mb-2">
-          <h2 className="text-white text-3xl md:text-4xl font-bold">
-            Feedback
+          <h2 className={`text-3xl font-bold md:text-4xl ${isLightTheme ? 'text-slate-950' : 'text-white'}`}>
+            {copy.feedback.title}
           </h2>
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
+          <div className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 backdrop-blur-sm ${isLightTheme ? 'border-slate-200/80 bg-white/80' : 'border-white/10 bg-white/5'}`}>
             <MessageSquare className="h-4 w-4 text-[#0070f3]" />
-            <span className="text-xs text-gray-400 font-medium">Issues & Discussion</span>
+            <span className={`text-xs font-medium ${isLightTheme ? 'text-slate-600' : 'text-gray-400'}`}>{copy.feedback.subtitle}</span>
           </div>
         </div>
-        <p className="text-gray-400 max-w-2xl text-base">
-          Found a bug? Have a suggestion? Open an issue and let me know.
+        <p className={`max-w-2xl text-base ${isLightTheme ? 'text-slate-600' : 'text-gray-400'}`}>
+          {copy.feedback.description}
         </p>
       </motion.div>
 
@@ -1206,7 +1211,7 @@ export function FeedbackSection() {
                   <div className="feedback-modal-card flex max-h-[95vh] w-full flex-col overflow-hidden rounded-[32px]">
                     <div className="feedback-modal-header flex items-center justify-between px-6 py-4">
                       <Heading as="h3" sx={{ fontSize: '16px', fontWeight: 600, color: '#e6edf3' }}>
-                        {replyingTo ? 'Reply to Issue' : 'Create New Issue'}
+                        {replyingTo ? copy.feedback.replyToIssue : copy.feedback.createIssue}
                       </Heading>
                       <IconButton
                         icon={XIcon}
@@ -1282,7 +1287,7 @@ export function FeedbackSection() {
                             {/* Assignees */}
                             <div className="border-b border-white/10 pb-4 [&>div]:w-full">
                               <div className="flex items-center justify-between group mb-2">
-                                <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Assignees</Text>
+                                <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>{copy.feedback.assignees}</Text>
                                 <AssigneeSelector
                                   selectedAssignee={selectedAssigneeId ?? ''}
                                   onChange={(assigneeId) => setSelectedAssigneeId(assigneeId || undefined)}
@@ -1398,7 +1403,7 @@ export function FeedbackSection() {
                               '&:hover:not(:disabled)': { backgroundColor: '#2ea043' }
                             }}
                           >
-                            {isSubmitting ? 'Submitting...' : replyingTo ? 'Submit reply' : 'Submit new issue'}
+                            {isSubmitting ? copy.feedback.submitting : replyingTo ? copy.feedback.submitReply : copy.feedback.submitIssue}
                           </Button>
                         </div>
                       </form>
@@ -1414,7 +1419,7 @@ export function FeedbackSection() {
             {!user ? (
               <Button variant="default" size="small" onClick={() => login('github')}>
                 <MarkGithubIcon size={16} />
-                Sign in with GitHub
+                {copy.feedback.signIn}
               </Button>
             ) : (
               <ActionMenu>
@@ -1446,7 +1451,7 @@ export function FeedbackSection() {
                         size={32}
                       />
                       <div className="min-w-0">
-                        <div className="text-xs text-[var(--fgColor-muted)]">Signed in as</div>
+                        <div className="text-xs text-[var(--fgColor-muted)]">{copy.feedback.signedInAs}</div>
                         <div className="truncate text-sm font-semibold text-[var(--fgColor-default)]">{user.name}</div>
                       </div>
                     </div>
@@ -1456,7 +1461,7 @@ export function FeedbackSection() {
                         <ActionList.LeadingVisual>
                           <SignOutIcon size={16} />
                         </ActionList.LeadingVisual>
-                        Sign out
+                        {copy.feedback.signOut}
                       </ActionList.Item>
                     </ActionList>
                   </div>
@@ -1602,7 +1607,7 @@ export function FeedbackSection() {
                   }
                 }}
               >
-                New issue
+                {copy.feedback.newIssue}
               </Button>
             </div>
 
@@ -1629,7 +1634,7 @@ export function FeedbackSection() {
                      checked={selectedIssues.size > 0 && selectedIssues.size === filteredComments.length}
                      indeterminate={selectedIssues.size > 0 && selectedIssues.size < filteredComments.length}
                      onChange={toggleSelectAll}
-                     aria-label="Select all issues"
+                     aria-label={copy.feedback.selectAllIssues}
                      sx={{ width: '14px', height: '14px' }}
                   />
                 )}
@@ -1639,20 +1644,20 @@ export function FeedbackSection() {
               {selectedIssues.size > 0 ? (
                 <div className="flex-1 flex items-center">
                   <Text sx={{ fontSize: '14px', fontWeight: 600, color: '#e6edf3' }}>
-                    {selectedIssues.size} selected
+                    {selectedIssues.size} {copy.feedback.selected}
                   </Text>
                   <div className="flex items-center gap-4 ml-6">
                     <button 
                       onClick={() => handleBulkStatusUpdate('open')} 
                       className="text-[14px] text-[#7d8590] hover:text-[#58a6ff] bg-transparent border-none cursor-pointer flex items-center gap-1"
                     >
-                      Mark as Open
+                      {copy.feedback.markOpen}
                     </button>
                     <button 
                       onClick={() => handleBulkStatusUpdate('closed')} 
                       className="text-[14px] text-[#7d8590] hover:text-[#58a6ff] bg-transparent border-none cursor-pointer flex items-center gap-1"
                     >
-                      Mark as Closed
+                      {copy.feedback.markClosed}
                     </button>
                   </div>
                 </div>
@@ -1677,7 +1682,7 @@ export function FeedbackSection() {
                           }`}
                         >
                           <IssueOpenedIcon size={16} sx={{ color: parsedQuery.status === 'open' ? '#3fb950' : '#8b949e' }} />
-                          <span>{comments.filter((c) => c.status === 'open').length} Open</span>
+                          <span>{comments.filter((c) => c.status === 'open').length} {copy.feedback.openCount}</span>
                         </button>
                         <button
                           onClick={() => {
@@ -1694,7 +1699,7 @@ export function FeedbackSection() {
                           }`}
                         >
                           <IssueClosedIcon size={16} sx={{ color: parsedQuery.status === 'closed' ? '#a371f7' : '#8b949e' }} />
-                          <span>{comments.filter((c) => c.status === 'closed').length} Closed</span>
+                          <span>{comments.filter((c) => c.status === 'closed').length} {copy.feedback.closedCount}</span>
                         </button>
                       </div>
                     </div>
@@ -1708,16 +1713,16 @@ export function FeedbackSection() {
                               as="button"
                               className={filterBtnStyles}
                             >
-                              Author
+                              {copy.feedback.author}
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
                             <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <div className="flex flex-col">
                                 <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
-                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by author</div>
+                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">{copy.feedback.filterByAuthor}</div>
                                   <TextInput
-                                    placeholder="Filter authors"
-                                    aria-label="Filter authors"
+                                    placeholder={copy.feedback.filterAuthors}
+                                    aria-label={copy.feedback.filterAuthors}
                                     block
                                     onChange={(e) => setAuthorFilter(e.target.value)}
                                     value={authorFilter}
@@ -1728,7 +1733,7 @@ export function FeedbackSection() {
                                   {getUniqueAuthors()
                                     .filter(a => a.toLowerCase().includes(authorFilter.toLowerCase()))
                                     .length === 0 ? (
-                                    <ActionList.Item disabled>No authors found</ActionList.Item>
+                                    <ActionList.Item disabled>{copy.feedback.noAuthorsFound}</ActionList.Item>
                                   ) : (
                                     getUniqueAuthors()
                                       .filter(a => a.toLowerCase().includes(authorFilter.toLowerCase()))
@@ -1767,13 +1772,13 @@ export function FeedbackSection() {
                               as="button"
                               className={filterBtnStyles}
                             >
-                              Label
+                              {copy.feedback.label}
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
                             <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <div className="flex flex-col">
                                 <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
-                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by label</div>
+                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">{copy.feedback.filterByLabel}</div>
                                   <TextInput
                                     placeholder="Filter labels"
                                     aria-label="Filter labels"
@@ -1787,7 +1792,7 @@ export function FeedbackSection() {
                                   {getUniqueLabels()
                                     .filter(l => l.toLowerCase().includes(labelFilter.toLowerCase()))
                                     .length === 0 ? (
-                                    <ActionList.Item disabled>No labels found</ActionList.Item>
+                                    <ActionList.Item disabled>{copy.feedback.noLabelsFound}</ActionList.Item>
                                   ) : (
                                     getUniqueLabels()
                                       .filter(l => l.toLowerCase().includes(labelFilter.toLowerCase()))
@@ -1829,13 +1834,13 @@ export function FeedbackSection() {
                               as="button"
                               className={filterBtnStyles}
                             >
-                              Projects
+                              {copy.feedback.projects}
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
                             <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <div className="flex flex-col">
                                 <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
-                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by project</div>
+                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">{copy.feedback.filterByProject}</div>
                                   <TextInput
                                     placeholder="Filter projects"
                                     aria-label="Filter projects"
@@ -1849,7 +1854,7 @@ export function FeedbackSection() {
                                   {getUniqueProjects()
                                     .filter(p => p.toLowerCase().includes(projectFilter.toLowerCase()))
                                     .length === 0 ? (
-                                    <ActionList.Item disabled>No projects found</ActionList.Item>
+                                    <ActionList.Item disabled>{copy.feedback.noProjectsFound}</ActionList.Item>
                                   ) : (
                                     getUniqueProjects()
                                       .filter(p => p.toLowerCase().includes(projectFilter.toLowerCase()))
@@ -1885,13 +1890,13 @@ export function FeedbackSection() {
                               as="button"
                               className={filterBtnStyles}
                             >
-                              Assignee
+                              {copy.feedback.assignee}
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
                             <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <div className="flex flex-col">
                                 <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
-                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by who's assigned</div>
+                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">{copy.feedback.filterByAssignee}</div>
                                   <TextInput
                                     placeholder="Filter users"
                                     aria-label="Filter users"
@@ -1909,7 +1914,7 @@ export function FeedbackSection() {
                                     .filter((name) => (name as string).toLowerCase().includes(assigneeFilter.toLowerCase()))
                                     .sort()
                                     .length === 0 ? (
-                                    <ActionList.Item disabled>No assignees found</ActionList.Item>
+                                    <ActionList.Item disabled>{copy.feedback.noAssigneesFound}</ActionList.Item>
                                   ) : (
                                     [OWNER_ASSIGNEE, ...comments
                                       .map((c) => c.assignee)
@@ -1954,22 +1959,22 @@ export function FeedbackSection() {
                               as="button"
                               className="text-sm text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] bg-transparent border-none cursor-pointer flex items-center gap-1"
                             >
-                              Sort
+                              {copy.feedback.sort}
                               <TriangleDownIcon size={12} />
                             </ActionMenu.Button>
                             <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
                               <ActionList>
                                 <ActionList.Item selected={sortBy === 'created' && sortOrder === 'desc'} onSelect={() => { setSortBy('created'); setSortOrder('desc'); }}>
-                                  Newest
+                                  {copy.feedback.sortNewest}
                                 </ActionList.Item>
                                 <ActionList.Item selected={sortBy === 'created' && sortOrder === 'asc'} onSelect={() => { setSortBy('created'); setSortOrder('asc'); }}>
-                                  Oldest
+                                  {copy.feedback.sortOldest}
                                 </ActionList.Item>
                                 <ActionList.Item selected={sortBy === 'comments' && sortOrder === 'desc'} onSelect={() => { setSortBy('comments'); setSortOrder('desc'); }}>
-                                  Most commented
+                                  {copy.feedback.sortMostCommented}
                                 </ActionList.Item>
                                 <ActionList.Item selected={sortBy === 'updated' && sortOrder === 'desc'} onSelect={() => { setSortBy('updated'); setSortOrder('desc'); }}>
-                                  Recently updated
+                                  {copy.feedback.sortRecentlyUpdated}
                                 </ActionList.Item>
                               </ActionList>
                             </ActionMenu.Overlay>
@@ -2010,9 +2015,9 @@ export function FeedbackSection() {
                 /* No Results View - GitHub Style */
                 <div className="py-16 px-8 text-center" style={{ backgroundColor: 'var(--bgColor-canvas-default)' }}>
                 <SearchIcon size={48} className="text-[#484f58] mx-auto mb-4" />
-                <Heading as="h3" className="text-2xl mb-2 text-white">No results matched your search.</Heading>
+                <Heading as="h3" className="text-2xl mb-2 text-[var(--fgColor-default)]">{copy.feedback.noResults}</Heading>
                 <Text className="text-[#7d8590] block mb-6">
-                  You could search for a broad term or remove filters to broaden your search.
+                  {copy.feedback.noResultsHint}
                 </Text>
                 <Button
                   onClick={() => {
@@ -2021,7 +2026,7 @@ export function FeedbackSection() {
                   }}
                   variant="default"
                 >
-                  Clear current search
+                  {copy.feedback.clearSearch}
                 </Button>
               </div>
             ) : (
@@ -2052,7 +2057,7 @@ export function FeedbackSection() {
                   <div ref={loadMoreRef} className="py-4 text-center">
                     {isLoadingMore && (
                       <Text className="text-sm text-[var(--fgColor-muted)]">
-                        Loading more issues...
+                        {copy.feedback.loadingMore}
                       </Text>
                     )}
                   </div>
@@ -2128,6 +2133,9 @@ function CreateIssueModal({
   setSelectedAssigneeId,
   comments,
 }: CreateIssueModalProps) {
+  const { locale, copy } = useSiteLocale();
+  const f = copy.feedback;
+  const projectsData = getProjectsData(locale);
   const [assigneeFilter, setAssigneeFilter] = useState('');
   const [labelFilter, setLabelFilter] = useState('');
   const [projectFilter, setProjectFilter] = useState('');
@@ -2175,11 +2183,11 @@ function CreateIssueModal({
                       gap: '8px',
                     }}
                   >
-                    <span className="font-semibold">Create New Issue</span>
-                    <span className="font-light text-[#7d8590]">Draft</span>
+                    <span className="font-semibold">{f.createIssue}</span>
+                    <span className="font-light text-[#7d8590]">{f.draft}</span>
                   </Heading>
                   <Text sx={{ mt: 2, color: '#7d8590', fontSize: '14px', display: 'block' }}>
-                    Use the same workflow as the issue detail view: write clearly, attach metadata, and publish when ready.
+                    {f.createIssueHint}
                   </Text>
                 </div>
                 <IconButton
@@ -2213,8 +2221,8 @@ function CreateIssueModal({
                         block
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        placeholder="Title"
-                        aria-label="Issue Title"
+                        placeholder={f.titleLabel}
+                        aria-label={f.titleLabel}
                         required
                         sx={{
                           fontSize: '24px',
@@ -2233,22 +2241,22 @@ function CreateIssueModal({
                       <MarkdownEditor
                         value={content}
                         onChange={setContent}
-                        placeholder="Describe the issue, expected behavior, and any context that matters..."
+                        placeholder={f.bodyPlaceholder}
                         minHeight="360px"
                       />
 
                       <div className="flex items-center gap-1.5 px-1 text-[12px] text-[#7d8590]">
                         <SmileyIcon size={14} />
-                        <span>Styling with Markdown is supported</span>
+                        <span>{f.markdownSupported}</span>
                       </div>
                     </div>
                   </div>
 
                   <div className="w-full space-y-6 px-8 py-6 lg:w-80">
                     <div className="border-b border-[#30363d] pb-4">
-                      <div className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#7d8590]">Publishing</div>
+                      <div className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#7d8590]">{f.publishing}</div>
                       <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3 text-sm text-[#9da7b3]">
-                        New issues are created as <span className="font-medium text-emerald-200">open</span> by default. Add labels, projects, and an assignee before publishing.
+                        {f.openDefault}
                       </div>
                     </div>
 
@@ -2256,12 +2264,12 @@ function CreateIssueModal({
                       <ActionMenu>
                         <div className="group mb-2 flex items-center gap-2">
                           <ActionMenu.Anchor>
-                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Assignees</button>
+                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">{f.assignees}</button>
                           </ActionMenu.Anchor>
                           <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
                             <ActionMenu.Anchor>
                               <button type="button" className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
-                                {selectedAssignee ? selectedAssignee.name : 'Edit'}
+                                {selectedAssignee ? selectedAssignee.name : f.edit}
                               </button>
                             </ActionMenu.Anchor>
                           </div>
@@ -2274,17 +2282,17 @@ function CreateIssueModal({
                                 <span className="text-sm font-semibold text-[#e6edf3]">{selectedAssignee.name}</span>
                               </>
                             ) : (
-                              <span className="text-sm text-[#7d8590]">No one assigned</span>
+                              <span className="text-sm text-[#7d8590]">{f.noAssignee}</span>
                             )}
                           </button>
                         </ActionMenu.Anchor>
                         <ActionMenu.Overlay width="small">
                           <div className="border-b border-[#30363d] bg-[#161b22] p-2">
-                            <TextInput aria-label="Filter" placeholder="Filter people" block onChange={(e) => setAssigneeFilter(e.target.value)} autoFocus size="small" />
+                            <TextInput aria-label={f.filterPeople} placeholder={f.filterPeople} block onChange={(e) => setAssigneeFilter(e.target.value)} autoFocus size="small" />
                           </div>
                           <ActionList selectionVariant="single">
                             <ActionList.Item selected={!selectedAssigneeId} onSelect={() => setSelectedAssigneeId(undefined)}>
-                              Clear assignees
+                              {f.clearAssignees}
                             </ActionList.Item>
                             {availableAssignees.map((assignee) => (
                               <ActionList.Item key={assignee.id} selected={selectedAssigneeId === assignee.id} onSelect={() => setSelectedAssigneeId(assignee.id)}>
@@ -2301,12 +2309,12 @@ function CreateIssueModal({
                       <ActionMenu>
                         <div className="group mb-2 flex items-center gap-2">
                           <ActionMenu.Anchor>
-                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Labels</button>
+                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">{f.labels}</button>
                           </ActionMenu.Anchor>
                           <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
                             <ActionMenu.Anchor>
                               <button type="button" className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
-                                {selectedLabels.length ? `${selectedLabels.length} selected` : 'Edit'}
+                                {selectedLabels.length ? `${selectedLabels.length} ${f.selected}` : f.edit}
                               </button>
                             </ActionMenu.Anchor>
                             
@@ -2317,13 +2325,13 @@ function CreateIssueModal({
                             {selectedLabels.length ? selectedLabels.map((label) => (
                               <LabelBadge key={label} label={label} size="small" />
                             )) : (
-                              <span className="text-sm text-[#7d8590]">None yet</span>
+                              <span className="text-sm text-[#7d8590]">{f.noneYet}</span>
                             )}
                           </button>
                         </ActionMenu.Anchor>
                         <ActionMenu.Overlay width="small">
                           <div className="border-b border-[#30363d] bg-[#161b22] p-2">
-                            <TextInput aria-label="Filter" placeholder="Filter labels" block onChange={(e) => setLabelFilter(e.target.value)} autoFocus size="small" />
+                            <TextInput aria-label={f.filterLabels} placeholder={f.filterLabels} block onChange={(e) => setLabelFilter(e.target.value)} autoFocus size="small" />
                           </div>
                           <ActionList selectionVariant="multiple">
                             {(Object.keys(LABEL_CONFIG) as CommentLabel[])
@@ -2355,12 +2363,12 @@ function CreateIssueModal({
                       <ActionMenu>
                         <div className="group mb-2 flex items-center gap-2">
                           <ActionMenu.Anchor>
-                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Projects</button>
+                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">{f.projects}</button>
                           </ActionMenu.Anchor>
                           <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
                             <ActionMenu.Anchor>
                               <button type="button" className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
-                                {selectedProjects.length ? `${selectedProjects.length} linked` : 'Edit'}
+                                {selectedProjects.length ? f.linkedCount.replace('{count}', String(selectedProjects.length)) : f.edit}
                               </button>
                             </ActionMenu.Anchor>
                             
@@ -2374,13 +2382,13 @@ function CreateIssueModal({
                                 {project}
                               </div>
                             )) : (
-                              <span className="text-sm text-[#7d8590]">None yet</span>
+                              <span className="text-sm text-[#7d8590]">{f.noneYet}</span>
                             )}
                           </button>
                         </ActionMenu.Anchor>
                         <ActionMenu.Overlay width="small">
                           <div className="border-b border-[#30363d] bg-[#161b22] p-2">
-                            <TextInput aria-label="Filter" placeholder="Filter projects" block onChange={(e) => setProjectFilter(e.target.value)} autoFocus size="small" />
+                            <TextInput aria-label={f.filterProjects} placeholder={f.filterProjects} block onChange={(e) => setProjectFilter(e.target.value)} autoFocus size="small" />
                           </div>
                           <ActionList selectionVariant="multiple">
                             {availableProjects.map((project) => (
@@ -2410,7 +2418,7 @@ function CreateIssueModal({
               <div className="border-t border-white/10 px-8 py-4">
                 <div className="flex justify-end gap-2">
                   <Button type="button" variant="default" onMouseDown={(e) => e.stopPropagation()} onClick={onClose}>
-                    Cancel
+                    {f.cancel}
                   </Button>
                   <Button
                     variant="primary"
@@ -2422,7 +2430,7 @@ function CreateIssueModal({
                       '&:hover:not(:disabled)': { backgroundColor: '#2ea043' }
                     }}
                   >
-                    {isSubmitting ? 'Submitting...' : 'Submit new issue'}
+                    {isSubmitting ? f.submitting : f.submitIssue}
                   </Button>
                 </div>
               </div>
