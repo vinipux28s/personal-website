@@ -7,14 +7,15 @@ import { streamAssistantResponse } from '../../../api/assistant';
 import type { AssistantMessage, AssistantPhase, AssistantUiAction } from '../../../types/assistant';
 import { parseAssistantContent } from './assistant-actions';
 import { ViniJrMascot } from './ViniJrMascot';
+import { useSiteLocale } from '../../../i18n/locale-context';
 
-const INITIAL_MESSAGE: AssistantMessage = {
+const createInitialMessage = (welcome: string): AssistantMessage => ({
   id: 'assistant-welcome',
   role: 'assistant',
-  content: "Hi, I'm Vini jr. Ask me about Oleksandr's skills, projects, or work history.",
+  content: welcome,
   createdAt: Date.now(),
   status: 'complete',
-};
+});
 
 const createMessageId = () => {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -61,12 +62,19 @@ interface ViniJrWidgetProps {
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
   showLauncher?: boolean;
+  themeMode?: 'light' | 'dark';
 }
 
-export function ViniJrWidget({ isOpen: controlledIsOpen, onOpenChange, showLauncher = true }: ViniJrWidgetProps) {
+export function ViniJrWidget({
+  isOpen: controlledIsOpen,
+  onOpenChange,
+  showLauncher = true,
+  themeMode = 'dark',
+}: ViniJrWidgetProps) {
+  const { copy, getCvHref } = useSiteLocale();
   const [hasEntered, setHasEntered] = useState(false);
   const [uncontrolledIsOpen, setUncontrolledIsOpen] = useState(false);
-  const [messages, setMessages] = useState<AssistantMessage[]>([INITIAL_MESSAGE]);
+  const [messages, setMessages] = useState<AssistantMessage[]>(() => [createInitialMessage(copy.assistant.welcome)]);
   const [inputValue, setInputValue] = useState('');
   const [phase, setPhase] = useState<AssistantPhase>('idle');
   const [conversationId, setConversationId] = useState<string | undefined>();
@@ -91,22 +99,58 @@ export function ViniJrWidget({ isOpen: controlledIsOpen, onOpenChange, showLaunc
   const canSend = inputValue.trim().length > 0 && !isStreaming;
   const isControlled = controlledIsOpen !== undefined;
   const isOpen = controlledIsOpen ?? uncontrolledIsOpen;
+  const isLightTheme = themeMode === 'light';
+
+  const panelClass = isLightTheme
+    ? 'border-slate-200/80 bg-white/95 text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.14)]'
+    : 'border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] text-white shadow-[0_24px_90px_rgba(0,0,0,0.55)]';
+
+  const headerBorderClass = isLightTheme ? 'border-slate-200/80' : 'border-white/10';
+  const mutedTextClass = isLightTheme ? 'text-slate-500' : 'text-gray-400';
+  const assistantBubbleClass = isLightTheme
+    ? 'border-slate-200/80 bg-slate-950/[0.03] text-slate-800'
+    : 'border-white/10 bg-white/[0.07] text-white/85';
+  const actionButtonClass = isLightTheme
+    ? 'border-[#0070f3]/25 bg-[#0070f3]/8 text-[#0070f3] hover:border-[#0070f3]/40 hover:bg-[#0070f3]/14'
+    : 'border-[#0070f3]/25 bg-[#0070f3]/10 text-[#66b3ff] hover:border-[#0070f3]/45 hover:bg-[#0070f3]/16';
+  const inputWrapperClass = isLightTheme
+    ? 'border-slate-200/80 bg-slate-950/[0.02] focus-within:border-[#0070f3]/45 focus-within:ring-2 focus-within:ring-[#0070f3]/15'
+    : 'border-white/10 bg-black/20 focus-within:border-[#0070f3]/45 focus-within:ring-2 focus-within:ring-[#0070f3]/15';
+  const inputClass = isLightTheme
+    ? 'text-slate-900 placeholder:text-slate-400'
+    : 'text-white placeholder:text-white/35';
+  const closeButtonClass = isLightTheme
+    ? 'border-slate-200/80 bg-slate-950/[0.03] text-slate-500 hover:bg-slate-950/[0.06] hover:text-slate-800'
+    : 'border-white/10 bg-white/5 text-white/55 hover:bg-white/10 hover:text-white';
+
+  useEffect(() => {
+    setMessages((current) => {
+      const welcome = current.find((message) => message.id === 'assistant-welcome');
+      if (!welcome) {
+        return current;
+      }
+
+      return current.map((message) =>
+        message.id === 'assistant-welcome' ? { ...message, content: copy.assistant.welcome } : message,
+      );
+    });
+  }, [copy.assistant.welcome]);
 
   const statusLabel = useMemo(() => {
     if (phase === 'thinking') {
-      return 'Thinking';
+      return copy.assistant.thinking;
     }
 
     if (phase === 'speaking') {
-      return 'Streaming';
+      return copy.assistant.streaming;
     }
 
     if (phase === 'error') {
-      return 'Issue detected';
+      return copy.assistant.error;
     }
 
-    return 'Ready';
-  }, [phase]);
+    return copy.assistant.ready;
+  }, [copy.assistant, phase]);
 
   useEffect(() => {
     const frameId = window.requestAnimationFrame(() => {
@@ -334,7 +378,7 @@ export function ViniJrWidget({ isOpen: controlledIsOpen, onOpenChange, showLaunc
         setPhase('error');
         updateAssistantMessage(assistantMessageId, (message) => ({
           ...message,
-          content: 'The assistant is unavailable right now. Please try again shortly.',
+          content: copy.assistant.unavailable,
           status: 'error',
         }));
       }
@@ -345,7 +389,7 @@ export function ViniJrWidget({ isOpen: controlledIsOpen, onOpenChange, showLaunc
       updateAssistantMessage(assistantMessageId, (message) => ({
         ...message,
         status: message.status === 'error' ? 'error' : 'complete',
-        content: message.content || 'I could not generate a response. Please try again.',
+        content: message.content || copy.assistant.emptyResponse,
       }));
 
       resetToIdleSoon(didError ? 1500 : 900);
@@ -364,7 +408,7 @@ export function ViniJrWidget({ isOpen: controlledIsOpen, onOpenChange, showLaunc
           type="button"
           onClick={() => setWidgetOpen(true)}
           className="pointer-events-auto block bg-transparent text-left transition-transform duration-300 hover:-translate-y-1"
-          aria-label="Open Vini jr. assistant"
+          aria-label={copy.assistant.open}
         >
           <ViniJrMascot phase={phase} variant="compact" className="h-[128px] w-[132px] sm:h-[140px] sm:w-[144px]" />
         </button>
@@ -387,23 +431,40 @@ export function ViniJrWidget({ isOpen: controlledIsOpen, onOpenChange, showLaunc
             className="h-[612px] w-[min(calc(100vw-1rem),440px)] sm:h-[660px] sm:w-[460px]"
           >
             <section
-              className="ml-auto flex max-h-[min(500px,calc(100svh-5rem))] min-h-[430px] w-full max-w-[372px] flex-col overflow-hidden rounded-[28px] border border-cyan-300/18 bg-[#07101d]/95 text-white shadow-[0_24px_90px_rgba(0,0,0,0.55)] backdrop-blur-2xl sm:max-w-[388px]"
+              className={`relative ml-auto flex max-h-[min(500px,calc(100svh-5rem))] min-h-[430px] w-full max-w-[372px] flex-col overflow-hidden rounded-2xl border backdrop-blur-xl sm:max-w-[388px] ${panelClass}`}
               aria-label="Vini jr. assistant chat"
             >
-              <header className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <MessageCircle className="h-4 w-4 text-cyan-200" />
-                    <h2 className="text-sm font-semibold">Vini jr.</h2>
+              {!isLightTheme && (
+                <div className="pointer-events-none absolute -top-16 -right-16 h-32 w-32 rounded-full bg-[#0070f3]/15 blur-3xl" aria-hidden="true" />
+              )}
+
+              <header className={`relative flex items-center justify-between border-b px-4 py-3.5 ${headerBorderClass}`}>
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0070f3]/10 ring-1 ring-[#0070f3]/20">
+                    <MessageCircle className="h-4 w-4 text-[#0070f3]" />
                   </div>
-                  <p className="mt-1 text-[11px] text-white/45">{statusLabel}</p>
+                  <div>
+                    <h2 className="text-sm font-semibold">Vini jr.</h2>
+                    <div className="mt-0.5 flex items-center gap-1.5">
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          phase === 'error'
+                            ? 'bg-red-400'
+                            : phase === 'thinking' || phase === 'speaking'
+                              ? 'bg-[#66b3ff] animate-pulse'
+                              : 'bg-emerald-400'
+                        }`}
+                      />
+                      <p className={`text-[11px] ${mutedTextClass}`}>{statusLabel}</p>
+                    </div>
+                  </div>
                 </div>
                 <button
                   type="button"
                   data-no-drag
                   onClick={() => setWidgetOpen(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-white/55 transition hover:bg-white/10 hover:text-white"
-                  aria-label="Close Vini jr. assistant"
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg border transition ${closeButtonClass}`}
+                  aria-label={copy.assistant.close}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -421,17 +482,21 @@ export function ViniJrWidget({ isOpen: controlledIsOpen, onOpenChange, showLaunc
                   return (
                     <div key={message.id} className={`flex ${isAssistant ? 'justify-start' : 'justify-end'}`}>
                       <div
-                        className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                        className={`max-w-[82%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
                           isAssistant
                             ? message.status === 'error'
                               ? 'border border-red-400/25 bg-red-500/12 text-red-50'
-                              : 'border border-white/10 bg-white/[0.07] text-white/85'
+                              : assistantBubbleClass
                             : 'bg-[#0070f3] text-white shadow-[0_8px_24px_rgba(0,112,243,0.28)]'
                         }`}
                       >
                         {isAssistant ? (
                           <>
-                            <div className="break-words [&_a]:text-cyan-200 [&_a]:underline [&_code]:rounded [&_code]:bg-white/8 [&_code]:px-1 [&_code]:py-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0 [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-black/25 [&_pre]:p-3 [&_pre]:text-[13px] [&_strong]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5">
+                            <div className={`break-words [&_a]:underline [&_code]:rounded [&_code]:px-1 [&_code]:py-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0 [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:p-3 [&_pre]:text-[13px] [&_strong]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 ${
+                              isLightTheme
+                                ? '[&_a]:text-[#0070f3] [&_code]:bg-slate-950/[0.06] [&_pre]:bg-slate-950/[0.04]'
+                                : '[&_a]:text-[#66b3ff] [&_code]:bg-white/8 [&_pre]:bg-black/25'
+                            }`}>
                               <ReactMarkdown remarkPlugins={[remarkGfm]}>{parsedMessage?.content ?? ''}</ReactMarkdown>
                             </div>
                             {parsedMessage && parsedMessage.actions.length > 0 && (
@@ -439,12 +504,11 @@ export function ViniJrWidget({ isOpen: controlledIsOpen, onOpenChange, showLaunc
                                 {parsedMessage.actions.map((action) => {
                                   const Icon = getActionIcon(action);
                                   const displayLabel = formatActionLabel(action.label);
-                                  const baseClass =
-                                    'inline-flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-200/20 bg-cyan-200/10 px-3 py-2 text-left text-xs font-semibold text-cyan-50 transition hover:border-cyan-200/40 hover:bg-cyan-200/16';
+                                  const baseClass = `inline-flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition ${actionButtonClass}`;
 
                                   if (action.type === 'download_cv') {
                                     return (
-                                      <a key={`${message.id}-${action.type}-${action.label}`} href="/cv.pdf" download className={baseClass}>
+                                      <a key={`${message.id}-${action.type}-${action.label}`} href={getCvHref()} target="_blank" rel="noopener noreferrer" className={baseClass}>
                                         <Icon className="h-3.5 w-3.5 shrink-0" />
                                         {displayLabel}
                                       </a>
@@ -485,9 +549,9 @@ export function ViniJrWidget({ isOpen: controlledIsOpen, onOpenChange, showLaunc
                           <p className="break-words">{message.content}</p>
                         )}
                         {message.status === 'streaming' && message.content.length === 0 && (
-                          <span className="inline-flex items-center gap-2 text-white/55">
+                          <span className={`inline-flex items-center gap-2 ${mutedTextClass}`}>
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            Thinking
+                            {copy.assistant.thinking}
                           </span>
                         )}
                       </div>
@@ -496,8 +560,8 @@ export function ViniJrWidget({ isOpen: controlledIsOpen, onOpenChange, showLaunc
                 })}
               </div>
 
-              <form data-no-drag onSubmit={handleSubmit} className="border-t border-white/10 p-3">
-                <div className="flex items-end gap-2 rounded-2xl border border-white/10 bg-black/20 p-2 focus-within:border-cyan-200/40">
+              <form data-no-drag onSubmit={handleSubmit} className={`border-t p-3 ${headerBorderClass}`}>
+                <div className={`flex items-end gap-2 rounded-xl border p-2 transition ${inputWrapperClass}`}>
                   <textarea
                     value={inputValue}
                     onChange={(event) => setInputValue(event.target.value)}
@@ -509,15 +573,15 @@ export function ViniJrWidget({ isOpen: controlledIsOpen, onOpenChange, showLaunc
                     }}
                     rows={1}
                     maxLength={500}
-                    placeholder="Ask about Oleksandr..."
-                    className="max-h-28 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-sm text-white outline-none placeholder:text-white/35"
+                    placeholder={copy.assistant.placeholder}
+                    className={`max-h-28 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none ${inputClass}`}
                     disabled={isStreaming}
                   />
                   <button
                     type="submit"
                     disabled={!canSend}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0070f3] text-white transition hover:bg-[#0b83ff] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30"
-                    aria-label="Send message to Vini jr."
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0070f3] text-white transition hover:bg-[#0060d3] hover:shadow-[0_0_20px_rgba(0,112,243,0.35)] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30 disabled:shadow-none"
+                    aria-label={copy.assistant.send}
                   >
                     {isStreaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                   </button>
