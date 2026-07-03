@@ -1,3 +1,5 @@
+import { extendedCopy, type ExtendedSiteCopy } from './sections';
+
 export type SiteLocale = 'en' | 'bg' | 'de' | 'uk' | 'ru';
 
 export const siteLocales: SiteLocale[] = ['en', 'bg', 'de', 'uk', 'ru'];
@@ -56,9 +58,9 @@ type SiteCopy = {
     language: string;
     assistant: string;
   };
-};
+} & ExtendedSiteCopy;
 
-export const siteCopy: Record<SiteLocale, SiteCopy> = {
+const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> = {
   en: {
     nav: {
       about: 'About',
@@ -295,6 +297,22 @@ export const siteCopy: Record<SiteLocale, SiteCopy> = {
     },
   },
 };
+
+export const siteCopy: Record<SiteLocale, SiteCopy> = siteLocales.reduce(
+  (acc, locale) => {
+    acc[locale] = { ...baseSiteCopy[locale], ...extendedCopy[locale] };
+    return acc;
+  },
+  {} as Record<SiteLocale, SiteCopy>,
+);
+
+export function getSiteCopy(locale: SiteLocale): SiteCopy {
+  return siteCopy[locale];
+}
+
+export function getCvHref(locale: SiteLocale): string {
+  return `/cv.html?lang=${locale}`;
+}
 
 export const getNextLocale = (locale: SiteLocale) => {
   const currentIndex = siteLocales.indexOf(locale);
