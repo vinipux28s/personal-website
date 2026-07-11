@@ -29,6 +29,7 @@ import {
 } from '@primer/octicons-react';
 import '@primer/css/dist/markdown.css';
 import './github-dark-theme.css';
+import { IssueThemeShell } from './IssueThemeShell';
 
 import { useState, useRef, useEffect, useCallback, createContext, useContext } from 'react';
 import { createPortal } from 'react-dom';
@@ -59,6 +60,55 @@ const filterBtnStyles = `
   hover:bg-[#30363d] hover:border-[#8b949e] hover:text-[#e6edf3] 
   transition-all cursor-pointer whitespace-nowrap
 `;
+
+const lightFilterBtnStyles = `
+  flex items-center gap-2
+  px-3 py-1 text-[13px] font-medium
+  text-slate-700 bg-white
+  border border-slate-300 rounded-md
+  hover:bg-slate-50 hover:border-slate-400 hover:text-slate-950
+  transition-all cursor-pointer whitespace-nowrap
+`;
+
+type FeedbackChrome = {
+  frameBg: string;
+  toolbarBg: string;
+  border: string;
+  text: string;
+  muted: string;
+  rowBg: string;
+  rowHover: string;
+  rowSelected: string;
+  filterBtn: string;
+};
+
+function getFeedbackChrome(isLightTheme: boolean): FeedbackChrome {
+  if (isLightTheme) {
+    return {
+      frameBg: '#ffffff',
+      toolbarBg: '#f6f8fa',
+      border: '#d0d7de',
+      text: '#1f2328',
+      muted: '#656d76',
+      rowBg: '#ffffff',
+      rowHover: '#f6f8fa',
+      rowSelected: '#eef6ff',
+      filterBtn: lightFilterBtnStyles,
+    };
+  }
+
+  return {
+    frameBg: '#0d1117',
+    toolbarBg: '#161b22',
+    border: '#30363d',
+    text: '#e6edf3',
+    muted: '#8b949e',
+    rowBg: '#0d1117',
+    rowHover: '#161b22',
+    rowSelected: '#161b22',
+    filterBtn: filterBtnStyles,
+  };
+}
 
 const activeFilterBtnStyles = `
   flex items-center gap-2 
@@ -183,6 +233,7 @@ const collectAvailableAssignees = (_comments: Comment[], _currentUser?: Assignab
 export function FeedbackSection() {
   const { locale, copy } = useSiteLocale();
   const { isLightTheme } = useThemeMode();
+  const chrome = getFeedbackChrome(isLightTheme);
   const projectsData = getProjectsData(locale);
   const { isAdmin } = useAdmin();
   const { user, login, logout, token } = useAuth();
@@ -1171,9 +1222,9 @@ export function FeedbackSection() {
         </p>
       </motion.div>
 
-    <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
+    <ThemeProvider preventSSRMismatch colorMode={isLightTheme ? 'day' : 'night'} dayScheme="default" nightScheme="dark_dimmed">
       <BaseStyles>
-        <div className="primer-wrapper github-issues-app feedback-ui">
+        <div className="primer-wrapper github-issues-app feedback-ui" data-feedback-theme={isLightTheme ? 'light' : 'dark'}>
           <div
             ref={sectionRef}
             id="feedback-section"
@@ -1612,7 +1663,7 @@ export function FeedbackSection() {
             </div>
 
             {/* Bordered Issue Table - starts with filter header like GitHub */}
-            <div className="feedback-issues-frame" style={{ borderRadius: '6px', overflow: 'visible', border: '1px solid #30363d', backgroundColor: '#0d1117', display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0 }}>
+            <div className="feedback-issues-frame" style={{ borderRadius: '6px', overflow: 'visible', border: `1px solid ${chrome.border}`, backgroundColor: chrome.frameBg, display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0 }}>
 
             {/* Filter Toolbar - GitHub Grey Header */}
             <div
@@ -1621,8 +1672,8 @@ export function FeedbackSection() {
                 padding: '12px 16px',
                 display: 'flex',
                 alignItems: 'center',
-                backgroundColor: '#161b22',
-                borderBottom: '1px solid #30363d',
+                backgroundColor: chrome.toolbarBg,
+                borderBottom: `1px solid ${chrome.border}`,
                 position: 'relative',
                 zIndex: 5,
               }}
@@ -1643,7 +1694,7 @@ export function FeedbackSection() {
               {/* Left: Open/Closed Counts or Selected Count */}
               {selectedIssues.size > 0 ? (
                 <div className="flex-1 flex items-center">
-                  <Text sx={{ fontSize: '14px', fontWeight: 600, color: '#e6edf3' }}>
+                  <Text sx={{ fontSize: '14px', fontWeight: 600, color: chrome.text }}>
                     {selectedIssues.size} {copy.feedback.selected}
                   </Text>
                   <div className="flex items-center gap-4 ml-6">
@@ -1677,8 +1728,8 @@ export function FeedbackSection() {
                           }}
                           className={`flex items-center gap-1.5 px-2 py-1 text-sm transition-colors border-none bg-transparent cursor-pointer ${
                             parsedQuery.status === 'open'
-                              ? 'text-[#e6edf3] font-semibold'
-                              : 'text-[#8b949e] hover:text-[#e6edf3]'
+                              ? `font-semibold ${isLightTheme ? 'text-slate-900' : 'text-[#e6edf3]'}`
+                              : `${isLightTheme ? 'text-slate-500 hover:text-slate-900' : 'text-[#8b949e] hover:text-[#e6edf3]'}`
                           }`}
                         >
                           <IssueOpenedIcon size={16} sx={{ color: parsedQuery.status === 'open' ? '#3fb950' : '#8b949e' }} />
@@ -1694,8 +1745,8 @@ export function FeedbackSection() {
                           }}
                           className={`flex items-center gap-1.5 px-2 py-1 text-sm transition-colors border-none bg-transparent cursor-pointer ${
                             parsedQuery.status === 'closed'
-                              ? 'text-[#e6edf3] font-semibold'
-                              : 'text-[#8b949e] hover:text-[#e6edf3]'
+                              ? `font-semibold ${isLightTheme ? 'text-slate-900' : 'text-[#e6edf3]'}`
+                              : `${isLightTheme ? 'text-slate-500 hover:text-slate-900' : 'text-[#8b949e] hover:text-[#e6edf3]'}`
                           }`}
                         >
                           <IssueClosedIcon size={16} sx={{ color: parsedQuery.status === 'closed' ? '#a371f7' : '#8b949e' }} />
@@ -1711,7 +1762,7 @@ export function FeedbackSection() {
                           <ActionMenu>
                             <ActionMenu.Button
                               as="button"
-                              className={filterBtnStyles}
+                              className={chrome.filterBtn}
                             >
                               {copy.feedback.author}
                               <TriangleDownIcon size={12} />
@@ -1770,7 +1821,7 @@ export function FeedbackSection() {
                           <ActionMenu>
                             <ActionMenu.Button
                               as="button"
-                              className={filterBtnStyles}
+                              className={chrome.filterBtn}
                             >
                               {copy.feedback.label}
                               <TriangleDownIcon size={12} />
@@ -1832,7 +1883,7 @@ export function FeedbackSection() {
                           <ActionMenu>
                             <ActionMenu.Button
                               as="button"
-                              className={filterBtnStyles}
+                              className={chrome.filterBtn}
                             >
                               {copy.feedback.projects}
                               <TriangleDownIcon size={12} />
@@ -1888,7 +1939,7 @@ export function FeedbackSection() {
                           <ActionMenu>
                             <ActionMenu.Button
                               as="button"
-                              className={filterBtnStyles}
+                              className={chrome.filterBtn}
                             >
                               {copy.feedback.assignee}
                               <TriangleDownIcon size={12} />
@@ -2049,6 +2100,7 @@ export function FeedbackSection() {
                          else newSelected.delete(comment.id);
                          setSelectedIssues(newSelected);
                       }}
+                      chrome={chrome}
                     />
                   ))}
                 
@@ -2151,6 +2203,7 @@ function CreateIssueModal({
   );
 
   return createPortal(
+    <IssueThemeShell>
     <AnimatePresence>
       <div className="fixed inset-0 z-[100]">
         <div
@@ -2439,7 +2492,7 @@ function CreateIssueModal({
         </div>
       </div>
     </AnimatePresence>
-    ,
+    </IssueThemeShell>,
     document.body
   );
 }
@@ -2450,6 +2503,7 @@ interface CommentCardProps {
   onClick: (comment: Comment) => void;
   isSelected?: boolean;
   onSelectChange?: (selected: boolean) => void;
+  chrome: FeedbackChrome;
 }
 
 function CommentCard({
@@ -2458,6 +2512,7 @@ function CommentCard({
   onClick,
   isSelected = false,
   onSelectChange,
+  chrome,
 }) {
   const isOpen = comment.status === 'open';
   const authoredByAdmin = isAdminAuthor(comment);
@@ -2505,14 +2560,14 @@ function CommentCard({
     <div
       className="transition-colors duration-150 relative"
       style={{
-        backgroundColor: isSelected ? '#161b22' : '#0d1117',
-        borderBottom: '1px solid #30363d',
+        backgroundColor: isSelected ? chrome.rowSelected : chrome.rowBg,
+        borderBottom: `1px solid ${chrome.border}`,
       }}
       onMouseEnter={(e) => {
-          if (!isSelected) e.currentTarget.style.backgroundColor = '#161b22';
+          if (!isSelected) e.currentTarget.style.backgroundColor = chrome.rowHover;
       }}
       onMouseLeave={(e) => {
-          if (!isSelected) e.currentTarget.style.backgroundColor = '#0d1117';
+          if (!isSelected) e.currentTarget.style.backgroundColor = chrome.rowBg;
       }}
     >
       <div className="feedback-mobile-card-row flex gap-4 px-4 py-[12px] items-start">
@@ -2550,8 +2605,8 @@ function CommentCard({
             
             <button
               onClick={() => onClick(comment)}
-              className="feedback-mobile-card-title bg-transparent border-none cursor-pointer p-0 text-left text-[16px] font-semibold text-[#e6edf3] transition-colors hover:text-[#58a6ff] leading-snug break-words"
-              style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' }}
+              className="feedback-mobile-card-title bg-transparent border-none cursor-pointer p-0 text-left text-[16px] font-semibold transition-colors hover:text-[#58a6ff] leading-snug break-words"
+              style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif', color: chrome.text }}
             >
               {getDisplayTitle()}
             </button>
