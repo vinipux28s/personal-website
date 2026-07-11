@@ -12,7 +12,17 @@ import { useSystemStatus, NAVIGATE_TO_SECTION_EVENT } from '../../../hooks/useSy
 import type { BuildStatus, RecentActivity, ContributionDay, NavigateToSectionDetail } from '../../../hooks/useSystemStatus';
 import { apiConfig } from '../../../api/config';
 import { formatDistanceToNow } from 'date-fns';
+import { bg, de, enUS, ru, uk } from 'date-fns/locale';
 import { useSiteLocale } from '../../../i18n/locale-context';
+import { useThemeMode } from '../../../hooks/useThemeMode';
+
+const dateFnsLocaleMap = {
+  en: enUS,
+  bg,
+  de,
+  uk,
+  ru,
+} as const;
 import {
   useFloating,
   autoUpdate,
@@ -37,6 +47,7 @@ function Tooltip({
   content: string; 
   className?: string;
 }) {
+  const { isLightTheme } = useThemeMode();
   const [isOpen, setIsOpen] = useState(false);
 
   const { refs, floatingStyles, context, placement } = useFloating({
@@ -105,15 +116,19 @@ function Tooltip({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               transition={{ duration: 0.15, ease: 'easeOut' }}
-              className="px-3 py-2 text-xs text-white bg-gray-900 rounded-lg shadow-xl border border-white/20 pointer-events-none"
+              className={`px-3 py-2 text-xs rounded-lg shadow-xl pointer-events-none ${
+                isLightTheme
+                  ? 'border border-slate-200 bg-white text-slate-900'
+                  : 'border border-white/20 bg-gray-900 text-white'
+              }`}
             >
               <span className="block max-w-[280px] break-words">{content}</span>
               {/* Arrow indicator */}
               <div 
                 className={`absolute left-1/2 -translate-x-1/2 border-4 border-transparent ${
                   arrowDirection === 'bottom' 
-                    ? 'top-full border-t-gray-900' 
-                    : 'bottom-full border-b-gray-900'
+                    ? isLightTheme ? 'top-full border-t-white' : 'top-full border-t-gray-900'
+                    : isLightTheme ? 'bottom-full border-b-white' : 'bottom-full border-b-gray-900'
                 }`} 
               />
             </motion.div>
@@ -160,6 +175,8 @@ function StreakCalendar({
   noDataLabel: string;
   contributionsLabel: string;
 }) {
+  const { isLightTheme } = useThemeMode();
+
   if (!contributions || contributions.length === 0) {
     return <EmptyState icon={Code2} message={emptyMessage} />;
   }
@@ -167,7 +184,7 @@ function StreakCalendar({
   const maxCount = Math.max(...contributions.map(d => d.count), 1);
   
   const getIntensity = (count: number) => {
-    if (count === 0) return 'bg-white/5';
+    if (count === 0) return isLightTheme ? 'bg-slate-200' : 'bg-white/5';
     const ratio = count / maxCount;
     if (ratio > 0.75) return 'bg-emerald-400';
     if (ratio > 0.5) return 'bg-emerald-500/70';
@@ -268,8 +285,17 @@ function ActivityItem({ activity }: { activity: RecentActivity }) {
 }
 
 export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDrawer: () => void }>((_props, ref) => {
-  const { copy } = useSiteLocale();
+  const { locale, copy } = useSiteLocale();
+  const { isLightTheme } = useThemeMode();
   const s = copy.systemStatus;
+  const iconButtonClass = isLightTheme
+    ? 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
+    : 'border-white/10 bg-white/5 text-gray-400 hover:text-white';
+  const sectionBorderClass = isLightTheme ? 'border-slate-200' : 'border-white/10';
+  const dividerClass = isLightTheme ? 'border-slate-200' : 'border-white/5';
+  const actionChipClass = isLightTheme
+    ? 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
+    : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10';
   // SignalR hook with change detection (sonner toasts handled internally)
   const { status, gtdVelocity, githubDashboard, isConnected, loading, error, lastSynced } = useSystemStatus();
   
@@ -444,7 +470,13 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                     {/* Last synced indicator */}
                     {lastSynced && (
                       <span className="text-[10px] text-gray-500 mr-2">
-                        {s.synced.replace('{time}', formatDistanceToNow(lastSynced, { addSuffix: true }))}
+                        {s.synced.replace(
+                          '{time}',
+                          formatDistanceToNow(lastSynced, {
+                            addSuffix: true,
+                            locale: dateFnsLocaleMap[locale] ?? enUS,
+                          }),
+                        )}
                       </span>
                     )}
                     <Tooltip content={isRefreshing ? s.syncing : s.refresh}>
@@ -453,8 +485,8 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                         whileTap={{ scale: isRefreshing ? 1 : 0.9 }}
                         onClick={handleRefresh}
                         disabled={isRefreshing}
-                        className={`flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 
-                          ${isRefreshing ? 'text-gray-600 cursor-not-allowed' : 'text-gray-400 hover:text-white'}`}
+                        className={`flex h-8 w-8 items-center justify-center rounded-lg border ${iconButtonClass}
+                          ${isRefreshing ? 'cursor-not-allowed opacity-60' : ''}`}
                         aria-label={s.refreshData}
                         aria-busy={isRefreshing}
                       >
@@ -465,7 +497,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                       whileHover={{ scale: 1.1, rotate: 90 }}
                       whileTap={{ scale: 0.9 }}
                       onClick={() => setIsOpen(false)}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 hover:text-white"
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg border ${iconButtonClass}`}
                     >
                       <X className="h-4 w-4" />
                     </motion.button>
@@ -488,7 +520,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                   <div className={`rounded-xl border bg-white/80 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-all duration-500 dark:bg-gradient-to-br dark:from-[#0a0a0f] dark:to-[#14141c] dark:text-white ${
                     highlightedSection === 'github' 
                       ? 'border-[#0070f3] shadow-[0_0_30px_rgba(0,112,243,0.6)] ring-2 ring-[#0070f3]/50' 
-                      : 'border-white/10'
+                      : sectionBorderClass
                   }`}>
                     {!hasGitHubData ? (
                       <EmptyState 
@@ -538,7 +570,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                         </div>
 
                         {/* Contribution Calendar */}
-                        <div className="pt-3 border-t border-white/5">
+                        <div className={`pt-3 border-t ${dividerClass}`}>
                           <div className="flex items-center gap-1 mb-2">
                             <Code2 className="h-3 w-3 text-gray-500" />
                             <span className="text-[10px] text-gray-500 uppercase">{s.last3Weeks}</span>
@@ -553,7 +585,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
 
                         {/* Build Status */}
                         {buildStatuses.length > 0 && (
-                          <div className="pt-3 border-t border-white/5">
+                          <div className={`pt-3 border-t ${dividerClass}`}>
                             <Tooltip content="Current status of my fragile house of cards">
                               <div className="flex items-center gap-1 mb-2">
                                 <Activity className="h-3 w-3 text-gray-500" />
@@ -572,7 +604,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                         {recentActivities.length > 0 && (
                           <div 
                             id="github-activity"
-                            className={`pt-3 border-t border-white/5 rounded-lg transition-all duration-500 ${
+                            className={`pt-3 border-t rounded-lg transition-all duration-500 ${dividerClass} ${
                               highlightedElement === 'github-activity' 
                                 ? 'bg-purple-400/10 ring-2 ring-purple-400 shadow-[0_0_20px_rgba(192,132,252,0.5)] p-2 -mx-2' 
                                 : ''
@@ -609,7 +641,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                   <div className={`rounded-xl border bg-white/80 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-all duration-500 dark:bg-gradient-to-br dark:from-[#0a0a0f] dark:to-[#14141c] dark:text-white ${
                     highlightedSection === 'gtd' 
                       ? 'border-emerald-400 shadow-[0_0_30px_rgba(52,211,153,0.6)] ring-2 ring-emerald-400/50' 
-                      : 'border-white/10'
+                      : sectionBorderClass
                   }`}>
                     {!hasGtdData ? (
                       <EmptyState icon={Target} message={s.noTasks} />
@@ -636,7 +668,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                               className={`p-3 rounded-lg border bg-slate-50/80 transition-all duration-500 cursor-help dark:bg-white/5 ${
                                 highlightedElement === 'gtd-velocity' 
                                   ? 'border-yellow-400 bg-yellow-400/10 ring-2 ring-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.5)]' 
-                                  : 'border-white/5'
+                                  : isLightTheme ? 'border-slate-200' : 'border-white/5'
                               }`}
                             >
                                <div className="flex items-center gap-2 mb-1 text-gray-400">
@@ -695,7 +727,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                                     </span>
                                  </div>
                                  {/* Linear Progress Bar */}
-                                 <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                                 <div className={`h-1.5 w-full rounded-full overflow-hidden ${isLightTheme ? 'bg-slate-200' : 'bg-white/5'}`}>
                                    <motion.div 
                                       className="h-full bg-emerald-500"
                                       initial={{ width: 0 }}
@@ -727,7 +759,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                   <div className={`rounded-xl border bg-white/80 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-all duration-500 dark:bg-gradient-to-br dark:from-[#0a0a0f] dark:to-[#14141c] dark:text-white ${
                     highlightedSection === 'gym' 
                       ? 'border-purple-400 shadow-[0_0_30px_rgba(192,132,252,0.6)] ring-2 ring-purple-400/50' 
-                      : 'border-white/10'
+                      : sectionBorderClass
                   }`}>
                     {/* Recovery Bar - Always show */}
                     <Tooltip content="How close I am to being a functional human again" className="block w-full">
@@ -748,7 +780,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                     </Tooltip>
                     
                     {/* Stats Grid - Always show, even if 0 */}
-                    <div className="grid grid-cols-3 gap-4 pt-3 border-t border-white/5">
+                    <div className={`grid grid-cols-3 gap-4 pt-3 border-t ${dividerClass}`}>
                       <Tooltip content="Consecutive workout sessions (up to 3 rest days between counts)">
                         <div 
                           id="gym-streak"
@@ -835,7 +867,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                 {/* Share Feedback Button (links to footer) */}
                 <div 
                   data-section="feedback"
-                  className="border-t border-white/10 pt-4"
+                  className={`border-t pt-4 ${dividerClass}`}
                 >
                   <div className="flex items-center justify-between mb-3">
                     <span className="text-xs text-gray-500">{s.gotThoughts}</span>
@@ -853,7 +885,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                             }
                           }, 300);
                         }}
-                        className="flex items-center gap-1 px-2 py-1 text-xs text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
+                        className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors ${actionChipClass}`}
                       >
                         <MessageSquare className="h-3 w-3" />
                         {s.shareFeedback}
@@ -864,7 +896,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                         rel="noopener noreferrer"
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        className="flex items-center gap-1 px-2 py-1 text-xs text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
+                        className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors ${actionChipClass}`}
                       >
                         <Github className="h-3 w-3" />
                         {s.contribute}
