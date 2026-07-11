@@ -16,6 +16,16 @@ import { ExperienceEducation } from './components/features/background/Experience
 import { ViniJrWidget } from './components/features/assistant/ViniJrWidget';
 import { SiteControlDock } from './components/features/controls/SiteControlDock';
 import { languageNames, useSiteLocale } from './i18n/locale-context';
+import {
+  applyResolvedThemeToDocument,
+  getNextThemePreference,
+  readSystemThemeMode,
+  readThemePreference,
+  resolveThemeMode,
+  THEME_STORAGE_KEY,
+  type ResolvedThemeMode,
+  type ThemePreference,
+} from './lib/theme-preference';
 import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContactGlow';
 import { useEmblaSectionScroll } from './hooks/useEmblaSectionScroll';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker, SiGooglecloud, SiCplusplus, SiPython, SiLinux } from 'react-icons/si';
@@ -53,13 +63,9 @@ export default function App() {
   const [isQuickContactOpen, setIsQuickContactOpen] = useState(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<(typeof tocSections)[number]['id']>('about');
-  const [themeMode, setThemeMode] = useState<'light' | 'dark'>(() => {
-    if (typeof window === 'undefined') {
-      return 'dark';
-    }
-
-    return window.localStorage.getItem('lcc-theme-mode') === 'light' ? 'light' : 'dark';
-  });
+  const [themePreference, setThemePreference] = useState<ThemePreference>(() => readThemePreference());
+  const [systemTheme, setSystemTheme] = useState<ResolvedThemeMode>(() => readSystemThemeMode());
+  const themeMode = resolveThemeMode(themePreference, systemTheme);
   const systemStatusRef = useRef<{ toggleSidebar: () => void; openMetricDrawer: () => void }>(null);
   const sectionScrollerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [emblaRef, emblaApi] = useEmblaCarousel({
@@ -127,19 +133,38 @@ export default function App() {
   }, [emblaApi]);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', themeMode === 'dark');
-    document.documentElement.dataset.theme = themeMode;
-    document.documentElement.style.colorScheme = themeMode;
-    window.localStorage.setItem('lcc-theme-mode', themeMode);
-    window.dispatchEvent(new CustomEvent('lcc:theme-change', { detail: { themeMode } }));
-  }, [themeMode]);
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: light)');
+    const syncSystemTheme = () => {
+      setSystemTheme(mediaQuery.matches ? 'light' : 'dark');
+    };
+
+    syncSystemTheme();
+    mediaQuery.addEventListener('change', syncSystemTheme);
+
+    return () => mediaQuery.removeEventListener('change', syncSystemTheme);
+  }, []);
+
+  useEffect(() => {
+    const resolved = resolveThemeMode(themePreference, systemTheme);
+    applyResolvedThemeToDocument(resolved, themePreference);
+    window.localStorage.setItem(THEME_STORAGE_KEY, themePreference);
+    window.dispatchEvent(
+      new CustomEvent('lcc:theme-change', {
+        detail: { themeMode: resolved, themePreference },
+      }),
+    );
+  }, [themePreference, systemTheme]);
 
   const applyLocale = useCallback((nextLocale: Parameters<typeof setLocale>[0]) => {
     setLocale(nextLocale);
   }, [setLocale]);
 
-  const applyTheme = useCallback((nextMode: 'light' | 'dark') => {
-    setThemeMode(nextMode);
+  const applyTheme = useCallback((nextPreference: ThemePreference) => {
+    setThemePreference(nextPreference);
+  }, []);
+
+  const cycleThemePreference = useCallback(() => {
+    setThemePreference((current) => getNextThemePreference(current));
   }, []);
 
   useEffect(() => {
@@ -166,7 +191,7 @@ export default function App() {
       }
 
       if (action.type === 'set_theme' && action.mode) {
-        applyTheme(action.mode);
+        applyTheme(action.mode === 'light' ? 'light' : 'dark');
         toast(action.mode === 'dark' ? copy.toasts.darkMode : copy.toasts.lightMode);
         return;
       }
@@ -252,10 +277,10 @@ export default function App() {
         />
         <SiteControlDock
           locale={locale}
-          themeMode={themeMode}
-          isAssistantOpen={isAssistantOpen}
+          themePreference={themePreference}
+          resolvedTheme={themeMode}
           onLocaleChange={applyLocale}
-          onThemeChange={applyTheme}
+          onThemeCycle={cycleThemePreference}
           onAssistantOpen={() => setIsAssistantOpen(true)}
           labels={copy.controls}
         />
