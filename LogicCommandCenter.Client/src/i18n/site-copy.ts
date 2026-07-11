@@ -55,6 +55,9 @@ type SiteCopy = {
     open: string;
     collapse: string;
     theme: string;
+    themeSystem: string;
+    themeLight: string;
+    themeDark: string;
     language: string;
     assistant: string;
   };
@@ -104,6 +107,9 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       open: 'Open site controls',
       collapse: 'Collapse site controls',
       theme: 'Toggle theme',
+      themeSystem: 'Use system theme',
+      themeLight: 'Use light theme',
+      themeDark: 'Use dark theme',
       language: 'Change language',
       assistant: 'Open AI chatbot',
     },
@@ -151,6 +157,9 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       open: 'Отвори контролите',
       collapse: 'Скрий контролите',
       theme: 'Смени темата',
+      themeSystem: 'Системна тема',
+      themeLight: 'Светла тема',
+      themeDark: 'Тъмна тема',
       language: 'Смени езика',
       assistant: 'Отвори AI чатбота',
     },
@@ -198,6 +207,9 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       open: 'Website-Steuerung öffnen',
       collapse: 'Website-Steuerung schließen',
       theme: 'Theme wechseln',
+      themeSystem: 'System-Theme verwenden',
+      themeLight: 'Helles Theme verwenden',
+      themeDark: 'Dunkles Theme verwenden',
       language: 'Sprache wechseln',
       assistant: 'AI-Chatbot öffnen',
     },
@@ -245,6 +257,9 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       open: 'Відкрити керування сайтом',
       collapse: 'Згорнути керування сайтом',
       theme: 'Змінити тему',
+      themeSystem: 'Системна тема',
+      themeLight: 'Світла тема',
+      themeDark: 'Темна тема',
       language: 'Змінити мову',
       assistant: 'Відкрити AI-чатбот',
     },
@@ -292,6 +307,9 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       open: 'Открыть управление сайтом',
       collapse: 'Свернуть управление сайтом',
       theme: 'Сменить тему',
+      themeSystem: 'Системная тема',
+      themeLight: 'Светлая тема',
+      themeDark: 'Тёмная тема',
       language: 'Сменить язык',
       assistant: 'Открыть AI-чатбот',
     },
