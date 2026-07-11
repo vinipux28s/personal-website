@@ -1,0 +1,52 @@
+export type ThemePreference = 'system' | 'light' | 'dark';
+export type ResolvedThemeMode = 'light' | 'dark';
+
+export const THEME_STORAGE_KEY = 'lcc-theme-mode';
+
+export function readThemePreference(): ThemePreference {
+  if (typeof window === 'undefined') {
+    return 'system';
+  }
+
+  const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+  if (stored === 'light' || stored === 'dark' || stored === 'system') {
+    return stored;
+  }
+
+  return 'system';
+}
+
+export function readSystemThemeMode(): ResolvedThemeMode {
+  if (typeof window === 'undefined') {
+    return 'dark';
+  }
+
+  return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
+
+export function resolveThemeMode(preference: ThemePreference, systemTheme: ResolvedThemeMode): ResolvedThemeMode {
+  if (preference === 'system') {
+    return systemTheme;
+  }
+
+  return preference;
+}
+
+export function getNextThemePreference(current: ThemePreference): ThemePreference {
+  if (current === 'system') {
+    return 'light';
+  }
+
+  if (current === 'light') {
+    return 'dark';
+  }
+
+  return 'system';
+}
+
+export function applyResolvedThemeToDocument(resolvedTheme: ResolvedThemeMode, preference: ThemePreference) {
+  document.documentElement.classList.toggle('dark', resolvedTheme === 'dark');
+  document.documentElement.dataset.theme = resolvedTheme;
+  document.documentElement.dataset.themePreference = preference;
+  document.documentElement.style.colorScheme = resolvedTheme;
+}
