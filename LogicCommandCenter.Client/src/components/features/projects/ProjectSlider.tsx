@@ -146,13 +146,28 @@ function ProjectCardEnhanced({
   onClick,
   isActive,
   moreFeaturesLabel,
+  isLightTheme,
 }: {
   project: ProjectData;
   onClick: () => void;
   isActive: boolean;
   moreFeaturesLabel: string;
+  isLightTheme: boolean;
 }) {
   const Icon = iconMap[project.icon];
+  const cardShellClass = isLightTheme
+    ? 'border-slate-200/90 bg-gradient-to-br from-white via-slate-50/95 to-white shadow-[0_18px_54px_rgba(15,23,42,0.08)] hover:border-[#0070f3]/40'
+    : 'border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] hover:border-[#0070f3]/50';
+  const titleClass = isLightTheme ? 'text-slate-950' : 'text-white';
+  const bodyClass = isLightTheme ? 'text-slate-600' : 'text-gray-400';
+  const featureClass = isLightTheme ? 'text-slate-500' : 'text-gray-500';
+  const moreClass = isLightTheme ? 'text-slate-400' : 'text-gray-600';
+  const tagClass = isLightTheme
+    ? 'border-slate-200 bg-slate-50 text-slate-700'
+    : 'border-white/10 bg-white/[0.04] text-gray-300';
+  const arrowShellClass = isLightTheme
+    ? 'bg-slate-100 group-hover:bg-[#0070f3]/15'
+    : 'bg-white/5 group-hover:bg-[#0070f3]/20';
 
   return (
     <motion.div
@@ -169,10 +184,10 @@ function ProjectCardEnhanced({
       className="embla__slide group relative w-[350px] shrink-0 cursor-pointer"
       onClick={onClick}
     >
-      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]">
+      <div className={`relative overflow-hidden rounded-xl border p-6 backdrop-blur-xl transition-all hover:shadow-[0_0_30px_rgba(0,112,243,0.15)] ${cardShellClass}`}>
         
 
-        <div className="absolute inset-0 bg-gradient-to-br from-white/[0.03] to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+        <div className={`absolute inset-0 bg-gradient-to-br opacity-0 transition-opacity group-hover:opacity-100 ${isLightTheme ? 'from-[#0070f3]/5 to-transparent' : 'from-white/[0.03] to-transparent'}`} />
 
         <div className="relative z-10">
           <div className="mb-4 flex items-start justify-between">
@@ -181,26 +196,26 @@ function ProjectCardEnhanced({
             </div>
             <motion.div
               whileHover={{ scale: 1.1, rotate: 45 }}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/5 transition-colors group-hover:bg-[#0070f3]/20"
+              className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${arrowShellClass}`}
             >
-              <ArrowUpRight className="h-4 w-4 text-gray-400 group-hover:text-[#0070f3]" />
+              <ArrowUpRight className={`h-4 w-4 ${isLightTheme ? 'text-slate-500 group-hover:text-[#0070f3]' : 'text-gray-400 group-hover:text-[#0070f3]'}`} />
             </motion.div>
           </div>
 
-          <h3 className="mb-2 text-lg text-white">{project.title}</h3>
-          <p className="mb-4 line-clamp-2 text-sm leading-relaxed text-gray-400">
+          <h3 className={`mb-2 text-lg ${titleClass}`}>{project.title}</h3>
+          <p className={`mb-4 line-clamp-2 text-sm leading-relaxed ${bodyClass}`}>
             {project.description}
           </p>
 
           <div className="mb-4 space-y-1.5">
             {project.features.slice(0, 2).map((feature, index) => (
-              <div key={index} className="flex items-center gap-2 text-gray-500">
+              <div key={index} className={`flex items-center gap-2 ${featureClass}`}>
                 <div className="h-1 w-1 rounded-full bg-[#0070f3]" />
                 <span className="text-xs">{feature}</span>
               </div>
             ))}
             {project.features.length > 2 && (
-              <span className="text-xs text-gray-600">+{project.features.length - 2} {moreFeaturesLabel}</span>
+              <span className={`text-xs ${moreClass}`}>+{project.features.length - 2} {moreFeaturesLabel}</span>
             )}
           </div>
 
@@ -212,7 +227,7 @@ function ProjectCardEnhanced({
                 return (
                   <span
                     key={tag}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-gray-300"
+                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs ${tagClass}`}
                   >
                     <TagIcon className="h-3.5 w-3.5 shrink-0 text-[#66b3ff]" />
                     {tag}
@@ -458,6 +473,7 @@ export function ProjectsSection() {
                 onClick={() => setProjectId(project.id)}
                 isActive={idx === selectedIndex}
                 moreFeaturesLabel={copy.projects.moreFeatures}
+                isLightTheme={isLightTheme}
               />
             ))}
           </div>
