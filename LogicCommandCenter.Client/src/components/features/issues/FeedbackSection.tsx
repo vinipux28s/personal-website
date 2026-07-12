@@ -32,6 +32,7 @@ import './github-dark-theme.css';
 import { IssueThemeShell } from './IssueThemeShell';
 
 import { useState, useRef, useEffect, useCallback, createContext, useContext } from 'react';
+import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -80,9 +81,80 @@ type FeedbackChrome = {
   rowHover: string;
   rowSelected: string;
   filterBtn: string;
+  filterBtnSx: Record<string, unknown>;
+  activeFilterBtnSx: Record<string, unknown>;
+  sortBtnSx: Record<string, unknown>;
+  menuOverlaySx: Record<string, unknown>;
+  signInBtnSx: Record<string, unknown>;
+  searchInputSx: Record<string, unknown>;
+  overlayInputSx: Record<string, unknown>;
 };
 
+function getFilterMenuButtonSx(isLightTheme: boolean, isActive = false) {
+  if (isLightTheme) {
+    return {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '8px',
+      px: 3,
+      py: 1,
+      fontSize: '13px',
+      fontWeight: 500,
+      color: isActive ? '#0969da' : '#424a53',
+      bg: isActive ? '#ddf4ff' : '#ffffff',
+      border: `1px solid ${isActive ? '#54aeff' : '#d0d7de'}`,
+      borderRadius: '6px',
+      cursor: 'pointer',
+      whiteSpace: 'nowrap',
+      boxShadow: 'none',
+      '&:hover': {
+        bg: isActive ? '#ddf4ff' : '#f6f8fa',
+        borderColor: isActive ? '#54aeff' : '#afb8c1',
+        color: isActive ? '#0969da' : '#1f2328',
+      },
+    };
+  }
+
+  return {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    px: 3,
+    py: 1,
+    fontSize: '13px',
+    fontWeight: 500,
+    color: isActive ? '#e6edf3' : '#c9d1d9',
+    bg: '#21262d',
+    border: `1px solid ${isActive ? '#0ea5e9' : '#30363d'}`,
+    borderRadius: '6px',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+    boxShadow: 'none',
+    '&:hover': {
+      bg: '#30363d',
+      borderColor: isActive ? '#0ea5e9' : '#8b949e',
+      color: '#e6edf3',
+    },
+  };
+}
+
 function getFeedbackChrome(isLightTheme: boolean): FeedbackChrome {
+  const filterBtnSx = getFilterMenuButtonSx(isLightTheme);
+  const activeFilterBtnSx = getFilterMenuButtonSx(isLightTheme, true);
+  const menuOverlaySx = isLightTheme
+    ? {
+        bg: '#ffffff',
+        color: '#1f2328',
+        border: '1px solid #d0d7de',
+        boxShadow: '0 12px 32px rgba(140, 149, 159, 0.28)',
+      }
+    : {
+        bg: '#161b22',
+        color: '#e6edf3',
+        border: '1px solid #30363d',
+        boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45)',
+      };
+
   if (isLightTheme) {
     return {
       frameBg: '#ffffff',
@@ -94,6 +166,41 @@ function getFeedbackChrome(isLightTheme: boolean): FeedbackChrome {
       rowHover: '#f6f8fa',
       rowSelected: '#eef6ff',
       filterBtn: lightFilterBtnStyles,
+      filterBtnSx,
+      activeFilterBtnSx,
+      sortBtnSx: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+        fontSize: '14px',
+        color: '#656d76',
+        bg: 'transparent',
+        border: 'none',
+        cursor: 'pointer',
+        boxShadow: 'none',
+        '&:hover': { color: '#1f2328' },
+      },
+      menuOverlaySx,
+      signInBtnSx: {
+        color: '#1f2328',
+        bg: '#f6f8fa',
+        border: '1px solid #d0d7de',
+        boxShadow: 'none',
+        '&:hover': { bg: '#eef2f6', borderColor: '#afb8c1' },
+      },
+      searchInputSx: {
+        color: '#1f2328',
+        bg: '#f6f8fa',
+        borderColor: '#d0d7de',
+        '& input': { color: '#1f2328' },
+        '&::placeholder': { color: '#656d76' },
+      },
+      overlayInputSx: {
+        bg: '#ffffff',
+        color: '#1f2328',
+        borderColor: '#d0d7de',
+        '& input': { color: '#1f2328 !important', backgroundColor: '#ffffff !important' },
+      },
     };
   }
 
@@ -107,6 +214,104 @@ function getFeedbackChrome(isLightTheme: boolean): FeedbackChrome {
     rowHover: '#161b22',
     rowSelected: '#161b22',
     filterBtn: filterBtnStyles,
+    filterBtnSx,
+    activeFilterBtnSx,
+    sortBtnSx: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '4px',
+      fontSize: '14px',
+      color: '#8b949e',
+      bg: 'transparent',
+      border: 'none',
+      cursor: 'pointer',
+      boxShadow: 'none',
+      '&:hover': { color: '#e6edf3' },
+    },
+    menuOverlaySx,
+    signInBtnSx: {},
+    searchInputSx: {},
+    overlayInputSx: {},
+  };
+}
+
+function getFilterTriggerStyle(isLightTheme: boolean, isActive: boolean): CSSProperties {
+  if (isLightTheme) {
+    return {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 8,
+      padding: '4px 12px',
+      fontSize: 13,
+      fontWeight: 500,
+      color: isActive ? '#0969da' : '#424a53',
+      backgroundColor: isActive ? '#ddf4ff' : '#ffffff',
+      border: `1px solid ${isActive ? '#54aeff' : '#d0d7de'}`,
+      borderRadius: 6,
+      cursor: 'pointer',
+      whiteSpace: 'nowrap',
+    };
+  }
+
+  return {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 8,
+    padding: '4px 12px',
+    fontSize: 13,
+    fontWeight: 500,
+    color: isActive ? '#e6edf3' : '#c9d1d9',
+    backgroundColor: '#21262d',
+    border: `1px solid ${isActive ? '#0ea5e9' : '#30363d'}`,
+    borderRadius: 6,
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+  };
+}
+
+function getSortTriggerStyle(isLightTheme: boolean): CSSProperties {
+  return {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 4,
+    fontSize: 14,
+    color: isLightTheme ? '#656d76' : '#8b949e',
+    backgroundColor: 'transparent',
+    border: 'none',
+    cursor: 'pointer',
+    padding: 0,
+  };
+}
+
+function getSignInButtonStyle(isLightTheme: boolean): CSSProperties {
+  if (!isLightTheme) {
+    return {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 8,
+      padding: '5px 12px',
+      fontSize: 14,
+      fontWeight: 500,
+      color: '#e6edf3',
+      backgroundColor: '#21262d',
+      border: '1px solid #30363d',
+      borderRadius: 6,
+      cursor: 'pointer',
+    };
+  }
+
+  return {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 8,
+    padding: '5px 12px',
+    fontSize: 14,
+    fontWeight: 500,
+    color: '#1f2328',
+    backgroundColor: '#ffffff',
+    border: '1px solid #d0d7de',
+    borderRadius: 6,
+    cursor: 'pointer',
   };
 }
 
@@ -1468,10 +1673,10 @@ export function FeedbackSection() {
           {/* Login/Avatar - Inside Primer for proper button styling */}
           <div className="feedback-mobile-auth-row flex items-center justify-end mb-4">
             {!user ? (
-              <Button variant="default" size="small" onClick={() => login('github')}>
+              <button type="button" onClick={() => login('github')} className="feedback-sign-in-btn" style={getSignInButtonStyle(isLightTheme)}>
                 <MarkGithubIcon size={16} />
                 {copy.feedback.signIn}
-              </Button>
+              </button>
             ) : (
               <ActionMenu>
                 <ActionMenu.Button
@@ -1530,9 +1735,22 @@ export function FeedbackSection() {
                 <TextInput
                   ref={searchInputRef}
                   leadingVisual={SearchIcon}
+                  sx={{
+                    ...chrome.searchInputSx,
+                    color: isLightTheme ? '#1f2328' : undefined,
+                    bg: isLightTheme ? '#f6f8fa' : undefined,
+                    borderColor: isLightTheme ? '#d0d7de' : undefined,
+                    '& input': {
+                      color: isLightTheme ? '#1f2328 !important' : undefined,
+                      backgroundColor: isLightTheme ? '#f6f8fa !important' : undefined,
+                    },
+                    '& input::placeholder': {
+                      color: isLightTheme ? '#656d76 !important' : undefined,
+                    },
+                  }}
                   style={{
                     borderRadius: '6px',
-                    backgroundColor: 'var(--bgColor-canvas-inset)'
+                    backgroundColor: 'var(--bgColor-canvas-inset)',
                   }}
                   trailingAction={
                     searchInputValue && searchInputValue !== 'is:open' ? (
@@ -1700,13 +1918,13 @@ export function FeedbackSection() {
                   <div className="flex items-center gap-4 ml-6">
                     <button 
                       onClick={() => handleBulkStatusUpdate('open')} 
-                      className="text-[14px] text-[#7d8590] hover:text-[#58a6ff] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                      className={`text-[14px] bg-transparent border-none cursor-pointer flex items-center gap-1 ${isLightTheme ? 'text-slate-600 hover:text-[#0969da]' : 'text-[#7d8590] hover:text-[#58a6ff]'}`}
                     >
                       {copy.feedback.markOpen}
                     </button>
                     <button 
                       onClick={() => handleBulkStatusUpdate('closed')} 
-                      className="text-[14px] text-[#7d8590] hover:text-[#58a6ff] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                      className={`text-[14px] bg-transparent border-none cursor-pointer flex items-center gap-1 ${isLightTheme ? 'text-slate-600 hover:text-[#0969da]' : 'text-[#7d8590] hover:text-[#58a6ff]'}`}
                     >
                       {copy.feedback.markClosed}
                     </button>
@@ -1756,25 +1974,29 @@ export function FeedbackSection() {
                     </div>
 
                     {/* Filter Dropdowns */}
-                    <div className="feedback-mobile-filters flex items-center gap-4 text-sm text-[#7d8590]">
+                    <div className={`feedback-mobile-filters flex items-center gap-4 text-sm ${isLightTheme ? 'text-slate-600' : 'text-[#7d8590]'}`}>
                       {/* Author */}
                       <div className="relative">
                           <ActionMenu>
-                            <ActionMenu.Button
-                              as="button"
-                              className={chrome.filterBtn}
-                            >
-                              {copy.feedback.author}
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
-                              <div className="flex flex-col">
-                                <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
-                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">{copy.feedback.filterByAuthor}</div>
+                            <ActionMenu.Anchor>
+                              <button
+                                type="button"
+                                className="feedback-filter-trigger"
+                                style={getFilterTriggerStyle(isLightTheme, (parsedQuery.authors?.length ?? 0) > 0)}
+                              >
+                                {copy.feedback.author}
+                                <TriangleDownIcon size={12} />
+                              </button>
+                            </ActionMenu.Anchor>
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface flex flex-col" style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
+                                <div className="px-3 py-2 border-b" style={{ borderColor: chrome.border, backgroundColor: chrome.toolbarBg }}>
+                                  <div className="mb-2 text-xs font-bold" style={{ color: chrome.text }}>{copy.feedback.filterByAuthor}</div>
                                   <TextInput
                                     placeholder={copy.feedback.filterAuthors}
                                     aria-label={copy.feedback.filterAuthors}
                                     block
+                                    sx={chrome.overlayInputSx}
                                     onChange={(e) => setAuthorFilter(e.target.value)}
                                     value={authorFilter}
                                     style={{ width: '100%' }}
@@ -1819,21 +2041,25 @@ export function FeedbackSection() {
                       {/* Label */}
                       <div className="relative">
                           <ActionMenu>
-                            <ActionMenu.Button
-                              as="button"
-                              className={chrome.filterBtn}
-                            >
-                              {copy.feedback.label}
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
-                              <div className="flex flex-col">
-                                <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
-                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">{copy.feedback.filterByLabel}</div>
+                            <ActionMenu.Anchor>
+                              <button
+                                type="button"
+                                className="feedback-filter-trigger"
+                                style={getFilterTriggerStyle(isLightTheme, (parsedQuery.labels?.length ?? 0) > 0)}
+                              >
+                                {copy.feedback.label}
+                                <TriangleDownIcon size={12} />
+                              </button>
+                            </ActionMenu.Anchor>
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface flex flex-col" style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
+                                <div className="px-3 py-2 border-b" style={{ borderColor: chrome.border, backgroundColor: chrome.toolbarBg }}>
+                                  <div className="mb-2 text-xs font-bold" style={{ color: chrome.text }}>{copy.feedback.filterByLabel}</div>
                                   <TextInput
                                     placeholder="Filter labels"
                                     aria-label="Filter labels"
                                     block
+                                    sx={chrome.overlayInputSx}
                                     onChange={(e) => setLabelFilter(e.target.value)}
                                     value={labelFilter}
                                     style={{ width: '100%' }}
@@ -1881,21 +2107,25 @@ export function FeedbackSection() {
                       {/* Projects */}
                       <div className="relative">
                           <ActionMenu>
-                            <ActionMenu.Button
-                              as="button"
-                              className={chrome.filterBtn}
-                            >
-                              {copy.feedback.projects}
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
-                              <div className="flex flex-col">
-                                <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
-                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">{copy.feedback.filterByProject}</div>
+                            <ActionMenu.Anchor>
+                              <button
+                                type="button"
+                                className="feedback-filter-trigger"
+                                style={getFilterTriggerStyle(isLightTheme, (parsedQuery.projects?.length ?? 0) > 0)}
+                              >
+                                {copy.feedback.projects}
+                                <TriangleDownIcon size={12} />
+                              </button>
+                            </ActionMenu.Anchor>
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface flex flex-col" style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
+                                <div className="px-3 py-2 border-b" style={{ borderColor: chrome.border, backgroundColor: chrome.toolbarBg }}>
+                                  <div className="mb-2 text-xs font-bold" style={{ color: chrome.text }}>{copy.feedback.filterByProject}</div>
                                   <TextInput
                                     placeholder="Filter projects"
                                     aria-label="Filter projects"
                                     block
+                                    sx={chrome.overlayInputSx}
                                     onChange={(e) => setProjectFilter(e.target.value)}
                                     value={projectFilter}
                                     style={{ width: '100%' }}
@@ -1937,21 +2167,25 @@ export function FeedbackSection() {
                       {/* Assignee */}
                       <div className="relative">
                           <ActionMenu>
-                            <ActionMenu.Button
-                              as="button"
-                              className={chrome.filterBtn}
-                            >
-                              {copy.feedback.assignee}
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
-                              <div className="flex flex-col">
-                                <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
-                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">{copy.feedback.filterByAssignee}</div>
+                            <ActionMenu.Anchor>
+                              <button
+                                type="button"
+                                className="feedback-filter-trigger"
+                                style={getFilterTriggerStyle(isLightTheme, (parsedQuery.assignees?.length ?? 0) > 0)}
+                              >
+                                {copy.feedback.assignee}
+                                <TriangleDownIcon size={12} />
+                              </button>
+                            </ActionMenu.Anchor>
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface flex flex-col" style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
+                                <div className="px-3 py-2 border-b" style={{ borderColor: chrome.border, backgroundColor: chrome.toolbarBg }}>
+                                  <div className="mb-2 text-xs font-bold" style={{ color: chrome.text }}>{copy.feedback.filterByAssignee}</div>
                                   <TextInput
                                     placeholder="Filter users"
                                     aria-label="Filter users"
                                     block
+                                    sx={chrome.overlayInputSx}
                                     onChange={(e) => setAssigneeFilter(e.target.value)}
                                     value={assigneeFilter}
                                     style={{ width: '100%' }}
@@ -2006,14 +2240,14 @@ export function FeedbackSection() {
                       {/* Sort */}
                       <div className="relative">
                           <ActionMenu>
-                            <ActionMenu.Button
-                              as="button"
-                              className="text-sm text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] bg-transparent border-none cursor-pointer flex items-center gap-1"
-                            >
-                              {copy.feedback.sort}
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
+                            <ActionMenu.Anchor>
+                              <button type="button" className="feedback-filter-trigger" style={getSortTriggerStyle(isLightTheme)}>
+                                {copy.feedback.sort}
+                                <TriangleDownIcon size={12} />
+                              </button>
+                            </ActionMenu.Anchor>
+                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface" style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
                               <ActionList>
                                 <ActionList.Item selected={sortBy === 'created' && sortOrder === 'desc'} onSelect={() => { setSortBy('created'); setSortOrder('desc'); }}>
                                   {copy.feedback.sortNewest}
@@ -2028,6 +2262,7 @@ export function FeedbackSection() {
                                   {copy.feedback.sortRecentlyUpdated}
                                 </ActionList.Item>
                               </ActionList>
+                              </div>
                             </ActionMenu.Overlay>
                           </ActionMenu>
                       </div>
@@ -2067,7 +2302,7 @@ export function FeedbackSection() {
                 <div className="py-16 px-8 text-center" style={{ backgroundColor: 'var(--bgColor-canvas-default)' }}>
                 <SearchIcon size={48} className="text-[#484f58] mx-auto mb-4" />
                 <Heading as="h3" className="text-2xl mb-2 text-[var(--fgColor-default)]">{copy.feedback.noResults}</Heading>
-                <Text className="text-[#7d8590] block mb-6">
+                <Text sx={{ color: chrome.muted, display: 'block', mb: 6 }}>
                   {copy.feedback.noResultsHint}
                 </Text>
                 <Button
@@ -2076,6 +2311,7 @@ export function FeedbackSection() {
                     setQueryString('');
                   }}
                   variant="default"
+                  sx={isLightTheme ? { color: '#1f2328', bg: '#f6f8fa', border: '1px solid #d0d7de' } : undefined}
                 >
                   {copy.feedback.clearSearch}
                 </Button>

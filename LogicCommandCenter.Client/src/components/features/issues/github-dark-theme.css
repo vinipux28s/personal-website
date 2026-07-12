@@ -1,6 +1,33 @@
-.github-issues-app,
-.feedback-ui {
+html[data-theme='light'] {
+  --bgColor-canvas-default: #ffffff;
+  --bgColor-canvas-subtle: #f6f8fa;
+  --bgColor-canvas-inset: #f6f8fa;
+  --bgColor-canvas-overlay: rgba(255, 255, 255, 0.98);
+  --borderColor-default: #d0d7de;
+  --borderColor-muted: #d8dee4;
+  --fgColor-default: #1f2328;
+  --fgColor-muted: #656d76;
+  --fgColor-subtle: #57606a;
+  --fgColor-accent: #0969da;
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
   --bgColor-canvas-default: #0a0a0f;
+  --bgColor-canvas-subtle: #14141c;
+  --bgColor-canvas-inset: #05070d;
+  --bgColor-canvas-overlay: rgba(15, 18, 28, 0.96);
+  --borderColor-default: rgba(255, 255, 255, 0.12);
+  --borderColor-muted: rgba(255, 255, 255, 0.08);
+  --fgColor-default: #f4f7fb;
+  --fgColor-muted: #99a3b8;
+  --fgColor-subtle: #7b8497;
+  --fgColor-accent: #66c7ff;
+  color-scheme: dark;
+}
+
+.github-issues-app,
+.feedback-ui {  --bgColor-canvas-default: #0a0a0f;
   --bgColor-canvas-subtle: #14141c;
   --bgColor-canvas-inset: #05070d;
   --bgColor-canvas-overlay: rgba(15, 18, 28, 0.96);
@@ -198,6 +225,51 @@
 [data-feedback-theme='light'] .feedback-ui ::-webkit-scrollbar-thumb:hover,
 [data-feedback-theme='light'] .github-issues-app ::-webkit-scrollbar-thumb:hover {
   background: rgba(31, 35, 40, 0.28);
+}
+
+[data-feedback-theme='light'] .feedback-filter-trigger,
+[data-feedback-theme='light'] .feedback-sign-in-btn {
+  color: #424a53 !important;
+  background-color: #ffffff !important;
+  border-color: #d0d7de !important;
+}
+
+[data-feedback-theme='light'] .feedback-menu-surface,
+[data-theme='light'] .feedback-menu-surface {
+  background-color: #ffffff !important;
+  color: #1f2328 !important;
+}
+
+[data-theme='light'] [class*='Overlay'],
+[data-theme='light'] [class*='ActionList'] {
+  background-color: #ffffff !important;
+  color: #1f2328 !important;
+  border-color: #d0d7de !important;
+}
+
+[data-theme='light'] [class*='ActionList-Item'] {
+  color: #1f2328 !important;
+}
+
+[data-theme='light'] [class*='ActionList-Item']:hover,
+[data-theme='light'] [class*='ActionList-Item'][data-active='true'] {
+  background-color: #f6f8fa !important;
+}
+
+[data-feedback-theme='light'] .feedback-ui .ActionMenu-Overlay,
+[data-theme='light'] .ActionMenu-Overlay,
+[data-theme='light'] [class*='Overlay-'] {
+  background-color: #ffffff !important;
+  color: #1f2328 !important;
+  border-color: #d0d7de !important;
+}
+
+[data-theme='light'] .ActionList-Item {
+  color: #1f2328 !important;
+}
+
+[data-theme='light'] .ActionList-Item:hover {
+  background-color: #f6f8fa !important;
 }
 
 @media (max-width: 767px) {
