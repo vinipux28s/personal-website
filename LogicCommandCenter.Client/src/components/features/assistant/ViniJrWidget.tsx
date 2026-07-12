@@ -314,7 +314,7 @@ export function ViniJrWidget({
 
     return (
       <div
-        className={`pointer-events-none fixed bottom-20 right-4 z-[55] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:bottom-[5.5rem] sm:right-5 ${
+        className={`pointer-events-none fixed bottom-20 right-4 z-40 transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:bottom-[5.5rem] sm:right-5 ${
           hasEntered ? 'translate-x-0 opacity-100' : 'translate-x-20 opacity-0'
         }`}
       >
@@ -336,7 +336,7 @@ export function ViniJrWidget({
 
   return (
     <div
-      className={`pointer-events-none fixed bottom-20 right-4 z-[55] transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:bottom-[5.5rem] sm:right-5 ${
+      className={`pointer-events-none fixed bottom-20 right-4 z-40 transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:bottom-[5.5rem] sm:right-5 ${
         hasEntered ? 'translate-x-0 opacity-100' : 'translate-x-20 opacity-0'
       }`}
     >
