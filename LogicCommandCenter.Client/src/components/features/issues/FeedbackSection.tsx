@@ -1735,6 +1735,7 @@ export function FeedbackSection() {
                 <TextInput
                   ref={searchInputRef}
                   leadingVisual={SearchIcon}
+                  className="feedback-search-input w-full"
                   sx={{
                     ...chrome.searchInputSx,
                     color: isLightTheme ? '#1f2328' : undefined,
@@ -1742,6 +1743,7 @@ export function FeedbackSection() {
                     borderColor: isLightTheme ? '#d0d7de' : undefined,
                     '& input': {
                       color: isLightTheme ? '#1f2328 !important' : undefined,
+                      WebkitTextFillColor: isLightTheme ? '#1f2328 !important' : undefined,
                       backgroundColor: isLightTheme ? '#f6f8fa !important' : undefined,
                     },
                     '& input::placeholder': {
@@ -1750,7 +1752,8 @@ export function FeedbackSection() {
                   }}
                   style={{
                     borderRadius: '6px',
-                    backgroundColor: 'var(--bgColor-canvas-inset)',
+                    backgroundColor: isLightTheme ? '#f6f8fa' : 'var(--bgColor-canvas-inset)',
+                    color: isLightTheme ? '#1f2328' : undefined,
                   }}
                   trailingAction={
                     searchInputValue && searchInputValue !== 'is:open' ? (
@@ -1817,7 +1820,6 @@ export function FeedbackSection() {
                     }
                   }}
                   placeholder="is:issue label:bug"
-                  className="w-full"
                 />
 
                 {/* Suggestions Dropdown */}
@@ -2422,6 +2424,8 @@ function CreateIssueModal({
   comments,
 }: CreateIssueModalProps) {
   const { locale, copy } = useSiteLocale();
+  const { isLightTheme } = useThemeMode();
+  const chrome = getFeedbackChrome(isLightTheme);
   const f = copy.feedback;
   const projectsData = getProjectsData(locale);
   const [assigneeFilter, setAssigneeFilter] = useState('');
@@ -2466,16 +2470,16 @@ function CreateIssueModal({
                     sx={{
                       fontSize: '32px',
                       fontWeight: 400,
-                      color: '#e6edf3',
+                      color: chrome.text,
                       display: 'flex',
                       alignItems: 'center',
                       gap: '8px',
                     }}
                   >
                     <span className="font-semibold">{f.createIssue}</span>
-                    <span className="font-light text-[#7d8590]">{f.draft}</span>
+                    <span className="font-light" style={{ color: chrome.muted }}>{f.draft}</span>
                   </Heading>
-                  <Text sx={{ mt: 2, color: '#7d8590', fontSize: '14px', display: 'block' }}>
+                  <Text sx={{ mt: 2, color: chrome.muted, fontSize: '14px', display: 'block' }}>
                     {f.createIssueHint}
                   </Text>
                 </div>
@@ -2490,12 +2494,15 @@ function CreateIssueModal({
                   }}
                   onClick={(e) => e.stopPropagation()}
                   sx={{
-                    color: '#7d8590',
+                    color: chrome.muted,
                     width: 40,
                     height: 40,
                     borderRadius: '9999px',
-                    backgroundColor: 'rgba(255,255,255,0.02)',
-                    '&:hover': { color: '#c9d1d9', backgroundColor: 'rgba(255,255,255,0.08)' }
+                    backgroundColor: isLightTheme ? 'rgba(15,23,42,0.04)' : 'rgba(255,255,255,0.02)',
+                    '&:hover': {
+                      color: chrome.text,
+                      backgroundColor: isLightTheme ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.08)',
+                    },
                   }}
                 />
               </div>
@@ -2516,14 +2523,14 @@ function CreateIssueModal({
                         sx={{
                           fontSize: '24px',
                           fontWeight: 600,
-                          backgroundColor: '#010409',
-                          borderColor: '#30363d',
-                          color: '#e6edf3',
+                          backgroundColor: isLightTheme ? '#ffffff' : '#010409',
+                          borderColor: chrome.border,
+                          color: chrome.text,
                           padding: '8px 12px',
                           '&:focus-within': {
                             borderColor: '#1f6feb',
-                            boxShadow: '0 0 0 3px rgba(31, 111, 235, 0.3)'
-                          }
+                            boxShadow: '0 0 0 3px rgba(31, 111, 235, 0.3)',
+                          },
                         }}
                       />
 

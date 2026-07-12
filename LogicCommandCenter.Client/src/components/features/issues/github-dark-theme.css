@@ -227,6 +227,14 @@ html[data-theme='dark'] {
   background: rgba(31, 35, 40, 0.28);
 }
 
+[data-feedback-theme='light'] .feedback-search-input input,
+[data-feedback-theme='light'] .feedback-search-input textarea,
+[data-feedback-theme='light'] .feedback-search-input [data-component='TextInput'] {
+  color: #1f2328 !important;
+  -webkit-text-fill-color: #1f2328 !important;
+  background-color: #f6f8fa !important;
+}
+
 [data-feedback-theme='light'] .feedback-filter-trigger,
 [data-feedback-theme='light'] .feedback-sign-in-btn {
   color: #424a53 !important;
