@@ -279,9 +279,10 @@ export default function App() {
           locale={locale}
           themePreference={themePreference}
           resolvedTheme={themeMode}
+          isAssistantOpen={isAssistantOpen}
           onLocaleChange={applyLocale}
           onThemeCycle={cycleThemePreference}
-          onAssistantOpen={() => setIsAssistantOpen(true)}
+          onAssistantToggle={() => setIsAssistantOpen((open) => !open)}
           labels={copy.controls}
         />
 

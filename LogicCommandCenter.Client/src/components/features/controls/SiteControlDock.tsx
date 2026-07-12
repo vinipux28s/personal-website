@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { Globe, MessageCircle, Monitor, Moon, SlidersHorizontal, Sun, X } from 'lucide-react';
 import { getNextLocale, type SiteLocale } from '../../../i18n/site-copy';
 import type { ResolvedThemeMode, ThemePreference } from '../../../lib/theme-preference';
@@ -8,9 +8,10 @@ interface SiteControlDockProps {
   locale: SiteLocale;
   themePreference: ThemePreference;
   resolvedTheme: ResolvedThemeMode;
+  isAssistantOpen: boolean;
   onLocaleChange: (locale: SiteLocale) => void;
   onThemeCycle: () => void;
-  onAssistantOpen: () => void;
+  onAssistantToggle: () => void;
   labels: {
     open: string;
     collapse: string;
@@ -24,25 +25,25 @@ interface SiteControlDockProps {
 }
 
 const baseButtonClass =
-  'flex h-10 w-10 items-center justify-center rounded-xl border transition duration-200 sm:h-11 sm:w-11';
+  'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition duration-200 sm:h-11 sm:w-11';
 
-const dockMotion = {
-  initial: { opacity: 0, scaleX: 0.35, x: 18 },
-  animate: { opacity: 1, scaleX: 1, x: 0 },
-  exit: { opacity: 0, scaleX: 0.35, x: 18 },
-  transition: { duration: 0.38, ease: [0.22, 1, 0.36, 1] as const },
-};
+const panelTransition = { duration: 0.24, ease: [0.2, 0.9, 0.25, 1] as const };
+const spinTransition = { duration: 0.24, ease: 'linear' as const };
 
 export function SiteControlDock({
   locale,
   themePreference,
   resolvedTheme,
+  isAssistantOpen,
   onLocaleChange,
   onThemeCycle,
-  onAssistantOpen,
+  onAssistantToggle,
   labels,
 }: SiteControlDockProps) {
   const [isExpanded, setIsExpanded] = React.useState(false);
+  const [triggerSpin, setTriggerSpin] = React.useState(0);
+  const [panelWidth, setPanelWidth] = React.useState(0);
+  const panelContentRef = React.useRef<HTMLDivElement>(null);
   const isLightTheme = resolvedTheme === 'light';
 
   const panelClass = isLightTheme
@@ -76,85 +77,83 @@ export function SiteControlDock({
 
   const ThemeIcon = themePreference === 'system' ? Monitor : themePreference === 'light' ? Sun : Moon;
 
-  const toggleExpanded = () => {
-    setIsExpanded((current) => !current);
-  };
+  React.useLayoutEffect(() => {
+    if (!panelContentRef.current) {
+      return;
+    }
 
-  const handleAssistantOpen = () => {
-    onAssistantOpen();
-    setIsExpanded(false);
+    setPanelWidth(panelContentRef.current.scrollWidth);
+  }, [locale, themePreference, resolvedTheme, isAssistantOpen]);
+
+  const toggleExpanded = () => {
+    setIsExpanded((current) => {
+      const next = !current;
+      setTriggerSpin((spin) => spin + (next ? 360 : -360));
+      return next;
+    });
   };
 
   const handleLocaleToggle = () => {
     onLocaleChange(getNextLocale(locale));
   };
 
-  const bottomOffsetClass = 'bottom-4 sm:bottom-5';
-
   return (
-    <div className={`pointer-events-none fixed right-4 z-[60] flex items-end justify-end sm:right-5 ${bottomOffsetClass}`}>
-      <div className="pointer-events-auto flex items-center justify-end gap-2">
-        <AnimatePresence initial={false} mode="popLayout">
-          {isExpanded && (
-            <motion.div
-              key="dock-panel"
-              {...dockMotion}
-              className={`flex origin-right items-center gap-1.5 rounded-2xl border p-2 backdrop-blur-xl sm:gap-2 ${panelClass}`}
+    <div className="pointer-events-none fixed bottom-4 right-4 z-40 flex items-end justify-end sm:bottom-5 sm:right-5">
+      <div className="pointer-events-auto flex h-11 items-center justify-end gap-2 sm:h-12">
+        <motion.div
+          initial={false}
+          animate={{ width: isExpanded ? panelWidth : 0 }}
+          transition={panelTransition}
+          className={`h-11 overflow-hidden sm:h-12 ${isExpanded ? 'pointer-events-auto' : 'pointer-events-none'}`}
+          aria-hidden={!isExpanded}
+        >
+          <div
+            ref={panelContentRef}
+            className={`flex h-full w-max items-center gap-1.5 rounded-2xl border p-2 backdrop-blur-xl sm:gap-2 ${panelClass}`}
+          >
+            <button
+              type="button"
+              onClick={onThemeCycle}
+              className={`${baseButtonClass} ${activeThemeClass}`}
+              aria-label={themeAriaLabel}
             >
-              <button
-                type="button"
-                onClick={onThemeCycle}
-                className={`${baseButtonClass} ${activeThemeClass}`}
-                aria-label={themeAriaLabel}
-              >
-                <ThemeIcon className="h-4 w-4" />
-              </button>
+              <ThemeIcon className="h-4 w-4" />
+            </button>
 
-              <div className={`h-6 w-px ${dividerClass}`} aria-hidden="true" />
+            <div className={`h-6 w-px shrink-0 ${dividerClass}`} aria-hidden="true" />
 
-              <button
-                type="button"
-                onClick={handleLocaleToggle}
-                className={`${baseButtonClass} ${idleButtonClass}`}
-                aria-label={labels.language}
-              >
-                <div className="flex flex-col items-center leading-none">
-                  <Globe className="h-4 w-4" />
-                  <span className="mt-0.5 text-[8px] font-semibold uppercase tracking-[0.18em]">{locale}</span>
-                </div>
-              </button>
+            <button
+              type="button"
+              onClick={handleLocaleToggle}
+              className={`${baseButtonClass} ${idleButtonClass}`}
+              aria-label={labels.language}
+            >
+              <div className="flex flex-col items-center leading-none">
+                <Globe className="h-4 w-4" />
+                <span className="mt-0.5 text-[8px] font-semibold uppercase tracking-[0.18em]">{locale}</span>
+              </div>
+            </button>
 
-              <div className={`h-6 w-px ${dividerClass}`} aria-hidden="true" />
+            <div className={`h-6 w-px shrink-0 ${dividerClass}`} aria-hidden="true" />
 
-              <button
-                type="button"
-                onClick={handleAssistantOpen}
-                className={`${baseButtonClass} ${accentButtonClass}`}
-                aria-label={labels.assistant}
-              >
-                <MessageCircle className="h-4 w-4" />
-              </button>
-
-              <div className={`h-6 w-px ${dividerClass}`} aria-hidden="true" />
-
-              <button
-                type="button"
-                onClick={toggleExpanded}
-                className={`${baseButtonClass} ${idleButtonClass}`}
-                aria-label={labels.collapse}
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            <button
+              type="button"
+              onClick={onAssistantToggle}
+              className={`${baseButtonClass} ${isAssistantOpen ? activeThemeClass : accentButtonClass}`}
+              aria-label={labels.assistant}
+              aria-pressed={isAssistantOpen}
+            >
+              <MessageCircle className="h-4 w-4" />
+            </button>
+          </div>
+        </motion.div>
 
         <motion.button
           type="button"
           onClick={toggleExpanded}
-          animate={{ rotate: isExpanded ? 180 : 0 }}
-          transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
-          className={`flex h-11 w-11 items-center justify-center rounded-2xl border backdrop-blur-xl transition hover:-translate-y-0.5 sm:h-12 sm:w-12 ${triggerClass}`}
+          animate={{ rotate: triggerSpin }}
+          transition={spinTransition}
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border backdrop-blur-xl transition hover:-translate-y-0.5 sm:h-12 sm:w-12 ${triggerClass}`}
           aria-label={isExpanded ? labels.collapse : labels.open}
           aria-expanded={isExpanded}
         >
