@@ -287,15 +287,15 @@ export default function App() {
         />
 
         {/* Section TOC */}
-        <div className="pointer-events-none fixed right-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:right-6">
+        <div className="pointer-events-none fixed left-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:left-6">
           <motion.nav
-            initial={{ opacity: 0, x: 24 }}
+            initial={{ opacity: 0, x: -24 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5, delay: 0.35 }}
             aria-label={copy.aria.sectionNavigation}
             className="pointer-events-auto group/toc"
           >
-            <div className="flex flex-col items-end gap-3">
+            <div className="flex flex-col items-start gap-3">
               {tocSections.map((section) => {
                 const isActive = activeSection === section.id;
 
@@ -306,21 +306,8 @@ export default function App() {
                     onClick={() => scrollToSection(section.id)}
                     aria-current={isActive ? 'true' : undefined}
                     aria-label={copy.nav[section.id]}
-                    className="group/item relative flex items-center justify-end gap-2 bg-transparent pr-1 text-right"
+                    className="group/item relative flex items-center justify-start gap-2 bg-transparent pl-1 text-left"
                   >
-                    <span
-                      className={`overflow-hidden whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.28em] transition-all duration-300 ${
-                        isActive
-                          ? headingTextClass
-                          : isLightTheme
-                            ? 'text-slate-400 group-hover/item:text-slate-600'
-                            : 'text-white/40 group-hover/item:text-white/70'
-                      } ${
-                        'max-w-0 translate-x-2 opacity-0 group-hover/toc:max-w-32 group-hover/toc:translate-x-0 group-hover/toc:opacity-100'
-                      }`}
-                    >
-                      {copy.nav[section.id]}
-                    </span>
                     <span
                       className={`block rounded-full transition-all duration-300 ${
                         isActive
@@ -330,6 +317,19 @@ export default function App() {
                             : 'h-2 w-2 bg-white/35 group-hover/item:bg-white/55'
                       }`}
                     />
+                    <span
+                      className={`overflow-hidden whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.28em] transition-all duration-300 ${
+                        isActive
+                          ? headingTextClass
+                          : isLightTheme
+                            ? 'text-slate-400 group-hover/item:text-slate-600'
+                            : 'text-white/40 group-hover/item:text-white/70'
+                      } ${
+                        'max-w-0 -translate-x-2 opacity-0 group-hover/toc:max-w-32 group-hover/toc:translate-x-0 group-hover/toc:opacity-100'
+                      }`}
+                    >
+                      {copy.nav[section.id]}
+                    </span>
                   </button>
                 );
               })}

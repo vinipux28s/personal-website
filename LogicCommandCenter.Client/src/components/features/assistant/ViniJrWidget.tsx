@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Activity, Award, Calendar, Download, Hourglass, Languages, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Send, Sun, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -58,6 +59,8 @@ const formatActionLabel = (label: string) => {
   return label.replace(/^[^\p{L}\p{N}]+/u, '');
 };
 
+const chatSpring = { type: 'spring' as const, stiffness: 520, damping: 38, mass: 0.75 };
+
 interface ViniJrWidgetProps {
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
@@ -72,7 +75,6 @@ export function ViniJrWidget({
   themeMode = 'dark',
 }: ViniJrWidgetProps) {
   const { copy, getCvHref } = useSiteLocale();
-  const [hasEntered, setHasEntered] = useState(false);
   const [uncontrolledIsOpen, setUncontrolledIsOpen] = useState(false);
   const [messages, setMessages] = useState<AssistantMessage[]>(() => [createInitialMessage(copy.assistant.welcome)]);
   const [inputValue, setInputValue] = useState('');
@@ -138,14 +140,6 @@ export function ViniJrWidget({
 
     return copy.assistant.ready;
   }, [copy.assistant, phase]);
-
-  useEffect(() => {
-    const frameId = window.requestAnimationFrame(() => {
-      setHasEntered(true);
-    });
-
-    return () => window.cancelAnimationFrame(frameId);
-  }, []);
 
   useEffect(() => {
     scrollContainerRef.current?.scrollTo({
@@ -307,43 +301,21 @@ export function ViniJrWidget({
     }
   };
 
-  if (!isOpen) {
-    if (!showLauncher) {
-      return null;
-    }
-
-    return (
-      <div
-        className={`pointer-events-none fixed bottom-20 right-4 z-40 transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:bottom-[5.5rem] sm:right-5 ${
-          hasEntered ? 'translate-x-0 opacity-100' : 'translate-x-20 opacity-0'
-        }`}
-      >
-        <button
-          type="button"
-          onClick={() => setWidgetOpen(true)}
-          className={`pointer-events-auto flex h-11 w-11 items-center justify-center rounded-2xl border backdrop-blur-xl transition hover:-translate-y-0.5 sm:h-12 sm:w-12 ${
-            isLightTheme
-              ? 'border-slate-200/80 bg-white/90 text-[#0070f3] shadow-[0_18px_54px_rgba(15,23,42,0.12)]'
-              : 'border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] text-[#66b3ff] shadow-[0_18px_54px_rgba(0,0,0,0.45)]'
-          }`}
-          aria-label={copy.assistant.open}
-        >
-          <MessageCircle className="h-4 w-4" />
-        </button>
-      </div>
-    );
+  if (!isOpen && !showLauncher) {
+    return null;
   }
 
-  return (
-    <div
-      className={`pointer-events-none fixed bottom-20 right-4 z-40 transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] sm:bottom-[5.5rem] sm:right-5 ${
-        hasEntered ? 'translate-x-0 opacity-100' : 'translate-x-20 opacity-0'
-      }`}
+  const chatPanel = (
+    <motion.section
+      key="assistant-chat"
+      initial={{ opacity: 0, scale: 0.72, y: 28 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.72, y: 28 }}
+      transition={chatSpring}
+      style={{ transformOrigin: '100% 100%' }}
+      className={`pointer-events-auto ml-auto flex max-h-[min(500px,calc(100svh-8rem))] min-h-[360px] w-[min(calc(100vw-2rem),372px)] flex-col overflow-hidden rounded-2xl border backdrop-blur-xl sm:w-[388px] ${panelClass}`}
+      aria-label="Vini jr. assistant chat"
     >
-      <section
-        className={`pointer-events-auto ml-auto flex max-h-[min(500px,calc(100svh-8rem))] min-h-[360px] w-[min(calc(100vw-2rem),372px)] flex-col overflow-hidden rounded-2xl border backdrop-blur-xl sm:w-[388px] ${panelClass}`}
-        aria-label="Vini jr. assistant chat"
-      >
         {!isLightTheme && (
           <div className="pointer-events-none absolute -top-16 -right-16 h-32 w-32 rounded-full bg-[#0070f3]/15 blur-3xl" aria-hidden="true" />
         )}
@@ -505,7 +477,35 @@ export function ViniJrWidget({
             </button>
           </div>
         </form>
-      </section>
+    </motion.section>
+  );
+
+  return (
+    <div className="pointer-events-none fixed bottom-20 right-4 z-40 sm:bottom-[5.5rem] sm:right-5">
+      <AnimatePresence mode="wait">
+        {isOpen ? (
+          chatPanel
+        ) : showLauncher ? (
+          <motion.button
+            key="assistant-launcher"
+            type="button"
+            initial={{ opacity: 0, scale: 0.72, y: 28 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.72, y: 28 }}
+            transition={chatSpring}
+            style={{ transformOrigin: '100% 100%' }}
+            onClick={() => setWidgetOpen(true)}
+            className={`pointer-events-auto ml-auto flex h-11 w-11 items-center justify-center rounded-2xl border backdrop-blur-xl transition hover:-translate-y-0.5 sm:h-12 sm:w-12 ${
+              isLightTheme
+                ? 'border-slate-200/80 bg-white/90 text-[#0070f3] shadow-[0_18px_54px_rgba(15,23,42,0.12)]'
+                : 'border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] text-[#66b3ff] shadow-[0_18px_54px_rgba(0,0,0,0.45)]'
+            }`}
+            aria-label={copy.assistant.open}
+          >
+            <MessageCircle className="h-4 w-4" />
+          </motion.button>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
