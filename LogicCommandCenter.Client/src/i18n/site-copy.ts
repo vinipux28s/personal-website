@@ -19,6 +19,13 @@ type SiteCopy = {
     projects: string;
     achievements: string;
     contact: string;
+    descriptions: {
+      about: string;
+      background: string;
+      projects: string;
+      achievements: string;
+      contact: string;
+    };
   };
   hero: {
     title: string;
@@ -71,6 +78,13 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       projects: 'Projects',
       achievements: 'Vault',
       contact: 'Contact',
+      descriptions: {
+        about: 'Intro, availability, and tech stack at a glance.',
+        background: 'Work history, education, and career timeline.',
+        projects: 'Featured builds, demos, and shipped products.',
+        achievements: 'Competitions, certifications, and milestones.',
+        contact: 'Reach out, leave feedback, or schedule a meeting.',
+      },
     },
     hero: {
       title: "Hey, I'm Oleksandr",
@@ -121,6 +135,13 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       projects: 'Проекти',
       achievements: 'Постижения',
       contact: 'Контакт',
+      descriptions: {
+        about: 'Въведение, наличност и технологии на един поглед.',
+        background: 'Трудов опит, образование и кариерен път.',
+        projects: 'Избрани проекти, демота и реални продукти.',
+        achievements: 'Състезания, сертификати и постижения.',
+        contact: 'Свържи се, остави обратна връзка или запази среща.',
+      },
     },
     hero: {
       title: 'Здравей, аз съм Олександр',
@@ -171,6 +192,13 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       projects: 'Projekte',
       achievements: 'Auszeichnungen',
       contact: 'Kontakt',
+      descriptions: {
+        about: 'Intro, Verfügbarkeit und Tech-Stack auf einen Blick.',
+        background: 'Berufserfahrung, Ausbildung und Karriereverlauf.',
+        projects: 'Ausgewählte Projekte, Demos und ausgelieferte Produkte.',
+        achievements: 'Wettbewerbe, Zertifikate und Meilensteine.',
+        contact: 'Kontakt aufnehmen, Feedback hinterlassen oder Meeting planen.',
+      },
     },
     hero: {
       title: 'Hallo, ich bin Oleksandr',
@@ -221,6 +249,13 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       projects: 'Проєкти',
       achievements: 'Досягнення',
       contact: 'Контакт',
+      descriptions: {
+        about: 'Вступ, доступність і технології одним поглядом.',
+        background: 'Досвід роботи, освіта та карʼєрний шлях.',
+        projects: 'Вибрані проєкти, демо та реальні продукти.',
+        achievements: 'Змагання, сертифікати та досягнення.',
+        contact: 'Звʼязатися, залишити відгук або запланувати зустріч.',
+      },
     },
     hero: {
       title: 'Привіт, я Олександр',
@@ -271,6 +306,13 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       projects: 'Проекты',
       achievements: 'Достижения',
       contact: 'Контакт',
+      descriptions: {
+        about: 'Введение, доступность и стек технологий с первого взгляда.',
+        background: 'Опыт работы, образование и карьерный путь.',
+        projects: 'Избранные проекты, демо и реальные продукты.',
+        achievements: 'Соревнования, сертификаты и достижения.',
+        contact: 'Связаться, оставить отзыв или запланировать встречу.',
+      },
     },
     hero: {
       title: 'Привет, я Олександр',
