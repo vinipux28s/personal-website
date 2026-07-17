@@ -105,7 +105,7 @@ export function SectionToc({
     [confirmSelection],
   );
 
-  const handleMouseLeave = useCallback(() => {
+  const handleClose = useCallback(() => {
     setIsOpen(false);
     setChosenIndex(activeIndex);
   }, [activeIndex]);
@@ -117,10 +117,9 @@ export function SectionToc({
         return;
       }
 
-      setIsOpen(false);
-      setChosenIndex(activeIndex);
+      handleClose();
     },
-    [activeIndex],
+    [handleClose],
   );
 
   return (
@@ -130,8 +129,8 @@ export function SectionToc({
         data-section-toc
         tabIndex={0}
         onKeyDown={handleNavKeyDown}
-        onMouseEnter={() => setIsOpen(true)}
-        onMouseLeave={handleMouseLeave}
+        onPointerEnter={() => setIsOpen(true)}
+        onPointerLeave={handleClose}
         onFocus={() => setIsOpen(true)}
         onBlur={handleBlur}
         initial={{ opacity: 0, x: -24 }}
@@ -139,13 +138,13 @@ export function SectionToc({
         transition={{ duration: 0.5, delay: 0.35 }}
         aria-label={ariaLabel}
         aria-activedescendant={`section-toc-${tocSections[chosenIndex]?.id ?? 'about'}`}
-        className={`group/toc pointer-events-auto rounded-xl outline-none ${focusRingClass}`}
+        className={`pointer-events-auto outline-none ${focusRingClass} ${isOpen ? 'min-w-[210px]' : 'w-auto'}`}
       >
-        <div className="flex flex-col items-start gap-1" role="list">
+        <div className="flex flex-col items-start gap-2 py-1" role="list">
           {tocSections.map((section, index) => {
             const isActive = activeSection === section.id;
             const isChosen = chosenIndex === index;
-            const isExpanded = isOpen && (isActive || isChosen);
+            const showDetails = isOpen && (isActive || isChosen);
             const label = labels[section.id];
             const description = labels.descriptions[section.id];
 
@@ -156,18 +155,20 @@ export function SectionToc({
                 type="button"
                 role="listitem"
                 tabIndex={-1}
-                onMouseEnter={() => setChosenIndex(index)}
+                onPointerEnter={() => setChosenIndex(index)}
                 onClick={() => confirmSelection(index)}
                 aria-current={isActive ? 'true' : undefined}
                 aria-selected={isChosen ? true : undefined}
                 aria-label={label}
-                className={`w-full max-w-[220px] rounded-xl border border-transparent px-2 py-1.5 text-left transition-all duration-300 ${
-                  isExpanded ? cardSurfaceClass : 'bg-transparent'
+                className={`text-left transition-all duration-300 ${
+                  isOpen
+                    ? `w-full max-w-[210px] rounded-xl border px-2.5 py-1.5 ${showDetails ? cardSurfaceClass : 'border-transparent bg-transparent'}`
+                    : 'flex h-3 w-3 items-center justify-center border-0 bg-transparent p-0'
                 }`}
               >
                 <span
                   className={`flex items-center gap-2.5 transition-transform duration-300 ${
-                    isExpanded ? '-translate-y-0.5' : ''
+                    showDetails ? '-translate-y-0.5' : ''
                   }`}
                 >
                   <span
@@ -179,32 +180,26 @@ export function SectionToc({
                           : `h-2 w-2 bg-white/35 ${isOpen ? 'group-hover/toc:bg-white/55' : ''}`
                     }`}
                   />
-                  <span
-                    className={`overflow-hidden whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.28em] transition-all duration-300 ${
-                      isActive
-                        ? headingTextClass
-                        : isLightTheme
-                          ? 'text-slate-400 group-hover/toc:text-slate-600'
-                          : 'text-white/40 group-hover/toc:text-white/70'
-                    } ${
-                      isOpen
-                        ? 'max-w-[180px] translate-x-0 opacity-100'
-                        : 'max-w-0 -translate-x-2 opacity-0'
-                    }`}
-                  >
-                    {label}
-                  </span>
+                  {isOpen ? (
+                    <span
+                      className={`whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.28em] ${
+                        isActive
+                          ? headingTextClass
+                          : isLightTheme
+                            ? 'text-slate-500'
+                            : 'text-white/50'
+                      } ${isChosen ? (isLightTheme ? 'text-slate-800' : 'text-white/85') : ''}`}
+                    >
+                      {label}
+                    </span>
+                  ) : null}
                 </span>
 
-                <span
-                  className={`block overflow-hidden pl-[18px] text-[10px] leading-none transition-all duration-300 ${mutedTextClass} ${
-                    isExpanded
-                      ? 'mt-px max-h-10 translate-y-0 opacity-100'
-                      : 'mt-0 max-h-0 -translate-y-0.5 opacity-0'
-                  }`}
-                >
-                  {description}
-                </span>
+                {showDetails ? (
+                  <span className={`mt-0 block pl-[18px] text-[10px] leading-none ${mutedTextClass}`}>
+                    {description}
+                  </span>
+                ) : null}
               </button>
             );
           })}
