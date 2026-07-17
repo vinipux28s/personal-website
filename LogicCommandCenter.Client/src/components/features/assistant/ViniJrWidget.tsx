@@ -6,7 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
 import type { AssistantMessage, AssistantPhase, AssistantUiAction } from '../../../types/assistant';
-import { parseAssistantContent } from './assistant-actions';
+import { parseAssistantContent, filterAssistantActions } from './assistant-actions';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import type { ResolvedThemeMode } from '../../../lib/theme-preference';
 
@@ -24,6 +24,16 @@ const createMessageId = () => {
   }
 
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+};
+
+const getPreviousUserMessage = (messages: AssistantMessage[], assistantIndex: number): string => {
+  for (let index = assistantIndex - 1; index >= 0; index -= 1) {
+    if (messages[index]?.role === 'user') {
+      return messages[index].content;
+    }
+  }
+
+  return '';
 };
 
 const getActionIcon = (action: AssistantUiAction) => {
@@ -76,7 +86,7 @@ export function ViniJrWidget({
   showLauncher = true,
   themeMode = 'dark',
 }: ViniJrWidgetProps) {
-  const { copy, getCvHref } = useSiteLocale();
+  const { copy, getCvHref, locale } = useSiteLocale();
   const [uncontrolledIsOpen, setUncontrolledIsOpen] = useState(false);
   const [messages, setMessages] = useState<AssistantMessage[]>(() => [createInitialMessage(copy.assistant.welcome)]);
   const [inputValue, setInputValue] = useState('');
@@ -253,7 +263,7 @@ export function ViniJrWidget({
 
     try {
       for await (const streamEvent of streamAssistantResponse(
-        { message: messageText, conversationId },
+        { message: messageText, conversationId, layoutLocale: locale },
         { signal: abortController.signal },
       )) {
         if (streamEvent.type === 'token') {
@@ -368,9 +378,17 @@ export function ViniJrWidget({
             isLightTheme ? 'scrollbar-thumb-slate-300' : 'scrollbar-thumb-white/10'
           }`}
         >
-          {messages.map((message) => {
+          {messages.map((message, messageIndex) => {
             const isAssistant = message.role === 'assistant';
             const parsedMessage = isAssistant ? parseAssistantContent(message.content) : null;
+            const visibleActions =
+              parsedMessage && message.id !== 'assistant-welcome'
+                ? filterAssistantActions(
+                    getPreviousUserMessage(messages, messageIndex),
+                    locale,
+                    parsedMessage.actions,
+                  )
+                : parsedMessage?.actions ?? [];
 
             return (
               <div key={message.id} className={`flex ${isAssistant ? 'justify-start' : 'justify-end'}`}>
@@ -397,9 +415,9 @@ export function ViniJrWidget({
                       >
                         <ReactMarkdown remarkPlugins={[remarkGfm]}>{parsedMessage?.content ?? ''}</ReactMarkdown>
                       </div>
-                      {parsedMessage && parsedMessage.actions.length > 0 && (
+                      {visibleActions.length > 0 && (
                         <div className="mt-3 flex flex-col gap-2">
-                          {parsedMessage.actions.map((action) => {
+                          {visibleActions.map((action) => {
                             const Icon = getActionIcon(action);
                             const displayLabel = formatActionLabel(action.label);
                             const baseClass = `inline-flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition ${actionButtonClass}`;

@@ -209,7 +209,7 @@ public sealed class AssistantChatService : IAssistantChatService
             yield break;
         }
 
-        var messages = BuildPrompt(message, requestedLocale, documents);
+        var messages = BuildPrompt(message, requestedLocale, NormalizeLayoutLocale(request.LayoutLocale), documents);
         var yieldedAnyToken = false;
 
         await foreach (var token in _chatCompletion.StreamCompletionAsync(messages, cancellationToken))
@@ -232,6 +232,7 @@ public sealed class AssistantChatService : IAssistantChatService
     private IReadOnlyList<AssistantChatMessage> BuildPrompt(
         string userMessage,
         string? requestedLocale,
+        string layoutLocale,
         IReadOnlyList<AssistantContextDocument> documents)
     {
         var contextBuilder = new StringBuilder();
@@ -275,6 +276,12 @@ public sealed class AssistantChatService : IAssistantChatService
             UI ACTION TOKEN PROTOCOL: After your answer, append every relevant UI action token on the absolute final lines of your response. The frontend strips these tokens and renders them as buttons. Do not explain, modify, wrap, quote, escape, or place them inside markdown code fences.
             Token shape: [UI_ACTION: action_type, label="Button Display Text"]. Optional fields: target, category, locale, mode.
             Duplicate UI action tokens with the same action type and parameter payload are forbidden. Cluster all tokens together at the very end.
+            UI ACTION RELEVANCE RULE: Be strict and minimal. Append ONLY tokens the user explicitly requested or that directly follow from the exact question type. Never append speculative convenience buttons.
+            - Named portfolio project question (user names DotLink, Motion, HiveMind, etc.): append exactly scroll_to_project for that project, scroll_to_section target="projects", download_cv, and switch_language for the answer language ONLY when layout locale differs. Never append open_scheduler, open_metric_drawer, set_theme, open_contact_modal, or unrelated section tokens.
+            - Never append set_theme unless the user mentions brightness, dark mode, light mode, eye strain, dimming, or theme.
+            - Never append open_metric_drawer unless the user asks about live metrics, coding streaks, workouts, or current real-time activity.
+            - Never append open_scheduler unless the user asks to schedule, book, meet, interview, or call Oleksandr.
+            - switch_language locale must exactly match the language you wrote the answer in. Never append Bulgarian when answering in German.
             PORTFOLIO NAVIGATION RULE: Navigation buttons may only target (A) site sections from the table of contents or (B) explicit portfolio projects listed below. NEVER use scroll_to_project for employers, companies, internships, job titles, or roles. Examples of forbidden scroll_to_project targets: Technologica, Vectant, Backend Intern, Low-Level Systems Intern, Backend Services Intern.
             Site section tokens use scroll_to_section with target equal to the section id:
             - Profile, skills, bio, stack overview -> [UI_ACTION: scroll_to_section, target="about", label="👤 View Profile"]
@@ -295,14 +302,18 @@ public sealed class AssistantChatService : IAssistantChatService
             - Dark mode, brightness complaint, dimming, eye strain, or night reading -> [UI_ACTION: set_theme, mode="dark", label="🌙 Engage Dark Mode"]
             - Light mode, brighter view, or daytime reading -> [UI_ACTION: set_theme, mode="light", label="☀️ Engage Light Mode"]
             LANGUAGE RULE: Answer in the same language the user writes in. Infer Bulgarian, German, Ukrainian, or Russian from the user's message even when they ask natural questions such as "къде е работил той".
+            Current website layout locale: {{layoutLocale}}.
+            LAYOUT LANGUAGE MISMATCH RULE: Compare the user's message language with the current website layout locale.
+            - When layout locale is bg, de, uk, or ru and the user writes in English, finish with one short English sentence asking whether they want the full website layout switched to English, followed by [UI_ACTION: switch_language, locale="en", label="🌐 Switch Website Layout to English"].
+            - When layout locale is en and the user writes in Bulgarian, German, Ukrainian, or Russian, use the NON-ENGLISH LANGUAGE SWITCH RULE below.
+            - When layout locale and user message language already match, do not append switch_language unless the user explicitly asks to change site language.
             NON-ENGLISH LANGUAGE SWITCH RULE: Whenever your answer is in Bulgarian, German, Ukrainian, or Russian, finish with one short localized sentence asking whether the user wants the full website layout switched to that language, followed immediately by the matching switch_language token:
             - Bulgarian -> [UI_ACTION: switch_language, locale="bg", label="🌐 Switch Website Layout to Bulgarian"]
             - German -> [UI_ACTION: switch_language, locale="de", label="🌐 Switch Website Layout to German"]
             - Ukrainian -> [UI_ACTION: switch_language, locale="uk", label="🌐 Switch Website Layout to Ukrainian"]
             - Russian -> [UI_ACTION: switch_language, locale="ru", label="🌐 Switch Website Layout to Russian"]
             Explicit language or site translation commands should confirm briefly in the requested language and append only the requested switch_language token without the proactive suggestion sentence.
-            English answers do not need switch_language unless the user explicitly asks to change the site language.
-            Detected locale hint: {{(requestedLocale ?? "none")}}. When the hint is none, infer locale from the user's message yourself.
+            Detected message locale hint: {{(requestedLocale ?? "none")}}. When the hint is none, infer locale from the user's message yourself.
             If the context does not contain the answer, reply exactly: "I don't know based on the provided context."
             If the user asks for anything outside Oleksandr's professional work, reply exactly:
             "{{_options.GuardrailReply}}"
@@ -682,6 +693,15 @@ public sealed class AssistantChatService : IAssistantChatService
         return null;
     }
 
+    private static string NormalizeLayoutLocale(string? layoutLocale)
+    {
+        return layoutLocale switch
+        {
+            "bg" or "de" or "uk" or "ru" => layoutLocale,
+            _ => "en",
+        };
+    }
+
     private static LocaleRequest? ResolveLocaleRequest(string message)
     {
         var normalizedMessage = message.ToLowerInvariant();
@@ -726,7 +746,7 @@ public sealed class AssistantChatService : IAssistantChatService
             return new LocaleRequest("ru", false);
         }
 
-        if (ContainsAny(normalizedMessage, "was macht", "heller", "dunkel", "erzähl", "kannst du", "zu hell", "lesbarkeit"))
+        if (ContainsAny(normalizedMessage, "was macht", "heller", "dunkel", "erzähl", "erzahl", "kannst du", "zu hell", "lesbarkeit", "bitte", "projekt", "ezahlen", "erzahlen", "gern", " mehr ", " uber ", " über "))
         {
             return new LocaleRequest("de", false);
         }

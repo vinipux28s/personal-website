@@ -234,12 +234,16 @@ internal static class AssistantChatServiceVerification
             "Prompt should forbid project tokens for employers and job titles.");
         Assert(systemPrompt.Contains("switch_language", StringComparison.Ordinal),
             "Prompt should require the model to append language switch tokens.");
-        Assert(systemPrompt.Contains("NON-ENGLISH LANGUAGE SWITCH RULE", StringComparison.Ordinal),
-            "Prompt should define non-English language switch behavior.");
+        Assert(systemPrompt.Contains("LAYOUT LANGUAGE MISMATCH RULE", StringComparison.Ordinal),
+            "Prompt should define layout versus message language mismatch behavior.");
+        Assert(systemPrompt.Contains("Switch Website Layout to English", StringComparison.Ordinal),
+            "Prompt should offer an English layout switch when appropriate.");
         Assert(systemPrompt.Contains("къде е работил той", StringComparison.Ordinal),
             "Prompt should tell the model to infer locale from natural non-English questions.");
         Assert(systemPrompt.Contains("Duplicate UI action tokens", StringComparison.Ordinal),
             "Prompt should explicitly forbid duplicate UI action tokens.");
+        Assert(systemPrompt.Contains("UI ACTION RELEVANCE RULE", StringComparison.Ordinal),
+            "Prompt should require minimal, intent-matched UI action tokens.");
     }
 
     private static async Task PromptBuildsThirdPersonPerspectiveRuleAsync()
