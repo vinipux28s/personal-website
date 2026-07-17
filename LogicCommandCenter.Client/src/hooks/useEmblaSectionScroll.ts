@@ -8,7 +8,6 @@ const TOUCH_THRESHOLD_PX = 72;
 type Options = {
   emblaApi: EmblaCarouselType | undefined;
   scrollerRefs: RefObject<(HTMLDivElement | null)[]>;
-  onSectionNavigate?: (index: number) => void;
 };
 
 type TouchState = {
@@ -55,15 +54,7 @@ function hasNestedScrollableTarget(
   return false;
 }
 
-function isEditableTarget(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-
-  return Boolean(target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]'));
-}
-
-export function useEmblaSectionScroll({ emblaApi, scrollerRefs, onSectionNavigate }: Options) {
+export function useEmblaSectionScroll({ emblaApi, scrollerRefs }: Options) {
   useEffect(() => {
     if (!emblaApi) {
       return;
@@ -170,58 +161,8 @@ export function useEmblaSectionScroll({ emblaApi, scrollerRefs, onSectionNavigat
 
     scrollerRefs.current.forEach(registerScroller);
 
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || isEditableTarget(event.target)) {
-        return;
-      }
-
-      if (event.target instanceof HTMLElement && event.target.closest('[data-section-toc]')) {
-        return;
-      }
-
-      const selectedIndex = emblaApi.selectedScrollSnap();
-      const scroller = scrollerRefs.current[selectedIndex];
-      const sectionCount = emblaApi.scrollSnapList().length;
-
-      let targetIndex: number | null = null;
-
-      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        const tryingNext = event.key === 'ArrowDown';
-        if (scroller) {
-          const atTop = scroller.scrollTop <= EDGE_THRESHOLD_PX;
-          const atBottom =
-            scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= EDGE_THRESHOLD_PX;
-          const edgeReached = tryingNext ? atBottom : atTop;
-
-          if (!edgeReached) {
-            return;
-          }
-        }
-
-        targetIndex = tryingNext
-          ? Math.min(selectedIndex + 1, sectionCount - 1)
-          : Math.max(selectedIndex - 1, 0);
-      } else if (event.key === 'Home') {
-        targetIndex = 0;
-      } else if (event.key === 'End') {
-        targetIndex = sectionCount - 1;
-      } else {
-        return;
-      }
-
-      if (targetIndex === null || targetIndex === selectedIndex) {
-        return;
-      }
-
-      event.preventDefault();
-      onSectionNavigate?.(targetIndex);
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
       cleanupCallbacks.forEach((cleanup) => cleanup());
     };
-  }, [emblaApi, onSectionNavigate, scrollerRefs]);
+  }, [emblaApi, scrollerRefs]);
 }

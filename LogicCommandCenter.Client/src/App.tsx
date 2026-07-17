@@ -101,7 +101,6 @@ export default function App() {
   useEmblaSectionScroll({
     emblaApi,
     scrollerRefs: sectionScrollerRefs,
-    onSectionNavigate: scrollToSectionIndex,
   });
 
   useEffect(() => {
