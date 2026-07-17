@@ -138,7 +138,7 @@ export function SectionToc({
         transition={{ duration: 0.5, delay: 0.35 }}
         aria-label={ariaLabel}
         aria-activedescendant={`section-toc-${tocSections[chosenIndex]?.id ?? 'about'}`}
-        className={`pointer-events-auto outline-none ${focusRingClass} ${isOpen ? 'min-w-[210px]' : 'w-auto'}`}
+        className={`pointer-events-auto w-[210px] outline-none ${focusRingClass}`}
       >
         <div className="flex flex-col items-start gap-2 py-1" role="list">
           {tocSections.map((section, index) => {
@@ -160,14 +160,12 @@ export function SectionToc({
                 aria-current={isActive ? 'true' : undefined}
                 aria-selected={isChosen ? true : undefined}
                 aria-label={label}
-                className={`text-left transition-all duration-300 ${
-                  isOpen
-                    ? `w-full max-w-[210px] rounded-xl border px-2.5 py-1.5 ${showDetails ? cardSurfaceClass : 'border-transparent bg-transparent'}`
-                    : 'flex h-3 w-3 items-center justify-center border-0 bg-transparent p-0'
+                className={`w-full rounded-xl border px-2.5 py-1.5 text-left transition-colors duration-300 ${
+                  showDetails ? cardSurfaceClass : 'border-transparent bg-transparent'
                 }`}
               >
                 <span
-                  className={`flex items-center gap-2.5 transition-transform duration-300 ${
+                  className={`flex min-h-[14px] items-center gap-2.5 transition-transform duration-300 ${
                     showDetails ? '-translate-y-0.5' : ''
                   }`}
                 >
@@ -176,23 +174,24 @@ export function SectionToc({
                       isActive
                         ? 'h-2.5 w-2.5 bg-[#66b3ff] shadow-[0_0_0_4px_rgba(102,179,255,0.16)]'
                         : isLightTheme
-                          ? `h-2 w-2 bg-slate-300 ${isOpen ? 'group-hover/toc:bg-slate-400' : ''}`
-                          : `h-2 w-2 bg-white/35 ${isOpen ? 'group-hover/toc:bg-white/55' : ''}`
+                          ? 'h-2 w-2 bg-slate-300'
+                          : 'h-2 w-2 bg-white/35'
                     }`}
                   />
-                  {isOpen ? (
-                    <span
-                      className={`whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.28em] ${
-                        isActive
-                          ? headingTextClass
-                          : isLightTheme
-                            ? 'text-slate-500'
-                            : 'text-white/50'
-                      } ${isChosen ? (isLightTheme ? 'text-slate-800' : 'text-white/85') : ''}`}
-                    >
-                      {label}
-                    </span>
-                  ) : null}
+                  <span
+                    aria-hidden={!isOpen}
+                    className={`whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.28em] transition-opacity duration-200 ${
+                      isActive
+                        ? headingTextClass
+                        : isLightTheme
+                          ? 'text-slate-500'
+                          : 'text-white/50'
+                    } ${isChosen && isOpen ? (isLightTheme ? 'text-slate-800' : 'text-white/85') : ''} ${
+                      isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+                    }`}
+                  >
+                    {label}
+                  </span>
                 </span>
 
                 {showDetails ? (
