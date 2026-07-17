@@ -731,7 +731,7 @@ public sealed class AssistantChatService : IAssistantChatService
             return new LocaleRequest("de", true);
         }
 
-        if (ContainsAny(normalizedMessage, "какво", "работи ли", "сайтът", "тъмен", "светъл", "твърде", "ярко", "кажи", "може ли"))
+        if (ContainsAny(normalizedMessage, "какво", "работи ли", "сайтът", "тъмен", "светъл", "твърде", "ярко", "кажи", "може ли", "разкаж", "повече", "проект", "дотлинк", "моля"))
         {
             return new LocaleRequest("bg", false);
         }

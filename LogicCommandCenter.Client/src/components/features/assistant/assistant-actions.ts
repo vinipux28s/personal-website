@@ -26,13 +26,30 @@ const VALID_PROJECT_TARGET_KEYS = new Set([
 ]);
 
 const NAMED_PROJECTS = [
-  { target: 'DotLink', aliases: ['dotlink', 'dot link'] },
+  { target: 'DotLink', aliases: ['dotlink', 'dot link', 'дотлинк', 'дот линк'] },
   { target: 'Portfolio Website', aliases: ['portfolio website', 'logic command center', 'personal website'] },
-  { target: 'Synthi IDE / Vectant', aliases: ['synthi', 'synthi ide', 'vectant'] },
-  { target: 'Motion', aliases: ['motion'] },
+  { target: 'Synthi IDE / Vectant', aliases: ['synthi', 'synthi ide', 'vectant', 'синти'] },
+  { target: 'Motion', aliases: ['motion', 'моушън', 'моушн'] },
   { target: 'Atomity Frontend Challenge', aliases: ['atomity', 'atomity frontend challenge'] },
   { target: 'HiveMind: Connect. Conquer. Thrive.', aliases: ['hivemind', 'hive mind'] },
 ] as const;
+
+const BULGARIAN_LOCALE_MARKERS = [
+  'разкаж',
+  'повече',
+  'какво',
+  'кажи',
+  'моля',
+  'българ',
+  'работил',
+  'къде',
+  'искам',
+  'сайтът',
+  'тъмен',
+  'светъл',
+];
+
+const RUSSIAN_LOCALE_MARKERS = ['расскаж', 'больше', 'что', 'сейчас', 'работает', 'можете', 'карьер'];
 
 type SiteLocale = NonNullable<AssistantUiAction['locale']>;
 
@@ -113,11 +130,22 @@ export function inferMessageLocale(message: string): SiteLocale {
       return 'uk';
     }
 
+    const bulgarianScore = BULGARIAN_LOCALE_MARKERS.filter((term) => normalized.includes(term)).length;
+    const russianScore = RUSSIAN_LOCALE_MARKERS.filter((term) => normalized.includes(term)).length;
+
+    if (bulgarianScore > russianScore || /[ъщ]/i.test(message)) {
+      return 'bg';
+    }
+
+    if (russianScore > bulgarianScore || /[ыэё]/i.test(message)) {
+      return 'ru';
+    }
+
     if (/[ъюя]/i.test(message)) {
       return 'bg';
     }
 
-    return 'ru';
+    return 'bg';
   }
 
   if (
@@ -247,7 +275,29 @@ function hasAboutIntent(message: string): boolean {
 }
 
 function hasProjectsGeneralIntent(message: string): boolean {
-  return containsAny(message, ['projects', 'portfolio', 'showcase', 'projekte', 'projekt']);
+  return containsAny(message, ['projects', 'portfolio', 'showcase', 'projekte', 'projekt', 'проект', 'проекти']);
+}
+
+function buildProjectQuestionActions(
+  projectTarget: string,
+  messageLocale: SiteLocale,
+  layoutLocale: SiteLocale,
+): AssistantUiAction[] {
+  const actions: AssistantUiAction[] = [
+    { type: 'scroll_to_project', target: projectTarget, label: `🔍 Open ${projectTarget}` },
+    { type: 'scroll_to_section', target: 'projects', label: '🚀 Browse Projects' },
+    { type: 'download_cv', label: '📥 Download Verified CV (PDF)' },
+  ];
+
+  if (messageLocale !== layoutLocale) {
+    actions.push({
+      type: 'switch_language',
+      locale: messageLocale,
+      label: LANGUAGE_SWITCH_LABELS[messageLocale],
+    });
+  }
+
+  return actions;
 }
 
 function hasExplicitLanguageIntent(message: string): boolean {
@@ -383,23 +433,7 @@ export function filterAssistantActions(
     return normalized;
   }
 
-  return dedupeActions(
-    normalized.filter((action) => {
-      if (action.type === 'scroll_to_project') {
-        return normalizeProjectTarget(action.target ?? '') === normalizeProjectTarget(namedProject);
-      }
-
-      if (action.type === 'scroll_to_section') {
-        return action.target === 'projects';
-      }
-
-      if (action.type === 'download_cv' || action.type === 'switch_language') {
-        return true;
-      }
-
-      return false;
-    }),
-  );
+  return buildProjectQuestionActions(namedProject, messageLocale, layoutLocale);
 }
 
 function isAssistantUiActionType(type: string): type is AssistantUiActionType {
@@ -443,9 +477,9 @@ function isAssistantThemeMode(value: string): value is NonNullable<AssistantUiAc
   return value === 'light' || value === 'dark';
 }
 
-// ponytail: smoke check for DotLink German filter; upgrade path: vitest suite
+// ponytail: smoke checks for DotLink filters; upgrade path: vitest suite
 if (import.meta.env.DEV) {
-  const noisyActions = filterAssistantActions('ezahlen mir bitte mehr uber dotlink projekt', 'en', [
+  const germanActions = filterAssistantActions('ezahlen mir bitte mehr uber dotlink projekt', 'en', [
     { type: 'scroll_to_section', target: 'projects', label: '🚀 Browse Projects' },
     { type: 'scroll_to_project', target: 'DotLink', label: '🔍 Open DotLink' },
     { type: 'download_cv', label: '📥 Download Verified CV (PDF)' },
@@ -456,9 +490,22 @@ if (import.meta.env.DEV) {
   ]);
 
   console.assert(
-    noisyActions.length === 4 &&
-      noisyActions.some((action) => action.type === 'scroll_to_project') &&
-      noisyActions.some((action) => action.type === 'switch_language' && action.locale === 'de'),
+    germanActions.length === 4 &&
+      germanActions.some((action) => action.type === 'scroll_to_project') &&
+      germanActions.some((action) => action.type === 'switch_language' && action.locale === 'de'),
     'DotLink German action filter should keep only project, projects section, CV, and German layout switch.',
+  );
+
+  const bulgarianActions = filterAssistantActions('разкажи ми повече за проект дотлинк', 'en', [
+    { type: 'switch_language', locale: 'ru', label: '🌐 Switch Website Layout to Russian' },
+  ]);
+
+  console.assert(
+    bulgarianActions.length === 4 &&
+      bulgarianActions.some((action) => action.type === 'scroll_to_project' && action.target === 'DotLink') &&
+      bulgarianActions.some((action) => action.type === 'scroll_to_section' && action.target === 'projects') &&
+      bulgarianActions.some((action) => action.type === 'download_cv') &&
+      bulgarianActions.some((action) => action.type === 'switch_language' && action.locale === 'bg'),
+    'DotLink Bulgarian action filter should synthesize project, projects section, CV, and Bulgarian layout switch.',
   );
 }
