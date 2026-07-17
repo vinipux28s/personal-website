@@ -15,7 +15,7 @@ internal static class AssistantChatServiceVerification
         await DisabledAssistantReturnsServerErrorAsync();
         await EmptyInputReturnsGuardrailErrorAsync();
         await OffTopicInputReturnsGuardrailWithoutRetrievalAsync();
-        await MissingContextReturnsGuardrailWithoutGroqAsync();
+        await MissingContextStillCallsGroqAsync();
         GuardrailAllowsFeedbackSuggestions();
         await ContextBackedQuestionStreamsGroqTokensAsync();
         await ContextBackedQuestionBuildsStrictPromptAsync();
@@ -30,15 +30,11 @@ internal static class AssistantChatServiceVerification
         await WorkExperienceQuestionAlwaysAppendsBackgroundActionAsync();
         await ResumeQuestionAppendsDownloadAndBackgroundActionsAsync();
         await AchievementQuestionAlwaysAppendsVaultActionAsync();
-        await GuardrailAppendsContactActionAsync();
+        await GuardrailReturnsConfiguredReplyWithoutHardcodedActionsAsync();
         await RecruiterIntentAppendsCvAndSchedulerActionsAsync();
         await FeedbackIntentAppendsFeedbackActionAsync();
-        await FeedbackSuggestionWithNoContextRoutesToFeedbackAsync();
-        await LiveMetricsIntentReturnsMetricDrawerActionWithoutRetrievalAsync();
-        await ThemeIntentReturnsThemeActionWithoutRetrievalAsync();
-        await LocalizedThemeIntentReturnsLocaleAndThemeActionsAsync();
         await BulgarianLanguageIntentAppendsLocaleActionAsync();
-        await ExplicitLanguageIntentConfirmsWithoutProactiveSuggestionAsync();
+        await PromptIncludesLayoutLocaleFromRequestAsync();
 
         Console.WriteLine("Assistant backend verification passed.");
     }
@@ -91,19 +87,21 @@ internal static class AssistantChatServiceVerification
         Assert(chatCompletion.CallCount == 0, "Guardrailed input should not call Groq.");
     }
 
-    private static async Task MissingContextReturnsGuardrailWithoutGroqAsync()
+    private static async Task MissingContextStillCallsGroqAsync()
     {
         var vectorSearch = new FakeVectorSearchService([]);
-        var chatCompletion = new FakeChatCompletionService(["should not stream"]);
+        var chatCompletion = new FakeChatCompletionService(["I don't know based on the provided context."]);
         var service = CreateService(new FakeGuardrailService(false), vectorSearch, chatCompletion);
 
         var events = await CollectAsync(service.StreamResponseAsync(
             new AssistantChatRequest { Message = "What backend projects has Oleksandr built?" },
             CancellationToken.None));
 
-        AssertContainsGuardrail(events);
+        var text = CombinedTokenText(events);
+        Assert(text.Contains("I don't know based on the provided context.", StringComparison.Ordinal),
+            "Empty retrieval should still stream the model answer.");
         Assert(vectorSearch.CallCount == 1, "Professional input should query vector search.");
-        Assert(chatCompletion.CallCount == 0, "Missing retrieval context should not call Groq.");
+        Assert(chatCompletion.CallCount == 1, "Empty retrieval should still call Groq.");
     }
 
     private static void GuardrailAllowsFeedbackSuggestions()
@@ -240,6 +238,8 @@ internal static class AssistantChatServiceVerification
             "Prompt should offer an English layout switch when appropriate.");
         Assert(systemPrompt.Contains("къде е работил той", StringComparison.Ordinal),
             "Prompt should tell the model to infer locale from natural non-English questions.");
+        Assert(!systemPrompt.Contains("Detected message locale hint", StringComparison.Ordinal),
+            "Prompt should not include backend locale keyword hints.");
         Assert(systemPrompt.Contains("Duplicate UI action tokens", StringComparison.Ordinal),
             "Prompt should explicitly forbid duplicate UI action tokens.");
         Assert(systemPrompt.Contains("UI ACTION RELEVANCE RULE", StringComparison.Ordinal),
@@ -484,7 +484,7 @@ internal static class AssistantChatServiceVerification
             "Achievement answers should append the achievements section token.");
     }
 
-    private static async Task GuardrailAppendsContactActionAsync()
+    private static async Task GuardrailReturnsConfiguredReplyWithoutHardcodedActionsAsync()
     {
         var service = CreateService(
             new FakeGuardrailService(true),
@@ -496,8 +496,9 @@ internal static class AssistantChatServiceVerification
             CancellationToken.None));
 
         var text = CombinedTokenText(events);
-        Assert(text.Contains("[UI_ACTION: open_contact_modal, label=\"✉️ Open Direct Contact Form\"]", StringComparison.Ordinal),
-            "Guardrail fallback should append a contact hand-off action token.");
+        AssertContainsGuardrail(events);
+        Assert(!text.Contains("[UI_ACTION:", StringComparison.Ordinal),
+            "Guardrail responses should not append hardcoded UI action tokens.");
     }
 
     private static async Task RecruiterIntentAppendsCvAndSchedulerActionsAsync()
@@ -551,78 +552,32 @@ internal static class AssistantChatServiceVerification
             "Feedback or bug-report intent should append a feedback action token.");
     }
 
-    private static async Task FeedbackSuggestionWithNoContextRoutesToFeedbackAsync()
+    private static async Task PromptIncludesLayoutLocaleFromRequestAsync()
     {
-        var vectorSearch = new FakeVectorSearchService([]);
-        var chatCompletion = new FakeChatCompletionService(["should not stream"]);
+        var vectorSearch = new FakeVectorSearchService(
+        [
+            new AssistantContextDocument(
+                "DotLink uses CQRS, MediatR, Redis, Hangfire, SignalR, and PostgreSQL.",
+                "DotLink",
+                "project",
+                0.94)
+        ]);
+        var chatCompletion = new FakeChatCompletionService(["Bulgarian answer."]);
         var service = CreateService(new FakeGuardrailService(false), vectorSearch, chatCompletion);
 
-        var events = await CollectAsync(service.StreamResponseAsync(
-            new AssistantChatRequest { Message = "I would like to suggest an idea for your layout." },
+        await CollectAsync(service.StreamResponseAsync(
+            new AssistantChatRequest
+            {
+                Message = "разкажи ми повече за проект дотлинк",
+                LayoutLocale = "en",
+            },
             CancellationToken.None));
 
-        var text = CombinedTokenText(events);
-        Assert(!text.Contains(GuardrailReply, StringComparison.Ordinal),
-            "Feedback suggestions should not fall back to the generic guardrail refusal.");
-        Assert(text.Contains("[UI_ACTION: scroll_to_feedback", StringComparison.Ordinal)
-            && text.Contains("Go to Feedback Section", StringComparison.Ordinal),
-            "Feedback suggestions without retrieval context should still route to the feedback section.");
-        Assert(chatCompletion.CallCount == 0, "Feedback fallback routing should not call Groq when retrieval is empty.");
-    }
-
-    private static async Task LiveMetricsIntentReturnsMetricDrawerActionWithoutRetrievalAsync()
-    {
-        var vectorSearch = new FakeVectorSearchService([]);
-        var chatCompletion = new FakeChatCompletionService(["should not stream"]);
-        var service = CreateService(new FakeGuardrailService(false), vectorSearch, chatCompletion);
-
-        var events = await CollectAsync(service.StreamResponseAsync(
-            new AssistantChatRequest { Message = "What is Oleksandr working on right now and how does the website aggregate real-time metrics?" },
-            CancellationToken.None));
-
-        var text = CombinedTokenText(events);
-        Assert(text.Contains(".NET backend", StringComparison.Ordinal),
-            "Live metric answers should explain the backend metric aggregation.");
-        Assert(text.Contains("[UI_ACTION: open_metric_drawer, category=\"all\", label=\"📊 Inspect Live Dev Metrics\"]", StringComparison.Ordinal),
-            "Live metric answers should append the metric drawer action token with a category field.");
-        Assert(vectorSearch.CallCount == 0, "Live metric control answers should not require vector retrieval.");
-        Assert(chatCompletion.CallCount == 0, "Live metric control answers should not call Groq.");
-    }
-
-    private static async Task ThemeIntentReturnsThemeActionWithoutRetrievalAsync()
-    {
-        var vectorSearch = new FakeVectorSearchService([]);
-        var chatCompletion = new FakeChatCompletionService(["should not stream"]);
-        var service = CreateService(new FakeGuardrailService(false), vectorSearch, chatCompletion);
-
-        var events = await CollectAsync(service.StreamResponseAsync(
-            new AssistantChatRequest { Message = "This is too bright, switch to dark mode." },
-            CancellationToken.None));
-
-        var text = CombinedTokenText(events);
-        Assert(text.Contains("[UI_ACTION: set_theme, mode=\"dark\", label=\"🌙 Engage Dark Mode\"]", StringComparison.Ordinal),
-            "Dark mode requests should append the set_theme dark action token.");
-        Assert(vectorSearch.CallCount == 0, "Theme control answers should not require vector retrieval.");
-        Assert(chatCompletion.CallCount == 0, "Theme control answers should not call Groq.");
-    }
-
-    private static async Task LocalizedThemeIntentReturnsLocaleAndThemeActionsAsync()
-    {
-        var vectorSearch = new FakeVectorSearchService([]);
-        var chatCompletion = new FakeChatCompletionService(["should not stream"]);
-        var service = CreateService(new FakeGuardrailService(false), vectorSearch, chatCompletion);
-
-        var events = await CollectAsync(service.StreamResponseAsync(
-            new AssistantChatRequest { Message = "Твърде ярко е, включи тъмен режим." },
-            CancellationToken.None));
-
-        var text = CombinedTokenText(events);
-        Assert(text.Contains("[UI_ACTION: switch_language, locale=\"bg\", label=\"🌐 Switch Website Layout to Bulgarian\"]", StringComparison.Ordinal),
-            "Bulgarian theme requests should append the locale switch action token.");
-        Assert(text.Contains("[UI_ACTION: set_theme, mode=\"dark\", label=\"🌙 Engage Dark Mode\"]", StringComparison.Ordinal),
-            "Bulgarian dark mode requests should append the set_theme dark action token.");
-        Assert(vectorSearch.CallCount == 0, "Localized theme control answers should not require vector retrieval.");
-        Assert(chatCompletion.CallCount == 0, "Localized theme control answers should not call Groq.");
+        var systemPrompt = chatCompletion.LastMessages.Single(message => message.Role == "system").Content;
+        Assert(systemPrompt.Contains("Current website layout locale: en.", StringComparison.Ordinal),
+            "Prompt should include the layout locale supplied by the client.");
+        Assert(systemPrompt.Contains("разкажи ми повече за проект дотлинк", StringComparison.Ordinal),
+            "Prompt should include a Bulgarian project question example for the model.");
     }
 
     private static async Task BulgarianLanguageIntentAppendsLocaleActionAsync()
@@ -650,27 +605,6 @@ internal static class AssistantChatServiceVerification
             "Detected Bulgarian messages should include a proactive website layout language suggestion.");
         Assert(text.Contains("[UI_ACTION: switch_language, locale=\"bg\", label=\"🌐 Switch Website Layout to Bulgarian\"]", StringComparison.Ordinal),
             "Bulgarian messages should append the switch_language bg action token.");
-    }
-
-    private static async Task ExplicitLanguageIntentConfirmsWithoutProactiveSuggestionAsync()
-    {
-        var vectorSearch = new FakeVectorSearchService([]);
-        var chatCompletion = new FakeChatCompletionService(["should not stream"]);
-        var service = CreateService(new FakeGuardrailService(false), vectorSearch, chatCompletion);
-
-        var events = await CollectAsync(service.StreamResponseAsync(
-            new AssistantChatRequest { Message = "Switch the website layout to German." },
-            CancellationToken.None));
-
-        var text = CombinedTokenText(events);
-        Assert(text.Contains("Ich spreche weiter auf Deutsch", StringComparison.Ordinal),
-            "Explicit language commands should receive a polite confirmation in the requested language.");
-        Assert(!text.Contains("Möchtest du, dass ich auch", StringComparison.Ordinal),
-            "Explicit language commands should not use the proactive suggestion wording.");
-        Assert(text.Contains("[UI_ACTION: switch_language, locale=\"de\", label=\"🌐 Switch Website Layout to German\"]", StringComparison.Ordinal),
-            "Explicit language commands should append the requested switch_language token.");
-        Assert(vectorSearch.CallCount == 1, "Explicit language commands may check retrieval before falling back to the control response.");
-        Assert(chatCompletion.CallCount == 0, "Explicit language fallback should not call Groq when retrieval is empty.");
     }
 
     private static AssistantChatService CreateService(
