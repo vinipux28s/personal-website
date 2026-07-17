@@ -87,9 +87,21 @@ export default function App() {
     ? 'border-slate-200 bg-slate-950/[0.03] text-slate-800 hover:border-slate-300 hover:bg-slate-950/[0.06]'
     : 'border-white/10 bg-white/5 text-white hover:border-white/20 hover:bg-white/10';
 
+  const scrollToSectionIndex = useCallback((sectionIndex: number) => {
+    const section = tocSections[sectionIndex];
+    if (!section) {
+      return;
+    }
+
+    sectionScrollerRefs.current[sectionIndex]?.scrollTo({ top: 0, behavior: 'smooth' });
+    setActiveSection(section.id);
+    emblaApi?.scrollTo(sectionIndex);
+  }, [emblaApi]);
+
   useEmblaSectionScroll({
     emblaApi,
     scrollerRefs: sectionScrollerRefs,
+    onSectionNavigate: scrollToSectionIndex,
   });
 
   useEffect(() => {
@@ -120,10 +132,8 @@ export default function App() {
       return;
     }
 
-    sectionScrollerRefs.current[sectionIndex]?.scrollTo({ top: 0, behavior: 'smooth' });
-    setActiveSection(sectionId);
-    emblaApi?.scrollTo(sectionIndex);
-  }, [emblaApi]);
+    scrollToSectionIndex(sectionIndex);
+  }, [scrollToSectionIndex]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia('(prefers-color-scheme: light)');
