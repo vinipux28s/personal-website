@@ -4,6 +4,7 @@ public sealed class AssistantChatRequest
 {
     public string Message { get; set; } = string.Empty;
     public string? ConversationId { get; set; }
+    public string? LayoutLocale { get; set; }
 }
 
 public sealed class AssistantStreamToken

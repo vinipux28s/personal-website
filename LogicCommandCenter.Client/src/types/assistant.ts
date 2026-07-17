@@ -38,6 +38,7 @@ export interface AssistantUiAction {
 export interface AssistantChatRequest {
   message: string;
   conversationId?: string;
+  layoutLocale?: 'bg' | 'de' | 'uk' | 'ru' | 'en';
 }
 
 export type AssistantStreamErrorCode = 'rate_limited' | 'timeout' | 'guardrail' | 'server_error';
