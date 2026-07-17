@@ -43,6 +43,7 @@ export function SectionToc({
   const activeIndex = tocSections.findIndex((section) => section.id === activeSection);
   const [chosenIndex, setChosenIndex] = useState(activeIndex);
   const [isOpen, setIsOpen] = useState(false);
+  const [isPointerInside, setIsPointerInside] = useState(false);
 
   const headingTextClass = isLightTheme ? 'text-slate-950' : 'text-white';
   const mutedTextClass = isLightTheme ? 'text-slate-500' : 'text-white/45';
@@ -105,6 +106,16 @@ export function SectionToc({
     [confirmSelection],
   );
 
+  const handlePointerLeave = useCallback(() => {
+    setIsPointerInside(false);
+    if (navRef.current?.contains(document.activeElement)) {
+      return;
+    }
+
+    setIsOpen(false);
+    setChosenIndex(activeIndex);
+  }, [activeIndex]);
+
   const handleClose = useCallback(() => {
     setIsOpen(false);
     setChosenIndex(activeIndex);
@@ -129,8 +140,11 @@ export function SectionToc({
         data-section-toc
         tabIndex={0}
         onKeyDown={handleNavKeyDown}
-        onPointerEnter={() => setIsOpen(true)}
-        onPointerLeave={handleClose}
+        onPointerEnter={() => {
+          setIsPointerInside(true);
+          setIsOpen(true);
+        }}
+        onPointerLeave={handlePointerLeave}
         onFocus={() => setIsOpen(true)}
         onBlur={handleBlur}
         initial={{ opacity: 0, x: -24 }}
@@ -144,7 +158,9 @@ export function SectionToc({
           {tocSections.map((section, index) => {
             const isActive = activeSection === section.id;
             const isChosen = chosenIndex === index;
-            const showDetails = isOpen && (isActive || isChosen);
+            const showLabels = isOpen;
+            const showCard = isPointerInside && isOpen && (isActive || isChosen);
+            const showDescription = showCard;
             const label = labels[section.id];
             const description = labels.descriptions[section.id];
 
@@ -161,12 +177,12 @@ export function SectionToc({
                 aria-selected={isChosen ? true : undefined}
                 aria-label={label}
                 className={`w-full rounded-xl border px-2.5 py-1.5 text-left transition-colors duration-300 ${
-                  showDetails ? cardSurfaceClass : 'border-transparent bg-transparent'
+                  showCard ? cardSurfaceClass : 'border-transparent bg-transparent'
                 }`}
               >
                 <span
                   className={`flex min-h-[14px] items-center gap-2.5 transition-transform duration-300 ${
-                    showDetails ? '-translate-y-0.5' : ''
+                    showDescription ? '-translate-y-0.5' : ''
                   }`}
                 >
                   <span
@@ -179,22 +195,22 @@ export function SectionToc({
                     }`}
                   />
                   <span
-                    aria-hidden={!isOpen}
+                    aria-hidden={!showLabels}
                     className={`whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.28em] transition-opacity duration-200 ${
                       isActive
                         ? headingTextClass
                         : isLightTheme
                           ? 'text-slate-500'
                           : 'text-white/50'
-                    } ${isChosen && isOpen ? (isLightTheme ? 'text-slate-800' : 'text-white/85') : ''} ${
-                      isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+                    } ${isChosen && showLabels ? (isLightTheme ? 'text-slate-800' : 'text-white/85') : ''} ${
+                      showLabels ? 'opacity-100' : 'pointer-events-none opacity-0'
                     }`}
                   >
                     {label}
                   </span>
                 </span>
 
-                {showDetails ? (
+                {showDescription ? (
                   <span className={`mt-0 block pl-[18px] text-[10px] leading-none ${mutedTextClass}`}>
                     {description}
                   </span>
