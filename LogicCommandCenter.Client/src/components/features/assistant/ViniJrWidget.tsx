@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Activity, Award, Calendar, Download, Hourglass, Languages, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Send, Sun, X } from 'lucide-react';
+import { Activity, Award, Calendar, Download, Hourglass, Languages, Layers, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Send, Sun, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
@@ -28,6 +28,8 @@ const createMessageId = () => {
 
 const getActionIcon = (action: AssistantUiAction) => {
   switch (action.type) {
+    case 'scroll_to_section':
+      return Layers;
     case 'scroll_to_project':
       return Search;
     case 'scroll_to_background':

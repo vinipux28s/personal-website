@@ -13,6 +13,7 @@ export interface AssistantMessage {
 }
 
 export type AssistantUiActionType =
+  | 'scroll_to_section'
   | 'scroll_to_project'
   | 'scroll_to_background'
   | 'scroll_to_vault'

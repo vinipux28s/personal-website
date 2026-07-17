@@ -209,6 +209,14 @@ export default function App() {
         return;
       }
 
+      if (action.type === 'scroll_to_section' && action.target) {
+        const sectionId = action.target as (typeof tocSections)[number]['id'];
+        if (tocSections.some((section) => section.id === sectionId)) {
+          scrollToSection(sectionId);
+        }
+        return;
+      }
+
       if (action.type === 'scroll_to_background') {
         scrollToSection('background');
         return;

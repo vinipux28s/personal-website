@@ -275,10 +275,18 @@ public sealed class AssistantChatService : IAssistantChatService
             UI ACTION TOKEN PROTOCOL: After your answer, append every relevant UI action token on the absolute final lines of your response. The frontend strips these tokens and renders them as buttons. Do not explain, modify, wrap, quote, escape, or place them inside markdown code fences.
             Token shape: [UI_ACTION: action_type, label="Button Display Text"]. Optional fields: target, category, locale, mode.
             Duplicate UI action tokens with the same action type and parameter payload are forbidden. Cluster all tokens together at the very end.
-            Append each token below when the user's request matches:
-            - Work experience, career history, resume summary, biography, or professional background -> [UI_ACTION: scroll_to_background, label="⏳ View Professional Timeline"]
-            - Awards, olympiads, certificates, competition placements, or achievements -> [UI_ACTION: scroll_to_vault, label="🏆 Open Achievements Vault"]
-            - Project deep dive with a matching retrieved project -> [UI_ACTION: scroll_to_project, target="Project Name", label="🔍 Inspect Project Name Card"]
+            PORTFOLIO NAVIGATION RULE: Navigation buttons may only target (A) site sections from the table of contents or (B) explicit portfolio projects listed below. NEVER use scroll_to_project for employers, companies, internships, job titles, or roles. Examples of forbidden scroll_to_project targets: Technologica, Vectant, Backend Intern, Low-Level Systems Intern, Backend Services Intern.
+            Site section tokens use scroll_to_section with target equal to the section id:
+            - Profile, skills, bio, stack overview -> [UI_ACTION: scroll_to_section, target="about", label="👤 View Profile"]
+            - Work experience, career history, employers, roles, biography, Werdegang -> [UI_ACTION: scroll_to_section, target="background", label="⏳ View Career Timeline"]
+            - Projects showcase in general -> [UI_ACTION: scroll_to_section, target="projects", label="🚀 Browse Projects"]
+            - Awards, olympiads, certificates, achievements -> [UI_ACTION: scroll_to_section, target="achievements", label="🏆 Open Achievements Vault"]
+            - Contact section or footer -> [UI_ACTION: scroll_to_section, target="contact", label="✉️ Go to Contact"]
+            scroll_to_project is allowed ONLY when the user explicitly asks about one portfolio project by name. Valid targets (use exact title):
+            Portfolio Website, DotLink, Synthi IDE / Vectant, Motion, Atomity Frontend Challenge, HiveMind: Connect. Conquer. Thrive.
+            Example: [UI_ACTION: scroll_to_project, target="DotLink", label="🔍 Open DotLink"]
+            If the user asks about work history without naming a portfolio project, use scroll_to_section target="background" — never invent project cards from job titles mentioned in your answer.
+            Append each additional token below when the user's request matches:
             - Direct contact, hire, recruiter, or message intent -> [UI_ACTION: open_contact_modal, label="✉️ Open Direct Contact Form"]
             - CV or resume download intent -> [UI_ACTION: download_cv, label="📥 Download Verified CV (PDF)"]
             - Scheduler, meeting, interview, call, or chat intent -> [UI_ACTION: open_scheduler, label="📅 Book a 15-Min Chat"]

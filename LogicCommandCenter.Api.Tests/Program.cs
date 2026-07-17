@@ -226,10 +226,12 @@ internal static class AssistantChatServiceVerification
             "Prompt should explicitly preserve the Technologica backend internship.");
         Assert(systemPrompt.Contains("Low-Level Systems Intern role at Technologica", StringComparison.Ordinal),
             "Prompt should explicitly preserve the Technologica low-level systems internship.");
-        Assert(systemPrompt.Contains("scroll_to_background", StringComparison.Ordinal),
-            "Prompt should require the model to append the background action token.");
-        Assert(systemPrompt.Contains("scroll_to_vault", StringComparison.Ordinal),
-            "Prompt should require the model to append the achievements vault action token.");
+        Assert(systemPrompt.Contains("scroll_to_section", StringComparison.Ordinal),
+            "Prompt should require the model to append section navigation tokens.");
+        Assert(systemPrompt.Contains("scroll_to_project", StringComparison.Ordinal),
+            "Prompt should allow project tokens only for explicit portfolio projects.");
+        Assert(systemPrompt.Contains("PORTFOLIO NAVIGATION RULE", StringComparison.Ordinal),
+            "Prompt should forbid project tokens for employers and job titles.");
         Assert(systemPrompt.Contains("switch_language", StringComparison.Ordinal),
             "Prompt should require the model to append language switch tokens.");
         Assert(systemPrompt.Contains("NON-ENGLISH LANGUAGE SWITCH RULE", StringComparison.Ordinal),
@@ -307,7 +309,7 @@ internal static class AssistantChatServiceVerification
                     0.94)
             ]),
             new FakeChatCompletionService([
-                "DotLink is a developer social network. [UI_ACTION: scroll_to_project, target=\"DotLink\", label=\"🔍 Inspect DotLink Card\"]",
+                "DotLink is a developer social network. [UI_ACTION: scroll_to_project, target=\"DotLink\", label=\"🔍 Open DotLink\"]",
             ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
@@ -315,7 +317,7 @@ internal static class AssistantChatServiceVerification
             CancellationToken.None));
 
         var text = CombinedTokenText(events);
-        Assert(text.Contains("[UI_ACTION: scroll_to_project, target=\"DotLink\", label=\"🔍 Inspect DotLink Card\"]", StringComparison.Ordinal),
+        Assert(text.Contains("[UI_ACTION: scroll_to_project, target=\"DotLink\", label=\"🔍 Open DotLink\"]", StringComparison.Ordinal),
             "Project questions with matching context should append a project action token.");
     }
 
@@ -332,7 +334,7 @@ internal static class AssistantChatServiceVerification
                     0.92)
             ]),
             new FakeChatCompletionService([
-                "Олександр изгражда системи в реално време. [UI_ACTION: scroll_to_background, label=\"⏳ View Professional Timeline\"] [UI_ACTION: switch_language, locale=\"bg\", label=\"🌐 Switch Website Layout to Bulgarian\"]",
+                "Олександр изгражда системи в реално време. [UI_ACTION: scroll_to_section, target=\"background\", label=\"⏳ View Career Timeline\"] [UI_ACTION: switch_language, locale=\"bg\", label=\"🌐 Switch Website Layout to Bulgarian\"]",
             ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
@@ -340,8 +342,8 @@ internal static class AssistantChatServiceVerification
             CancellationToken.None));
 
         var text = CombinedTokenText(events);
-        Assert(text.Contains("[UI_ACTION: scroll_to_background", StringComparison.Ordinal),
-            "Foreign-language work-history answers should append the background action token.");
+        Assert(text.Contains("[UI_ACTION: scroll_to_section, target=\"background\"", StringComparison.Ordinal),
+            "Foreign-language work-history answers should append the background section token.");
         Assert(text.Contains("[UI_ACTION: switch_language, locale=\"bg\"", StringComparison.Ordinal),
             "Foreign-language work-history answers should append the locale switch action token.");
         Assert(CountUiActions(text) == 2, "Foreign-language work-history answers should emit two unique UI action tokens.");
@@ -361,7 +363,7 @@ internal static class AssistantChatServiceVerification
                     0.92)
             ]),
             new FakeChatCompletionService([
-                "Oleksandr built his foundation through physics and programming early on. [UI_ACTION: scroll_to_background, label=\"⏳ View Professional Timeline\"]",
+                "Oleksandr built his foundation through physics and programming early on. [UI_ACTION: scroll_to_section, target=\"background\", label=\"⏳ View Career Timeline\"]",
             ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
@@ -369,9 +371,9 @@ internal static class AssistantChatServiceVerification
             CancellationToken.None));
 
         var text = CombinedTokenText(events);
-        Assert(text.Contains("[UI_ACTION: scroll_to_background", StringComparison.Ordinal)
-            && text.Contains("View Professional Timeline", StringComparison.Ordinal),
-            "Background questions should append a background navigation action token.");
+        Assert(text.Contains("[UI_ACTION: scroll_to_section, target=\"background\"", StringComparison.Ordinal)
+            && text.Contains("View Career Timeline", StringComparison.Ordinal),
+            "Background questions should append a background section navigation token.");
     }
 
     private static async Task VaultQuestionAppendsVaultActionAsync()
@@ -387,7 +389,7 @@ internal static class AssistantChatServiceVerification
                     0.91)
             ]),
             new FakeChatCompletionService([
-                "Oleksandr has a strong record in olympiads and competitions. [UI_ACTION: scroll_to_vault, label=\"🏆 Open Achievements Vault\"]",
+                "Oleksandr has a strong record in olympiads and competitions. [UI_ACTION: scroll_to_section, target=\"achievements\", label=\"🏆 Open Achievements Vault\"]",
             ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
@@ -395,9 +397,9 @@ internal static class AssistantChatServiceVerification
             CancellationToken.None));
 
         var text = CombinedTokenText(events);
-        Assert(text.Contains("[UI_ACTION: scroll_to_vault", StringComparison.Ordinal)
+        Assert(text.Contains("[UI_ACTION: scroll_to_section, target=\"achievements\"", StringComparison.Ordinal)
             && text.Contains("Open Achievements Vault", StringComparison.Ordinal),
-            "Awards and achievement questions should append a vault navigation action token.");
+            "Awards and achievement questions should append an achievements section navigation token.");
     }
 
     private static async Task WorkExperienceQuestionAlwaysAppendsBackgroundActionAsync()
@@ -413,7 +415,7 @@ internal static class AssistantChatServiceVerification
                     0.92)
             ]),
             new FakeChatCompletionService([
-                "Experience answer. [UI_ACTION: scroll_to_background, label=\"⏳ View Professional Timeline\"]",
+                "Experience answer. [UI_ACTION: scroll_to_section, target=\"background\", label=\"⏳ View Career Timeline\"]",
             ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
@@ -421,9 +423,9 @@ internal static class AssistantChatServiceVerification
             CancellationToken.None));
 
         var text = CombinedTokenText(events);
-        Assert(text.Contains("[UI_ACTION: scroll_to_background", StringComparison.Ordinal)
-            && text.Contains("View Professional Timeline", StringComparison.Ordinal),
-            "Work-experience answers should always append the background action token.");
+        Assert(text.Contains("[UI_ACTION: scroll_to_section, target=\"background\"", StringComparison.Ordinal)
+            && text.Contains("View Career Timeline", StringComparison.Ordinal),
+            "Work-experience answers should append the background section token.");
     }
 
     private static async Task ResumeQuestionAppendsDownloadAndBackgroundActionsAsync()
@@ -439,7 +441,7 @@ internal static class AssistantChatServiceVerification
                     0.91)
             ]),
             new FakeChatCompletionService([
-                "Resume answer. [UI_ACTION: scroll_to_background, label=\"⏳ View Professional Timeline\"]",
+                "Resume answer. [UI_ACTION: scroll_to_section, target=\"background\", label=\"⏳ View Career Timeline\"]",
             ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
@@ -448,8 +450,8 @@ internal static class AssistantChatServiceVerification
 
         var text = CombinedTokenText(events);
         Assert(CountUiActions(text) == 1, "Resume-summary answers should emit exactly one UI action token.");
-        Assert(text.Contains("[UI_ACTION: scroll_to_background", StringComparison.Ordinal),
-            "Resume-summary answers should end with the background timeline action token.");
+        Assert(text.Contains("[UI_ACTION: scroll_to_section, target=\"background\"", StringComparison.Ordinal),
+            "Resume-summary answers should end with the background section token.");
     }
 
     private static async Task AchievementQuestionAlwaysAppendsVaultActionAsync()
@@ -465,7 +467,7 @@ internal static class AssistantChatServiceVerification
                     0.93)
             ]),
             new FakeChatCompletionService([
-                "Achievement answer. [UI_ACTION: scroll_to_vault, label=\"🏆 Open Achievements Vault\"]",
+                "Achievement answer. [UI_ACTION: scroll_to_section, target=\"achievements\", label=\"🏆 Open Achievements Vault\"]",
             ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
@@ -473,9 +475,9 @@ internal static class AssistantChatServiceVerification
             CancellationToken.None));
 
         var text = CombinedTokenText(events);
-        Assert(text.Contains("[UI_ACTION: scroll_to_vault", StringComparison.Ordinal)
+        Assert(text.Contains("[UI_ACTION: scroll_to_section, target=\"achievements\"", StringComparison.Ordinal)
             && text.Contains("Open Achievements Vault", StringComparison.Ordinal),
-            "Achievement answers should always append the vault action token.");
+            "Achievement answers should append the achievements section token.");
     }
 
     private static async Task GuardrailAppendsContactActionAsync()

@@ -5,7 +5,40 @@ const UI_ACTION_PATTERN =
 
 const UI_ACTION_FIELD_PATTERN = /,\s*([a-z_]+)="((?:\\.|[^"\\])*)"/g;
 
+const VALID_SECTION_TARGETS = new Set(['about', 'background', 'projects', 'achievements', 'contact']);
+
+const VALID_PROJECT_TARGET_KEYS = new Set([
+  'portfoliowebsite',
+  'logiccommandcenter',
+  'personalwebsite',
+  'portfolio',
+  'dotlink',
+  'synthi',
+  'synthiide',
+  'vectant',
+  'motion',
+  'atomityfrontendchallenge',
+  'atomity',
+  'cloudcostallocation',
+  'cloudcost',
+  'hivemind',
+  'hivemindconnectconquerthrive',
+]);
+
+function normalizeProjectTarget(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function isKnownProjectTarget(target?: string): boolean {
+  if (!target) {
+    return false;
+  }
+
+  return VALID_PROJECT_TARGET_KEYS.has(normalizeProjectTarget(target));
+}
+
 const VALID_ACTION_TYPES = new Set<AssistantUiActionType>([
+  'scroll_to_section',
   'scroll_to_project',
   'scroll_to_background',
   'scroll_to_vault',
@@ -32,6 +65,14 @@ export function parseAssistantContent(rawContent: string): ParsedAssistantConten
       }
 
       const parsedFields = parseActionFields(fields);
+      if (type === 'scroll_to_section' && parsedFields.target && !VALID_SECTION_TARGETS.has(parsedFields.target)) {
+        return '';
+      }
+
+      if (type === 'scroll_to_project' && !isKnownProjectTarget(parsedFields.target)) {
+        return '';
+      }
+
       actions.push({
         type,
         ...parsedFields,
