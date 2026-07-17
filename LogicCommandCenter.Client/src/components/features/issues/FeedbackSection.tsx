@@ -147,6 +147,16 @@ function getFeedbackChrome(isLightTheme: boolean): FeedbackChrome {
         color: '#1f2328',
         border: '1px solid #d0d7de',
         boxShadow: '0 12px 32px rgba(140, 149, 159, 0.28)',
+        '& input, & textarea': {
+          color: '#1f2328 !important',
+          backgroundColor: '#ffffff !important',
+          borderColor: '#d0d7de !important',
+          WebkitTextFillColor: '#1f2328 !important',
+        },
+        '& [data-component="TextInput"]': {
+          backgroundColor: '#ffffff !important',
+          borderColor: '#d0d7de !important',
+        },
       }
     : {
         bg: '#161b22',
@@ -191,15 +201,28 @@ function getFeedbackChrome(isLightTheme: boolean): FeedbackChrome {
       searchInputSx: {
         color: '#1f2328',
         bg: '#f6f8fa',
+        border: '1px solid #d0d7de',
         borderColor: '#d0d7de',
-        '& input': { color: '#1f2328' },
-        '&::placeholder': { color: '#656d76' },
+        boxShadow: 'none',
+        '& input': {
+          color: '#1f2328 !important',
+          backgroundColor: '#f6f8fa !important',
+          WebkitTextFillColor: '#1f2328 !important',
+        },
+        '& input::placeholder': { color: '#656d76 !important' },
       },
       overlayInputSx: {
         bg: '#ffffff',
         color: '#1f2328',
+        border: '1px solid #d0d7de',
         borderColor: '#d0d7de',
-        '& input': { color: '#1f2328 !important', backgroundColor: '#ffffff !important' },
+        boxShadow: 'none',
+        '& input': {
+          color: '#1f2328 !important',
+          backgroundColor: '#ffffff !important',
+          WebkitTextFillColor: '#1f2328 !important',
+        },
+        '& input::placeholder': { color: '#656d76 !important' },
       },
     };
   }
@@ -270,16 +293,36 @@ function getFilterTriggerStyle(isLightTheme: boolean, isActive: boolean): CSSPro
 }
 
 function getSortTriggerStyle(isLightTheme: boolean): CSSProperties {
+  if (isLightTheme) {
+    return {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 4,
+      padding: '4px 12px',
+      fontSize: 13,
+      fontWeight: 500,
+      color: '#424a53',
+      backgroundColor: '#ffffff',
+      border: '1px solid #d0d7de',
+      borderRadius: 6,
+      cursor: 'pointer',
+      whiteSpace: 'nowrap',
+    };
+  }
+
   return {
     display: 'inline-flex',
     alignItems: 'center',
     gap: 4,
-    fontSize: 14,
-    color: isLightTheme ? '#656d76' : '#8b949e',
-    backgroundColor: 'transparent',
-    border: 'none',
+    padding: '4px 12px',
+    fontSize: 13,
+    fontWeight: 500,
+    color: '#c9d1d9',
+    backgroundColor: '#21262d',
+    border: '1px solid #30363d',
+    borderRadius: 6,
     cursor: 'pointer',
-    padding: 0,
+    whiteSpace: 'nowrap',
   };
 }
 
@@ -1752,6 +1795,7 @@ export function FeedbackSection() {
                   }}
                   style={{
                     borderRadius: '6px',
+                    border: isLightTheme ? '1px solid #d0d7de' : undefined,
                     backgroundColor: isLightTheme ? '#f6f8fa' : 'var(--bgColor-canvas-inset)',
                     color: isLightTheme ? '#1f2328' : undefined,
                   }}
@@ -1990,14 +2034,15 @@ export function FeedbackSection() {
                                 <TriangleDownIcon size={12} />
                               </button>
                             </ActionMenu.Anchor>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
-                              <div className="feedback-menu-surface flex flex-col" style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
+                            <ActionMenu.Overlay data-feedback-theme={isLightTheme ? 'light' : 'dark'} className="feedback-filter-overlay" width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface flex flex-col" data-feedback-theme={isLightTheme ? 'light' : 'dark'} style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
                                 <div className="px-3 py-2 border-b" style={{ borderColor: chrome.border, backgroundColor: chrome.toolbarBg }}>
                                   <div className="mb-2 text-xs font-bold" style={{ color: chrome.text }}>{copy.feedback.filterByAuthor}</div>
                                   <TextInput
                                     placeholder={copy.feedback.filterAuthors}
                                     aria-label={copy.feedback.filterAuthors}
                                     block
+                                    className="feedback-overlay-input"
                                     sx={chrome.overlayInputSx}
                                     onChange={(e) => setAuthorFilter(e.target.value)}
                                     value={authorFilter}
@@ -2053,14 +2098,15 @@ export function FeedbackSection() {
                                 <TriangleDownIcon size={12} />
                               </button>
                             </ActionMenu.Anchor>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
-                              <div className="feedback-menu-surface flex flex-col" style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
+                            <ActionMenu.Overlay data-feedback-theme={isLightTheme ? 'light' : 'dark'} className="feedback-filter-overlay" width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface flex flex-col" data-feedback-theme={isLightTheme ? 'light' : 'dark'} style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
                                 <div className="px-3 py-2 border-b" style={{ borderColor: chrome.border, backgroundColor: chrome.toolbarBg }}>
                                   <div className="mb-2 text-xs font-bold" style={{ color: chrome.text }}>{copy.feedback.filterByLabel}</div>
                                   <TextInput
                                     placeholder="Filter labels"
                                     aria-label="Filter labels"
                                     block
+                                    className="feedback-overlay-input"
                                     sx={chrome.overlayInputSx}
                                     onChange={(e) => setLabelFilter(e.target.value)}
                                     value={labelFilter}
@@ -2119,14 +2165,15 @@ export function FeedbackSection() {
                                 <TriangleDownIcon size={12} />
                               </button>
                             </ActionMenu.Anchor>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
-                              <div className="feedback-menu-surface flex flex-col" style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
+                            <ActionMenu.Overlay data-feedback-theme={isLightTheme ? 'light' : 'dark'} className="feedback-filter-overlay" width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface flex flex-col" data-feedback-theme={isLightTheme ? 'light' : 'dark'} style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
                                 <div className="px-3 py-2 border-b" style={{ borderColor: chrome.border, backgroundColor: chrome.toolbarBg }}>
                                   <div className="mb-2 text-xs font-bold" style={{ color: chrome.text }}>{copy.feedback.filterByProject}</div>
                                   <TextInput
                                     placeholder="Filter projects"
                                     aria-label="Filter projects"
                                     block
+                                    className="feedback-overlay-input"
                                     sx={chrome.overlayInputSx}
                                     onChange={(e) => setProjectFilter(e.target.value)}
                                     value={projectFilter}
@@ -2179,14 +2226,15 @@ export function FeedbackSection() {
                                 <TriangleDownIcon size={12} />
                               </button>
                             </ActionMenu.Anchor>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
-                              <div className="feedback-menu-surface flex flex-col" style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
+                            <ActionMenu.Overlay data-feedback-theme={isLightTheme ? 'light' : 'dark'} className="feedback-filter-overlay" width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface flex flex-col" data-feedback-theme={isLightTheme ? 'light' : 'dark'} style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
                                 <div className="px-3 py-2 border-b" style={{ borderColor: chrome.border, backgroundColor: chrome.toolbarBg }}>
                                   <div className="mb-2 text-xs font-bold" style={{ color: chrome.text }}>{copy.feedback.filterByAssignee}</div>
                                   <TextInput
                                     placeholder="Filter users"
                                     aria-label="Filter users"
                                     block
+                                    className="feedback-overlay-input"
                                     sx={chrome.overlayInputSx}
                                     onChange={(e) => setAssigneeFilter(e.target.value)}
                                     value={assigneeFilter}
@@ -2248,8 +2296,8 @@ export function FeedbackSection() {
                                 <TriangleDownIcon size={12} />
                               </button>
                             </ActionMenu.Anchor>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
-                              <div className="feedback-menu-surface" style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
+                            <ActionMenu.Overlay data-feedback-theme={isLightTheme ? 'light' : 'dark'} className="feedback-filter-overlay" width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface" data-feedback-theme={isLightTheme ? 'light' : 'dark'} style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
                               <ActionList>
                                 <ActionList.Item selected={sortBy === 'created' && sortOrder === 'desc'} onSelect={() => { setSortBy('created'); setSortOrder('desc'); }}>
                                   {copy.feedback.sortNewest}
