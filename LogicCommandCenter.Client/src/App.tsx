@@ -4,6 +4,7 @@ import { Github, Linkedin, Mail, Code2, Layers, Sparkles, Download, Calendar, Cl
 import { Toaster, toast } from 'sonner';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ParticleMesh } from './components/ui/ParticleMesh';
+import { SectionToc, tocSections } from './components/ui/SectionToc';
 import { AchievementVault } from './components/features/dashboard/AchievementVault';
 import { ProjectsSection } from './components/features/projects/ProjectSlider';
 import { SystemStatus } from './components/features/dashboard/SystemStatus';
@@ -45,14 +46,6 @@ const techStack = [
   { name: 'Python', icon: <SiPython className="w-4 h-4" />, color: '#3776AB' },
   { name: 'Linux', icon: <SiLinux className="w-4 h-4" />, color: '#FCC624' },
 ];
-
-const tocSections = [
-  { id: 'about', label: 'About' },
-  { id: 'background', label: 'Background' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'achievements', label: 'Vault' },
-  { id: 'contact', label: 'Contact' },
-] as const;
 
 // Keep the primary content centered on the viewport itself, not offset for floating UI.
 const sectionContainerClass = 'mx-auto w-full max-w-[1240px] px-5 sm:px-8 lg:px-9 2xl:px-10';
@@ -294,56 +287,13 @@ export default function App() {
           labels={copy.controls}
         />
 
-        {/* Section TOC */}
-        <div className="pointer-events-none fixed left-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:left-6">
-          <motion.nav
-            initial={{ opacity: 0, x: -24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, delay: 0.35 }}
-            aria-label={copy.aria.sectionNavigation}
-            className="pointer-events-auto group/toc"
-          >
-            <div className="flex flex-col items-start gap-3">
-              {tocSections.map((section) => {
-                const isActive = activeSection === section.id;
-
-                return (
-                  <button
-                    key={section.id}
-                    type="button"
-                    onClick={() => scrollToSection(section.id)}
-                    aria-current={isActive ? 'true' : undefined}
-                    aria-label={copy.nav[section.id]}
-                    className="group/item relative flex items-center justify-start gap-2 bg-transparent pl-1 text-left"
-                  >
-                    <span
-                      className={`block rounded-full transition-all duration-300 ${
-                        isActive
-                          ? 'h-2.5 w-2.5 bg-[#66b3ff] shadow-[0_0_0_4px_rgba(102,179,255,0.16)]'
-                          : isLightTheme
-                            ? 'h-2 w-2 bg-slate-300 group-hover/item:bg-slate-400'
-                            : 'h-2 w-2 bg-white/35 group-hover/item:bg-white/55'
-                      }`}
-                    />
-                    <span
-                      className={`overflow-hidden whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.28em] transition-all duration-300 ${
-                        isActive
-                          ? headingTextClass
-                          : isLightTheme
-                            ? 'text-slate-400 group-hover/item:text-slate-600'
-                            : 'text-white/40 group-hover/item:text-white/70'
-                      } ${
-                        'max-w-0 -translate-x-2 opacity-0 group-hover/toc:max-w-32 group-hover/toc:translate-x-0 group-hover/toc:opacity-100'
-                      }`}
-                    >
-                      {copy.nav[section.id]}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </motion.nav>
-        </div>
+        <SectionToc
+          activeSection={activeSection}
+          onSectionSelect={scrollToSection}
+          isLightTheme={isLightTheme}
+          labels={copy.nav}
+          ariaLabel={copy.aria.sectionNavigation}
+        />
 
         <div ref={emblaRef} className="section-embla h-full overflow-hidden">
           <div className="section-embla__container flex h-full touch-pan-y flex-col">
