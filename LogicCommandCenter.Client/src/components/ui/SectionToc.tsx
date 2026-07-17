@@ -40,25 +40,31 @@ export function SectionToc({
   ariaLabel,
 }: SectionTocProps) {
   const navRef = useRef<HTMLElement>(null);
+  const pointerOpenedRef = useRef(false);
   const activeIndex = tocSections.findIndex((section) => section.id === activeSection);
   const [chosenIndex, setChosenIndex] = useState(activeIndex);
   const [isOpen, setIsOpen] = useState(false);
-  const [isPointerInside, setIsPointerInside] = useState(false);
+  // Stay open without pointer only when the nav was entered via Tab/keyboard focus.
+  const [keyboardPinned, setKeyboardPinned] = useState(false);
 
   const headingTextClass = isLightTheme ? 'text-slate-950' : 'text-white';
   const mutedTextClass = isLightTheme ? 'text-slate-500' : 'text-white/45';
   const cardSurfaceClass = isLightTheme
     ? 'bg-white/80 shadow-[0_12px_32px_rgba(15,23,42,0.08)] border-slate-200/80'
     : 'bg-white/[0.06] shadow-[0_12px_32px_rgba(0,0,0,0.35)] border-white/10';
-  const focusRingClass = isLightTheme
-    ? 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#66b3ff]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#f7fafc]'
-    : 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#66b3ff]/50 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0a0f]';
 
   useEffect(() => {
     if (!isOpen) {
       setChosenIndex(activeIndex);
     }
   }, [activeIndex, isOpen]);
+
+  const close = useCallback(() => {
+    setIsOpen(false);
+    setKeyboardPinned(false);
+    pointerOpenedRef.current = false;
+    setChosenIndex(activeIndex);
+  }, [activeIndex]);
 
   const confirmSelection = useCallback(
     (index: number = chosenIndex) => {
@@ -106,20 +112,34 @@ export function SectionToc({
     [confirmSelection],
   );
 
+  const handlePointerEnter = useCallback(() => {
+    // Don't demote a Tab-opened session; only pin mouse-open for leave-to-close.
+    if (!keyboardPinned) {
+      pointerOpenedRef.current = true;
+    }
+    setIsOpen(true);
+  }, [keyboardPinned]);
+
   const handlePointerLeave = useCallback(() => {
-    setIsPointerInside(false);
-    if (navRef.current?.contains(document.activeElement)) {
+    // Stay expanded without hover only when opened via Tab.
+    if (keyboardPinned) {
       return;
     }
 
-    setIsOpen(false);
-    setChosenIndex(activeIndex);
-  }, [activeIndex]);
+    // Mouse-driven sessions always collapse on leave, even if a click left focus inside.
+    close();
+    navRef.current?.blur();
+  }, [close, keyboardPinned]);
 
-  const handleClose = useCallback(() => {
-    setIsOpen(false);
-    setChosenIndex(activeIndex);
-  }, [activeIndex]);
+  const handleFocus = useCallback(() => {
+    // Click/pointer focus must not pin the TOC open after mouse leave.
+    if (pointerOpenedRef.current) {
+      return;
+    }
+
+    setKeyboardPinned(true);
+    setIsOpen(true);
+  }, []);
 
   const handleBlur = useCallback(
     (event: React.FocusEvent<HTMLElement>) => {
@@ -128,9 +148,9 @@ export function SectionToc({
         return;
       }
 
-      handleClose();
+      close();
     },
-    [handleClose],
+    [close],
   );
 
   return (
@@ -140,27 +160,23 @@ export function SectionToc({
         data-section-toc
         tabIndex={0}
         onKeyDown={handleNavKeyDown}
-        onPointerEnter={() => {
-          setIsPointerInside(true);
-          setIsOpen(true);
-        }}
+        onPointerEnter={handlePointerEnter}
         onPointerLeave={handlePointerLeave}
-        onFocus={() => setIsOpen(true)}
+        onFocus={handleFocus}
         onBlur={handleBlur}
         initial={{ opacity: 0, x: -24 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.5, delay: 0.35 }}
         aria-label={ariaLabel}
         aria-activedescendant={`section-toc-${tocSections[chosenIndex]?.id ?? 'about'}`}
-        className={`pointer-events-auto w-[210px] outline-none ${focusRingClass}`}
+        className="pointer-events-auto w-[210px] outline-none"
       >
         <div className="flex flex-col items-start gap-2 py-1" role="list">
           {tocSections.map((section, index) => {
             const isActive = activeSection === section.id;
             const isChosen = chosenIndex === index;
             const showLabels = isOpen;
-            const showCard = isPointerInside && isOpen && (isActive || isChosen);
-            const showDescription = showCard;
+            const showExpanded = isOpen && (isActive || isChosen);
             const label = labels[section.id];
             const description = labels.descriptions[section.id];
 
@@ -177,12 +193,12 @@ export function SectionToc({
                 aria-selected={isChosen ? true : undefined}
                 aria-label={label}
                 className={`w-full rounded-xl border px-2.5 py-1.5 text-left transition-colors duration-300 ${
-                  showCard ? cardSurfaceClass : 'border-transparent bg-transparent'
+                  showExpanded ? cardSurfaceClass : 'border-transparent bg-transparent'
                 }`}
               >
                 <span
                   className={`flex min-h-[14px] items-center gap-2.5 transition-transform duration-300 ${
-                    showDescription ? '-translate-y-0.5' : ''
+                    showExpanded ? '-translate-y-0.5' : ''
                   }`}
                 >
                   <span
@@ -202,15 +218,13 @@ export function SectionToc({
                         : isLightTheme
                           ? 'text-slate-500'
                           : 'text-white/50'
-                    } ${isChosen && showLabels ? (isLightTheme ? 'text-slate-800' : 'text-white/85') : ''} ${
-                      showLabels ? 'opacity-100' : 'pointer-events-none opacity-0'
-                    }`}
+                    } ${showLabels ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
                   >
                     {label}
                   </span>
                 </span>
 
-                {showDescription ? (
+                {showExpanded ? (
                   <span className={`mt-0 block pl-[18px] text-[10px] leading-none ${mutedTextClass}`}>
                     {description}
                   </span>
