@@ -226,15 +226,17 @@ internal static class AssistantChatServiceVerification
             "Prompt should explicitly preserve the Technologica backend internship.");
         Assert(systemPrompt.Contains("Low-Level Systems Intern role at Technologica", StringComparison.Ordinal),
             "Prompt should explicitly preserve the Technologica low-level systems internship.");
-        Assert(systemPrompt.Contains("BACKGROUND ACTION RULE", StringComparison.Ordinal),
-            "Prompt should state that background actions are appended by the backend.");
-        Assert(systemPrompt.Contains("ACHIEVEMENTS ACTION RULE", StringComparison.Ordinal),
-            "Prompt should state that achievement actions are appended by the backend.");
-        Assert(systemPrompt.Contains("You must NEVER generate [UI_ACTION: ...] tokens yourself.", StringComparison.Ordinal),
-            "Prompt should forbid model-generated UI action tokens.");
-        Assert(systemPrompt.Contains("multiple distinct tokens", StringComparison.Ordinal),
-            "Prompt should allow multiple unique backend action tokens.");
-        Assert(systemPrompt.Contains("Duplicate UI action tokens in a single response are forbidden.", StringComparison.Ordinal),
+        Assert(systemPrompt.Contains("scroll_to_background", StringComparison.Ordinal),
+            "Prompt should require the model to append the background action token.");
+        Assert(systemPrompt.Contains("scroll_to_vault", StringComparison.Ordinal),
+            "Prompt should require the model to append the achievements vault action token.");
+        Assert(systemPrompt.Contains("switch_language", StringComparison.Ordinal),
+            "Prompt should require the model to append language switch tokens.");
+        Assert(systemPrompt.Contains("NON-ENGLISH LANGUAGE SWITCH RULE", StringComparison.Ordinal),
+            "Prompt should define non-English language switch behavior.");
+        Assert(systemPrompt.Contains("къде е работил той", StringComparison.Ordinal),
+            "Prompt should tell the model to infer locale from natural non-English questions.");
+        Assert(systemPrompt.Contains("Duplicate UI action tokens", StringComparison.Ordinal),
             "Prompt should explicitly forbid duplicate UI action tokens.");
     }
 
@@ -288,7 +290,7 @@ internal static class AssistantChatServiceVerification
             "System prompt should explicitly define metadata masking.");
         Assert(systemPrompt.Contains("must NEVER mention, list, or expose internal database source IDs", StringComparison.Ordinal),
             "System prompt should forbid exposing internal source identifiers.");
-        Assert(systemPrompt.Contains("download_cv UI action handle file delivery", StringComparison.Ordinal),
+        Assert(systemPrompt.Contains("append the download_cv UI action token", StringComparison.Ordinal),
             "System prompt should redirect CV asset delivery to the UI action.");
     }
 
@@ -304,7 +306,9 @@ internal static class AssistantChatServiceVerification
                     "project",
                     0.94)
             ]),
-            new FakeChatCompletionService(["DotLink is a developer social network."]));
+            new FakeChatCompletionService([
+                "DotLink is a developer social network. [UI_ACTION: scroll_to_project, target=\"DotLink\", label=\"🔍 Inspect DotLink Card\"]",
+            ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
             new AssistantChatRequest { Message = "What stack did Oleksandr use for DotLink?" },
@@ -327,7 +331,9 @@ internal static class AssistantChatServiceVerification
                     "experience",
                     0.92)
             ]),
-            new FakeChatCompletionService(["Олександр изгражда системи в реално време."]));
+            new FakeChatCompletionService([
+                "Олександр изгражда системи в реално време. [UI_ACTION: scroll_to_background, label=\"⏳ View Professional Timeline\"] [UI_ACTION: switch_language, locale=\"bg\", label=\"🌐 Switch Website Layout to Bulgarian\"]",
+            ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
             new AssistantChatRequest { Message = "Кажи ми за неговия опит." },
@@ -354,7 +360,9 @@ internal static class AssistantChatServiceVerification
                     "profile",
                     0.92)
             ]),
-            new FakeChatCompletionService(["Oleksandr built his foundation through physics and programming early on."]));
+            new FakeChatCompletionService([
+                "Oleksandr built his foundation through physics and programming early on. [UI_ACTION: scroll_to_background, label=\"⏳ View Professional Timeline\"]",
+            ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
             new AssistantChatRequest { Message = "Can you walk me through his background and career timeline?" },
@@ -378,7 +386,9 @@ internal static class AssistantChatServiceVerification
                     "vault",
                     0.91)
             ]),
-            new FakeChatCompletionService(["Oleksandr has a strong record in olympiads and competitions."]));
+            new FakeChatCompletionService([
+                "Oleksandr has a strong record in olympiads and competitions. [UI_ACTION: scroll_to_vault, label=\"🏆 Open Achievements Vault\"]",
+            ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
             new AssistantChatRequest { Message = "What awards or olympiads has he won?" },
@@ -402,7 +412,9 @@ internal static class AssistantChatServiceVerification
                     "experience",
                     0.92)
             ]),
-            new FakeChatCompletionService(["Experience answer."]));
+            new FakeChatCompletionService([
+                "Experience answer. [UI_ACTION: scroll_to_background, label=\"⏳ View Professional Timeline\"]",
+            ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
             new AssistantChatRequest { Message = "Tell me about his work experience." },
@@ -426,7 +438,9 @@ internal static class AssistantChatServiceVerification
                     "cv",
                     0.91)
             ]),
-            new FakeChatCompletionService(["Resume answer."]));
+            new FakeChatCompletionService([
+                "Resume answer. [UI_ACTION: scroll_to_background, label=\"⏳ View Professional Timeline\"]",
+            ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
             new AssistantChatRequest { Message = "Give me a resume summary." },
@@ -450,7 +464,9 @@ internal static class AssistantChatServiceVerification
                     "vault",
                     0.93)
             ]),
-            new FakeChatCompletionService(["Achievement answer."]));
+            new FakeChatCompletionService([
+                "Achievement answer. [UI_ACTION: scroll_to_vault, label=\"🏆 Open Achievements Vault\"]",
+            ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
             new AssistantChatRequest { Message = "Tell me about his achievements and certificates." },
@@ -490,7 +506,9 @@ internal static class AssistantChatServiceVerification
                     "faq",
                     0.88)
             ]),
-            new FakeChatCompletionService(["Oleksandr can share his CV and schedule a call."]));
+            new FakeChatCompletionService([
+                "Oleksandr can share his CV and schedule a call. [UI_ACTION: open_scheduler, label=\"📅 Book a 15-Min Chat\"]",
+            ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
             new AssistantChatRequest { Message = "Can I get his CV and schedule an interview?" },
@@ -514,7 +532,9 @@ internal static class AssistantChatServiceVerification
                     "faq",
                     0.86)
             ]),
-            new FakeChatCompletionService(["Oleksandr welcomes website feedback."]));
+            new FakeChatCompletionService([
+                "Oleksandr welcomes website feedback. [UI_ACTION: scroll_to_feedback, label=\"💬 Go to Feedback Section\"]",
+            ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
             new AssistantChatRequest { Message = "I found a layout bug and have a suggestion." },
@@ -611,7 +631,9 @@ internal static class AssistantChatServiceVerification
                     "resume",
                     0.92)
             ]),
-            new FakeChatCompletionService(["Олександр изгражда .NET и React системи."]));
+            new FakeChatCompletionService([
+                "Олександр изгражда .NET и React системи. Искаш ли да превключа и целия интерфейс на сайта на български? [UI_ACTION: switch_language, locale=\"bg\", label=\"🌐 Switch Website Layout to Bulgarian\"]",
+            ]));
 
         var events = await CollectAsync(service.StreamResponseAsync(
             new AssistantChatRequest { Message = "Какво работи Олександр сега?" },

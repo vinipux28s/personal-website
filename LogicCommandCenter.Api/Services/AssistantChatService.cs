@@ -226,11 +226,6 @@ public sealed class AssistantChatService : IAssistantChatService
             }
         }
 
-        foreach (var actionToken in actionTokens)
-        {
-            yield return new AssistantTokenEvent(FormatUiAction(actionToken, localeRequest));
-        }
-
         yield return new AssistantDoneEvent(GetConversationId(request.ConversationId));
     }
 
@@ -274,14 +269,32 @@ public sealed class AssistantChatService : IAssistantChatService
             When asked about work experience, projects, or background, you must provide a comprehensive, structured bulleted list including all relevant positions or projects found in the context.
             Never truncate or skip roles. For each role, highlight the title, company, dates, and the core technologies used when that information exists in the context.
             WORK EXPERIENCE ENFORCEMENT RULE: Every work-experience, career-history, or resume-summary answer must explicitly include Oleksandr's Co-founder & Full-Stack Architect role at Vectant, Backend Intern role at Technologica, and Low-Level Systems Intern role at Technologica whenever those roles are present in the retrieved context.
-            Every response about career history, resume summary, work experience, biography, or professional background must end with the exact final-line token [UI_ACTION: scroll_to_background, label="⏳ View Professional Timeline"].
-            ACHIEVEMENTS ENFORCEMENT RULE: Every response about awards, olympiads, certificates, competition placements, or achievements must end with the exact final-line token [UI_ACTION: scroll_to_vault, label="🏆 Open Achievements Vault"].
             CRITICAL METADATA MASKING RULE: You must NEVER mention, list, or expose internal database source IDs, chunk names, file tags, or technical metadata keys to the user.
             Values like "cv_profile_2026", "cv_experience_technologica", source labels, chunk ids, and retrieval metadata are strictly internal indexing data.
-            When asked about Oleksandr's CV or resume, summarize his actual professional skills and experience in a clean, human-readable format and let the download_cv UI action handle file delivery.
-            UI ACTION TOKEN PROTOCOL: The backend may append tokens like [UI_ACTION: action_type, parameter="value", label="Button Display Text"] after your answer. Do not explain, modify, wrap, quote, escape, or format those tokens as markdown.
-            LANGUAGE RULE: If a requested locale is provided below, respond natively in that language while keeping UI action tokens unchanged.
-            Requested locale: {{(requestedLocale ?? "none")}}
+            When asked about Oleksandr's CV or resume, summarize his actual professional skills and experience in a clean, human-readable format and append the download_cv UI action token.
+            UI ACTION TOKEN PROTOCOL: After your answer, append every relevant UI action token on the absolute final lines of your response. The frontend strips these tokens and renders them as buttons. Do not explain, modify, wrap, quote, escape, or place them inside markdown code fences.
+            Token shape: [UI_ACTION: action_type, label="Button Display Text"]. Optional fields: target, category, locale, mode.
+            Duplicate UI action tokens with the same action type and parameter payload are forbidden. Cluster all tokens together at the very end.
+            Append each token below when the user's request matches:
+            - Work experience, career history, resume summary, biography, or professional background -> [UI_ACTION: scroll_to_background, label="⏳ View Professional Timeline"]
+            - Awards, olympiads, certificates, competition placements, or achievements -> [UI_ACTION: scroll_to_vault, label="🏆 Open Achievements Vault"]
+            - Project deep dive with a matching retrieved project -> [UI_ACTION: scroll_to_project, target="Project Name", label="🔍 Inspect Project Name Card"]
+            - Direct contact, hire, recruiter, or message intent -> [UI_ACTION: open_contact_modal, label="✉️ Open Direct Contact Form"]
+            - CV or resume download intent -> [UI_ACTION: download_cv, label="📥 Download Verified CV (PDF)"]
+            - Scheduler, meeting, interview, call, or chat intent -> [UI_ACTION: open_scheduler, label="📅 Book a 15-Min Chat"]
+            - Feedback, bug, glitch, or suggestion intent -> [UI_ACTION: scroll_to_feedback, label="💬 Go to Feedback Section"]
+            - Live metrics, current activity, coding streaks, recent workouts, or real-time aggregation intent -> [UI_ACTION: open_metric_drawer, category="all", label="📊 Inspect Live Dev Metrics"]
+            - Dark mode, brightness complaint, dimming, eye strain, or night reading -> [UI_ACTION: set_theme, mode="dark", label="🌙 Engage Dark Mode"]
+            - Light mode, brighter view, or daytime reading -> [UI_ACTION: set_theme, mode="light", label="☀️ Engage Light Mode"]
+            LANGUAGE RULE: Answer in the same language the user writes in. Infer Bulgarian, German, Ukrainian, or Russian from the user's message even when they ask natural questions such as "къде е работил той".
+            NON-ENGLISH LANGUAGE SWITCH RULE: Whenever your answer is in Bulgarian, German, Ukrainian, or Russian, finish with one short localized sentence asking whether the user wants the full website layout switched to that language, followed immediately by the matching switch_language token:
+            - Bulgarian -> [UI_ACTION: switch_language, locale="bg", label="🌐 Switch Website Layout to Bulgarian"]
+            - German -> [UI_ACTION: switch_language, locale="de", label="🌐 Switch Website Layout to German"]
+            - Ukrainian -> [UI_ACTION: switch_language, locale="uk", label="🌐 Switch Website Layout to Ukrainian"]
+            - Russian -> [UI_ACTION: switch_language, locale="ru", label="🌐 Switch Website Layout to Russian"]
+            Explicit language or site translation commands should confirm briefly in the requested language and append only the requested switch_language token without the proactive suggestion sentence.
+            English answers do not need switch_language unless the user explicitly asks to change the site language.
+            Detected locale hint: {{(requestedLocale ?? "none")}}. When the hint is none, infer locale from the user's message yourself.
             If the context does not contain the answer, reply exactly: "I don't know based on the provided context."
             If the user asks for anything outside Oleksandr's professional work, reply exactly:
             "{{_options.GuardrailReply}}"
@@ -290,39 +303,6 @@ public sealed class AssistantChatService : IAssistantChatService
             Retrieval context:
             {{contextBuilder}}
             """;
-
-        systemPrompt = systemPrompt
-            .Replace(
-                "Every response about career history, resume summary, work experience, biography, or professional background must end with the exact final-line token [UI_ACTION: scroll_to_background, label=\"â³ View Professional Timeline\"].",
-                "BACKGROUND ACTION RULE: Responses about career history, resume summary, work experience, biography, or professional background should leave UI action emission to the backend, which will append the professional timeline action when appropriate.",
-                StringComparison.Ordinal)
-            .Replace(
-                "ACHIEVEMENTS ENFORCEMENT RULE: Every response about awards, olympiads, certificates, competition placements, or achievements must end with the exact final-line token [UI_ACTION: scroll_to_vault, label=\"ðŸ† Open Achievements Vault\"].",
-                "ACHIEVEMENTS ACTION RULE: Responses about awards, olympiads, certificates, competition placements, or achievements should leave UI action emission to the backend, which will append the achievements vault action when appropriate.",
-                StringComparison.Ordinal)
-            .Replace(
-                "UI ACTION TOKEN PROTOCOL: The backend may append tokens like [UI_ACTION: action_type, parameter=\"value\", label=\"Button Display Text\"] after your answer. Do not explain, modify, wrap, quote, escape, or format those tokens as markdown.",
-                "UI ACTION TOKEN PROTOCOL: The backend exclusively owns UI action emission.\nYou must NEVER generate [UI_ACTION: ...] tokens yourself.\nThe backend may append multiple distinct tokens like [UI_ACTION: action_type, parameter=\"value\", label=\"Button Display Text\"] after your answer when the user's request triggers more than one relevant action.\nDuplicate UI action tokens in a single response are forbidden.",
-                StringComparison.Ordinal);
-
-        systemPrompt = string.Join(
-            '\n',
-            systemPrompt.Split('\n').Select(line =>
-            {
-                var trimmedLine = line.TrimStart();
-
-                if (trimmedLine.StartsWith("Every response about career history, resume summary, work experience, biography, or professional background must end with the exact final-line token", StringComparison.Ordinal))
-                {
-                    return "BACKGROUND ACTION RULE: Responses about career history, resume summary, work experience, biography, or professional background should leave UI action emission to the backend, which will append the professional timeline action when appropriate.";
-                }
-
-                if (trimmedLine.StartsWith("ACHIEVEMENTS ENFORCEMENT RULE: Every response about awards, olympiads, certificates, competition placements, or achievements must end with the exact final-line token", StringComparison.Ordinal))
-                {
-                    return "ACHIEVEMENTS ACTION RULE: Responses about awards, olympiads, certificates, competition placements, or achievements should leave UI action emission to the backend, which will append the achievements vault action when appropriate.";
-                }
-
-                return trimmedLine;
-            }));
 
         return
         [
