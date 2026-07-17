@@ -19,6 +19,13 @@ type SiteCopy = {
     projects: string;
     achievements: string;
     contact: string;
+    descriptions: {
+      about: string;
+      background: string;
+      projects: string;
+      achievements: string;
+      contact: string;
+    };
   };
   hero: {
     title: string;
@@ -71,6 +78,13 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       projects: 'Projects',
       achievements: 'Vault',
       contact: 'Contact',
+      descriptions: {
+        about: 'Intro, availability, and stack.',
+        background: 'Experience, education, timeline.',
+        projects: 'Featured work and demos.',
+        achievements: 'Awards, certs, milestones.',
+        contact: 'Message, feedback, or book a call.',
+      },
     },
     hero: {
       title: "Hey, I'm Oleksandr",
@@ -121,6 +135,13 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       projects: 'Проекти',
       achievements: 'Постижения',
       contact: 'Контакт',
+      descriptions: {
+        about: 'Въведение, наличност и технологии.',
+        background: 'Опит, образование, път.',
+        projects: 'Избрани проекти и демота.',
+        achievements: 'Награди, сертификати, етапи.',
+        contact: 'Съобщение, feedback или среща.',
+      },
     },
     hero: {
       title: 'Здравей, аз съм Олександр',
@@ -171,6 +192,13 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       projects: 'Projekte',
       achievements: 'Auszeichnungen',
       contact: 'Kontakt',
+      descriptions: {
+        about: 'Intro, Verfügbarkeit, Stack.',
+        background: 'Erfahrung, Ausbildung, Werdegang.',
+        projects: 'Ausgewählte Projekte und Demos.',
+        achievements: 'Auszeichnungen, Zerts, Meilensteine.',
+        contact: 'Nachricht, Feedback oder Termin.',
+      },
     },
     hero: {
       title: 'Hallo, ich bin Oleksandr',
@@ -221,6 +249,13 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       projects: 'Проєкти',
       achievements: 'Досягнення',
       contact: 'Контакт',
+      descriptions: {
+        about: 'Вступ, доступність, стек.',
+        background: 'Досвід, освіта, шлях.',
+        projects: 'Вибрані проєкти та демо.',
+        achievements: 'Нагороди, сертифікати, етапи.',
+        contact: 'Повідомлення, відгук або зустріч.',
+      },
     },
     hero: {
       title: 'Привіт, я Олександр',
@@ -271,6 +306,13 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       projects: 'Проекты',
       achievements: 'Достижения',
       contact: 'Контакт',
+      descriptions: {
+        about: 'Введение, доступность, стек.',
+        background: 'Опыт, образование, путь.',
+        projects: 'Избранные проекты и демо.',
+        achievements: 'Награды, сертификаты, этапы.',
+        contact: 'Сообщение, отзыв или встреча.',
+      },
     },
     hero: {
       title: 'Привет, я Олександр',
