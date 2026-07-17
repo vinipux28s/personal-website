@@ -1,0 +1,106 @@
+import { motion } from 'motion/react';
+
+export const tocSections = [
+  { id: 'about', label: 'About' },
+  { id: 'background', label: 'Background' },
+  { id: 'projects', label: 'Projects' },
+  { id: 'achievements', label: 'Vault' },
+  { id: 'contact', label: 'Contact' },
+] as const;
+
+export type TocSectionId = (typeof tocSections)[number]['id'];
+
+type SectionTocProps = {
+  activeSection: TocSectionId;
+  onSectionSelect: (sectionId: TocSectionId) => void;
+  isLightTheme: boolean;
+  labels: {
+    about: string;
+    background: string;
+    projects: string;
+    achievements: string;
+    contact: string;
+    descriptions: {
+      about: string;
+      background: string;
+      projects: string;
+      achievements: string;
+      contact: string;
+    };
+  };
+  ariaLabel: string;
+};
+
+export function SectionToc({
+  activeSection,
+  onSectionSelect,
+  isLightTheme,
+  labels,
+  ariaLabel,
+}: SectionTocProps) {
+  const headingTextClass = isLightTheme ? 'text-slate-950' : 'text-white';
+  const mutedTextClass = isLightTheme ? 'text-slate-500' : 'text-white/45';
+  const hoverSurfaceClass = isLightTheme
+    ? 'hover:bg-white/80 hover:shadow-[0_12px_32px_rgba(15,23,42,0.08)] hover:border-slate-200/80'
+    : 'hover:bg-white/[0.06] hover:shadow-[0_12px_32px_rgba(0,0,0,0.35)] hover:border-white/10';
+
+  return (
+    <div className="pointer-events-none fixed left-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:left-6">
+      <motion.nav
+        initial={{ opacity: 0, x: -24 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ duration: 0.5, delay: 0.35 }}
+        aria-label={ariaLabel}
+        className="pointer-events-auto"
+      >
+        <div className="flex flex-col items-start gap-1.5">
+          {tocSections.map((section) => {
+            const isActive = activeSection === section.id;
+            const label = labels[section.id];
+            const description = labels.descriptions[section.id];
+
+            return (
+              <button
+                key={section.id}
+                type="button"
+                onClick={() => onSectionSelect(section.id)}
+                aria-current={isActive ? 'true' : undefined}
+                aria-label={label}
+                className={`group/item w-full max-w-[220px] rounded-xl border border-transparent bg-transparent px-2.5 py-2 text-left transition-all duration-300 ${hoverSurfaceClass}`}
+              >
+                <span className="flex items-center gap-2.5 transition-transform duration-300 group-hover/item:-translate-y-1">
+                  <span
+                    className={`block shrink-0 rounded-full transition-all duration-300 ${
+                      isActive
+                        ? 'h-2.5 w-2.5 bg-[#66b3ff] shadow-[0_0_0_4px_rgba(102,179,255,0.16)]'
+                        : isLightTheme
+                          ? 'h-2 w-2 bg-slate-300 group-hover/item:bg-slate-400'
+                          : 'h-2 w-2 bg-white/35 group-hover/item:bg-white/55'
+                    }`}
+                  />
+                  <span
+                    className={`overflow-hidden whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.28em] transition-all duration-300 ${
+                      isActive
+                        ? headingTextClass
+                        : isLightTheme
+                          ? 'text-slate-400 group-hover/item:text-slate-700'
+                          : 'text-white/40 group-hover/item:text-white/80'
+                    } max-w-0 -translate-x-2 opacity-0 group-hover/item:max-w-[180px] group-hover/item:translate-x-0 group-hover/item:opacity-100`}
+                  >
+                    {label}
+                  </span>
+                </span>
+
+                <span
+                  className={`block overflow-hidden pl-[18px] text-[11px] leading-snug transition-all duration-300 ${mutedTextClass} max-h-0 -translate-y-1 opacity-0 group-hover/item:mt-1.5 group-hover/item:max-h-16 group-hover/item:translate-y-0 group-hover/item:opacity-100`}
+                >
+                  {description}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </motion.nav>
+    </div>
+  );
+}
