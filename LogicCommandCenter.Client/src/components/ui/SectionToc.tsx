@@ -40,11 +40,11 @@ export function SectionToc({
   ariaLabel,
 }: SectionTocProps) {
   const navRef = useRef<HTMLElement>(null);
-  const pointerOpenedRef = useRef(false);
+  const openedByPointerRef = useRef(false);
   const activeIndex = tocSections.findIndex((section) => section.id === activeSection);
   const [chosenIndex, setChosenIndex] = useState(activeIndex);
   const [isOpen, setIsOpen] = useState(false);
-  // Stay open without pointer only when the nav was entered via Tab/keyboard focus.
+  // Only true when the nav itself received Tab focus (not a mouse click on a child).
   const [keyboardPinned, setKeyboardPinned] = useState(false);
 
   const headingTextClass = isLightTheme ? 'text-slate-950' : 'text-white';
@@ -59,23 +59,31 @@ export function SectionToc({
     }
   }, [activeIndex, isOpen]);
 
+  const blurNavTree = useCallback(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && navRef.current?.contains(active)) {
+      active.blur();
+    }
+  }, []);
+
   const close = useCallback(() => {
     setIsOpen(false);
     setKeyboardPinned(false);
-    pointerOpenedRef.current = false;
+    openedByPointerRef.current = false;
     setChosenIndex(activeIndex);
   }, [activeIndex]);
 
   const confirmSelection = useCallback(
-    (index: number = chosenIndex) => {
+    (index: number) => {
       const section = tocSections[index];
       if (!section) {
         return;
       }
 
+      setChosenIndex(index);
       onSectionSelect(section.id);
     },
-    [chosenIndex, onSectionSelect],
+    [onSectionSelect],
   );
 
   const handleNavKeyDown = useCallback(
@@ -106,34 +114,38 @@ export function SectionToc({
 
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
-        confirmSelection();
+        confirmSelection(chosenIndex);
       }
     },
-    [confirmSelection],
+    [chosenIndex, confirmSelection],
   );
 
   const handlePointerEnter = useCallback(() => {
-    // Don't demote a Tab-opened session; only pin mouse-open for leave-to-close.
+    // Don't demote a Tab-opened session; mouse leave should still keep it open.
     if (!keyboardPinned) {
-      pointerOpenedRef.current = true;
+      openedByPointerRef.current = true;
     }
     setIsOpen(true);
+    // Keep key focus on the nav so arrows work while hovering.
+    navRef.current?.focus({ preventScroll: true });
   }, [keyboardPinned]);
 
   const handlePointerLeave = useCallback(() => {
-    // Stay expanded without hover only when opened via Tab.
     if (keyboardPinned) {
       return;
     }
 
-    // Mouse-driven sessions always collapse on leave, even if a click left focus inside.
     close();
-    navRef.current?.blur();
-  }, [close, keyboardPinned]);
+    blurNavTree();
+  }, [blurNavTree, close, keyboardPinned]);
 
-  const handleFocus = useCallback(() => {
-    // Click/pointer focus must not pin the TOC open after mouse leave.
-    if (pointerOpenedRef.current) {
+  const handleFocus = useCallback((event: React.FocusEvent<HTMLElement>) => {
+    // Ignore bubbled focus from child clicks — only Tab onto the nav pins it open.
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+
+    if (openedByPointerRef.current) {
       return;
     }
 
@@ -148,9 +160,12 @@ export function SectionToc({
         return;
       }
 
-      close();
+      // Pointer-opened sessions are closed by pointerleave; only keyboard pin uses blur.
+      if (keyboardPinned) {
+        close();
+      }
     },
-    [close],
+    [close, keyboardPinned],
   );
 
   return (
@@ -169,13 +184,12 @@ export function SectionToc({
         transition={{ duration: 0.5, delay: 0.35 }}
         aria-label={ariaLabel}
         aria-activedescendant={`section-toc-${tocSections[chosenIndex]?.id ?? 'about'}`}
-        className="pointer-events-auto w-[210px] outline-none"
+        className="pointer-events-auto w-[210px] outline-none focus:outline-none"
       >
         <div className="flex flex-col items-start gap-2 py-1" role="list">
           {tocSections.map((section, index) => {
             const isActive = activeSection === section.id;
             const isChosen = chosenIndex === index;
-            const showLabels = isOpen;
             const showExpanded = isOpen && (isActive || isChosen);
             const label = labels[section.id];
             const description = labels.descriptions[section.id];
@@ -187,13 +201,15 @@ export function SectionToc({
                 type="button"
                 role="listitem"
                 tabIndex={-1}
+                // Keep focus on the nav — child focus was leaving the empty outline pill.
+                onMouseDown={(event) => event.preventDefault()}
                 onPointerEnter={() => setChosenIndex(index)}
                 onClick={() => confirmSelection(index)}
                 aria-current={isActive ? 'true' : undefined}
                 aria-selected={isChosen ? true : undefined}
                 aria-label={label}
-                className={`w-full rounded-xl border px-2.5 py-1.5 text-left transition-colors duration-300 ${
-                  showExpanded ? cardSurfaceClass : 'border-transparent bg-transparent'
+                className={`w-full rounded-xl border px-2.5 py-1.5 text-left outline-none transition-colors duration-300 focus:outline-none focus-visible:outline-none ${
+                  showExpanded ? cardSurfaceClass : 'border-transparent bg-transparent shadow-none'
                 }`}
               >
                 <span
@@ -211,14 +227,14 @@ export function SectionToc({
                     }`}
                   />
                   <span
-                    aria-hidden={!showLabels}
+                    aria-hidden={!isOpen}
                     className={`whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.28em] transition-opacity duration-200 ${
                       isActive
                         ? headingTextClass
                         : isLightTheme
                           ? 'text-slate-500'
                           : 'text-white/50'
-                    } ${showLabels ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+                    } ${isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
                   >
                     {label}
                   </span>
