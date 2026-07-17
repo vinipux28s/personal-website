@@ -157,7 +157,7 @@ export function SectionToc({
                 role="listitem"
                 tabIndex={-1}
                 onMouseEnter={() => setChosenIndex(index)}
-                onClick={() => setChosenIndex(index)}
+                onClick={() => confirmSelection(index)}
                 aria-current={isActive ? 'true' : undefined}
                 aria-selected={isChosen ? true : undefined}
                 aria-label={label}
