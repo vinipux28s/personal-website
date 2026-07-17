@@ -44,58 +44,6 @@ const MOCK_RESPONSES = [
 const DEFAULT_REPLY =
   "I can help with Oleksandr's professional background, projects, skills, and availability. Try asking about his .NET and React stack, recent projects, or work history.";
 
-const MOCK_UI_ACTIONS: Array<{ pattern: RegExp; token: string }> = [
-  {
-    pattern: /\b(feedback|bug|glitch|suggestion|issue report)\b/i,
-    token: '[UI_ACTION: scroll_to_feedback, label="💬 Go to Feedback Section"]',
-  },
-  {
-    pattern: /\b(resume|cv|experience|history|background|biography|work history|career)\b/i,
-    token: '[UI_ACTION: scroll_to_background, label="⏳ View Professional Timeline"]',
-  },
-  {
-    pattern: /\b(award|achievement|certificate|olympiad|vault|competition)\b/i,
-    token: '[UI_ACTION: scroll_to_vault, label="🏆 Open Achievements Vault"]',
-  },
-  {
-    pattern: /\b(dotlink|hivemind|synthi|logic command center|project|portfolio)\b/i,
-    token: '[UI_ACTION: scroll_to_project, target="DotLink", label="🔍 Inspect DotLink Card"]',
-  },
-  {
-    pattern: /\b(contact|email|hire|message|recruiter|opportunity)\b/i,
-    token: '[UI_ACTION: open_contact_modal, label="✉️ Open Direct Contact Form"]',
-  },
-  {
-    pattern: /\b(meeting|schedule|interview|call|chat|book)\b/i,
-    token: '[UI_ACTION: open_scheduler, label="📅 Book a 15-Min Chat"]',
-  },
-  {
-    pattern: /\b(download|pdf)\b.*\b(cv|resume)\b|\b(cv|resume)\b.*\b(download|pdf)\b/i,
-    token: '[UI_ACTION: download_cv, label="📥 Download Verified CV (PDF)"]',
-  },
-  {
-    pattern: /\b(metrics|notion|github activity|workout|hevy|live data|real-?time)\b/i,
-    token: '[UI_ACTION: open_metric_drawer, category="all", label="📊 Inspect Live Dev Metrics"]',
-  },
-  {
-    pattern: /\b(dark mode|too bright|dim|eye strain|night reading)\b/i,
-    token: '[UI_ACTION: set_theme, mode="dark", label="🌙 Engage Dark Mode"]',
-  },
-  {
-    pattern: /\b(light mode|brighter|bright mode|daytime reading)\b/i,
-    token: '[UI_ACTION: set_theme, mode="light", label="☀️ Engage Light Mode"]',
-  },
-];
-
-function appendMockUiActions(message: string, reply: string): string {
-  const tokens = MOCK_UI_ACTIONS.filter(({ pattern }) => pattern.test(message)).map(({ token }) => token);
-  if (tokens.length === 0) {
-    return reply;
-  }
-
-  return `${reply}${tokens.map((token) => ` ${token}`).join('')}`;
-}
-
 const MOCK_CONVERSATION_ID = 'mock-vini-jr-session';
 
 const wait = (milliseconds: number, signal?: AbortSignal) =>
@@ -121,8 +69,7 @@ export async function* streamAssistantResponse(
   request: AssistantChatRequest,
   options: AssistantStreamOptions = {},
 ): AsyncGenerator<AssistantStreamEvent> {
-  const streamMode = import.meta.env.VITE_ASSISTANT_STREAM_MODE ?? 'mock';
-  if (streamMode === 'mock') {
+  if (import.meta.env.VITE_ASSISTANT_STREAM_MODE === 'mock') {
     yield* streamMockAssistantResponse(request, options);
     return;
   }
@@ -156,13 +103,9 @@ async function* streamMockAssistantResponse(
     return;
   }
 
-  const isOffTopic = OFF_TOPIC_PATTERNS.some((pattern) => pattern.test(normalizedMessage));
-  const baseReply = isOffTopic
+  const reply = OFF_TOPIC_PATTERNS.some((pattern) => pattern.test(normalizedMessage))
     ? GUARDRAIL_REPLY
     : MOCK_RESPONSES.find(({ pattern }) => pattern.test(normalizedMessage))?.reply ?? DEFAULT_REPLY;
-  const reply = isOffTopic
-    ? `${baseReply} [UI_ACTION: open_contact_modal, label="✉️ Open Direct Contact Form"]`
-    : appendMockUiActions(normalizedMessage, baseReply);
 
   const tokens = reply.match(/\S+\s*/g) ?? [reply];
 
@@ -184,14 +127,29 @@ async function* streamAssistantResponseFromApi(
   request: AssistantChatRequest,
   options: AssistantStreamOptions,
 ): AsyncGenerator<AssistantStreamEvent> {
-  const response = await fetch(apiConfig.endpoints.assistantChatStream, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify(request),
-    signal: options.signal,
-  });
+  let response: Response;
+
+  try {
+    response = await fetch(apiConfig.endpoints.assistantChatStream, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(request),
+      signal: options.signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error;
+    }
+
+    yield {
+      type: 'error',
+      code: 'server_error',
+      message: buildNetworkErrorMessage(error),
+    };
+    return;
+  }
 
   if (!response.ok) {
     yield {
@@ -214,6 +172,9 @@ async function* streamAssistantResponseFromApi(
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
+  let receivedDone = false;
+  let receivedToken = false;
+  let receivedError = false;
 
   try {
     while (true) {
@@ -230,21 +191,75 @@ async function* streamAssistantResponseFromApi(
 
       for (const message of messages) {
         const event = parseServerSentEvent(message);
-        if (event) {
-          yield event;
+        if (!event) {
+          continue;
         }
+
+        if (event.type === 'token') {
+          receivedToken = true;
+        }
+
+        if (event.type === 'done') {
+          receivedDone = true;
+        }
+
+        if (event.type === 'error') {
+          receivedError = true;
+        }
+
+        yield event;
       }
     }
 
     if (buffer.trim()) {
       const event = parseServerSentEvent(buffer);
       if (event) {
+        if (event.type === 'token') {
+          receivedToken = true;
+        }
+
+        if (event.type === 'done') {
+          receivedDone = true;
+        }
+
+        if (event.type === 'error') {
+          receivedError = true;
+        }
+
         yield event;
       }
     }
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw error;
+    }
+
+    yield {
+      type: 'error',
+      code: 'server_error',
+      message: buildNetworkErrorMessage(error),
+    };
+    return;
   } finally {
     reader.releaseLock();
   }
+
+  if (!receivedError && !receivedDone) {
+    yield {
+      type: 'error',
+      code: 'server_error',
+      message: receivedToken
+        ? 'The assistant stream ended before the response finished. Please try again.'
+        : 'The assistant returned an empty response. Please try again.',
+    };
+  }
+}
+
+function buildNetworkErrorMessage(error: unknown): string {
+  const endpoint = apiConfig.endpoints.assistantChatStream;
+  const detail = error instanceof Error ? error.message : 'Unknown network error';
+
+  return `Could not reach the assistant API at ${endpoint}. ${detail}`;
 }
 
 function parseServerSentEvent(rawMessage: string): AssistantStreamEvent | null {
@@ -316,12 +331,12 @@ function mapResponseStatusToErrorCode(status: number): AssistantStreamErrorCode 
 
 function mapResponseStatusToMessage(status: number): string {
   if (status === 408 || status === 504) {
-    return 'The assistant timed out while thinking. Please try again.';
+    return `The assistant timed out while thinking (HTTP ${status}). Please try again.`;
   }
 
   if (status === 429) {
     return 'Vini jr. is getting a lot of requests. Please try again in a minute.';
   }
 
-  return 'The assistant is unavailable right now. Please try again shortly.';
+  return `The assistant request failed (HTTP ${status}). Please try again shortly.`;
 }

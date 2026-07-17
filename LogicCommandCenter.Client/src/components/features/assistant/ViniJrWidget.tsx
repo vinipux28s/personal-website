@@ -99,6 +99,9 @@ export function ViniJrWidget({
   const assistantBubbleClass = isLightTheme
     ? 'border-slate-200/80 bg-slate-950/[0.03] text-slate-800'
     : 'border-white/10 bg-white/[0.07] text-white/85';
+  const assistantErrorBubbleClass = isLightTheme
+    ? 'border-red-300 bg-red-50 text-red-800'
+    : 'border border-red-400/25 bg-red-500/12 text-red-50';
   const actionButtonClass = isLightTheme
     ? 'border-[#0070f3]/25 bg-[#0070f3]/8 text-[#0070f3] hover:border-[#0070f3]/40 hover:bg-[#0070f3]/14'
     : 'border-[#0070f3]/25 bg-[#0070f3]/10 text-[#66b3ff] hover:border-[#0070f3]/45 hover:bg-[#0070f3]/16';
@@ -281,9 +284,13 @@ export function ViniJrWidget({
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
         didError = true;
         setPhase('error');
+        const fallbackMessage =
+          error instanceof Error
+            ? error.message
+            : copy.assistant.unavailable;
         updateAssistantMessage(assistantMessageId, (message) => ({
           ...message,
-          content: copy.assistant.unavailable,
+          content: fallbackMessage,
           status: 'error',
         }));
       }
@@ -291,11 +298,17 @@ export function ViniJrWidget({
       abortControllerRef.current = null;
       setIsStreaming(false);
 
-      updateAssistantMessage(assistantMessageId, (message) => ({
-        ...message,
-        status: message.status === 'error' ? 'error' : 'complete',
-        content: message.content || copy.assistant.emptyResponse,
-      }));
+      updateAssistantMessage(assistantMessageId, (message) => {
+        if (message.status === 'error') {
+          return message;
+        }
+
+        return {
+          ...message,
+          status: 'complete',
+          content: message.content || copy.assistant.emptyResponse,
+        };
+      });
 
       resetToIdleSoon(didError ? 1500 : 900);
     }
@@ -363,12 +376,15 @@ export function ViniJrWidget({
                   className={`max-w-[82%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
                     isAssistant
                       ? message.status === 'error'
-                        ? 'border border-red-400/25 bg-red-500/12 text-red-50'
+                        ? assistantErrorBubbleClass
                         : assistantBubbleClass
                       : 'bg-[#0070f3] text-white shadow-[0_8px_24px_rgba(0,112,243,0.28)]'
                   }`}
                 >
                   {isAssistant ? (
+                    message.status === 'error' ? (
+                      <p className="break-words">{message.content}</p>
+                    ) : (
                     <>
                       <div
                         className={`break-words [&_a]:underline [&_code]:rounded [&_code]:px-1 [&_code]:py-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0 [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:p-3 [&_pre]:text-[13px] [&_strong]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 ${
@@ -431,6 +447,7 @@ export function ViniJrWidget({
                         </div>
                       )}
                     </>
+                    )
                   ) : (
                     <p className="break-words">{message.content}</p>
                   )}
