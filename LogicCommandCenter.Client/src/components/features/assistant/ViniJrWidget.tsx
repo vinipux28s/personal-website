@@ -301,10 +301,6 @@ export function ViniJrWidget({
     }
   };
 
-  if (!isOpen && !showLauncher) {
-    return null;
-  }
-
   const chatPanel = (
     <motion.section
       key="assistant-chat"
@@ -482,7 +478,7 @@ export function ViniJrWidget({
 
   return (
     <div className="pointer-events-none fixed bottom-20 right-4 z-40 sm:bottom-[5.5rem] sm:right-5">
-      <AnimatePresence mode="wait">
+      <AnimatePresence>
         {isOpen ? (
           chatPanel
         ) : showLauncher ? (
