@@ -5,8 +5,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ThemeProvider,
-  BaseStyles,
   Button,
   Avatar,
   TextInput,
@@ -34,6 +32,7 @@ import { RepoHeader } from '../components/RepoHeader';
 import { OWNER_ASSIGNEE, normalizeComments } from '../../../../types/guestbook';
 import type { CommentStatus, UpdateStatusRequest } from '../../../../types/guestbook';
 import '../github-dark-theme.css';
+import { IssueThemeShell } from '../IssueThemeShell';
 
 // ─── Query Parsing ───────────────────────────────────────────────────────────
 interface ParsedQuery {
@@ -312,9 +311,8 @@ export function IssueListPage() {
   const closedCount = comments.filter(c => c.status === 'closed').length;
 
   return (
-    <ThemeProvider preventSSRMismatch nightScheme="dark_tritanopia" colorMode="night">
-      <BaseStyles>
-        <div className="primer-wrapper github-issues-app" style={{ minHeight: '100vh' }}>
+    <IssueThemeShell>
+        <div style={{ minHeight: '100vh' }}>
           {/* Repository Header */}
           <RepoHeader activeTab="issues" issueCount={openCount} />
 
@@ -834,7 +832,6 @@ export function IssueListPage() {
             </div>
           </div>
         </div>
-      </BaseStyles>
-    </ThemeProvider>
+    </IssueThemeShell>
   );
 }

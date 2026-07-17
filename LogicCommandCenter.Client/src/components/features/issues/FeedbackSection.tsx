@@ -29,8 +29,10 @@ import {
 } from '@primer/octicons-react';
 import '@primer/css/dist/markdown.css';
 import './github-dark-theme.css';
+import { IssueThemeShell } from './IssueThemeShell';
 
 import { useState, useRef, useEffect, useCallback, createContext, useContext } from 'react';
+import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -45,7 +47,9 @@ import type { Comment, CreateCommentRequest, AddReactionRequest, UpdateCommentRe
 import { useGuestbookHub } from '../../../api/guestbookHub';
 import { isAdminAuthor } from './admin-utils';
 import { mergeCommentCollection, mergeCommentState } from './comment-state';
-import { projectsData } from '../projects/ProjectSlider';
+import { getProjectsData } from '../../../i18n/localized-data';
+import { useSiteLocale } from '../../../i18n/locale-context';
+import { useThemeMode } from '../../../hooks/useThemeMode';
 import { LabelBadge, getLabelHexColor } from './components/LabelBadge';
 import { LABEL_CONFIG } from '../../../types/guestbook';
 
@@ -57,6 +61,302 @@ const filterBtnStyles = `
   hover:bg-[#30363d] hover:border-[#8b949e] hover:text-[#e6edf3] 
   transition-all cursor-pointer whitespace-nowrap
 `;
+
+const lightFilterBtnStyles = `
+  flex items-center gap-2
+  px-3 py-1 text-[13px] font-medium
+  text-slate-700 bg-white
+  border border-slate-300 rounded-md
+  hover:bg-slate-50 hover:border-slate-400 hover:text-slate-950
+  transition-all cursor-pointer whitespace-nowrap
+`;
+
+type FeedbackChrome = {
+  frameBg: string;
+  toolbarBg: string;
+  border: string;
+  text: string;
+  muted: string;
+  rowBg: string;
+  rowHover: string;
+  rowSelected: string;
+  filterBtn: string;
+  filterBtnSx: Record<string, unknown>;
+  activeFilterBtnSx: Record<string, unknown>;
+  sortBtnSx: Record<string, unknown>;
+  menuOverlaySx: Record<string, unknown>;
+  signInBtnSx: Record<string, unknown>;
+  searchInputSx: Record<string, unknown>;
+  overlayInputSx: Record<string, unknown>;
+};
+
+function getFilterMenuButtonSx(isLightTheme: boolean, isActive = false) {
+  if (isLightTheme) {
+    return {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '8px',
+      px: 3,
+      py: 1,
+      fontSize: '13px',
+      fontWeight: 500,
+      color: isActive ? '#0969da' : '#424a53',
+      bg: isActive ? '#ddf4ff' : '#ffffff',
+      border: `1px solid ${isActive ? '#54aeff' : '#d0d7de'}`,
+      borderRadius: '6px',
+      cursor: 'pointer',
+      whiteSpace: 'nowrap',
+      boxShadow: 'none',
+      '&:hover': {
+        bg: isActive ? '#ddf4ff' : '#f6f8fa',
+        borderColor: isActive ? '#54aeff' : '#afb8c1',
+        color: isActive ? '#0969da' : '#1f2328',
+      },
+    };
+  }
+
+  return {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    px: 3,
+    py: 1,
+    fontSize: '13px',
+    fontWeight: 500,
+    color: isActive ? '#e6edf3' : '#c9d1d9',
+    bg: '#21262d',
+    border: `1px solid ${isActive ? '#0ea5e9' : '#30363d'}`,
+    borderRadius: '6px',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+    boxShadow: 'none',
+    '&:hover': {
+      bg: '#30363d',
+      borderColor: isActive ? '#0ea5e9' : '#8b949e',
+      color: '#e6edf3',
+    },
+  };
+}
+
+function getFeedbackChrome(isLightTheme: boolean): FeedbackChrome {
+  const filterBtnSx = getFilterMenuButtonSx(isLightTheme);
+  const activeFilterBtnSx = getFilterMenuButtonSx(isLightTheme, true);
+  const menuOverlaySx = isLightTheme
+    ? {
+        bg: '#ffffff',
+        color: '#1f2328',
+        border: '1px solid #d0d7de',
+        boxShadow: '0 12px 32px rgba(140, 149, 159, 0.28)',
+        '& input, & textarea': {
+          color: '#1f2328 !important',
+          backgroundColor: '#ffffff !important',
+          borderColor: '#d0d7de !important',
+          WebkitTextFillColor: '#1f2328 !important',
+        },
+        '& [data-component="TextInput"]': {
+          backgroundColor: '#ffffff !important',
+          borderColor: '#d0d7de !important',
+        },
+      }
+    : {
+        bg: '#161b22',
+        color: '#e6edf3',
+        border: '1px solid #30363d',
+        boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45)',
+      };
+
+  if (isLightTheme) {
+    return {
+      frameBg: '#ffffff',
+      toolbarBg: '#f6f8fa',
+      border: '#d0d7de',
+      text: '#1f2328',
+      muted: '#656d76',
+      rowBg: '#ffffff',
+      rowHover: '#f6f8fa',
+      rowSelected: '#eef6ff',
+      filterBtn: lightFilterBtnStyles,
+      filterBtnSx,
+      activeFilterBtnSx,
+      sortBtnSx: {
+        display: 'flex',
+        alignItems: 'center',
+        gap: '4px',
+        fontSize: '14px',
+        color: '#656d76',
+        bg: 'transparent',
+        border: 'none',
+        cursor: 'pointer',
+        boxShadow: 'none',
+        '&:hover': { color: '#1f2328' },
+      },
+      menuOverlaySx,
+      signInBtnSx: {
+        color: '#1f2328',
+        bg: '#f6f8fa',
+        border: '1px solid #d0d7de',
+        boxShadow: 'none',
+        '&:hover': { bg: '#eef2f6', borderColor: '#afb8c1' },
+      },
+      searchInputSx: {
+        color: '#1f2328',
+        bg: '#f6f8fa',
+        border: '1px solid #d0d7de',
+        borderColor: '#d0d7de',
+        boxShadow: 'none',
+        '& input': {
+          color: '#1f2328 !important',
+          backgroundColor: '#f6f8fa !important',
+          WebkitTextFillColor: '#1f2328 !important',
+        },
+        '& input::placeholder': { color: '#656d76 !important' },
+      },
+      overlayInputSx: {
+        bg: '#ffffff',
+        color: '#1f2328',
+        border: '1px solid #d0d7de',
+        borderColor: '#d0d7de',
+        boxShadow: 'none',
+        '& input': {
+          color: '#1f2328 !important',
+          backgroundColor: '#ffffff !important',
+          WebkitTextFillColor: '#1f2328 !important',
+        },
+        '& input::placeholder': { color: '#656d76 !important' },
+      },
+    };
+  }
+
+  return {
+    frameBg: '#0d1117',
+    toolbarBg: '#161b22',
+    border: '#30363d',
+    text: '#e6edf3',
+    muted: '#8b949e',
+    rowBg: '#0d1117',
+    rowHover: '#161b22',
+    rowSelected: '#161b22',
+    filterBtn: filterBtnStyles,
+    filterBtnSx,
+    activeFilterBtnSx,
+    sortBtnSx: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '4px',
+      fontSize: '14px',
+      color: '#8b949e',
+      bg: 'transparent',
+      border: 'none',
+      cursor: 'pointer',
+      boxShadow: 'none',
+      '&:hover': { color: '#e6edf3' },
+    },
+    menuOverlaySx,
+    signInBtnSx: {},
+    searchInputSx: {},
+    overlayInputSx: {},
+  };
+}
+
+function getFilterTriggerStyle(isLightTheme: boolean, isActive: boolean): CSSProperties {
+  if (isLightTheme) {
+    return {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 8,
+      padding: '4px 12px',
+      fontSize: 13,
+      fontWeight: 500,
+      color: isActive ? '#0969da' : '#424a53',
+      backgroundColor: isActive ? '#ddf4ff' : '#ffffff',
+      border: `1px solid ${isActive ? '#54aeff' : '#d0d7de'}`,
+      borderRadius: 6,
+      cursor: 'pointer',
+      whiteSpace: 'nowrap',
+    };
+  }
+
+  return {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 8,
+    padding: '4px 12px',
+    fontSize: 13,
+    fontWeight: 500,
+    color: isActive ? '#e6edf3' : '#c9d1d9',
+    backgroundColor: '#21262d',
+    border: `1px solid ${isActive ? '#0ea5e9' : '#30363d'}`,
+    borderRadius: 6,
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+  };
+}
+
+function getSortTriggerStyle(isLightTheme: boolean): CSSProperties {
+  if (isLightTheme) {
+    return {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 4,
+      padding: '4px 12px',
+      fontSize: 13,
+      fontWeight: 500,
+      color: '#424a53',
+      backgroundColor: '#ffffff',
+      border: '1px solid #d0d7de',
+      borderRadius: 6,
+      cursor: 'pointer',
+      whiteSpace: 'nowrap',
+    };
+  }
+
+  return {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 4,
+    padding: '4px 12px',
+    fontSize: 13,
+    fontWeight: 500,
+    color: '#c9d1d9',
+    backgroundColor: '#21262d',
+    border: '1px solid #30363d',
+    borderRadius: 6,
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+  };
+}
+
+function getSignInButtonStyle(isLightTheme: boolean): CSSProperties {
+  if (!isLightTheme) {
+    return {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: 8,
+      padding: '5px 12px',
+      fontSize: 14,
+      fontWeight: 500,
+      color: '#e6edf3',
+      backgroundColor: '#21262d',
+      border: '1px solid #30363d',
+      borderRadius: 6,
+      cursor: 'pointer',
+    };
+  }
+
+  return {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 8,
+    padding: '5px 12px',
+    fontSize: 14,
+    fontWeight: 500,
+    color: '#1f2328',
+    backgroundColor: '#ffffff',
+    border: '1px solid #d0d7de',
+    borderRadius: 6,
+    cursor: 'pointer',
+  };
+}
 
 const activeFilterBtnStyles = `
   flex items-center gap-2 
@@ -179,6 +479,10 @@ type AssignableUserLike = Pick<Comment['user'], 'id' | 'name' | 'avatarUrl' | 'i
 const collectAvailableAssignees = (_comments: Comment[], _currentUser?: AssignableUserLike) => [OWNER_ASSIGNEE];
 
 export function FeedbackSection() {
+  const { locale, copy } = useSiteLocale();
+  const { isLightTheme } = useThemeMode();
+  const chrome = getFeedbackChrome(isLightTheme);
+  const projectsData = getProjectsData(locale);
   const { isAdmin } = useAdmin();
   const { user, login, logout, token } = useAuth();
 
@@ -1153,22 +1457,22 @@ export function FeedbackSection() {
         className="mb-4"
       >
         <div className="feedback-mobile-heading flex items-center gap-4 mb-2">
-          <h2 className="text-white text-3xl md:text-4xl font-bold">
-            Feedback
+          <h2 className={`text-3xl font-bold md:text-4xl ${isLightTheme ? 'text-slate-950' : 'text-white'}`}>
+            {copy.feedback.title}
           </h2>
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 backdrop-blur-sm">
+          <div className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 backdrop-blur-sm ${isLightTheme ? 'border-slate-200/80 bg-white/80' : 'border-white/10 bg-white/5'}`}>
             <MessageSquare className="h-4 w-4 text-[#0070f3]" />
-            <span className="text-xs text-gray-400 font-medium">Issues & Discussion</span>
+            <span className={`text-xs font-medium ${isLightTheme ? 'text-slate-600' : 'text-gray-400'}`}>{copy.feedback.subtitle}</span>
           </div>
         </div>
-        <p className="text-gray-400 max-w-2xl text-base">
-          Found a bug? Have a suggestion? Open an issue and let me know.
+        <p className={`max-w-2xl text-base ${isLightTheme ? 'text-slate-600' : 'text-gray-400'}`}>
+          {copy.feedback.description}
         </p>
       </motion.div>
 
-    <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
+    <ThemeProvider preventSSRMismatch colorMode={isLightTheme ? 'day' : 'night'} dayScheme="default" nightScheme="dark_dimmed">
       <BaseStyles>
-        <div className="primer-wrapper github-issues-app feedback-ui">
+        <div className="primer-wrapper github-issues-app feedback-ui" data-feedback-theme={isLightTheme ? 'light' : 'dark'}>
           <div
             ref={sectionRef}
             id="feedback-section"
@@ -1206,7 +1510,7 @@ export function FeedbackSection() {
                   <div className="feedback-modal-card flex max-h-[95vh] w-full flex-col overflow-hidden rounded-[32px]">
                     <div className="feedback-modal-header flex items-center justify-between px-6 py-4">
                       <Heading as="h3" sx={{ fontSize: '16px', fontWeight: 600, color: '#e6edf3' }}>
-                        {replyingTo ? 'Reply to Issue' : 'Create New Issue'}
+                        {replyingTo ? copy.feedback.replyToIssue : copy.feedback.createIssue}
                       </Heading>
                       <IconButton
                         icon={XIcon}
@@ -1282,7 +1586,7 @@ export function FeedbackSection() {
                             {/* Assignees */}
                             <div className="border-b border-white/10 pb-4 [&>div]:w-full">
                               <div className="flex items-center justify-between group mb-2">
-                                <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Assignees</Text>
+                                <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>{copy.feedback.assignees}</Text>
                                 <AssigneeSelector
                                   selectedAssignee={selectedAssigneeId ?? ''}
                                   onChange={(assigneeId) => setSelectedAssigneeId(assigneeId || undefined)}
@@ -1398,7 +1702,7 @@ export function FeedbackSection() {
                               '&:hover:not(:disabled)': { backgroundColor: '#2ea043' }
                             }}
                           >
-                            {isSubmitting ? 'Submitting...' : replyingTo ? 'Submit reply' : 'Submit new issue'}
+                            {isSubmitting ? copy.feedback.submitting : replyingTo ? copy.feedback.submitReply : copy.feedback.submitIssue}
                           </Button>
                         </div>
                       </form>
@@ -1412,10 +1716,10 @@ export function FeedbackSection() {
           {/* Login/Avatar - Inside Primer for proper button styling */}
           <div className="feedback-mobile-auth-row flex items-center justify-end mb-4">
             {!user ? (
-              <Button variant="default" size="small" onClick={() => login('github')}>
+              <button type="button" onClick={() => login('github')} className="feedback-sign-in-btn" style={getSignInButtonStyle(isLightTheme)}>
                 <MarkGithubIcon size={16} />
-                Sign in with GitHub
-              </Button>
+                {copy.feedback.signIn}
+              </button>
             ) : (
               <ActionMenu>
                 <ActionMenu.Button
@@ -1446,7 +1750,7 @@ export function FeedbackSection() {
                         size={32}
                       />
                       <div className="min-w-0">
-                        <div className="text-xs text-[var(--fgColor-muted)]">Signed in as</div>
+                        <div className="text-xs text-[var(--fgColor-muted)]">{copy.feedback.signedInAs}</div>
                         <div className="truncate text-sm font-semibold text-[var(--fgColor-default)]">{user.name}</div>
                       </div>
                     </div>
@@ -1456,7 +1760,7 @@ export function FeedbackSection() {
                         <ActionList.LeadingVisual>
                           <SignOutIcon size={16} />
                         </ActionList.LeadingVisual>
-                        Sign out
+                        {copy.feedback.signOut}
                       </ActionList.Item>
                     </ActionList>
                   </div>
@@ -1474,9 +1778,26 @@ export function FeedbackSection() {
                 <TextInput
                   ref={searchInputRef}
                   leadingVisual={SearchIcon}
+                  className="feedback-search-input w-full"
+                  sx={{
+                    ...chrome.searchInputSx,
+                    color: isLightTheme ? '#1f2328' : undefined,
+                    bg: isLightTheme ? '#f6f8fa' : undefined,
+                    borderColor: isLightTheme ? '#d0d7de' : undefined,
+                    '& input': {
+                      color: isLightTheme ? '#1f2328 !important' : undefined,
+                      WebkitTextFillColor: isLightTheme ? '#1f2328 !important' : undefined,
+                      backgroundColor: isLightTheme ? '#f6f8fa !important' : undefined,
+                    },
+                    '& input::placeholder': {
+                      color: isLightTheme ? '#656d76 !important' : undefined,
+                    },
+                  }}
                   style={{
                     borderRadius: '6px',
-                    backgroundColor: 'var(--bgColor-canvas-inset)'
+                    border: isLightTheme ? '1px solid #d0d7de' : undefined,
+                    backgroundColor: isLightTheme ? '#f6f8fa' : 'var(--bgColor-canvas-inset)',
+                    color: isLightTheme ? '#1f2328' : undefined,
                   }}
                   trailingAction={
                     searchInputValue && searchInputValue !== 'is:open' ? (
@@ -1543,7 +1864,6 @@ export function FeedbackSection() {
                     }
                   }}
                   placeholder="is:issue label:bug"
-                  className="w-full"
                 />
 
                 {/* Suggestions Dropdown */}
@@ -1602,12 +1922,12 @@ export function FeedbackSection() {
                   }
                 }}
               >
-                New issue
+                {copy.feedback.newIssue}
               </Button>
             </div>
 
             {/* Bordered Issue Table - starts with filter header like GitHub */}
-            <div className="feedback-issues-frame" style={{ borderRadius: '6px', overflow: 'visible', border: '1px solid #30363d', backgroundColor: '#0d1117', display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0 }}>
+            <div className="feedback-issues-frame" style={{ borderRadius: '6px', overflow: 'visible', border: `1px solid ${chrome.border}`, backgroundColor: chrome.frameBg, display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0 }}>
 
             {/* Filter Toolbar - GitHub Grey Header */}
             <div
@@ -1616,8 +1936,8 @@ export function FeedbackSection() {
                 padding: '12px 16px',
                 display: 'flex',
                 alignItems: 'center',
-                backgroundColor: '#161b22',
-                borderBottom: '1px solid #30363d',
+                backgroundColor: chrome.toolbarBg,
+                borderBottom: `1px solid ${chrome.border}`,
                 position: 'relative',
                 zIndex: 5,
               }}
@@ -1629,7 +1949,7 @@ export function FeedbackSection() {
                      checked={selectedIssues.size > 0 && selectedIssues.size === filteredComments.length}
                      indeterminate={selectedIssues.size > 0 && selectedIssues.size < filteredComments.length}
                      onChange={toggleSelectAll}
-                     aria-label="Select all issues"
+                     aria-label={copy.feedback.selectAllIssues}
                      sx={{ width: '14px', height: '14px' }}
                   />
                 )}
@@ -1638,21 +1958,21 @@ export function FeedbackSection() {
               {/* Left: Open/Closed Counts or Selected Count */}
               {selectedIssues.size > 0 ? (
                 <div className="flex-1 flex items-center">
-                  <Text sx={{ fontSize: '14px', fontWeight: 600, color: '#e6edf3' }}>
-                    {selectedIssues.size} selected
+                  <Text sx={{ fontSize: '14px', fontWeight: 600, color: chrome.text }}>
+                    {selectedIssues.size} {copy.feedback.selected}
                   </Text>
                   <div className="flex items-center gap-4 ml-6">
                     <button 
                       onClick={() => handleBulkStatusUpdate('open')} 
-                      className="text-[14px] text-[#7d8590] hover:text-[#58a6ff] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                      className={`text-[14px] bg-transparent border-none cursor-pointer flex items-center gap-1 ${isLightTheme ? 'text-slate-600 hover:text-[#0969da]' : 'text-[#7d8590] hover:text-[#58a6ff]'}`}
                     >
-                      Mark as Open
+                      {copy.feedback.markOpen}
                     </button>
                     <button 
                       onClick={() => handleBulkStatusUpdate('closed')} 
-                      className="text-[14px] text-[#7d8590] hover:text-[#58a6ff] bg-transparent border-none cursor-pointer flex items-center gap-1"
+                      className={`text-[14px] bg-transparent border-none cursor-pointer flex items-center gap-1 ${isLightTheme ? 'text-slate-600 hover:text-[#0969da]' : 'text-[#7d8590] hover:text-[#58a6ff]'}`}
                     >
-                      Mark as Closed
+                      {copy.feedback.markClosed}
                     </button>
                   </div>
                 </div>
@@ -1672,12 +1992,12 @@ export function FeedbackSection() {
                           }}
                           className={`flex items-center gap-1.5 px-2 py-1 text-sm transition-colors border-none bg-transparent cursor-pointer ${
                             parsedQuery.status === 'open'
-                              ? 'text-[#e6edf3] font-semibold'
-                              : 'text-[#8b949e] hover:text-[#e6edf3]'
+                              ? `font-semibold ${isLightTheme ? 'text-slate-900' : 'text-[#e6edf3]'}`
+                              : `${isLightTheme ? 'text-slate-500 hover:text-slate-900' : 'text-[#8b949e] hover:text-[#e6edf3]'}`
                           }`}
                         >
                           <IssueOpenedIcon size={16} sx={{ color: parsedQuery.status === 'open' ? '#3fb950' : '#8b949e' }} />
-                          <span>{comments.filter((c) => c.status === 'open').length} Open</span>
+                          <span>{comments.filter((c) => c.status === 'open').length} {copy.feedback.openCount}</span>
                         </button>
                         <button
                           onClick={() => {
@@ -1689,36 +2009,41 @@ export function FeedbackSection() {
                           }}
                           className={`flex items-center gap-1.5 px-2 py-1 text-sm transition-colors border-none bg-transparent cursor-pointer ${
                             parsedQuery.status === 'closed'
-                              ? 'text-[#e6edf3] font-semibold'
-                              : 'text-[#8b949e] hover:text-[#e6edf3]'
+                              ? `font-semibold ${isLightTheme ? 'text-slate-900' : 'text-[#e6edf3]'}`
+                              : `${isLightTheme ? 'text-slate-500 hover:text-slate-900' : 'text-[#8b949e] hover:text-[#e6edf3]'}`
                           }`}
                         >
                           <IssueClosedIcon size={16} sx={{ color: parsedQuery.status === 'closed' ? '#a371f7' : '#8b949e' }} />
-                          <span>{comments.filter((c) => c.status === 'closed').length} Closed</span>
+                          <span>{comments.filter((c) => c.status === 'closed').length} {copy.feedback.closedCount}</span>
                         </button>
                       </div>
                     </div>
 
                     {/* Filter Dropdowns */}
-                    <div className="feedback-mobile-filters flex items-center gap-4 text-sm text-[#7d8590]">
+                    <div className={`feedback-mobile-filters flex items-center gap-4 text-sm ${isLightTheme ? 'text-slate-600' : 'text-[#7d8590]'}`}>
                       {/* Author */}
                       <div className="relative">
                           <ActionMenu>
-                            <ActionMenu.Button
-                              as="button"
-                              className={filterBtnStyles}
-                            >
-                              Author
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
-                              <div className="flex flex-col">
-                                <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
-                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by author</div>
+                            <ActionMenu.Anchor>
+                              <button
+                                type="button"
+                                className="feedback-filter-trigger"
+                                style={getFilterTriggerStyle(isLightTheme, (parsedQuery.authors?.length ?? 0) > 0)}
+                              >
+                                {copy.feedback.author}
+                                <TriangleDownIcon size={12} />
+                              </button>
+                            </ActionMenu.Anchor>
+                            <ActionMenu.Overlay data-feedback-theme={isLightTheme ? 'light' : 'dark'} className="feedback-filter-overlay" width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface flex flex-col" data-feedback-theme={isLightTheme ? 'light' : 'dark'} style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
+                                <div className="px-3 py-2 border-b" style={{ borderColor: chrome.border, backgroundColor: chrome.toolbarBg }}>
+                                  <div className="mb-2 text-xs font-bold" style={{ color: chrome.text }}>{copy.feedback.filterByAuthor}</div>
                                   <TextInput
-                                    placeholder="Filter authors"
-                                    aria-label="Filter authors"
+                                    placeholder={copy.feedback.filterAuthors}
+                                    aria-label={copy.feedback.filterAuthors}
                                     block
+                                    className="feedback-overlay-input"
+                                    sx={chrome.overlayInputSx}
                                     onChange={(e) => setAuthorFilter(e.target.value)}
                                     value={authorFilter}
                                     style={{ width: '100%' }}
@@ -1728,7 +2053,7 @@ export function FeedbackSection() {
                                   {getUniqueAuthors()
                                     .filter(a => a.toLowerCase().includes(authorFilter.toLowerCase()))
                                     .length === 0 ? (
-                                    <ActionList.Item disabled>No authors found</ActionList.Item>
+                                    <ActionList.Item disabled>{copy.feedback.noAuthorsFound}</ActionList.Item>
                                   ) : (
                                     getUniqueAuthors()
                                       .filter(a => a.toLowerCase().includes(authorFilter.toLowerCase()))
@@ -1763,21 +2088,26 @@ export function FeedbackSection() {
                       {/* Label */}
                       <div className="relative">
                           <ActionMenu>
-                            <ActionMenu.Button
-                              as="button"
-                              className={filterBtnStyles}
-                            >
-                              Label
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
-                              <div className="flex flex-col">
-                                <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
-                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by label</div>
+                            <ActionMenu.Anchor>
+                              <button
+                                type="button"
+                                className="feedback-filter-trigger"
+                                style={getFilterTriggerStyle(isLightTheme, (parsedQuery.labels?.length ?? 0) > 0)}
+                              >
+                                {copy.feedback.label}
+                                <TriangleDownIcon size={12} />
+                              </button>
+                            </ActionMenu.Anchor>
+                            <ActionMenu.Overlay data-feedback-theme={isLightTheme ? 'light' : 'dark'} className="feedback-filter-overlay" width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface flex flex-col" data-feedback-theme={isLightTheme ? 'light' : 'dark'} style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
+                                <div className="px-3 py-2 border-b" style={{ borderColor: chrome.border, backgroundColor: chrome.toolbarBg }}>
+                                  <div className="mb-2 text-xs font-bold" style={{ color: chrome.text }}>{copy.feedback.filterByLabel}</div>
                                   <TextInput
                                     placeholder="Filter labels"
                                     aria-label="Filter labels"
                                     block
+                                    className="feedback-overlay-input"
+                                    sx={chrome.overlayInputSx}
                                     onChange={(e) => setLabelFilter(e.target.value)}
                                     value={labelFilter}
                                     style={{ width: '100%' }}
@@ -1787,7 +2117,7 @@ export function FeedbackSection() {
                                   {getUniqueLabels()
                                     .filter(l => l.toLowerCase().includes(labelFilter.toLowerCase()))
                                     .length === 0 ? (
-                                    <ActionList.Item disabled>No labels found</ActionList.Item>
+                                    <ActionList.Item disabled>{copy.feedback.noLabelsFound}</ActionList.Item>
                                   ) : (
                                     getUniqueLabels()
                                       .filter(l => l.toLowerCase().includes(labelFilter.toLowerCase()))
@@ -1825,21 +2155,26 @@ export function FeedbackSection() {
                       {/* Projects */}
                       <div className="relative">
                           <ActionMenu>
-                            <ActionMenu.Button
-                              as="button"
-                              className={filterBtnStyles}
-                            >
-                              Projects
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
-                              <div className="flex flex-col">
-                                <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
-                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by project</div>
+                            <ActionMenu.Anchor>
+                              <button
+                                type="button"
+                                className="feedback-filter-trigger"
+                                style={getFilterTriggerStyle(isLightTheme, (parsedQuery.projects?.length ?? 0) > 0)}
+                              >
+                                {copy.feedback.projects}
+                                <TriangleDownIcon size={12} />
+                              </button>
+                            </ActionMenu.Anchor>
+                            <ActionMenu.Overlay data-feedback-theme={isLightTheme ? 'light' : 'dark'} className="feedback-filter-overlay" width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface flex flex-col" data-feedback-theme={isLightTheme ? 'light' : 'dark'} style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
+                                <div className="px-3 py-2 border-b" style={{ borderColor: chrome.border, backgroundColor: chrome.toolbarBg }}>
+                                  <div className="mb-2 text-xs font-bold" style={{ color: chrome.text }}>{copy.feedback.filterByProject}</div>
                                   <TextInput
                                     placeholder="Filter projects"
                                     aria-label="Filter projects"
                                     block
+                                    className="feedback-overlay-input"
+                                    sx={chrome.overlayInputSx}
                                     onChange={(e) => setProjectFilter(e.target.value)}
                                     value={projectFilter}
                                     style={{ width: '100%' }}
@@ -1849,7 +2184,7 @@ export function FeedbackSection() {
                                   {getUniqueProjects()
                                     .filter(p => p.toLowerCase().includes(projectFilter.toLowerCase()))
                                     .length === 0 ? (
-                                    <ActionList.Item disabled>No projects found</ActionList.Item>
+                                    <ActionList.Item disabled>{copy.feedback.noProjectsFound}</ActionList.Item>
                                   ) : (
                                     getUniqueProjects()
                                       .filter(p => p.toLowerCase().includes(projectFilter.toLowerCase()))
@@ -1881,21 +2216,26 @@ export function FeedbackSection() {
                       {/* Assignee */}
                       <div className="relative">
                           <ActionMenu>
-                            <ActionMenu.Button
-                              as="button"
-                              className={filterBtnStyles}
-                            >
-                              Assignee
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
-                              <div className="flex flex-col">
-                                <div className="px-3 py-2 border-b border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-default)]">
-                                  <div className="text-xs font-bold text-[var(--fgColor-default)] mb-2">Filter by who's assigned</div>
+                            <ActionMenu.Anchor>
+                              <button
+                                type="button"
+                                className="feedback-filter-trigger"
+                                style={getFilterTriggerStyle(isLightTheme, (parsedQuery.assignees?.length ?? 0) > 0)}
+                              >
+                                {copy.feedback.assignee}
+                                <TriangleDownIcon size={12} />
+                              </button>
+                            </ActionMenu.Anchor>
+                            <ActionMenu.Overlay data-feedback-theme={isLightTheme ? 'light' : 'dark'} className="feedback-filter-overlay" width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface flex flex-col" data-feedback-theme={isLightTheme ? 'light' : 'dark'} style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
+                                <div className="px-3 py-2 border-b" style={{ borderColor: chrome.border, backgroundColor: chrome.toolbarBg }}>
+                                  <div className="mb-2 text-xs font-bold" style={{ color: chrome.text }}>{copy.feedback.filterByAssignee}</div>
                                   <TextInput
                                     placeholder="Filter users"
                                     aria-label="Filter users"
                                     block
+                                    className="feedback-overlay-input"
+                                    sx={chrome.overlayInputSx}
                                     onChange={(e) => setAssigneeFilter(e.target.value)}
                                     value={assigneeFilter}
                                     style={{ width: '100%' }}
@@ -1909,7 +2249,7 @@ export function FeedbackSection() {
                                     .filter((name) => (name as string).toLowerCase().includes(assigneeFilter.toLowerCase()))
                                     .sort()
                                     .length === 0 ? (
-                                    <ActionList.Item disabled>No assignees found</ActionList.Item>
+                                    <ActionList.Item disabled>{copy.feedback.noAssigneesFound}</ActionList.Item>
                                   ) : (
                                     [OWNER_ASSIGNEE, ...comments
                                       .map((c) => c.assignee)
@@ -1950,28 +2290,29 @@ export function FeedbackSection() {
                       {/* Sort */}
                       <div className="relative">
                           <ActionMenu>
-                            <ActionMenu.Button
-                              as="button"
-                              className="text-sm text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] bg-transparent border-none cursor-pointer flex items-center gap-1"
-                            >
-                              Sort
-                              <TriangleDownIcon size={12} />
-                            </ActionMenu.Button>
-                            <ActionMenu.Overlay width={isMobileViewport ? 'small' : 'medium'} sx={{ maxWidth: 'calc(100vw - 24px)' }}>
+                            <ActionMenu.Anchor>
+                              <button type="button" className="feedback-filter-trigger" style={getSortTriggerStyle(isLightTheme)}>
+                                {copy.feedback.sort}
+                                <TriangleDownIcon size={12} />
+                              </button>
+                            </ActionMenu.Anchor>
+                            <ActionMenu.Overlay data-feedback-theme={isLightTheme ? 'light' : 'dark'} className="feedback-filter-overlay" width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
+                              <div className="feedback-menu-surface" data-feedback-theme={isLightTheme ? 'light' : 'dark'} style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
                               <ActionList>
                                 <ActionList.Item selected={sortBy === 'created' && sortOrder === 'desc'} onSelect={() => { setSortBy('created'); setSortOrder('desc'); }}>
-                                  Newest
+                                  {copy.feedback.sortNewest}
                                 </ActionList.Item>
                                 <ActionList.Item selected={sortBy === 'created' && sortOrder === 'asc'} onSelect={() => { setSortBy('created'); setSortOrder('asc'); }}>
-                                  Oldest
+                                  {copy.feedback.sortOldest}
                                 </ActionList.Item>
                                 <ActionList.Item selected={sortBy === 'comments' && sortOrder === 'desc'} onSelect={() => { setSortBy('comments'); setSortOrder('desc'); }}>
-                                  Most commented
+                                  {copy.feedback.sortMostCommented}
                                 </ActionList.Item>
                                 <ActionList.Item selected={sortBy === 'updated' && sortOrder === 'desc'} onSelect={() => { setSortBy('updated'); setSortOrder('desc'); }}>
-                                  Recently updated
+                                  {copy.feedback.sortRecentlyUpdated}
                                 </ActionList.Item>
                               </ActionList>
+                              </div>
                             </ActionMenu.Overlay>
                           </ActionMenu>
                       </div>
@@ -2010,9 +2351,9 @@ export function FeedbackSection() {
                 /* No Results View - GitHub Style */
                 <div className="py-16 px-8 text-center" style={{ backgroundColor: 'var(--bgColor-canvas-default)' }}>
                 <SearchIcon size={48} className="text-[#484f58] mx-auto mb-4" />
-                <Heading as="h3" className="text-2xl mb-2 text-white">No results matched your search.</Heading>
-                <Text className="text-[#7d8590] block mb-6">
-                  You could search for a broad term or remove filters to broaden your search.
+                <Heading as="h3" className="text-2xl mb-2 text-[var(--fgColor-default)]">{copy.feedback.noResults}</Heading>
+                <Text sx={{ color: chrome.muted, display: 'block', mb: 6 }}>
+                  {copy.feedback.noResultsHint}
                 </Text>
                 <Button
                   onClick={() => {
@@ -2020,8 +2361,9 @@ export function FeedbackSection() {
                     setQueryString('');
                   }}
                   variant="default"
+                  sx={isLightTheme ? { color: '#1f2328', bg: '#f6f8fa', border: '1px solid #d0d7de' } : undefined}
                 >
-                  Clear current search
+                  {copy.feedback.clearSearch}
                 </Button>
               </div>
             ) : (
@@ -2044,6 +2386,7 @@ export function FeedbackSection() {
                          else newSelected.delete(comment.id);
                          setSelectedIssues(newSelected);
                       }}
+                      chrome={chrome}
                     />
                   ))}
                 
@@ -2052,7 +2395,7 @@ export function FeedbackSection() {
                   <div ref={loadMoreRef} className="py-4 text-center">
                     {isLoadingMore && (
                       <Text className="text-sm text-[var(--fgColor-muted)]">
-                        Loading more issues...
+                        {copy.feedback.loadingMore}
                       </Text>
                     )}
                   </div>
@@ -2128,6 +2471,11 @@ function CreateIssueModal({
   setSelectedAssigneeId,
   comments,
 }: CreateIssueModalProps) {
+  const { locale, copy } = useSiteLocale();
+  const { isLightTheme } = useThemeMode();
+  const chrome = getFeedbackChrome(isLightTheme);
+  const f = copy.feedback;
+  const projectsData = getProjectsData(locale);
   const [assigneeFilter, setAssigneeFilter] = useState('');
   const [labelFilter, setLabelFilter] = useState('');
   const [projectFilter, setProjectFilter] = useState('');
@@ -2143,6 +2491,7 @@ function CreateIssueModal({
   );
 
   return createPortal(
+    <IssueThemeShell>
     <AnimatePresence>
       <div className="fixed inset-0 z-[100]">
         <div
@@ -2169,17 +2518,17 @@ function CreateIssueModal({
                     sx={{
                       fontSize: '32px',
                       fontWeight: 400,
-                      color: '#e6edf3',
+                      color: chrome.text,
                       display: 'flex',
                       alignItems: 'center',
                       gap: '8px',
                     }}
                   >
-                    <span className="font-semibold">Create New Issue</span>
-                    <span className="font-light text-[#7d8590]">Draft</span>
+                    <span className="font-semibold">{f.createIssue}</span>
+                    <span className="font-light" style={{ color: chrome.muted }}>{f.draft}</span>
                   </Heading>
-                  <Text sx={{ mt: 2, color: '#7d8590', fontSize: '14px', display: 'block' }}>
-                    Use the same workflow as the issue detail view: write clearly, attach metadata, and publish when ready.
+                  <Text sx={{ mt: 2, color: chrome.muted, fontSize: '14px', display: 'block' }}>
+                    {f.createIssueHint}
                   </Text>
                 </div>
                 <IconButton
@@ -2193,12 +2542,15 @@ function CreateIssueModal({
                   }}
                   onClick={(e) => e.stopPropagation()}
                   sx={{
-                    color: '#7d8590',
+                    color: chrome.muted,
                     width: 40,
                     height: 40,
                     borderRadius: '9999px',
-                    backgroundColor: 'rgba(255,255,255,0.02)',
-                    '&:hover': { color: '#c9d1d9', backgroundColor: 'rgba(255,255,255,0.08)' }
+                    backgroundColor: isLightTheme ? 'rgba(15,23,42,0.04)' : 'rgba(255,255,255,0.02)',
+                    '&:hover': {
+                      color: chrome.text,
+                      backgroundColor: isLightTheme ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.08)',
+                    },
                   }}
                 />
               </div>
@@ -2213,42 +2565,42 @@ function CreateIssueModal({
                         block
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        placeholder="Title"
-                        aria-label="Issue Title"
+                        placeholder={f.titleLabel}
+                        aria-label={f.titleLabel}
                         required
                         sx={{
                           fontSize: '24px',
                           fontWeight: 600,
-                          backgroundColor: '#010409',
-                          borderColor: '#30363d',
-                          color: '#e6edf3',
+                          backgroundColor: isLightTheme ? '#ffffff' : '#010409',
+                          borderColor: chrome.border,
+                          color: chrome.text,
                           padding: '8px 12px',
                           '&:focus-within': {
                             borderColor: '#1f6feb',
-                            boxShadow: '0 0 0 3px rgba(31, 111, 235, 0.3)'
-                          }
+                            boxShadow: '0 0 0 3px rgba(31, 111, 235, 0.3)',
+                          },
                         }}
                       />
 
                       <MarkdownEditor
                         value={content}
                         onChange={setContent}
-                        placeholder="Describe the issue, expected behavior, and any context that matters..."
+                        placeholder={f.bodyPlaceholder}
                         minHeight="360px"
                       />
 
                       <div className="flex items-center gap-1.5 px-1 text-[12px] text-[#7d8590]">
                         <SmileyIcon size={14} />
-                        <span>Styling with Markdown is supported</span>
+                        <span>{f.markdownSupported}</span>
                       </div>
                     </div>
                   </div>
 
                   <div className="w-full space-y-6 px-8 py-6 lg:w-80">
                     <div className="border-b border-[#30363d] pb-4">
-                      <div className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#7d8590]">Publishing</div>
+                      <div className="mb-3 text-xs font-semibold uppercase tracking-[0.12em] text-[#7d8590]">{f.publishing}</div>
                       <div className="rounded-xl border border-white/5 bg-white/[0.02] p-3 text-sm text-[#9da7b3]">
-                        New issues are created as <span className="font-medium text-emerald-200">open</span> by default. Add labels, projects, and an assignee before publishing.
+                        {f.openDefault}
                       </div>
                     </div>
 
@@ -2256,12 +2608,12 @@ function CreateIssueModal({
                       <ActionMenu>
                         <div className="group mb-2 flex items-center gap-2">
                           <ActionMenu.Anchor>
-                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Assignees</button>
+                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">{f.assignees}</button>
                           </ActionMenu.Anchor>
                           <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
                             <ActionMenu.Anchor>
                               <button type="button" className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
-                                {selectedAssignee ? selectedAssignee.name : 'Edit'}
+                                {selectedAssignee ? selectedAssignee.name : f.edit}
                               </button>
                             </ActionMenu.Anchor>
                           </div>
@@ -2274,17 +2626,17 @@ function CreateIssueModal({
                                 <span className="text-sm font-semibold text-[#e6edf3]">{selectedAssignee.name}</span>
                               </>
                             ) : (
-                              <span className="text-sm text-[#7d8590]">No one assigned</span>
+                              <span className="text-sm text-[#7d8590]">{f.noAssignee}</span>
                             )}
                           </button>
                         </ActionMenu.Anchor>
                         <ActionMenu.Overlay width="small">
                           <div className="border-b border-[#30363d] bg-[#161b22] p-2">
-                            <TextInput aria-label="Filter" placeholder="Filter people" block onChange={(e) => setAssigneeFilter(e.target.value)} autoFocus size="small" />
+                            <TextInput aria-label={f.filterPeople} placeholder={f.filterPeople} block onChange={(e) => setAssigneeFilter(e.target.value)} autoFocus size="small" />
                           </div>
                           <ActionList selectionVariant="single">
                             <ActionList.Item selected={!selectedAssigneeId} onSelect={() => setSelectedAssigneeId(undefined)}>
-                              Clear assignees
+                              {f.clearAssignees}
                             </ActionList.Item>
                             {availableAssignees.map((assignee) => (
                               <ActionList.Item key={assignee.id} selected={selectedAssigneeId === assignee.id} onSelect={() => setSelectedAssigneeId(assignee.id)}>
@@ -2301,12 +2653,12 @@ function CreateIssueModal({
                       <ActionMenu>
                         <div className="group mb-2 flex items-center gap-2">
                           <ActionMenu.Anchor>
-                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Labels</button>
+                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">{f.labels}</button>
                           </ActionMenu.Anchor>
                           <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
                             <ActionMenu.Anchor>
                               <button type="button" className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
-                                {selectedLabels.length ? `${selectedLabels.length} selected` : 'Edit'}
+                                {selectedLabels.length ? `${selectedLabels.length} ${f.selected}` : f.edit}
                               </button>
                             </ActionMenu.Anchor>
                             
@@ -2317,13 +2669,13 @@ function CreateIssueModal({
                             {selectedLabels.length ? selectedLabels.map((label) => (
                               <LabelBadge key={label} label={label} size="small" />
                             )) : (
-                              <span className="text-sm text-[#7d8590]">None yet</span>
+                              <span className="text-sm text-[#7d8590]">{f.noneYet}</span>
                             )}
                           </button>
                         </ActionMenu.Anchor>
                         <ActionMenu.Overlay width="small">
                           <div className="border-b border-[#30363d] bg-[#161b22] p-2">
-                            <TextInput aria-label="Filter" placeholder="Filter labels" block onChange={(e) => setLabelFilter(e.target.value)} autoFocus size="small" />
+                            <TextInput aria-label={f.filterLabels} placeholder={f.filterLabels} block onChange={(e) => setLabelFilter(e.target.value)} autoFocus size="small" />
                           </div>
                           <ActionList selectionVariant="multiple">
                             {(Object.keys(LABEL_CONFIG) as CommentLabel[])
@@ -2355,12 +2707,12 @@ function CreateIssueModal({
                       <ActionMenu>
                         <div className="group mb-2 flex items-center gap-2">
                           <ActionMenu.Anchor>
-                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">Projects</button>
+                            <button type="button" className="cursor-pointer text-xs font-semibold text-[#7d8590] hover:text-[#58a6ff]">{f.projects}</button>
                           </ActionMenu.Anchor>
                           <div className="ml-auto flex items-center justify-end gap-2 whitespace-nowrap text-right">
                             <ActionMenu.Anchor>
                               <button type="button" className="text-xs font-medium text-[#7d8590] hover:text-[#e6edf3]">
-                                {selectedProjects.length ? `${selectedProjects.length} linked` : 'Edit'}
+                                {selectedProjects.length ? f.linkedCount.replace('{count}', String(selectedProjects.length)) : f.edit}
                               </button>
                             </ActionMenu.Anchor>
                             
@@ -2374,13 +2726,13 @@ function CreateIssueModal({
                                 {project}
                               </div>
                             )) : (
-                              <span className="text-sm text-[#7d8590]">None yet</span>
+                              <span className="text-sm text-[#7d8590]">{f.noneYet}</span>
                             )}
                           </button>
                         </ActionMenu.Anchor>
                         <ActionMenu.Overlay width="small">
                           <div className="border-b border-[#30363d] bg-[#161b22] p-2">
-                            <TextInput aria-label="Filter" placeholder="Filter projects" block onChange={(e) => setProjectFilter(e.target.value)} autoFocus size="small" />
+                            <TextInput aria-label={f.filterProjects} placeholder={f.filterProjects} block onChange={(e) => setProjectFilter(e.target.value)} autoFocus size="small" />
                           </div>
                           <ActionList selectionVariant="multiple">
                             {availableProjects.map((project) => (
@@ -2410,7 +2762,7 @@ function CreateIssueModal({
               <div className="border-t border-white/10 px-8 py-4">
                 <div className="flex justify-end gap-2">
                   <Button type="button" variant="default" onMouseDown={(e) => e.stopPropagation()} onClick={onClose}>
-                    Cancel
+                    {f.cancel}
                   </Button>
                   <Button
                     variant="primary"
@@ -2422,7 +2774,7 @@ function CreateIssueModal({
                       '&:hover:not(:disabled)': { backgroundColor: '#2ea043' }
                     }}
                   >
-                    {isSubmitting ? 'Submitting...' : 'Submit new issue'}
+                    {isSubmitting ? f.submitting : f.submitIssue}
                   </Button>
                 </div>
               </div>
@@ -2431,7 +2783,7 @@ function CreateIssueModal({
         </div>
       </div>
     </AnimatePresence>
-    ,
+    </IssueThemeShell>,
     document.body
   );
 }
@@ -2442,6 +2794,7 @@ interface CommentCardProps {
   onClick: (comment: Comment) => void;
   isSelected?: boolean;
   onSelectChange?: (selected: boolean) => void;
+  chrome: FeedbackChrome;
 }
 
 function CommentCard({
@@ -2450,6 +2803,7 @@ function CommentCard({
   onClick,
   isSelected = false,
   onSelectChange,
+  chrome,
 }) {
   const isOpen = comment.status === 'open';
   const authoredByAdmin = isAdminAuthor(comment);
@@ -2497,14 +2851,14 @@ function CommentCard({
     <div
       className="transition-colors duration-150 relative"
       style={{
-        backgroundColor: isSelected ? '#161b22' : '#0d1117',
-        borderBottom: '1px solid #30363d',
+        backgroundColor: isSelected ? chrome.rowSelected : chrome.rowBg,
+        borderBottom: `1px solid ${chrome.border}`,
       }}
       onMouseEnter={(e) => {
-          if (!isSelected) e.currentTarget.style.backgroundColor = '#161b22';
+          if (!isSelected) e.currentTarget.style.backgroundColor = chrome.rowHover;
       }}
       onMouseLeave={(e) => {
-          if (!isSelected) e.currentTarget.style.backgroundColor = '#0d1117';
+          if (!isSelected) e.currentTarget.style.backgroundColor = chrome.rowBg;
       }}
     >
       <div className="feedback-mobile-card-row flex gap-4 px-4 py-[12px] items-start">
@@ -2542,8 +2896,8 @@ function CommentCard({
             
             <button
               onClick={() => onClick(comment)}
-              className="feedback-mobile-card-title bg-transparent border-none cursor-pointer p-0 text-left text-[16px] font-semibold text-[#e6edf3] transition-colors hover:text-[#58a6ff] leading-snug break-words"
-              style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' }}
+              className="feedback-mobile-card-title bg-transparent border-none cursor-pointer p-0 text-left text-[16px] font-semibold transition-colors hover:text-[#58a6ff] leading-snug break-words"
+              style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif', color: chrome.text }}
             >
               {getDisplayTitle()}
             </button>

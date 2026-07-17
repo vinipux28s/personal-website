@@ -12,6 +12,17 @@ import { useSystemStatus, NAVIGATE_TO_SECTION_EVENT } from '../../../hooks/useSy
 import type { BuildStatus, RecentActivity, ContributionDay, NavigateToSectionDetail } from '../../../hooks/useSystemStatus';
 import { apiConfig } from '../../../api/config';
 import { formatDistanceToNow } from 'date-fns';
+import { bg, de, enUS, ru, uk } from 'date-fns/locale';
+import { useSiteLocale } from '../../../i18n/locale-context';
+import { useThemeMode } from '../../../hooks/useThemeMode';
+
+const dateFnsLocaleMap = {
+  en: enUS,
+  bg,
+  de,
+  uk,
+  ru,
+} as const;
 import {
   useFloating,
   autoUpdate,
@@ -36,6 +47,7 @@ function Tooltip({
   content: string; 
   className?: string;
 }) {
+  const { isLightTheme } = useThemeMode();
   const [isOpen, setIsOpen] = useState(false);
 
   const { refs, floatingStyles, context, placement } = useFloating({
@@ -104,15 +116,19 @@ function Tooltip({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               transition={{ duration: 0.15, ease: 'easeOut' }}
-              className="px-3 py-2 text-xs text-white bg-gray-900 rounded-lg shadow-xl border border-white/20 pointer-events-none"
+              className={`px-3 py-2 text-xs rounded-lg shadow-xl pointer-events-none ${
+                isLightTheme
+                  ? 'border border-slate-200 bg-white text-slate-900'
+                  : 'border border-white/20 bg-gray-900 text-white'
+              }`}
             >
               <span className="block max-w-[280px] break-words">{content}</span>
               {/* Arrow indicator */}
               <div 
                 className={`absolute left-1/2 -translate-x-1/2 border-4 border-transparent ${
                   arrowDirection === 'bottom' 
-                    ? 'top-full border-t-gray-900' 
-                    : 'bottom-full border-b-gray-900'
+                    ? isLightTheme ? 'top-full border-t-white' : 'top-full border-t-gray-900'
+                    : isLightTheme ? 'bottom-full border-b-white' : 'bottom-full border-b-gray-900'
                 }`} 
               />
             </motion.div>
@@ -148,15 +164,27 @@ function ErrorBanner({ message }: { message: string }) {
 }
 
 // Coding streak calendar (mini heatmap)
-function StreakCalendar({ contributions }: { contributions: ContributionDay[] }) {
+function StreakCalendar({
+  contributions,
+  emptyMessage,
+  noDataLabel,
+  contributionsLabel,
+}: {
+  contributions: ContributionDay[];
+  emptyMessage: string;
+  noDataLabel: string;
+  contributionsLabel: string;
+}) {
+  const { isLightTheme } = useThemeMode();
+
   if (!contributions || contributions.length === 0) {
-    return <EmptyState icon={Code2} message="No contribution data yet. Time to write some code! 🚀" />;
+    return <EmptyState icon={Code2} message={emptyMessage} />;
   }
 
   const maxCount = Math.max(...contributions.map(d => d.count), 1);
   
   const getIntensity = (count: number) => {
-    if (count === 0) return 'bg-white/5';
+    if (count === 0) return isLightTheme ? 'bg-slate-200' : 'bg-white/5';
     const ratio = count / maxCount;
     if (ratio > 0.75) return 'bg-emerald-400';
     if (ratio > 0.5) return 'bg-emerald-500/70';
@@ -177,7 +205,7 @@ function StreakCalendar({ contributions }: { contributions: ContributionDay[] })
         {days.map((day, idx) => (
           <Tooltip 
             key={idx} 
-            content={day.date ? `${new Date(day.date).toLocaleDateString()}: ${day.count} contributions` : 'No data'}
+            content={day.date ? `${new Date(day.date).toLocaleDateString()}: ${day.count} ${contributionsLabel}` : noDataLabel}
           >
             <div 
               className={`w-5 h-5 rounded-sm ${getIntensity(day.count)} transition-colors cursor-pointer hover:ring-1 hover:ring-white/30`}
@@ -210,7 +238,7 @@ function BuildStatusCard({ build }: { build: BuildStatus }) {
     >
       <Icon className={`h-4 w-4 ${config.color} ${config.animate ? 'animate-spin' : ''}`} />
       <div className="flex-1 min-w-0">
-        <p className="text-xs text-white truncate">{build.repository}</p>
+        <p className="text-xs text-slate-950 truncate dark:text-white">{build.repository}</p>
         <p className="text-[10px] text-gray-500 truncate">{build.branch}</p>
       </div>
       <ExternalLink className="h-3 w-3 text-gray-600 group-hover:text-gray-400" />
@@ -249,14 +277,25 @@ function ActivityItem({ activity }: { activity: RecentActivity }) {
     >
       <Icon className={`h-3 w-3 mt-0.5 flex-shrink-0 ${config.color}`} />
       <div className="flex-1 min-w-0">
-        <p className="text-xs text-white truncate">{activity.title}</p>
+        <p className="text-xs text-slate-950 truncate dark:text-white">{activity.title}</p>
         <p className="text-[10px] text-gray-500">{activity.repository} · {timeAgo(activity.timestamp)}</p>
       </div>
     </a>
   );
 }
 
-export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, ref) => {
+export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDrawer: () => void }>((_props, ref) => {
+  const { locale, copy } = useSiteLocale();
+  const { isLightTheme } = useThemeMode();
+  const s = copy.systemStatus;
+  const iconButtonClass = isLightTheme
+    ? 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
+    : 'border-white/10 bg-white/5 text-gray-400 hover:text-white';
+  const sectionBorderClass = isLightTheme ? 'border-slate-200' : 'border-white/10';
+  const dividerClass = isLightTheme ? 'border-slate-200' : 'border-white/5';
+  const actionChipClass = isLightTheme
+    ? 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
+    : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10';
   // SignalR hook with change detection (sonner toasts handled internally)
   const { status, gtdVelocity, githubDashboard, isConnected, loading, error, lastSynced } = useSystemStatus();
   
@@ -268,6 +307,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
   // Expose toggleSidebar to parent via ref
   useImperativeHandle(ref, () => ({
     toggleSidebar: () => setIsOpen(prev => !prev),
+    openMetricDrawer: () => setIsOpen(true),
   }));
 
   // Navigate to section and highlight specific element
@@ -382,14 +422,14 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.95 }}
         onClick={() => setIsOpen(true)}
-        className="fixed right-4 top-4 z-40 flex items-center gap-2 rounded-full border border-[#0070f3]/30 bg-[#0a0a0f]/90 px-4 py-3 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_20px_rgba(0,112,243,0.3)] md:right-6 md:top-6"
+        className="fixed right-4 top-4 z-40 flex items-center gap-2 rounded-full border border-[#0070f3]/25 bg-white/90 px-4 py-3 text-slate-900 shadow-[0_18px_42px_rgba(15,23,42,0.12)] backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_20px_rgba(0,112,243,0.22)] dark:bg-[#0a0a0f]/90 dark:text-white md:right-6 md:top-6"
       >
         <motion.div
           animate={{ opacity: [0.5, 1, 0.5] }}
           transition={{ duration: 2, repeat: Infinity }}
           className="h-2 w-2 rounded-full bg-[#0070f3]"
         />
-        <span className="text-sm text-white">Live Status</span>
+        <span className="text-sm font-semibold text-slate-900 dark:text-white">{s.liveStatus}</span>
         <Activity className="h-4 w-4 text-[#0070f3]" />
       </motion.button>
 
@@ -412,36 +452,42 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="fixed right-0 top-0 z-50 h-screen w-full max-w-xl overflow-y-auto bg-[#0a0a0f] border-l border-white/10 shadow-2xl scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20"
+              className="fixed right-0 top-0 z-50 h-screen w-full max-w-xl overflow-y-auto border-l border-slate-200 bg-white text-slate-900 shadow-2xl scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400 dark:border-white/10 dark:bg-[#0a0a0f] dark:text-white dark:scrollbar-thumb-white/10 dark:hover:scrollbar-thumb-white/20"
               style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}
             >
               {/* Header */}
-              <div className="sticky top-0 z-10 border-b border-white/10 bg-[#0a0a0f]/95 px-6 py-4 backdrop-blur-xl">
+              <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a0a0f]/95">
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-2">
                       <Activity className="h-5 w-5 text-[#0070f3]" />
-                      <h2 className="text-white text-lg font-semibold">Command Center</h2>
+                      <h2 className="text-lg font-semibold text-slate-950 dark:text-white">{s.commandCenter}</h2>
                       {loading && <Loader2 className="h-4 w-4 text-gray-500 animate-spin" />}
                     </div>
-                    <p className="text-xs text-gray-500 mt-1">Real-time life metrics</p>
+                    <p className="text-xs text-gray-500 mt-1">{s.subtitle}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     {/* Last synced indicator */}
                     {lastSynced && (
                       <span className="text-[10px] text-gray-500 mr-2">
-                        Synced {formatDistanceToNow(lastSynced, { addSuffix: true })}
+                        {s.synced.replace(
+                          '{time}',
+                          formatDistanceToNow(lastSynced, {
+                            addSuffix: true,
+                            locale: dateFnsLocaleMap[locale] ?? enUS,
+                          }),
+                        )}
                       </span>
                     )}
-                    <Tooltip content={isRefreshing ? 'Syncing...' : 'Refresh all data'}>
+                    <Tooltip content={isRefreshing ? s.syncing : s.refresh}>
                       <motion.button
                         whileHover={{ scale: isRefreshing ? 1 : 1.1 }}
                         whileTap={{ scale: isRefreshing ? 1 : 0.9 }}
                         onClick={handleRefresh}
                         disabled={isRefreshing}
-                        className={`flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 
-                          ${isRefreshing ? 'text-gray-600 cursor-not-allowed' : 'text-gray-400 hover:text-white'}`}
-                        aria-label="Refresh data"
+                        className={`flex h-8 w-8 items-center justify-center rounded-lg border ${iconButtonClass}
+                          ${isRefreshing ? 'cursor-not-allowed opacity-60' : ''}`}
+                        aria-label={s.refreshData}
                         aria-busy={isRefreshing}
                       >
                         <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -451,7 +497,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                       whileHover={{ scale: 1.1, rotate: 90 }}
                       whileTap={{ scale: 0.9 }}
                       onClick={() => setIsOpen(false)}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 hover:text-white"
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg border ${iconButtonClass}`}
                     >
                       <X className="h-4 w-4" />
                     </motion.button>
@@ -468,18 +514,18 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                 <section data-section="github">
                   <div className="flex items-center gap-2 mb-3">
                     <Github className="h-4 w-4 text-[#0070f3]" />
-                    <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Development</h3>
+                    <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">{s.development}</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">GitHub</span>
                   </div>
-                  <div className={`rounded-xl border bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl space-y-4 transition-all duration-500 ${
+                  <div className={`rounded-xl border bg-white/80 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-all duration-500 dark:bg-gradient-to-br dark:from-[#0a0a0f] dark:to-[#14141c] dark:text-white ${
                     highlightedSection === 'github' 
                       ? 'border-[#0070f3] shadow-[0_0_30px_rgba(0,112,243,0.6)] ring-2 ring-[#0070f3]/50' 
-                      : 'border-white/10'
+                      : sectionBorderClass
                   }`}>
                     {!hasGitHubData ? (
                       <EmptyState 
                         icon={Code2} 
-                        message="GitHub data not available. Check your API token or try again later." 
+                        message={s.githubUnavailable} 
                       />
                     ) : (
                       <>
@@ -496,9 +542,9 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                             >
                               <div className="flex items-center gap-2 mb-1">
                                 <GitCommit className="h-4 w-4 text-[#0070f3]" />
-                                <span className="text-xs text-gray-500">Commits (2w)</span>
+                                <span className="text-xs text-gray-500">{s.commits2w}</span>
                               </div>
-                              <p className="text-xl font-bold text-white">{system.codeCommits}</p>
+                              <p className="text-xl font-bold text-slate-950 dark:text-white">{system.codeCommits}</p>
                               <p className={`text-xs ${system.commitTrend.startsWith('+') ? 'text-emerald-400' : 'text-red-400'}`}>
                                 {system.commitTrend}
                               </p>
@@ -515,30 +561,35 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                             >
                               <div className="flex items-center gap-2 mb-1">
                                 <Flame className="h-4 w-4 text-orange-400" />
-                                <span className="text-xs text-gray-500">Streak</span>
+                                <span className="text-xs text-gray-500">{s.streak}</span>
                               </div>
-                              <p className="text-xl font-bold text-white">{codingStreak.currentStreak}d</p>
-                              <p className="text-xs text-gray-500">Best: {codingStreak.longestStreak}d</p>
+                              <p className="text-xl font-bold text-slate-950 dark:text-white">{codingStreak.currentStreak}d</p>
+                              <p className="text-xs text-gray-500">{s.best.replace('{days}', String(codingStreak.longestStreak))}</p>
                             </div>
                           </Tooltip>
                         </div>
 
                         {/* Contribution Calendar */}
-                        <div className="pt-3 border-t border-white/5">
+                        <div className={`pt-3 border-t ${dividerClass}`}>
                           <div className="flex items-center gap-1 mb-2">
                             <Code2 className="h-3 w-3 text-gray-500" />
-                            <span className="text-[10px] text-gray-500 uppercase">Last 3 Weeks</span>
+                            <span className="text-[10px] text-gray-500 uppercase">{s.last3Weeks}</span>
                           </div>
-                          <StreakCalendar contributions={codingStreak.recentContributions} />
+                          <StreakCalendar
+                            contributions={codingStreak.recentContributions}
+                            emptyMessage={s.emptyContributions}
+                            noDataLabel={s.noData}
+                            contributionsLabel={s.contributions}
+                          />
                         </div>
 
                         {/* Build Status */}
                         {buildStatuses.length > 0 && (
-                          <div className="pt-3 border-t border-white/5">
+                          <div className={`pt-3 border-t ${dividerClass}`}>
                             <Tooltip content="Current status of my fragile house of cards">
                               <div className="flex items-center gap-1 mb-2">
                                 <Activity className="h-3 w-3 text-gray-500" />
-                                <span className="text-[10px] text-gray-500 uppercase">Build Health</span>
+                                <span className="text-[10px] text-gray-500 uppercase">{s.buildHealth}</span>
                               </div>
                             </Tooltip>
                             <div className="space-y-2">
@@ -553,7 +604,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                         {recentActivities.length > 0 && (
                           <div 
                             id="github-activity"
-                            className={`pt-3 border-t border-white/5 rounded-lg transition-all duration-500 ${
+                            className={`pt-3 border-t rounded-lg transition-all duration-500 ${dividerClass} ${
                               highlightedElement === 'github-activity' 
                                 ? 'bg-purple-400/10 ring-2 ring-purple-400 shadow-[0_0_20px_rgba(192,132,252,0.5)] p-2 -mx-2' 
                                 : ''
@@ -562,7 +613,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                             <Tooltip content="Evidence I wasn't just reorganizing my terminal themes all week">
                               <div className="flex items-center gap-1 mb-2">
                                 <Activity className="h-3 w-3 text-gray-500" />
-                                <span className="text-[10px] text-gray-500 uppercase">Recent Activity</span>
+                                <span className="text-[10px] text-gray-500 uppercase">{s.recentActivity}</span>
                               </div>
                             </Tooltip>
                             <div 
@@ -584,29 +635,29 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                 <section data-section="gtd">
                   <div className="flex items-center gap-2 mb-3">
                     <Target className="h-4 w-4 text-emerald-400" />
-                    <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Productivity</h3>
+                    <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">{s.productivity}</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">Notion</span>
                   </div>
-                  <div className={`rounded-xl border bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl transition-all duration-500 ${
+                  <div className={`rounded-xl border bg-white/80 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-all duration-500 dark:bg-gradient-to-br dark:from-[#0a0a0f] dark:to-[#14141c] dark:text-white ${
                     highlightedSection === 'gtd' 
                       ? 'border-emerald-400 shadow-[0_0_30px_rgba(52,211,153,0.6)] ring-2 ring-emerald-400/50' 
-                      : 'border-white/10'
+                      : sectionBorderClass
                   }`}>
                     {!hasGtdData ? (
-                      <EmptyState icon={Target} message="No tasks synced yet." />
+                      <EmptyState icon={Target} message={s.noTasks} />
                     ) : (
                       <div className="space-y-6">
                         
                         {/* Top Row: Quick Stats */}
                         <div className="grid grid-cols-2 gap-4">
                           <Tooltip content="Me trying to juggle all my projects at once 🤹">
-                            <div className="p-3 rounded-lg bg-white/5 border border-white/5 cursor-help">
+                            <div className="p-3 rounded-lg border border-slate-200 bg-slate-50/80 cursor-help dark:border-white/5 dark:bg-white/5">
                               <div className="flex items-center gap-2 mb-1 text-gray-400">
                                 <Layers className="h-3.5 w-3.5" />
-                                <span className="text-[10px] uppercase font-medium">Active Projects</span>
+                                <span className="text-[10px] uppercase font-medium">{s.activeProjects}</span>
                               </div>
                               <div className="flex items-baseline gap-2">
-                                <span className="text-xl font-bold text-white">{system.activeProjects}</span>
+                                <span className="text-xl font-bold text-slate-950 dark:text-white">{system.activeProjects}</span>
                               </div>
                             </div>
                           </Tooltip>
@@ -614,19 +665,19 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                           <Tooltip content="How fast I crush tasks. Coffee helps ☕">
                             <div 
                               id="gtd-velocity"
-                              className={`p-3 rounded-lg bg-white/5 border transition-all duration-500 cursor-help ${
+                              className={`p-3 rounded-lg border bg-slate-50/80 transition-all duration-500 cursor-help dark:bg-white/5 ${
                                 highlightedElement === 'gtd-velocity' 
                                   ? 'border-yellow-400 bg-yellow-400/10 ring-2 ring-yellow-400 shadow-[0_0_20px_rgba(250,204,21,0.5)]' 
-                                  : 'border-white/5'
+                                  : isLightTheme ? 'border-slate-200' : 'border-white/5'
                               }`}
                             >
                                <div className="flex items-center gap-2 mb-1 text-gray-400">
                                 <Zap className="h-3.5 w-3.5 text-yellow-400" />
-                                <span className="text-[10px] uppercase font-medium">Daily Velocity</span>
+                                <span className="text-[10px] uppercase font-medium">{s.dailyVelocity}</span>
                               </div>
                                <div className="flex items-baseline gap-2">
-                                <span className="text-xl font-bold text-white">{gtd.averageVelocity.toFixed(1)}</span>
-                                <span className="text-xs text-gray-500">tasks/day</span>
+                                <span className="text-xl font-bold text-slate-950 dark:text-white">{gtd.averageVelocity.toFixed(1)}</span>
+                                <span className="text-xs text-gray-500">{s.tasksPerDay}</span>
                               </div>
                             </div>
                           </Tooltip>
@@ -659,8 +710,8 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                                 </defs>
                               </svg>
                               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                                <span className="text-2xl font-bold text-white tracking-tight">{Math.round(gtd.velocityPercentage)}%</span>
-                                <span className="text-[10px] text-gray-500 font-medium uppercase mt-0.5">Done</span>
+                                <span className="text-2xl font-bold text-slate-950 tracking-tight dark:text-white">{Math.round(gtd.velocityPercentage)}%</span>
+                                <span className="text-[10px] text-gray-500 font-medium uppercase mt-0.5">{s.done}</span>
                               </div>
                             </div>
                           </Tooltip>
@@ -671,12 +722,12 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                               <div className="cursor-help">
                                  <div className="flex justify-between items-end mb-1">
                                     <span className="text-xs text-gray-400 font-medium">Task Completion</span>
-                                    <span className="text-sm font-bold text-white">
+                                    <span className="text-sm font-bold text-slate-950 dark:text-white">
                                       {gtd.tasksCompleted} <span className="text-gray-600 text-xs font-normal">/ {gtd.totalTasks}</span>
                                     </span>
                                  </div>
                                  {/* Linear Progress Bar */}
-                                 <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                                 <div className={`h-1.5 w-full rounded-full overflow-hidden ${isLightTheme ? 'bg-slate-200' : 'bg-white/5'}`}>
                                    <motion.div 
                                       className="h-full bg-emerald-500"
                                       initial={{ width: 0 }}
@@ -702,13 +753,13 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                 <section data-section="gym">
                   <div className="flex items-center gap-2 mb-3">
                     <Dumbbell className="h-4 w-4 text-purple-400" />
-                    <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">Gym & Recovery</h3>
+                    <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">{s.gym}</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">Hevy</span>
                   </div>
-                  <div className={`rounded-xl border bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-4 backdrop-blur-xl space-y-4 transition-all duration-500 ${
+                  <div className={`rounded-xl border bg-white/80 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-all duration-500 dark:bg-gradient-to-br dark:from-[#0a0a0f] dark:to-[#14141c] dark:text-white ${
                     highlightedSection === 'gym' 
                       ? 'border-purple-400 shadow-[0_0_30px_rgba(192,132,252,0.6)] ring-2 ring-purple-400/50' 
-                      : 'border-white/10'
+                      : sectionBorderClass
                   }`}>
                     {/* Recovery Bar - Always show */}
                     <Tooltip content="How close I am to being a functional human again" className="block w-full">
@@ -721,7 +772,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                         }`}
                       >
                         <StatusBar
-                          label="Recovery"
+                          label={s.recovery}
                           status={gym.status}
                           percentage={gym.recoveryPercentage}
                         />
@@ -729,7 +780,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                     </Tooltip>
                     
                     {/* Stats Grid - Always show, even if 0 */}
-                    <div className="grid grid-cols-3 gap-4 pt-3 border-t border-white/5">
+                    <div className={`grid grid-cols-3 gap-4 pt-3 border-t ${dividerClass}`}>
                       <Tooltip content="Consecutive workout sessions (up to 3 rest days between counts)">
                         <div 
                           id="gym-streak"
@@ -743,7 +794,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                             <Flame className="h-3 w-3 text-orange-400" />
                             <span className="text-[10px] text-gray-500">Streak</span>
                           </div>
-                          <p className="text-lg font-semibold text-white">{gym.currentStreak}d</p>
+                          <p className="text-lg font-semibold text-slate-950 dark:text-white">{gym.currentStreak}d</p>
                         </div>
                       </Tooltip>
                       <Tooltip content="Total time spent at the gym in the last 30 days">
@@ -757,9 +808,9 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                         >
                           <div className="flex items-center gap-1 mb-1">
                             <Clock className="h-3 w-3 text-blue-400" />
-                            <span className="text-[10px] text-gray-500">Total</span>
+                            <span className="text-[10px] text-gray-500">{s.total}</span>
                           </div>
-                          <p className="text-lg font-semibold text-white">
+                          <p className="text-lg font-semibold text-slate-950 dark:text-white">
                             {gym.totalMinutesThisMonth > 0 
                               ? `${Math.floor(gym.totalMinutesThisMonth / 60)}h ${gym.totalMinutesThisMonth % 60}m`
                               : '0h'}
@@ -770,9 +821,9 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                         <div>
                           <div className="flex items-center gap-1 mb-1">
                             <Activity className="h-3 w-3 text-emerald-400" />
-                            <span className="text-[10px] text-gray-500">Avg</span>
+                            <span className="text-[10px] text-gray-500">{s.avg}</span>
                           </div>
-                          <p className="text-lg font-semibold text-white">{Math.round(gym.averageSessionMinutes)}m</p>
+                          <p className="text-lg font-semibold text-slate-950 dark:text-white">{Math.round(gym.averageSessionMinutes)}m</p>
                         </div>
                       </Tooltip>
                     </div>
@@ -789,7 +840,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                       <Tooltip content="Weights I've lifted exactly once and will never attempt again">
                         <div className="flex items-center gap-1 mb-2">
                           <Trophy className="h-3 w-3 text-yellow-400" />
-                          <span className="text-[10px] text-gray-500 uppercase">Recent PRs</span>
+                          <span className="text-[10px] text-gray-500 uppercase">{s.recentPrs}</span>
                         </div>
                       </Tooltip>
                       {gym.recentPRs.length > 0 ? (
@@ -797,7 +848,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                           {gym.recentPRs.slice(0, 3).map((pr, idx) => (
                             <div key={idx} className="flex items-center justify-between text-sm">
                               <span className="text-gray-400 truncate max-w-[180px]">{pr.exerciseName}</span>
-                              <span className="text-white font-medium">
+                              <span className="font-medium text-slate-950 dark:text-white">
                                 {pr.weight}kg × {pr.reps}
                                 {pr.isNew && <span className="ml-1 text-emerald-400">✨</span>}
                               </span>
@@ -816,10 +867,10 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                 {/* Share Feedback Button (links to footer) */}
                 <div 
                   data-section="feedback"
-                  className="border-t border-white/10 pt-4"
+                  className={`border-t pt-4 ${dividerClass}`}
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs text-gray-500">Got thoughts?</span>
+                    <span className="text-xs text-gray-500">{s.gotThoughts}</span>
                     <div className="flex gap-2">
                       <motion.button
                         whileHover={{ scale: 1.05 }}
@@ -834,10 +885,10 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                             }
                           }, 300);
                         }}
-                        className="flex items-center gap-1 px-2 py-1 text-xs text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
+                        className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors ${actionChipClass}`}
                       >
                         <MessageSquare className="h-3 w-3" />
-                        Share Feedback
+                        {s.shareFeedback}
                       </motion.button>
                       <motion.a
                         href="https://github.com/vinipux28/personal-website"
@@ -845,10 +896,10 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                         rel="noopener noreferrer"
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        className="flex items-center gap-1 px-2 py-1 text-xs text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg transition-colors"
+                        className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors ${actionChipClass}`}
                       >
                         <Github className="h-3 w-3" />
-                        Contribute
+                        {s.contribute}
                       </motion.a>
                     </div>
                   </div>
@@ -856,12 +907,12 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
               </div>
 
               {/* Footer */}
-              <div className="sticky bottom-0 border-t border-white/10 bg-[#0a0a0f]/95 px-6 py-3 backdrop-blur-xl">
+              <div className="sticky bottom-0 border-t border-slate-200 bg-white/95 px-6 py-3 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a0a0f]/95">
                 <div className="flex items-center justify-between text-xs text-gray-600 font-mono">
                   <span>
-                    <span className="text-[#0070f3]">$</span> status:{' '}
+                    <span className="text-[#0070f3]">$</span>{' '}
                     <span className={isConnected ? 'text-emerald-500' : 'text-yellow-500'}>
-                      {isConnected ? 'live' : 'offline'}
+                      {isConnected ? s.statusLive : s.statusOffline}
                     </span>
                   </span>
                   <motion.button
@@ -870,7 +921,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void }>((_props, r
                     className="flex items-center gap-1 text-gray-400 hover:text-[#0070f3]"
                   >
                     <ChevronLeft className="h-3 w-3" />
-                    Close
+                    {s.close}
                   </motion.button>
                 </div>
               </div>

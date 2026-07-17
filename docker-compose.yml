@@ -41,6 +41,15 @@ services:
       - GitHub__Accounts__0__Token=${GITHUB_TOKEN_1}
       - GitHub__Accounts__1__Username=${GITHUB_USERNAME_2}
       - GitHub__Accounts__1__Token=${GITHUB_TOKEN_2}
+      - Assistant__VectorProvider=${ASSISTANT_VECTOR_PROVIDER:-Pinecone}
+      - Assistant__Groq__ApiKey=${ASSISTANT_GROQ_API_KEY}
+      - Assistant__Groq__Model=${ASSISTANT_GROQ_MODEL:-llama-3.1-8b-instant}
+      - Assistant__Pinecone__ApiKey=${PINECONE_API_KEY}
+      - Assistant__Pinecone__Host=${PINECONE_HOST}
+      - Assistant__Pinecone__Namespace=${PINECONE_NAMESPACE:-oleksandr-profile}
+      - Assistant__Supabase__Url=${SUPABASE_URL}
+      - Assistant__Supabase__ServiceRoleKey=${SUPABASE_SERVICE_ROLE_KEY}
+      - Assistant__Supabase__RpcName=${SUPABASE_ASSISTANT_RPC:-match_assistant_documents}
     ports:
       - "8080:8080"
     healthcheck:
@@ -62,6 +71,8 @@ services:
         VITE_EMAILJS_SERVICE_ID: ${VITE_EMAILJS_SERVICE_ID}
         VITE_EMAILJS_TEMPLATE_ID: ${VITE_EMAILJS_TEMPLATE_ID}
         VITE_EMAILJS_PUBLIC_KEY: ${VITE_EMAILJS_PUBLIC_KEY}
+        VITE_VINI_JR_SPLINE_SCENE_URL: ${VITE_VINI_JR_SPLINE_SCENE_URL}
+        VITE_ASSISTANT_STREAM_MODE: ${VITE_ASSISTANT_STREAM_MODE:-api}
     container_name: lcc-client
     restart: unless-stopped
     depends_on:

@@ -7,8 +7,6 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import {
-  ThemeProvider,
-  BaseStyles,
   Button,
   IconButton,
   Avatar,
@@ -39,6 +37,7 @@ import { IssueMarkdown } from '../IssueMarkdown';
 import { LABEL_CONFIG, OWNER_ASSIGNEE, normalizeComments } from '../../../../types/guestbook';
 import type { Comment, CommentLabel, CommentStatus } from '../../../../types/guestbook';
 import '../github-dark-theme.css';
+import { IssueThemeShell } from '../IssueThemeShell';
 import { canManageComment, isAdminAuthor } from '../admin-utils';
 import { OwnerBadge } from '../components/OwnerBadge';
 import { projectsData } from '../../projects/ProjectSlider';
@@ -99,16 +98,14 @@ export function IssueDetailPage() {
 
   if (!issue) {
     return (
-      <ThemeProvider preventSSRMismatch nightScheme="dark_tritanopia" colorMode="night">
-        <BaseStyles>
-          <div className="primer-wrapper github-issues-app" style={{ minHeight: '100vh' }}>
+      <IssueThemeShell>
+          <div style={{ minHeight: '100vh' }}>
             <RepoHeader activeTab="issues" />
             <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '64px 32px', textAlign: 'center' }}>
               <span style={{ color: 'var(--fgColor-muted)', fontSize: '16px' }}>Loading issue...</span>
             </div>
           </div>
-        </BaseStyles>
-      </ThemeProvider>
+      </IssueThemeShell>
     );
   }
 
@@ -258,9 +255,8 @@ export function IssueDetailPage() {
   const openCount = comments.filter(c => c.status === 'open').length;
 
   return (
-    <ThemeProvider preventSSRMismatch nightScheme="dark_tritanopia" colorMode="night">
-      <BaseStyles>
-        <div className="primer-wrapper github-issues-app" style={{ minHeight: '100vh' }}>
+    <IssueThemeShell>
+        <div style={{ minHeight: '100vh' }}>
           <RepoHeader activeTab="issues" issueCount={openCount} />
 
           {/* Content */}
@@ -699,8 +695,7 @@ export function IssueDetailPage() {
             </div>
           </div>
         </div>
-      </BaseStyles>
-    </ThemeProvider>
+    </IssueThemeShell>
   );
 }
 
