@@ -17,8 +17,8 @@ const localeToIntl: Record<string, string> = {
 
 // Meden Rudnik, Burgas, Bulgaria coordinates
 const LOCATION = {
-  lat: 42.4642834,
-  lng: 27.4077246,
+  lat: 42.4621219,
+  lng: 27.4100024,
 };
 
 // Custom marker icon

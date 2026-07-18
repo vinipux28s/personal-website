@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
-import { Github, Linkedin, Mail, Code2, Layers, Sparkles, Download, Calendar, Clock, Zap } from 'lucide-react';
+import { Github, Linkedin, Mail, Code2, Layers, Download, Calendar, Clock, Zap } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ParticleMesh } from './components/ui/ParticleMesh';
@@ -542,7 +542,7 @@ export default function App() {
               >
                 {/* Tech Stack */}
                 <div className="flex items-center gap-1.5 mb-2.5">
-                  <Sparkles className="h-3.5 w-3.5 text-[#0070f3]" />
+                  <Code2 className="h-3.5 w-3.5 text-[#0070f3]" />
                   <span className={`text-[10px] uppercase tracking-wider ${mutedTextClass}`}>{copy.hero.techStack}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
