@@ -50,6 +50,11 @@ services:
       - Assistant__Supabase__Url=${SUPABASE_URL}
       - Assistant__Supabase__ServiceRoleKey=${SUPABASE_SERVICE_ROLE_KEY}
       - Assistant__Supabase__RpcName=${SUPABASE_ASSISTANT_RPC:-match_assistant_documents}
+      - Blog__Buffer__AccessToken=${BLOG_BUFFER_ACCESS_TOKEN:-}
+      - Blog__Buffer__LinkedInProfileId=${BLOG_BUFFER_LINKEDIN_PROFILE_ID:-}
+      - Blog__Buffer__XProfileId=${BLOG_BUFFER_X_PROFILE_ID:-}
+      - Blog__DevTo__ApiKey=${BLOG_DEVTO_API_KEY:-}
+      - Blog__SocialMetrics__PollIntervalMinutes=${BLOG_SOCIAL_METRICS_POLL_INTERVAL_MINUTES:-30}
     ports:
       - "8080:8080"
     healthcheck:
