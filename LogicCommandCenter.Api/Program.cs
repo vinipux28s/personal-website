@@ -1,7 +1,10 @@
 using LogicCommandCenter.Api.Services;
+using LogicCommandCenter.Api.Services.Blog;
 using LogicCommandCenter.Api.Hubs;
 using LogicCommandCenter.Api.BackgroundServices;
 using LogicCommandCenter.Api.Models;
+using LogicCommandCenter.Api.Models.Blog;
+using LogicCommandCenter.Api.Middleware;
 
 using LogicCommandCenter.Api.Data;
 using Microsoft.EntityFrameworkCore;
@@ -17,9 +20,14 @@ using Microsoft.AspNetCore.Authentication.OAuth;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+    });
 builder.Services.AddOpenApi();
 builder.Services.Configure<AssistantOptions>(builder.Configuration.GetSection(AssistantOptions.SectionName));
+builder.Services.Configure<BlogOptions>(builder.Configuration.GetSection(BlogOptions.SectionName));
 
 // Database Context
 builder.Services.AddDbContext<LogicCommandCenterContext>(options =>
@@ -188,6 +196,21 @@ builder.Services.AddHttpClient<IChatCompletionService, GroqChatCompletionService
     client.Timeout = Timeout.InfiniteTimeSpan;
 });
 
+builder.Services.AddHttpClient<ISocialRepurposeService, GroqSocialRepurposeService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(60);
+}).AddResiliencePolicies();
+
+builder.Services.AddHttpClient<IBufferPublishService, BufferPublishService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(45);
+}).AddResiliencePolicies();
+
+builder.Services.AddHttpClient<IDevToPublishService, DevToPublishService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(45);
+}).AddResiliencePolicies();
+
 // Register generic HttpClient for IP geolocation
 builder.Services.AddHttpClient();
 
@@ -200,6 +223,9 @@ builder.Services.AddScoped<IGitHubService, GitHubService>();
 builder.Services.AddScoped<IAssistantGuardrailService, AssistantGuardrailService>();
 builder.Services.AddScoped<IAssistantChatService, AssistantChatService>();
 builder.Services.AddSingleton<IDatabaseMigrationRecoveryService, DatabaseMigrationRecoveryService>();
+builder.Services.AddScoped<IBlogPostService, BlogPostService>();
+builder.Services.AddScoped<IBlogEngagementService, BlogEngagementService>();
+builder.Services.AddScoped<IBlogPublishOrchestrator, BlogPublishOrchestrator>();
 
 // Register Real-time Sync Engine (singletons for cross-request state)
 builder.Services.AddSingleton<IEventChannel, EventChannel>();
@@ -210,6 +236,7 @@ builder.Services.AddSingleton<ISyncTriggerService, SyncTriggerService>();
 builder.Services.AddHostedService<HevyBackgroundService>();
 builder.Services.AddHostedService<GitHubBackgroundService>();
 builder.Services.AddHostedService<NotionSyncStartupService>();
+builder.Services.AddHostedService<BlogSocialMetricsBackgroundService>();
 
 var app = builder.Build();
 
@@ -220,10 +247,11 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Configure the HTTP request pipeline
+app.UseMiddleware<GlobalExceptionMiddleware>();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.UseDeveloperExceptionPage();
 }
 
 // Enable CORS - must be before UseRouting
@@ -258,6 +286,9 @@ app.MapGet("/", () => Results.Ok(new
         Notifications = "/api/notifications/stream",
         NotificationsSnapshot = "/api/notifications/snapshot",
         AssistantChat = "/api/assistant/chat/stream",
+        BlogPosts = "/api/blog/posts",
+        BlogEngagement = "/api/blog/reactions",
+        OpenApi = "/openapi/v1.json",
         GuestbookHub = "/hubs/guestbook",
         SystemHealthHub = "/hubs/systemhealth"
     }

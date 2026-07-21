@@ -1,0 +1,161 @@
+using System.Security.Claims;
+using LogicCommandCenter.Api.Authorization;
+using LogicCommandCenter.Api.Models.Blog;
+using LogicCommandCenter.Api.Services.Blog;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace LogicCommandCenter.Api.Controllers;
+
+/// <summary>
+/// Public and admin endpoints for the blog command center.
+/// </summary>
+[ApiController]
+[Route("api/blog/posts")]
+[Produces("application/json")]
+public class BlogPostsController : ControllerBase
+{
+    private readonly IBlogPostService _posts;
+    private readonly IBlogPublishOrchestrator _publish;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<BlogPostsController> _logger;
+
+    public BlogPostsController(
+        IBlogPostService posts,
+        IBlogPublishOrchestrator publish,
+        IConfiguration configuration,
+        ILogger<BlogPostsController> logger)
+    {
+        _posts = posts;
+        _publish = publish;
+        _configuration = configuration;
+        _logger = logger;
+    }
+
+    /// <summary>List published posts (admins may include drafts).</summary>
+    [HttpGet]
+    [ProducesResponseType(typeof(IReadOnlyList<BlogPostListItemDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<BlogPostListItemDto>>> List(
+        [FromQuery] string? search,
+        [FromQuery] string? tag,
+        [FromQuery] bool includeDrafts = false,
+        CancellationToken ct = default)
+    {
+        var isAdmin = IsAdmin();
+        var items = await _posts.ListAsync(search, tag, includeDrafts && isAdmin, TryGetUserId(), ct);
+        return Ok(items);
+    }
+
+    /// <summary>Get a post by slug. Drafts require admin.</summary>
+    [HttpGet("by-slug/{slug}")]
+    [ProducesResponseType(typeof(BlogPostDetailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<BlogPostDetailDto>> GetBySlug(string slug, CancellationToken ct)
+    {
+        var post = await _posts.GetBySlugAsync(slug, includeDrafts: IsAdmin(), TryGetUserId(), ct);
+        return post is null ? NotFound() : Ok(post);
+    }
+
+    /// <summary>Get a post by id (admin).</summary>
+    [HttpGet("{id:guid}")]
+    [Authorize]
+    [AdminOnly]
+    [ProducesResponseType(typeof(BlogPostDetailDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<BlogPostDetailDto>> GetById(Guid id, CancellationToken ct)
+    {
+        var post = await _posts.GetByIdAsync(id, TryGetUserId(), ct);
+        return post is null ? NotFound() : Ok(post);
+    }
+
+    /// <summary>Create a draft post (admin).</summary>
+    [HttpPost]
+    [Authorize]
+    [AdminOnly]
+    [ProducesResponseType(typeof(BlogPostDetailDto), StatusCodes.Status201Created)]
+    public async Task<ActionResult<BlogPostDetailDto>> Create([FromBody] CreateBlogPostRequest request, CancellationToken ct)
+    {
+        var userId = RequireUserId();
+        var post = await _posts.CreateAsync(request, userId, ct);
+        return CreatedAtAction(nameof(GetById), new { id = post.Id }, post);
+    }
+
+    /// <summary>Update a post (admin).</summary>
+    [HttpPut("{id:guid}")]
+    [Authorize]
+    [AdminOnly]
+    [ProducesResponseType(typeof(BlogPostDetailDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<BlogPostDetailDto>> Update(Guid id, [FromBody] UpdateBlogPostRequest request, CancellationToken ct)
+    {
+        var post = await _posts.UpdateAsync(id, request, ct);
+        return Ok(post);
+    }
+
+    /// <summary>Delete a post (admin).</summary>
+    [HttpDelete("{id:guid}")]
+    [Authorize]
+    [AdminOnly]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken ct)
+    {
+        await _posts.DeleteAsync(id, ct);
+        return NoContent();
+    }
+
+    /// <summary>Generate LinkedIn/X copy + social image suggestion via Groq (admin).</summary>
+    [HttpPost("{id:guid}/repurpose")]
+    [Authorize]
+    [AdminOnly]
+    [ProducesResponseType(typeof(SocialRepurposeResultDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<SocialRepurposeResultDto>> Repurpose(
+        Guid id,
+        [FromBody] RepurposeSocialCopyRequest? request,
+        CancellationToken ct)
+    {
+        var result = await _publish.RepurposeAsync(id, request ?? new RepurposeSocialCopyRequest(), ct);
+        return Ok(result);
+    }
+
+    /// <summary>
+    /// Publish locally and optionally dispatch to Buffer (LinkedIn/X) and DEV.to (admin).
+    /// External failures do not roll back local publish.
+    /// </summary>
+    [HttpPost("{id:guid}/publish")]
+    [Authorize]
+    [AdminOnly]
+    [ProducesResponseType(typeof(PublishBlogPostResultDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PublishBlogPostResultDto>> Publish(
+        Guid id,
+        [FromBody] PublishBlogPostRequest? request,
+        CancellationToken ct)
+    {
+        var siteUrl = _configuration["FrontendUrl"] ?? "http://localhost:5173";
+        var result = await _publish.PublishAsync(id, request ?? new PublishBlogPostRequest(), siteUrl, ct);
+        _logger.LogInformation(
+            "Publish endpoint completed post={PostId} buffer={Buffer} devto={DevTo}",
+            id, result.BufferDispatched, result.DevToDispatched);
+        return Ok(result);
+    }
+
+    /// <summary>Revert a post to draft (admin).</summary>
+    [HttpPost("{id:guid}/unpublish")]
+    [Authorize]
+    [AdminOnly]
+    [ProducesResponseType(typeof(BlogPostDetailDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<BlogPostDetailDto>> Unpublish(Guid id, CancellationToken ct)
+    {
+        var post = await _posts.SetStatusAsync(id, BlogPostStatus.Draft, ct);
+        return Ok(post);
+    }
+
+    private Guid? TryGetUserId()
+    {
+        var claim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return Guid.TryParse(claim, out var id) ? id : null;
+    }
+
+    private Guid RequireUserId() =>
+        TryGetUserId() ?? throw new UnauthorizedAccessException("Authenticated user id missing.");
+
+    private bool IsAdmin() => User.FindFirst("IsAdmin")?.Value == "True";
+}
