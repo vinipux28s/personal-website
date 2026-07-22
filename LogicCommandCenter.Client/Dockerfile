@@ -17,11 +17,15 @@ ARG VITE_API_URL
 ARG VITE_EMAILJS_SERVICE_ID
 ARG VITE_EMAILJS_TEMPLATE_ID
 ARG VITE_EMAILJS_PUBLIC_KEY
+ARG VITE_VINI_JR_SPLINE_SCENE_URL
+ARG VITE_ASSISTANT_STREAM_MODE=api
 
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_EMAILJS_SERVICE_ID=$VITE_EMAILJS_SERVICE_ID
 ENV VITE_EMAILJS_TEMPLATE_ID=$VITE_EMAILJS_TEMPLATE_ID
 ENV VITE_EMAILJS_PUBLIC_KEY=$VITE_EMAILJS_PUBLIC_KEY
+ENV VITE_VINI_JR_SPLINE_SCENE_URL=$VITE_VINI_JR_SPLINE_SCENE_URL
+ENV VITE_ASSISTANT_STREAM_MODE=$VITE_ASSISTANT_STREAM_MODE
 
 RUN npm run build
 
@@ -52,8 +56,8 @@ USER appuser
 # Expose port
 EXPOSE 3000
 
-# Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD wget --no-verbose --tries=1 --spider http://localhost:3000/ || exit 1
+# Health check (use 127.0.0.1 — localhost can resolve to ::1 and fail)
+HEALTHCHECK --interval=30s --timeout=10s --start-period=10s --retries=3 \
+    CMD wget -q --spider http://127.0.0.1:3000/ || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

@@ -114,11 +114,10 @@ ActionMenu.Overlay = ({ children, sx, width = 'auto', className = '', ...props }
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -6, scale: 0.98 }}
           transition={{ duration: 0.18, ease: 'easeOut' }}
-          className={`absolute right-0 mt-2 ${widthClass} origin-top-right overflow-hidden rounded-2xl border border-cyan-400/20 bg-[linear-gradient(180deg,rgba(18,24,39,0.98),rgba(8,11,19,0.98))] shadow-[0_24px_80px_rgba(0,0,0,0.45),0_0_0_1px_rgba(103,232,249,0.08)] backdrop-blur-xl z-[100] ${className}`.trim()}
+          className={`absolute right-0 mt-2 ${widthClass} origin-top-right overflow-hidden rounded-2xl border border-[#30363d] bg-[#161b22] text-[#e6edf3] shadow-[0_12px_32px_rgba(0,0,0,0.45)] z-[100] ${className}`.trim()}
           {...props}
         >
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(34,211,238,0.14),transparent_40%)] pointer-events-none" />
-          <div className="relative py-1">{children}</div>
+          <div className="relative">{children}</div>
         </motion.div>
       ) : null}
     </AnimatePresence>
@@ -137,12 +136,12 @@ ActionList.Item = ({ children, onSelect, selected, disabled, variant, className 
       disabled={disabled}
       className={`text-left flex items-center gap-3 px-4 py-2.5 text-sm w-full transition-colors ${
         disabled
-          ? 'cursor-not-allowed text-white/30'
+          ? 'cursor-not-allowed opacity-40'
           : variant === 'danger'
             ? 'text-red-400 hover:bg-red-500/10'
             : selected
-              ? 'bg-cyan-400/10 text-white'
-              : 'text-white/70 hover:bg-white/10 hover:text-white'
+              ? 'bg-cyan-400/10 font-medium text-current'
+              : 'text-current/80 hover:bg-white/10 hover:text-current'
       } ${className}`}
       {...props}
     >

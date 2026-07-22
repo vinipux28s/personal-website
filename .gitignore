@@ -27,6 +27,7 @@ yarn-error.log*
 # local env files
 .env*.local
 .env
+.env.development
 
 # vercel
 .vercel
@@ -48,8 +49,3 @@ x86/
 project.lock.json
 project.fragment.lock.json
 artifacts/
-
-
-# App Settings
-appsettings.json
-appsettings.Development.json

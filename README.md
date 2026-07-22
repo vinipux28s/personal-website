@@ -144,3 +144,158 @@ npm run dev
 - The dashboard reads cached snapshots instead of blocking on every external API call.
 - The feedback system models issues, replies, reactions, assignees, labels, and timeline events as real backend data.
 - The API applies EF Core migrations on startup.
+
+## AI Assistant Backend Setup
+
+The Vini jr. chat backend is exposed at `POST /api/assistant/chat/stream` and streams server-sent events that the React client already understands:
+
+```text
+event: token
+data: {"text":"..."}
+
+event: done
+data: {"conversationId":"..."}
+
+event: error
+data: {"code":"rate_limited|timeout|guardrail|server_error","message":"..."}
+```
+
+The browser only talks to the .NET API. Groq, Pinecone, and Supabase keys must stay in API environment variables.
+The full backend configuration shape is documented in `LogicCommandCenter.Api/appsettings.Assistant.example.json`.
+
+### Required Client Setting
+
+Set the frontend stream mode to the API-backed path:
+
+```bash
+VITE_ASSISTANT_STREAM_MODE=api
+```
+
+### Groq
+
+1. Create a Groq API key in the Groq Console.
+2. Set:
+
+```bash
+ASSISTANT_GROQ_API_KEY=gsk_...
+ASSISTANT_GROQ_MODEL=llama-3.1-8b-instant
+```
+
+The API uses Groq's OpenAI-compatible chat completions endpoint:
+
+```text
+https://api.groq.com/openai/v1/chat/completions
+```
+
+### Pinecone Provider
+
+Pinecone is the default provider because integrated embedding indexes let the API search with raw text while Pinecone handles the query embedding.
+
+1. Create a Pinecone index with integrated embedding.
+2. Choose a text embedding model in Pinecone.
+3. Upsert records into the namespace `oleksandr-profile` with at least these fields:
+
+```json
+{
+  "_id": "resume-summary-001",
+  "text": "Oleksandr is a full-stack developer focused on .NET, React, TypeScript, PostgreSQL...",
+  "title": "Resume summary",
+  "source": "resume"
+}
+```
+
+4. Add separate records for resume sections, project summaries, stack/skills, FAQs, availability, and contact information.
+5. Set:
+
+```bash
+ASSISTANT_VECTOR_PROVIDER=Pinecone
+PINECONE_API_KEY=pcsk_...
+PINECONE_HOST=https://your-index-host.svc.aped-4627-b74a.pinecone.io
+PINECONE_NAMESPACE=oleksandr-profile
+```
+
+The backend calls Pinecone's text search endpoint and requests the `text`, `title`, and `source` fields.
+
+### Supabase Provider
+
+Use Supabase if you want to keep the assistant corpus in Postgres/pgvector instead of Pinecone.
+
+1. Enable `vector` in Supabase.
+2. Create an `assistant_documents` table with `content`, `title`, `source`, and an embedding column.
+3. Ingest resume, projects, FAQs, and work-history chunks into that table.
+4. Expose a Postgres RPC named `match_assistant_documents` through PostgREST. The backend expects this signature:
+
+```sql
+create or replace function match_assistant_documents(
+  query_text text,
+  match_count int,
+  min_similarity float
+)
+returns table (
+  content text,
+  title text,
+  source text,
+  similarity float
+)
+language sql
+stable
+as $$
+  with query as (
+    select public.embed_assistant_query(query_text) as embedding
+  )
+  -- Implement query_text embedding and pgvector similarity here.
+  -- public.embed_assistant_query(text) is your own helper that returns vector.
+  -- If you do not have server-side query embedding in Postgres, use Pinecone integrated embedding instead.
+  select
+    d.content,
+    d.title,
+    d.source,
+    1 - (d.embedding <=> query.embedding) as similarity
+  from assistant_documents d
+  cross join query
+  where 1 - (d.embedding <=> query.embedding) >= min_similarity
+  order by d.embedding <=> query.embedding
+  limit match_count;
+$$;
+```
+
+5. Set:
+
+```bash
+ASSISTANT_VECTOR_PROVIDER=Supabase
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=...
+SUPABASE_ASSISTANT_RPC=match_assistant_documents
+```
+
+### Docker Compose
+
+`docker-compose.yml` maps these variables into ASP.NET Core configuration:
+
+```text
+Assistant__Groq__ApiKey
+Assistant__Groq__Model
+Assistant__VectorProvider
+Assistant__Pinecone__ApiKey
+Assistant__Pinecone__Host
+Assistant__Pinecone__Namespace
+Assistant__Supabase__Url
+Assistant__Supabase__ServiceRoleKey
+Assistant__Supabase__RpcName
+```
+
+Run:
+
+```bash
+docker compose up --build
+```
+
+The compose build defaults `VITE_ASSISTANT_STREAM_MODE` to `api`, so the deployed client calls the .NET stream endpoint unless you explicitly override it.
+
+### Guardrails And Failure Handling
+
+- The API declines prompt injection, secrets, and off-topic categories before retrieval.
+- It only calls Groq after vector retrieval returns enough context.
+- If retrieval has no useful context, the assistant returns: `I'm sorry, I only discuss Oleksandr's professional work. Let's talk about his tech stack!`
+- The endpoint has a dedicated fixed-window rate limit of 10 requests per minute per IP.
+- The request timeout defaults to 30 seconds and streams a `timeout` error if exceeded.

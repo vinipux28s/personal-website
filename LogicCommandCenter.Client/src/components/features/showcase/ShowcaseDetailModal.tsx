@@ -26,6 +26,8 @@ import {
 import { TbBrandCSharp, TbBinaryTree2, TbTopologyStar3, TbBrandOauth, TbBrandFramerMotion } from 'react-icons/tb';
 import { PiBracketsCurlyBold, PiBrainBold } from 'react-icons/pi';
 import type { ShowcaseItem, ShowcaseMedia } from './showcase-types';
+import { useThemeMode } from '../../../hooks/useThemeMode';
+import { useSiteLocale } from '../../../i18n/locale-context';
 
 type TagIconComponent = React.ComponentType<{ className?: string }>;
 
@@ -92,19 +94,38 @@ function MediaViewer({
   onIndexChange,
   onImageClick,
   accentColorClassName = 'text-[#0070f3]',
+  isLightTheme,
+  copy,
 }: {
   media: ShowcaseMedia[];
   currentIndex: number;
   onIndexChange: (index: number) => void;
   onImageClick: () => void;
   accentColorClassName?: string;
+  isLightTheme: boolean;
+  copy: {
+    clickToZoom: string;
+    openPdf: string;
+    mediaPreview: string;
+  };
 }) {
   const current = media[currentIndex];
   const isPdf = current.type === 'pdf' && current.src;
   const frameSrc = isPdf ? `${current.src}#toolbar=0&navpanes=0&scrollbar=1&view=FitH` : undefined;
   const viewerClassName = isPdf
-    ? 'relative min-h-[32rem] overflow-hidden rounded-lg bg-[#05070b]'
-    : 'relative aspect-video overflow-hidden rounded-lg bg-black/50';
+    ? `relative min-h-[32rem] overflow-hidden rounded-lg ${isLightTheme ? 'bg-slate-100' : 'bg-[#05070b]'}`
+    : `relative aspect-video overflow-hidden rounded-lg ${isLightTheme ? 'bg-slate-100' : 'bg-black/50'}`;
+  const pdfBarClass = isLightTheme
+    ? 'border-b border-slate-200 bg-slate-50 px-4 py-3'
+    : 'border-b border-white/10 bg-white/[0.03] px-4 py-3';
+  const pdfTextClass = isLightTheme ? 'text-slate-700' : 'text-gray-300';
+  const pdfButtonClass = isLightTheme
+    ? 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-950'
+    : 'border-white/10 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white';
+  const navButtonClass = isLightTheme
+    ? 'bg-white/90 text-slate-800 hover:bg-white shadow-md'
+    : 'bg-black/50 text-white hover:bg-black/70';
+  const dotInactiveClass = isLightTheme ? 'bg-slate-300' : 'bg-white/20';
 
   return (
     <div className="relative">
@@ -122,7 +143,7 @@ function MediaViewer({
               className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
             />
             <div className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/60 px-3 py-1 text-xs text-white/85 opacity-0 transition-opacity group-hover:opacity-100">
-              Click to zoom
+              {copy.clickToZoom}
             </div>
           </button>
         ) : current.type === 'video' && current.src ? (
@@ -135,19 +156,19 @@ function MediaViewer({
           </video>
         ) : current.type === 'pdf' && current.src ? (
           <div className="flex h-full min-h-[32rem] flex-col">
-            <div className="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-3">
-              <div className="flex items-center gap-2 text-sm text-gray-300">
+            <div className={`flex items-center justify-between ${pdfBarClass}`}>
+              <div className={`flex items-center gap-2 text-sm ${pdfTextClass}`}>
                 <FileText className={`h-4 w-4 ${accentColorClassName}`} />
-                <span>Certificate Preview</span>
+                <span>{copy.mediaPreview}</span>
               </div>
               <a
                 href={current.src}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-gray-300 transition-colors hover:bg-white/10 hover:text-white"
+                className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs transition-colors ${pdfButtonClass}`}
               >
                 <ExternalLink className="h-3.5 w-3.5" />
-                Open PDF
+                {copy.openPdf}
               </a>
             </div>
             <iframe
@@ -161,7 +182,7 @@ function MediaViewer({
             <div className="space-y-3">
               {current.type === 'video' && <Play className={`mx-auto h-14 w-14 ${accentColorClassName}`} />}
               {current.type === 'pdf' && <FileText className={`mx-auto h-14 w-14 ${accentColorClassName}`} />}
-              <p className="text-sm text-gray-300">{current.caption ?? 'Media preview'}</p>
+              <p className={`text-sm ${isLightTheme ? 'text-slate-600' : 'text-gray-300'}`}>{current.caption ?? copy.mediaPreview}</p>
             </div>
           </div>
         )}
@@ -171,14 +192,14 @@ function MediaViewer({
             <button
               type="button"
               onClick={() => onIndexChange((currentIndex - 1 + media.length) % media.length)}
-              className="absolute left-4 top-1/2 z-10 flex -translate-y-1/2 items-center justify-center rounded-full bg-black/50 p-3 text-white transition-all hover:bg-black/70"
+              className={`absolute left-4 top-1/2 z-10 flex -translate-y-1/2 items-center justify-center rounded-full p-3 transition-all ${navButtonClass}`}
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
             <button
               type="button"
               onClick={() => onIndexChange((currentIndex + 1) % media.length)}
-              className="absolute right-4 top-1/2 z-10 flex -translate-y-1/2 items-center justify-center rounded-full bg-black/50 p-3 text-white transition-all hover:bg-black/70"
+              className={`absolute right-4 top-1/2 z-10 flex -translate-y-1/2 items-center justify-center rounded-full p-3 transition-all ${navButtonClass}`}
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -194,7 +215,7 @@ function MediaViewer({
               type="button"
               onClick={() => onIndexChange(idx)}
               className={`h-2 w-2 rounded-full transition-colors ${
-                idx === currentIndex ? 'bg-[#0070f3]' : 'bg-white/20'
+                idx === currentIndex ? 'bg-[#0070f3]' : dotInactiveClass
               }`}
             />
           ))}
@@ -218,6 +239,8 @@ export function ShowcaseDetailModal({
   tagsTitle = 'Tags',
   primaryLinkLabel = 'Open',
 }: ShowcaseDetailModalProps) {
+  const { copy } = useSiteLocale();
+  const { isLightTheme } = useThemeMode();
   const [mediaIndex, setMediaIndex] = useState(0);
   const [isImageZoomed, setIsImageZoomed] = useState(false);
   const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
@@ -258,6 +281,20 @@ export function ShowcaseDetailModal({
 
   const primaryLink = item.links?.live ?? item.links?.demo;
   const activeImage = inferredMedia?.[mediaIndex];
+  const shellClass = isLightTheme
+    ? 'border-slate-200/90 bg-white text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.12)]'
+    : 'border-white/10 bg-[#0a0a0f] text-white';
+  const mutedTextClass = isLightTheme ? 'text-slate-600' : 'text-gray-400';
+  const headingClass = isLightTheme ? 'text-slate-950' : 'text-white';
+  const closeButtonClass = isLightTheme
+    ? 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900'
+    : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white';
+  const tagClass = isLightTheme
+    ? 'border-slate-200 bg-slate-50 text-slate-700'
+    : 'border-white/10 bg-white/5 text-gray-300';
+  const secondaryLinkClass = isLightTheme
+    ? 'border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+    : 'border-white/10 text-gray-400 hover:bg-white/5';
 
   if (!portalTarget) {
     return null;
@@ -276,13 +313,13 @@ export function ShowcaseDetailModal({
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.9, opacity: 0 }}
-          className="relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-white/10 bg-[#0a0a0f] p-8"
+          className={`relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border p-8 ${shellClass}`}
           onClick={(event) => event.stopPropagation()}
         >
           <button
             type="button"
             onClick={onClose}
-            className="absolute right-4 top-4 rounded-lg bg-white/5 p-2 text-gray-400 hover:bg-white/10 hover:text-white"
+            className={`absolute right-4 top-4 rounded-lg p-2 ${closeButtonClass}`}
           >
             <X className="h-5 w-5" />
           </button>
@@ -292,7 +329,7 @@ export function ShowcaseDetailModal({
               <Icon className={`h-7 w-7 ${accentColorClassName}`} />
             </div>
             <div>
-              <h2 className="text-2xl font-semibold text-white">{item.title}</h2>
+              <h2 className={`text-2xl font-semibold ${headingClass}`}>{item.title}</h2>
               {item.metrics && (
                 <p className={`text-sm ${accentColorClassName}`}>{item.metrics}</p>
               )}
@@ -311,25 +348,34 @@ export function ShowcaseDetailModal({
                   }
                 }}
                 accentColorClassName={accentColorClassName}
+                isLightTheme={isLightTheme}
+                copy={{
+                  clickToZoom: copy.showcase.clickToZoom,
+                  openPdf: copy.showcase.openPdf,
+                  mediaPreview: copy.showcase.mediaPreview,
+                }}
               />
             </div>
           )}
 
           <div className="mb-8">
-            <h3 className="mb-3 text-lg text-white">{descriptionTitle}</h3>
-            <p className="leading-relaxed text-gray-400">
+            <h3 className={`mb-3 text-lg ${headingClass}`}>{descriptionTitle}</h3>
+            <p className={`leading-relaxed ${mutedTextClass}`}>
               {item.longDescription || item.description}
             </p>
           </div>
 
           {item.bullets && item.bullets.length > 0 && (
             <div className="mb-8">
-              <h3 className="mb-3 text-lg text-white">{bulletsTitle}</h3>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <h3 className={`mb-3 text-lg ${headingClass}`}>{bulletsTitle}</h3>
+              <div className="grid auto-rows-fr grid-cols-1 gap-3 md:grid-cols-2">
                 {item.bullets.map((bullet) => (
-                  <div key={bullet} className="flex items-center gap-3 text-gray-400">
-                    <div className="h-2 w-2 rounded-full bg-[#0070f3]" />
-                    <span>{bullet}</span>
+                  <div
+                    key={bullet}
+                    className={`flex h-full min-h-[4.5rem] items-start gap-3 ${mutedTextClass}`}
+                  >
+                    <div className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[#0070f3]" />
+                    <span className="text-sm leading-6">{bullet}</span>
                   </div>
                 ))}
               </div>
@@ -338,7 +384,7 @@ export function ShowcaseDetailModal({
 
           {item.tags && item.tags.length > 0 && (
             <div className="mb-8">
-              <h3 className="mb-3 text-lg text-white">{tagsTitle}</h3>
+              <h3 className={`mb-3 text-lg ${headingClass}`}>{tagsTitle}</h3>
               <div className="flex flex-wrap gap-2">
                 {item.tags.map((tag) => {
                   const TagIcon = getTagIcon(tag);
@@ -346,7 +392,7 @@ export function ShowcaseDetailModal({
                   return (
                     <span
                       key={tag}
-                      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-gray-300"
+                      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${tagClass}`}
                     >
                       <TagIcon className="h-4 w-4 shrink-0 text-[#66b3ff]" />
                       {tag}
@@ -375,10 +421,10 @@ export function ShowcaseDetailModal({
                   href={item.links.github}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-gray-400 hover:bg-white/5"
+                  className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 ${secondaryLinkClass}`}
                 >
                   <Github className="h-4 w-4" />
-                  View Source
+                  {copy.showcase.viewSource}
                 </a>
               )}
             </div>

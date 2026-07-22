@@ -1,6 +1,7 @@
 using LogicCommandCenter.Api.Services;
 using LogicCommandCenter.Api.Hubs;
 using LogicCommandCenter.Api.BackgroundServices;
+using LogicCommandCenter.Api.Models;
 
 using LogicCommandCenter.Api.Data;
 using Microsoft.EntityFrameworkCore;
@@ -13,11 +14,15 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OAuth;
 
+// Root .env uses Assistant__Pinecone__* etc.; ASP.NET maps __ → : into appsettings
+LoadRootEnvFiles();
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
+builder.Services.Configure<AssistantOptions>(builder.Configuration.GetSection(AssistantOptions.SectionName));
 
 // Database Context
 builder.Services.AddDbContext<LogicCommandCenterContext>(options =>
@@ -98,6 +103,18 @@ builder.Services.AddRateLimiter(options =>
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 QueueLimit = 0 // Don't queue, reject immediately
             }));
+
+    // Chat endpoint: enough for normal visitor use, strict enough to protect Groq/vector quotas
+    options.AddPolicy("AssistantChatPolicy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
     
     // Global fallback for other endpoints
     options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(httpContext =>
@@ -164,6 +181,16 @@ builder.Services.AddHttpClient<IGitHubService, GitHubService>(client =>
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 
+builder.Services.AddHttpClient<IAssistantVectorSearchService, AssistantVectorSearchService>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+});
+
+builder.Services.AddHttpClient<IChatCompletionService, GroqChatCompletionService>(client =>
+{
+    client.Timeout = Timeout.InfiniteTimeSpan;
+});
+
 // Register generic HttpClient for IP geolocation
 builder.Services.AddHttpClient();
 
@@ -173,6 +200,8 @@ builder.Services.AddScoped<IGtdService, GtdService>();
 builder.Services.AddScoped<INotionService, NotionService>();
 builder.Services.AddScoped<INotionSyncService, NotionSyncService>();
 builder.Services.AddScoped<IGitHubService, GitHubService>();
+builder.Services.AddScoped<IAssistantGuardrailService, AssistantGuardrailService>();
+builder.Services.AddScoped<IAssistantChatService, AssistantChatService>();
 builder.Services.AddSingleton<IDatabaseMigrationRecoveryService, DatabaseMigrationRecoveryService>();
 
 // Register Real-time Sync Engine (singletons for cross-request state)
@@ -231,9 +260,67 @@ app.MapGet("/", () => Results.Ok(new
         Comments = "/api/comments",
         Notifications = "/api/notifications/stream",
         NotificationsSnapshot = "/api/notifications/snapshot",
+        AssistantChat = "/api/assistant/chat/stream",
         GuestbookHub = "/hubs/guestbook",
         SystemHealthHub = "/hubs/systemhealth"
     }
 }));
 
 app.Run();
+
+// ponytail: no DotNetEnv package — walk up for monorepo .env; process/docker env wins
+void LoadRootEnvFiles()
+{
+    for (var dir = new DirectoryInfo(Directory.GetCurrentDirectory()); dir != null; dir = dir.Parent)
+    {
+        var envPath = Path.Combine(dir.FullName, ".env");
+        if (!File.Exists(envPath))
+            continue;
+
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        ReadEnvFile(envPath, values);
+
+        var environmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+        if (!string.IsNullOrWhiteSpace(environmentName))
+        {
+            var envSpecific = Path.Combine(dir.FullName, $".env.{environmentName}");
+            if (File.Exists(envSpecific))
+                ReadEnvFile(envSpecific, values);
+        }
+
+        foreach (var (key, value) in values)
+        {
+            if (Environment.GetEnvironmentVariable(key) is null)
+                Environment.SetEnvironmentVariable(key, value);
+        }
+
+        return;
+    }
+}
+
+static void ReadEnvFile(string path, Dictionary<string, string> values)
+{
+    foreach (var raw in File.ReadLines(path))
+    {
+        var line = raw.Trim();
+        if (line.Length == 0 || line.StartsWith('#'))
+            continue;
+
+        var eq = line.IndexOf('=');
+        if (eq <= 0)
+            continue;
+
+        var key = line[..eq].Trim();
+        if (key.Length == 0)
+            continue;
+
+        var value = line[(eq + 1)..].Trim();
+        if (value.Length >= 2 &&
+            ((value[0] == '"' && value[^1] == '"') || (value[0] == '\'' && value[^1] == '\'')))
+        {
+            value = value[1..^1];
+        }
+
+        values[key] = value;
+    }
+}

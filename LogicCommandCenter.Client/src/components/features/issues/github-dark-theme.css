@@ -1,6 +1,33 @@
-.github-issues-app,
-.feedback-ui {
+html[data-theme='light'] {
+  --bgColor-canvas-default: #ffffff;
+  --bgColor-canvas-subtle: #f6f8fa;
+  --bgColor-canvas-inset: #f6f8fa;
+  --bgColor-canvas-overlay: rgba(255, 255, 255, 0.98);
+  --borderColor-default: #d0d7de;
+  --borderColor-muted: #d8dee4;
+  --fgColor-default: #1f2328;
+  --fgColor-muted: #656d76;
+  --fgColor-subtle: #57606a;
+  --fgColor-accent: #0969da;
+  color-scheme: light;
+}
+
+html[data-theme='dark'] {
   --bgColor-canvas-default: #0a0a0f;
+  --bgColor-canvas-subtle: #14141c;
+  --bgColor-canvas-inset: #05070d;
+  --bgColor-canvas-overlay: rgba(15, 18, 28, 0.96);
+  --borderColor-default: rgba(255, 255, 255, 0.12);
+  --borderColor-muted: rgba(255, 255, 255, 0.08);
+  --fgColor-default: #f4f7fb;
+  --fgColor-muted: #99a3b8;
+  --fgColor-subtle: #7b8497;
+  --fgColor-accent: #66c7ff;
+  color-scheme: dark;
+}
+
+.github-issues-app,
+.feedback-ui {  --bgColor-canvas-default: #0a0a0f;
   --bgColor-canvas-subtle: #14141c;
   --bgColor-canvas-inset: #05070d;
   --bgColor-canvas-overlay: rgba(15, 18, 28, 0.96);
@@ -40,6 +67,274 @@
 .feedback-ui {
   background: transparent;
   min-height: auto;
+}
+
+[data-feedback-theme='light'].feedback-ui,
+[data-feedback-theme='light'].feedback-ui.github-issues-app {
+  --bgColor-canvas-default: #ffffff;
+  --bgColor-canvas-subtle: #f6f8fa;
+  --bgColor-canvas-inset: #f6f8fa;
+  --bgColor-canvas-overlay: rgba(255, 255, 255, 0.98);
+  --bgColor-panel: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.92));
+  --bgColor-panel-strong: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(246, 248, 250, 0.98));
+  --borderColor-default: #d0d7de;
+  --borderColor-muted: #d8dee4;
+  --fgColor-default: #1f2328;
+  --fgColor-muted: #656d76;
+  --fgColor-subtle: #57606a;
+  --fgColor-accent: #0969da;
+  --bgColor-neutral-muted: rgba(175, 184, 193, 0.2);
+  color: var(--fgColor-default);
+}
+
+[data-feedback-theme='light'] .feedback-issues-frame,
+[data-feedback-theme='light'] .feedback-mobile-toolbar,
+[data-feedback-theme='light'] .feedback-issues-scroll {
+  color: var(--fgColor-default);
+}
+
+[data-feedback-theme='light'] .feedback-modal-card {
+  background: #ffffff;
+  border: 1px solid #d0d7de;
+  color: #1f2328;
+}
+
+[data-feedback-theme='light'] .feedback-modal-header {
+  border-bottom: 1px solid #d0d7de;
+}
+
+[data-feedback-theme='light'].github-issues-app {
+  background:
+    radial-gradient(circle at top right, rgba(9, 105, 218, 0.08), transparent 24%),
+    radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.06), transparent 20%),
+    #f6f8fa;
+}
+
+[data-feedback-theme='light'] .border-\[\#30363d\] {
+  border-color: #d0d7de !important;
+}
+
+[data-feedback-theme='light'] .bg-\[\#0d1117\] {
+  background-color: #ffffff !important;
+}
+
+[data-feedback-theme='light'] .bg-\[\#161b22\] {
+  background-color: #f6f8fa !important;
+}
+
+[data-feedback-theme='light'] .bg-\[\#010409\] {
+  background-color: #ffffff !important;
+}
+
+[data-feedback-theme='light'] .bg-\[\#21262d\] {
+  background-color: #f6f8fa !important;
+}
+
+[data-feedback-theme='light'] .text-\[\#e6edf3\] {
+  color: #1f2328 !important;
+}
+
+[data-feedback-theme='light'] .text-\[\#c9d1d9\] {
+  color: #424a53 !important;
+}
+
+[data-feedback-theme='light'] .text-\[\#7d8590\] {
+  color: #656d76 !important;
+}
+
+[data-feedback-theme='light'] .text-\[\#9da7b3\] {
+  color: #57606a !important;
+}
+
+[data-feedback-theme='light'] .text-\[\#58a6ff\] {
+  color: #0969da !important;
+}
+
+[data-feedback-theme='light'] .hover\:text-\[\#e6edf3\]:hover {
+  color: #1f2328 !important;
+}
+
+[data-feedback-theme='light'] .hover\:text-\[\#58a6ff\]:hover {
+  color: #0969da !important;
+}
+
+[data-feedback-theme='light'] .ring-\[\#0d1117\] {
+  --tw-ring-color: #ffffff !important;
+}
+
+[data-feedback-theme='light'] .feedback-mobile-timeline-line {
+  background-color: #d0d7de !important;
+}
+
+[data-feedback-theme='light'] .feedback-mobile-timeline-column {
+  border-color: #d0d7de !important;
+}
+
+[data-feedback-theme='light'] .feedback-modal-card input,
+[data-feedback-theme='light'] .feedback-modal-card textarea,
+[data-feedback-theme='light'] .github-issues-app input,
+[data-feedback-theme='light'] .github-issues-app textarea {
+  background-color: #ffffff !important;
+  border-color: #d0d7de !important;
+  color: #1f2328 !important;
+}
+
+[data-feedback-theme='light'] .feedback-modal-card .markdown-editor-toolbar,
+[data-feedback-theme='light'] .github-issues-app .markdown-editor-toolbar {
+  background-color: #f6f8fa !important;
+  border-color: #d0d7de !important;
+}
+
+[data-feedback-theme='light'] .feedback-modal-card .markdown-editor-content,
+[data-feedback-theme='light'] .github-issues-app .markdown-editor-content {
+  background-color: #ffffff !important;
+  color: #1f2328 !important;
+}
+
+[data-feedback-theme='light'] .feedback-modal-card .border-white\/5 {
+  border-color: #d0d7de !important;
+}
+
+[data-feedback-theme='light'] .feedback-modal-card .bg-white\/\[0\.02\] {
+  background-color: #f6f8fa !important;
+}
+
+[data-feedback-theme='light'] .feedback-modal-card .text-white\/75,
+[data-feedback-theme='light'] .feedback-modal-card .border-white\/10 {
+  color: #57606a !important;
+  border-color: #d0d7de !important;
+}
+
+[data-feedback-theme='light'] .feedback-ui .markdown-body code,
+[data-feedback-theme='light'] .github-issues-app .markdown-body code {
+  background: rgba(9, 105, 218, 0.08);
+  color: #0550ae;
+}
+
+[data-feedback-theme='light'] .feedback-ui .markdown-body pre,
+[data-feedback-theme='light'] .github-issues-app .markdown-body pre {
+  background: #f6f8fa;
+  border-color: #d0d7de;
+}
+
+[data-feedback-theme='light'] .feedback-ui ::-webkit-scrollbar-thumb,
+[data-feedback-theme='light'] .github-issues-app ::-webkit-scrollbar-thumb {
+  background: rgba(31, 35, 40, 0.18);
+}
+
+[data-feedback-theme='light'] .feedback-ui ::-webkit-scrollbar-thumb:hover,
+[data-feedback-theme='light'] .github-issues-app ::-webkit-scrollbar-thumb:hover {
+  background: rgba(31, 35, 40, 0.28);
+}
+
+[data-feedback-theme='light'] .feedback-search-input,
+[data-theme='light'] .feedback-search-input {
+  border: 1px solid #d0d7de !important;
+  box-shadow: none !important;
+}
+
+[data-feedback-theme='light'] .feedback-search-input input,
+[data-feedback-theme='light'] .feedback-search-input textarea,
+[data-feedback-theme='light'] .feedback-search-input [data-component='TextInput'],
+[data-theme='light'] .feedback-search-input input,
+[data-theme='light'] .feedback-search-input textarea,
+[data-theme='light'] .feedback-search-input [data-component='TextInput'] {
+  color: #1f2328 !important;
+  -webkit-text-fill-color: #1f2328 !important;
+  background-color: #f6f8fa !important;
+}
+
+[data-feedback-theme='light'] .feedback-filter-overlay,
+[data-theme='light'] .feedback-filter-overlay {
+  background: #ffffff !important;
+  background-image: none !important;
+  color: #1f2328 !important;
+  border: 1px solid #d0d7de !important;
+  box-shadow: 0 12px 32px rgba(140, 149, 159, 0.28) !important;
+}
+
+[data-feedback-theme='light'] .feedback-filter-overlay button,
+[data-theme='light'] .feedback-filter-overlay button {
+  color: #1f2328 !important;
+}
+
+[data-feedback-theme='light'] .feedback-filter-overlay button:hover,
+[data-theme='light'] .feedback-filter-overlay button:hover {
+  background-color: #f6f8fa !important;
+  color: #1f2328 !important;
+}
+
+[data-feedback-theme='light'] .feedback-filter-overlay button[class*='bg-cyan'],
+[data-theme='light'] .feedback-filter-overlay button[class*='bg-cyan'] {
+  background-color: rgba(9, 105, 218, 0.08) !important;
+  color: #0969da !important;
+}
+
+[data-feedback-theme='light'] .feedback-menu-surface input,
+[data-feedback-theme='light'] .feedback-menu-surface textarea,
+[data-feedback-theme='light'] .feedback-overlay-input,
+[data-feedback-theme='light'] .feedback-overlay-input input,
+[data-theme='light'] .feedback-menu-surface input,
+[data-theme='light'] .feedback-menu-surface textarea,
+[data-theme='light'] .feedback-overlay-input,
+[data-theme='light'] .feedback-overlay-input input,
+[data-theme='light'] .feedback-filter-overlay input,
+[data-theme='light'] .feedback-filter-overlay textarea {
+  color: #1f2328 !important;
+  -webkit-text-fill-color: #1f2328 !important;
+  background-color: #ffffff !important;
+  border: 1px solid #d0d7de !important;
+}
+
+[data-feedback-theme='light'] .feedback-filter-trigger,
+[data-feedback-theme='light'] .feedback-sign-in-btn {
+  color: #424a53 !important;
+  background-color: #ffffff !important;
+  border-color: #d0d7de !important;
+}
+
+[data-feedback-theme='light'] .feedback-menu-surface,
+[data-theme='light'] .feedback-menu-surface {
+  background-color: #ffffff !important;
+  color: #1f2328 !important;
+}
+
+[data-theme='light'] [class*='Overlay'],
+[data-theme='light'] [class*='ActionList'] {
+  background-color: #ffffff !important;
+  color: #1f2328 !important;
+  border-color: #d0d7de !important;
+}
+
+[data-theme='light'] [class*='ActionList-Item'] {
+  color: #1f2328 !important;
+}
+
+[data-theme='light'] [class*='ActionList-Item']:hover,
+[data-theme='light'] [class*='ActionList-Item'][data-active='true'] {
+  background-color: #f6f8fa !important;
+}
+
+[data-feedback-theme='light'] .feedback-ui .ActionMenu-Overlay,
+[data-theme='light'] .ActionMenu-Overlay,
+[data-theme='light'] [class*='Overlay-'] {
+  background-color: #ffffff !important;
+  color: #1f2328 !important;
+  border-color: #d0d7de !important;
+}
+
+[data-theme='light'] .ActionList-Item {
+  color: #1f2328 !important;
+}
+
+[data-theme='light'] .ActionList-Item:hover {
+  background-color: #f6f8fa !important;
+}
+
+@media (max-width: 767px) {
+  [data-feedback-theme='light'] .feedback-mobile-timeline-column {
+    border-bottom-color: #d0d7de !important;
+  }
 }
 
 .feedback-ui .markdown-body,

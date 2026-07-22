@@ -9,8 +9,6 @@ import { useNavigate } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import {
-  ThemeProvider,
-  BaseStyles,
   Button,
   IconButton,
   Avatar,
@@ -33,6 +31,7 @@ import { MarkdownEditor } from '../MarkdownEditor';
 import { LABEL_CONFIG, OWNER_ASSIGNEE } from '../../../../types/guestbook';
 import type { CommentLabel, CreateCommentRequest } from '../../../../types/guestbook';
 import '../github-dark-theme.css';
+import { IssueThemeShell } from '../IssueThemeShell';
 
 export function NewIssuePage() {
   const navigate = useNavigate();
@@ -126,9 +125,8 @@ export function NewIssuePage() {
   };
 
   return (
-    <ThemeProvider preventSSRMismatch nightScheme="dark_tritanopia" colorMode="night">
-      <BaseStyles>
-        <div className="primer-wrapper github-issues-app" style={{ minHeight: '100vh' }}>
+    <IssueThemeShell>
+        <div style={{ minHeight: '100vh' }}>
           <RepoHeader activeTab="issues" />
 
           {/* Content */}
@@ -412,8 +410,7 @@ export function NewIssuePage() {
             )}
           </div>
         </div>
-      </BaseStyles>
-    </ThemeProvider>
+    </IssueThemeShell>
   );
 }
 

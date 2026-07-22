@@ -37,12 +37,28 @@ import {
 import { TbBrandCSharp, TbBinaryTree2, TbTopologyStar3, TbBrandOauth, TbBrandFramerMotion } from 'react-icons/tb';
 import { PiBracketsCurlyBold, PiBrainBold } from 'react-icons/pi';
 import { ShowcaseDetailModal } from '../showcase/ShowcaseDetailModal';
-import { projectsData, type ProjectData } from './projects-data';
+import { type ProjectData } from './projects-data';
+import { useSiteLocale } from '../../../i18n/locale-context';
+import { useThemeMode } from '../../../hooks/useThemeMode';
+import { getProjectsData } from '../../../i18n/localized-data';
 
 export { projectsData } from './projects-data';
+export { getProjectsData } from '../../../i18n/localized-data';
 
 const PROJECT_AUTOSCROLL_STORAGE_KEY = 'lcc-projects-autoscroll';
 type TagIconComponent = React.ComponentType<{ className?: string }>;
+
+const PROJECT_TARGET_ALIASES: Record<string, string> = {
+  logiccommandcenter: 'personal-website',
+  personalwebsite: 'personal-website',
+  portfolio: 'personal-website',
+  cloudcostallocation: 'atomity-frontend-challenge',
+  cloudcost: 'atomity-frontend-challenge',
+  atomity: 'atomity-frontend-challenge',
+  vectant: 'synthi',
+  synthiide: 'synthi',
+  hivemindconnectconquerthrive: 'hivemind',
+};
 
 const iconMap = {
   zap: Zap,
@@ -92,6 +108,10 @@ function OpenAiVisionProxyIcon(props: { className?: string }) {
   return <SiOpenai className={props.className} />;
 }
 
+function normalizeProjectTarget(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
 function getTagIcon(tag: string): TagIconComponent {
   return tagIconMap[tag.trim().toLowerCase()] ?? Tag;
 }
@@ -125,12 +145,29 @@ function ProjectCardEnhanced({
   project,
   onClick,
   isActive,
+  moreFeaturesLabel,
+  isLightTheme,
 }: {
   project: ProjectData;
   onClick: () => void;
   isActive: boolean;
+  moreFeaturesLabel: string;
+  isLightTheme: boolean;
 }) {
   const Icon = iconMap[project.icon];
+  const cardShellClass = isLightTheme
+    ? 'border-slate-200/90 bg-gradient-to-br from-white via-slate-50/95 to-white shadow-[0_18px_54px_rgba(15,23,42,0.08)] hover:border-[#0070f3]/40'
+    : 'border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] hover:border-[#0070f3]/50';
+  const titleClass = isLightTheme ? 'text-slate-950' : 'text-white';
+  const bodyClass = isLightTheme ? 'text-slate-600' : 'text-gray-400';
+  const featureClass = isLightTheme ? 'text-slate-500' : 'text-gray-500';
+  const moreClass = isLightTheme ? 'text-slate-400' : 'text-gray-600';
+  const tagClass = isLightTheme
+    ? 'border-slate-200 bg-slate-50 text-slate-700'
+    : 'border-white/10 bg-white/[0.04] text-gray-300';
+  const arrowShellClass = isLightTheme
+    ? 'bg-slate-100 group-hover:bg-[#0070f3]/15'
+    : 'bg-white/5 group-hover:bg-[#0070f3]/20';
 
   return (
     <motion.div
@@ -147,10 +184,10 @@ function ProjectCardEnhanced({
       className="embla__slide group relative w-[350px] shrink-0 cursor-pointer"
       onClick={onClick}
     >
-      <div className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] p-6 backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)]">
+      <div className={`relative overflow-hidden rounded-xl border p-6 backdrop-blur-xl transition-all hover:shadow-[0_0_30px_rgba(0,112,243,0.15)] ${cardShellClass}`}>
         
 
-        <div className="absolute inset-0 bg-gradient-to-br from-white/[0.03] to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+        <div className={`absolute inset-0 bg-gradient-to-br opacity-0 transition-opacity group-hover:opacity-100 ${isLightTheme ? 'from-[#0070f3]/5 to-transparent' : 'from-white/[0.03] to-transparent'}`} />
 
         <div className="relative z-10">
           <div className="mb-4 flex items-start justify-between">
@@ -159,26 +196,26 @@ function ProjectCardEnhanced({
             </div>
             <motion.div
               whileHover={{ scale: 1.1, rotate: 45 }}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/5 transition-colors group-hover:bg-[#0070f3]/20"
+              className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${arrowShellClass}`}
             >
-              <ArrowUpRight className="h-4 w-4 text-gray-400 group-hover:text-[#0070f3]" />
+              <ArrowUpRight className={`h-4 w-4 ${isLightTheme ? 'text-slate-500 group-hover:text-[#0070f3]' : 'text-gray-400 group-hover:text-[#0070f3]'}`} />
             </motion.div>
           </div>
 
-          <h3 className="mb-2 text-lg text-white">{project.title}</h3>
-          <p className="mb-4 line-clamp-2 text-sm leading-relaxed text-gray-400">
+          <h3 className={`mb-2 text-lg ${titleClass}`}>{project.title}</h3>
+          <p className={`mb-4 line-clamp-2 text-sm leading-relaxed ${bodyClass}`}>
             {project.description}
           </p>
 
           <div className="mb-4 space-y-1.5">
             {project.features.slice(0, 2).map((feature, index) => (
-              <div key={index} className="flex items-center gap-2 text-gray-500">
+              <div key={index} className={`flex items-center gap-2 ${featureClass}`}>
                 <div className="h-1 w-1 rounded-full bg-[#0070f3]" />
                 <span className="text-xs">{feature}</span>
               </div>
             ))}
             {project.features.length > 2 && (
-              <span className="text-xs text-gray-600">+{project.features.length - 2} more</span>
+              <span className={`text-xs ${moreClass}`}>+{project.features.length - 2} {moreFeaturesLabel}</span>
             )}
           </div>
 
@@ -190,7 +227,7 @@ function ProjectCardEnhanced({
                 return (
                   <span
                     key={tag}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs text-gray-300"
+                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs ${tagClass}`}
                   >
                     <TagIcon className="h-3.5 w-3.5 shrink-0 text-[#66b3ff]" />
                     {tag}
@@ -208,6 +245,9 @@ function ProjectCardEnhanced({
 }
 
 export function ProjectsSection() {
+  const { locale, copy } = useSiteLocale();
+  const { isLightTheme } = useThemeMode();
+  const projectsData = getProjectsData(locale);
   const { projectId, setProjectId } = useProjectQueryParam();
   const selectedProject = projectsData.find((project) => project.id === projectId);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -319,6 +359,34 @@ export function ProjectsSection() {
   }, [emblaApi, resetAutoplay]);
 
   useEffect(() => {
+    const openProjectFromAssistant = (event: Event) => {
+      const target = (event as CustomEvent<{ target?: string }>).detail?.target;
+      if (!target) {
+        return;
+      }
+
+      const normalizedTarget = normalizeProjectTarget(target);
+      const aliasedProjectId = PROJECT_TARGET_ALIASES[normalizedTarget];
+      const projectIndex = projectsData.findIndex((project) => {
+        return [project.id, project.title].some((value) => normalizeProjectTarget(value) === normalizedTarget) || project.id === aliasedProjectId;
+      });
+
+      if (projectIndex === -1) {
+        return;
+      }
+
+      const project = projectsData[projectIndex];
+      setSelectedIndex(projectIndex);
+      setProjectId(project.id);
+      emblaApi?.scrollTo(projectIndex);
+      resetAutoplay();
+    };
+
+    window.addEventListener('lcc:open-project', openProjectFromAssistant);
+    return () => window.removeEventListener('lcc:open-project', openProjectFromAssistant);
+  }, [emblaApi, projectsData, resetAutoplay, setProjectId]);
+
+  useEffect(() => {
     if (!emblaApi) {
       return;
     }
@@ -346,6 +414,11 @@ export function ProjectsSection() {
     };
   }, [emblaApi, resetAutoplay]);
 
+  const controlButtonClass = isLightTheme
+    ? 'border-slate-200/80 bg-white/85 text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
+    : 'border-white/10 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white';
+  const dotInactiveClass = isLightTheme ? 'bg-slate-300' : 'bg-white/20';
+
   return (
     <>
       <div className="relative">
@@ -357,7 +430,7 @@ export function ProjectsSection() {
                 type="button"
                 onClick={() => scrollTo(idx)}
                 className={`h-2 rounded-full transition-all ${
-                  idx === selectedIndex ? 'w-8 bg-[#0070f3]' : 'w-2 bg-white/20'
+                  idx === selectedIndex ? 'w-8 bg-[#0070f3]' : `w-2 ${dotInactiveClass}`
                 }`}
               />
             ))}
@@ -366,17 +439,17 @@ export function ProjectsSection() {
             <button
               type="button"
               onClick={() => setIsAutoscrollEnabled((current) => !current)}
-              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-gray-300 transition-all hover:bg-white/10 hover:text-white"
+              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-all ${controlButtonClass}`}
               aria-pressed={isAutoscrollEnabled}
             >
               {isAutoscrollEnabled ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              {isAutoscrollEnabled ? 'Autoscroll On' : 'Autoscroll Off'}
+              {isAutoscrollEnabled ? copy.projects.autoscrollOn : copy.projects.autoscrollOff}
             </button>
             <button
               type="button"
               onClick={scrollPrev}
               disabled={!canScrollPrev}
-              className="rounded-lg border border-white/10 bg-white/5 p-2 text-gray-400 transition-all hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-white/5 disabled:hover:text-gray-400"
+              className={`rounded-lg border p-2 transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -384,7 +457,7 @@ export function ProjectsSection() {
               type="button"
               onClick={scrollNext}
               disabled={!canScrollNext}
-              className="rounded-lg border border-white/10 bg-white/5 p-2 text-gray-400 transition-all hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-white/5 disabled:hover:text-gray-400"
+              className={`rounded-lg border p-2 transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -399,6 +472,8 @@ export function ProjectsSection() {
                 project={project}
                 onClick={() => setProjectId(project.id)}
                 isActive={idx === selectedIndex}
+                moreFeaturesLabel={copy.projects.moreFeatures}
+                isLightTheme={isLightTheme}
               />
             ))}
           </div>
@@ -411,10 +486,10 @@ export function ProjectsSection() {
             item={selectedProject}
             icon={iconMap[selectedProject.icon]}
             onClose={() => setProjectId(null)}
-            descriptionTitle="About"
-            bulletsTitle="Features"
-            tagsTitle="Tech Stack"
-            primaryLinkLabel="Live Demo"
+            descriptionTitle={copy.projects.about}
+            bulletsTitle={copy.projects.features}
+            tagsTitle={copy.projects.techStack}
+            primaryLinkLabel={copy.projects.liveDemo}
           />
         )}
       </AnimatePresence>

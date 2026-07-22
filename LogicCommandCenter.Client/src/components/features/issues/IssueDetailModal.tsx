@@ -11,14 +11,13 @@ import { IssueMarkdown } from './IssueMarkdown';
 import { LABEL_CONFIG } from '../../../types/guestbook';
 import { projectsData } from '../projects/ProjectSlider';
 import './github-dark-theme.css';
+import { IssueThemeShell } from './IssueThemeShell';
 import { canManageComment, isAdminAuthor } from './admin-utils';
 import { OwnerBadge } from './components/OwnerBadge';
 import { LabelBadge, getLabelHexColor } from './components/LabelBadge';
 
 // Primer React imports
 import {
-  ThemeProvider,
-  BaseStyles,
   Button,
   IconButton,
   Avatar,
@@ -313,9 +312,7 @@ export function IssueDetailModal({
   ].sort((a, b) => new Date('createdAt' in a ? a.createdAt : a.comment.createdAt).getTime() - new Date('createdAt' in b ? b.createdAt : b.comment.createdAt).getTime());
 
   return createPortal(
-    <ThemeProvider preventSSRMismatch nightScheme="dark_dimmed" colorMode="night">
-      <BaseStyles>
-        <div className="primer-wrapper github-issues-app feedback-ui">
+    <IssueThemeShell>
           <div className="fixed inset-0 z-50">
             <div
               className="absolute inset-0 bg-black/80 backdrop-blur-sm"
@@ -870,7 +867,6 @@ export function IssueDetailModal({
               </motion.div>
             </div>
           </div>
-        </div>
         <AnimatePresence>
           {showDeleteIssueDialog && (
             <div className="fixed inset-0 z-[80] flex items-center justify-center px-4">
@@ -927,9 +923,7 @@ export function IssueDetailModal({
             </div>
           )}
         </AnimatePresence>
-      </BaseStyles>
-    </ThemeProvider>
-    ,
+    </IssueThemeShell>,
     document.body
   );
 }

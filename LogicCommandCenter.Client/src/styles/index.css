@@ -122,6 +122,23 @@ html, body, * {
   animation: section-highlight 2s ease-out;
 }
 
+@keyframes vini-jr-float {
+  0% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.vini-jr-float {
+  animation: vini-jr-float 3.8s ease-in-out infinite;
+  will-change: transform;
+}
+
 /* ==================== Sonner Toast Custom Styles ==================== */
 /* Using unstyled mode for full control */
 
@@ -168,6 +185,30 @@ html, body, * {
 
 .toast-action:hover {
   background: rgba(0, 112, 243, 0.35);
+}
+
+[data-theme='light'] .toast-custom {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 8px 32px rgba(15, 23, 42, 0.12);
+}
+
+[data-theme='light'] .toast-title {
+  color: #0f172a;
+}
+
+[data-theme='light'] .toast-description {
+  color: #64748b;
+}
+
+[data-theme='light'] .toast-action {
+  background: rgba(0, 112, 243, 0.1);
+  color: #0070f3;
+}
+
+[data-theme='light'] .toast-action:hover {
+  background: rgba(0, 112, 243, 0.18);
 }
 
 /* ==================== Embla Carousel Class Names ==================== */
