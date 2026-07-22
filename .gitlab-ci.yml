@@ -97,7 +97,7 @@ prepare-vars:
 # ==========================================
 # STAGE 4: DEPLOY TO REMOTE SERVER
 # ==========================================
-deploy-base:
+.deploy-base:
   stage: deploy
   image: alpine:latest
   needs:
