@@ -31,8 +31,10 @@ workflow:
     - eval $(ssh-agent -s)
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-    - chmod 600 "$SSH_PRIVATE_KEY"
-    - ssh-add "$SSH_PRIVATE_KEY"
+    # Read the File variable, strip CRLF (\r), and write to standard SSH path
+    - tr -d '\r' < "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-add ~/.ssh/id_ed25519
     - ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
 
 # ==========================================
