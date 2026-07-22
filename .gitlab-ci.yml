@@ -10,20 +10,27 @@ variables:
   PREVIEW_ROOT: "preview.oleksandr-vinichenko.xyz"
   DOCKER_DRIVER: overlay2
 
+# Prefer MR pipelines when an MR is open; skip duplicate branch pipelines
 workflow:
   rules:
-    - if: $CI_COMMIT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+# Shared: run on branch pushes and MR pipelines
+.rules-branch-or-mr: &rules-branch-or-mr
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
 
 # ==========================================
 # STAGE 1: BUILD & TEST CHECKS
 # ==========================================
 api-test:
+  <<: *rules-branch-or-mr
   stage: test
   image: mcr.microsoft.com/dotnet/sdk:10.0
-  rules:
-    - if: $CI_COMMIT_BRANCH
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
     - dotnet restore LogicCommandCenter.sln
     - dotnet build LogicCommandCenter.sln --no-restore --configuration Release
@@ -31,11 +38,9 @@ api-test:
     - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release
 
 client-test:
+  <<: *rules-branch-or-mr
   stage: test
   image: node:22
-  rules:
-    - if: $CI_COMMIT_BRANCH
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   cache:
     key:
       files:
@@ -52,28 +57,28 @@ client-test:
 # Uses host Docker socket (/var/run/docker.sock) — never DinD
 # ==========================================
 package-images:
+  <<: *rules-branch-or-mr
   stage: package
   image: docker:27
-  rules:
-    - if: $CI_COMMIT_BRANCH
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   needs:
     - api-test
     - client-test
   before_script:
     - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
   script:
+    # CI_COMMIT_BRANCH is empty on MR pipelines — use MR source branch name there
     - |
-      if [ "$CI_COMMIT_BRANCH" = "main" ] || [ "$CI_COMMIT_BRANCH" = "master" ]; then
+      BRANCH_NAME="${CI_COMMIT_BRANCH:-$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME}"
+      if [ "$BRANCH_NAME" = "main" ] || [ "$BRANCH_NAME" = "master" ]; then
         DOM_API="api.$PREVIEW_ROOT"
       else
         DOM_API="api-${CI_COMMIT_REF_SLUG}.$PREVIEW_ROOT"
       fi
-
+      echo "DOM_API=$DOM_API" >> package.env
     - docker build -t "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG" ./LogicCommandCenter.Api
     - docker push "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG"
-
     - |
+      source package.env
       docker build \
         --build-arg "VITE_API_URL=https://$DOM_API" \
         --build-arg "VITE_EMAILJS_SERVICE_ID=${VITE_EMAILJS_SERVICE_ID:-mock_service_id}" \
@@ -89,14 +94,13 @@ package-images:
 # STAGE 3: CALCULATE DYNAMIC VARIABLES
 # ==========================================
 prepare-vars:
+  <<: *rules-branch-or-mr
   stage: prepare
-  rules:
-    - if: $CI_COMMIT_BRANCH
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
     - DB_SLUG=$(echo "$CI_COMMIT_REF_SLUG" | tr '-' '_')
     - |
-      if [ "$CI_COMMIT_BRANCH" = "main" ] || [ "$CI_COMMIT_BRANCH" = "master" ]; then
+      BRANCH_NAME="${CI_COMMIT_BRANCH:-$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME}"
+      if [ "$BRANCH_NAME" = "main" ] || [ "$BRANCH_NAME" = "master" ]; then
         echo "STACK_NAME=lcc-prod" >> deploy.env
         echo "DB_NAME=lcc_production" >> deploy.env
         echo "DOM_FRONT=$PREVIEW_ROOT" >> deploy.env
@@ -209,6 +213,7 @@ prepare-vars:
       docker image prune -f
       EOF
 
+# Production: branch push to main/master only (CI_COMMIT_BRANCH empty on MR)
 deploy-production:
   <<: *deploy-script
   rules:
@@ -217,9 +222,11 @@ deploy-production:
     name: production
     url: https://$DOM_FRONT
 
+# Preview: feature branch pushes (no open MR) OR MR from a non-main source branch
 deploy-preview:
   <<: *deploy-script
   rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "main" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "master"
     - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master"
   environment:
     name: preview/$CI_COMMIT_REF_SLUG
@@ -236,6 +243,8 @@ stop-environment:
   # Stop-action pipelines do not include prepare-vars / package-images
   needs: []
   rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "main" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "master"
+      when: manual
     - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master"
       when: manual
   before_script:
