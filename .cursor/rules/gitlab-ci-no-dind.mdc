@@ -42,11 +42,24 @@ Preview root: `preview.oleksandr-vinichenko.xyz`
 
 Deploy via SSH + `docker compose` on `shared-network`; Caddy picks up `caddy:` labels for TLS/routing.
 
+## Deploy env
+
+GitLab File variable `APP_ENV_FILE` holds the full production `.env` (same shape as local/`docker compose`).
+
+Deploy copies it to the stack dir, then overrides only:
+
+- `ConnectionStrings__DefaultConnection` (preview/prod DB on `central-db`)
+- `FrontendUrl` / `Cors__AllowedOrigins__*`
+- `Assistant__Pinecone__Namespace`
+- `ASPNETCORE_ENVIRONMENT`
+
+Do not rebuild secrets from individual CI vars when `APP_ENV_FILE` exists. Do not mock OAuth/Hevy/Notion in app code for missing deploy env.
+
 ## Merge request pipelines
 
 Prefer `merge_request_event` when an MR is open (skip duplicate branch pipelines via `$CI_OPEN_MERGE_REQUESTS`).
 
 - Job rules must allow both `$CI_COMMIT_BRANCH` and `$CI_PIPELINE_SOURCE == "merge_request_event"`.
 - In MR pipelines `$CI_COMMIT_BRANCH` is empty — use `$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME` for main-vs-preview checks.
-- Prefer `$CI_COMMIT_REF_SLUG` for image tags, stack names, and preview hostnames (set in both pipeline types).
-- `deploy-preview` must run on MR events; `deploy-production` only when `$CI_COMMIT_BRANCH` is main/master.
+- Prefer `$CI_COMMIT_REF_SLUG` for image tags, stack names, and preview hostnames.
+- `deploy-preview` runs on MR events; `deploy-production` only when `$CI_COMMIT_BRANCH` is main/master.

@@ -154,40 +154,44 @@ package-client:
       test -n "${DB_NAME:-}"
       test -n "${DOM_FRONT:-}"
       test -n "${DOM_API:-}"
+      test -n "${APP_ENV_FILE:-}"
+      test -f "$APP_ENV_FILE"
 
       mkdir -p deploy-out
 
-      cat > deploy-out/.env <<ENVFILE
+      # GitLab File variable → path to the production .env contents
+      tr -d '\r' < "$APP_ENV_FILE" > deploy-out/.env
+
+      # Drop keys we override per stack (preview DB / public URLs), then append
+      for key in \
+        ASPNETCORE_ENVIRONMENT \
+        ConnectionStrings__DefaultConnection \
+        FrontendUrl \
+        Cors__AllowedOrigins__0 \
+        Cors__AllowedOrigins__1 \
+        Assistant__Pinecone__Namespace
+      do
+        grep -v "^${key}=" deploy-out/.env > deploy-out/.env.tmp || true
+        mv deploy-out/.env.tmp deploy-out/.env
+      done
+
+      cat >> deploy-out/.env <<OVERRIDES
       ASPNETCORE_ENVIRONMENT=Production
       ConnectionStrings__DefaultConnection=Host=central-db;Database=${DB_NAME};Username=postgres;Password=${CENTRAL_DB_PASSWORD}
-      Hevy__AuthToken=${Hevy__AuthToken:-${HEVY_AUTH_TOKEN:-}}
-      Hevy__BaseUrl=https://api.hevyapp.com
-      Notion__ApiToken=${Notion__ApiToken:-${NOTION_API_TOKEN:-}}
-      Notion__TaskDatabaseId=${Notion__TaskDatabaseId:-${NOTION_TASK_DATABASE_ID:-}}
-      GitHub__Accounts__0__Username=${GitHub__Accounts__0__Username:-${GITHUB_USERNAME_1:-}}
-      GitHub__Accounts__0__Token=${GitHub__Accounts__0__Token:-${GITHUB_TOKEN_1:-}}
-      GitHub__Accounts__1__Username=${GitHub__Accounts__1__Username:-${GITHUB_USERNAME_2:-}}
-      GitHub__Accounts__1__Token=${GitHub__Accounts__1__Token:-${GITHUB_TOKEN_2:-}}
-      Assistant__VectorProvider=${Assistant__VectorProvider:-Pinecone}
-      Assistant__Groq__ApiKey=${Assistant__Groq__ApiKey:-${ASSISTANT_GROQ_API_KEY:-}}
-      Assistant__Groq__Model=${Assistant__Groq__Model:-llama-3.1-8b-instant}
-      Assistant__Pinecone__ApiKey=${Assistant__Pinecone__ApiKey:-${PINECONE_API_KEY:-}}
-      Assistant__Pinecone__Host=${Assistant__Pinecone__Host:-${PINECONE_HOST:-}}
-      Assistant__Pinecone__Namespace=${DB_NAME}
-      Assistant__Supabase__Url=${Assistant__Supabase__Url:-${SUPABASE_URL:-}}
-      Assistant__Supabase__ServiceRoleKey=${Assistant__Supabase__ServiceRoleKey:-${SUPABASE_SERVICE_ROLE_KEY:-}}
-      Assistant__Supabase__RpcName=${Assistant__Supabase__RpcName:-match_assistant_documents}
-      Authentication__GitHub__ClientId=${Authentication__GitHub__ClientId:-}
-      Authentication__GitHub__ClientSecret=${Authentication__GitHub__ClientSecret:-}
-      Authentication__Google__ClientId=${Authentication__Google__ClientId:-}
-      Authentication__Google__ClientSecret=${Authentication__Google__ClientSecret:-}
-      Jwt__Key=${Jwt__Key:-}
-      Jwt__Issuer=LogicCommandCenter
-      Jwt__Audience=LogicCommandCenterClient
       FrontendUrl=https://${DOM_FRONT}
       Cors__AllowedOrigins__0=https://${DOM_FRONT}
       Cors__AllowedOrigins__1=https://${DOM_API}
-      ENVFILE
+      Assistant__Pinecone__Namespace=${DB_NAME}
+      OVERRIDES
+
+      # Sanity: required secrets must be present and non-empty from APP_ENV_FILE
+      for key in Hevy__AuthToken Notion__ApiToken Notion__TaskDatabaseId Authentication__GitHub__ClientId Authentication__GitHub__ClientSecret Jwt__Key; do
+        val=$(grep -E "^${key}=" deploy-out/.env | head -1 | cut -d= -f2- || true)
+        if [ -z "$val" ]; then
+          echo "ERROR: ${key} missing/empty in APP_ENV_FILE"
+          exit 1
+        fi
+      done
 
       cat > deploy-out/docker-compose.yml <<COMPOSEFILE
       services:
@@ -217,8 +221,10 @@ package-client:
           external: true
       COMPOSEFILE
 
-      echo "Generated deploy files:"
+      echo "Deploy .env keys (names only):"
+      cut -d= -f1 deploy-out/.env | grep -v '^#' | grep -v '^$' || true
       ls -la deploy-out/
+
       remote="${SERVER_USER:-ubuntu}@${SERVER_HOST}"
       remote_dir="apps/${STACK_NAME}"
 
@@ -241,7 +247,7 @@ package-client:
 
       echo "${CI_REGISTRY_PASSWORD}" | docker login "${CI_REGISTRY}" -u "${CI_REGISTRY_USER}" --password-stdin
       docker compose -p "${STACK_NAME}" pull
-      docker compose -p "${STACK_NAME}" up -d
+      docker compose -p "${STACK_NAME}" up -d --force-recreate
       docker compose -p "${STACK_NAME}" ps
       docker image prune -f
       REMOTE
