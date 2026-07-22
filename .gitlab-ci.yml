@@ -1,7 +1,7 @@
 stages:
+  - prepare
   - test
   - package
-  - prepare
   - deploy
   - cleanup
 
@@ -9,6 +9,7 @@ variables:
   # All apps live under preview.<apex> (Caddy on shared-network)
   PREVIEW_ROOT: "preview.oleksandr-vinichenko.xyz"
   DOCKER_DRIVER: overlay2
+  DOCKER_BUILDKIT: "1"
 
 # Prefer MR pipelines when an MR is open; skip duplicate branch pipelines
 workflow:
@@ -24,74 +25,19 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH
 
-# ==========================================
-# STAGE 1: BUILD & TEST CHECKS
-# ==========================================
-api-test:
-  <<: *rules-branch-or-mr
-  stage: test
-  image: mcr.microsoft.com/dotnet/sdk:10.0
-  script:
-    - dotnet restore LogicCommandCenter.sln
-    - dotnet build LogicCommandCenter.sln --no-restore --configuration Release
-    # Api.Tests is a self-check exe (not an xUnit project)
-    - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release
-
-client-test:
-  <<: *rules-branch-or-mr
-  stage: test
-  image: node:22
-  cache:
-    key:
-      files:
-        - LogicCommandCenter.Client/package-lock.json
-    paths:
-      - LogicCommandCenter.Client/node_modules/
-  script:
-    - cd LogicCommandCenter.Client
-    - npm ci --legacy-peer-deps
-    - npm run build
-
-# ==========================================
-# STAGE 2: BUILD & PUSH DOCKER IMAGES
-# Uses host Docker socket (/var/run/docker.sock) — never DinD
-# ==========================================
-package-images:
-  <<: *rules-branch-or-mr
-  stage: package
-  image: docker:27
-  needs:
-    - api-test
-    - client-test
+.ssh-setup: &ssh-setup
   before_script:
-    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
-  script:
-    # CI_COMMIT_BRANCH is empty on MR pipelines — use MR source branch name there
-    - |
-      BRANCH_NAME="${CI_COMMIT_BRANCH:-$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME}"
-      if [ "$BRANCH_NAME" = "main" ] || [ "$BRANCH_NAME" = "master" ]; then
-        DOM_API="api.$PREVIEW_ROOT"
-      else
-        DOM_API="api-${CI_COMMIT_REF_SLUG}.$PREVIEW_ROOT"
-      fi
-      echo "DOM_API=$DOM_API" >> package.env
-    - docker build -t "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG" ./LogicCommandCenter.Api
-    - docker push "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG"
-    - |
-      source package.env
-      docker build \
-        --build-arg "VITE_API_URL=https://$DOM_API" \
-        --build-arg "VITE_EMAILJS_SERVICE_ID=${VITE_EMAILJS_SERVICE_ID:-mock_service_id}" \
-        --build-arg "VITE_EMAILJS_TEMPLATE_ID=${VITE_EMAILJS_TEMPLATE_ID:-mock_template_id}" \
-        --build-arg "VITE_EMAILJS_PUBLIC_KEY=${VITE_EMAILJS_PUBLIC_KEY:-mock_public_key}" \
-        --build-arg "VITE_VINI_JR_SPLINE_SCENE_URL=${VITE_VINI_JR_SPLINE_SCENE_URL:-}" \
-        --build-arg "VITE_ASSISTANT_STREAM_MODE=${VITE_ASSISTANT_STREAM_MODE:-api}" \
-        -t "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG" \
-        ./LogicCommandCenter.Client
-    - docker push "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG"
+    - apk add --no-cache openssh-client bash
+    - eval $(ssh-agent -s)
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    - ssh-add ~/.ssh/id_rsa
+    - ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
 
 # ==========================================
-# STAGE 3: CALCULATE DYNAMIC VARIABLES
+# STAGE 1: EARLY VARIABLE CALCULATION
 # ==========================================
 prepare-vars:
   <<: *rules-branch-or-mr
@@ -118,21 +64,87 @@ prepare-vars:
       dotenv: deploy.env
 
 # ==========================================
+# STAGE 2: BUILD & TEST CHECKS (parallel)
+# ==========================================
+api-test:
+  <<: *rules-branch-or-mr
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  needs:
+    - prepare-vars
+  script:
+    - dotnet restore LogicCommandCenter.sln
+    - dotnet build LogicCommandCenter.sln --no-restore --configuration Release
+    # Api.Tests is a self-check exe (not an xUnit project)
+    - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release
+
+client-test:
+  <<: *rules-branch-or-mr
+  stage: test
+  image: node:22
+  needs:
+    - prepare-vars
+  cache:
+    key:
+      files:
+        - LogicCommandCenter.Client/package-lock.json
+    paths:
+      - LogicCommandCenter.Client/node_modules/
+  script:
+    - cd LogicCommandCenter.Client
+    - npm ci --legacy-peer-deps
+    - npm run build
+
+# ==========================================
+# STAGE 3: PARALLEL DOCKER BUILDS
+# Uses host Docker socket (/var/run/docker.sock) — never DinD
+# ==========================================
+package-api:
+  <<: *rules-branch-or-mr
+  stage: package
+  image: docker:27
+  needs:
+    - prepare-vars
+    - api-test
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+  script:
+    - docker build -t "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG" ./LogicCommandCenter.Api
+    - docker push "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG"
+
+package-client:
+  <<: *rules-branch-or-mr
+  stage: package
+  image: docker:27
+  needs:
+    - prepare-vars
+    - client-test
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+  script:
+    - |
+      docker build \
+        --build-arg "VITE_API_URL=https://$DOM_API" \
+        --build-arg "VITE_EMAILJS_SERVICE_ID=${VITE_EMAILJS_SERVICE_ID:-mock_service_id}" \
+        --build-arg "VITE_EMAILJS_TEMPLATE_ID=${VITE_EMAILJS_TEMPLATE_ID:-mock_template_id}" \
+        --build-arg "VITE_EMAILJS_PUBLIC_KEY=${VITE_EMAILJS_PUBLIC_KEY:-mock_public_key}" \
+        --build-arg "VITE_VINI_JR_SPLINE_SCENE_URL=${VITE_VINI_JR_SPLINE_SCENE_URL:-}" \
+        --build-arg "VITE_ASSISTANT_STREAM_MODE=${VITE_ASSISTANT_STREAM_MODE:-api}" \
+        -t "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG" \
+        ./LogicCommandCenter.Client
+    - docker push "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG"
+
+# ==========================================
 # STAGE 4: DEPLOY TO REMOTE SERVER
 # ==========================================
 .deploy-script: &deploy-script
+  <<: *ssh-setup
   stage: deploy
   image: alpine:latest
   needs:
     - job: prepare-vars
-    - job: package-images
-  before_script:
-    - apk add --no-cache openssh-client bash
-    - eval $(ssh-agent -s)
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    - ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
+    - job: package-api
+    - job: package-client
   script:
     - |
       ssh "$SERVER_USER@$SERVER_HOST" bash <<EOF
@@ -238,22 +250,15 @@ deploy-preview:
 # STAGE 5: STOP PREVIEW (no needs — stop pipelines only include this job)
 # ==========================================
 stop-environment:
+  <<: *ssh-setup
   stage: cleanup
   image: alpine:latest
-  # Stop-action pipelines do not include prepare-vars / package-images
   needs: []
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "main" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "master"
       when: manual
     - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master"
       when: manual
-  before_script:
-    - apk add --no-cache openssh-client bash
-    - eval $(ssh-agent -s)
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    - ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
   script:
     - |
       STACK_NAME="lcc-preview-$CI_COMMIT_REF_SLUG"
