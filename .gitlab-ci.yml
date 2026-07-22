@@ -225,6 +225,15 @@ package-client:
       docker compose -p "$STACK_NAME" up -d
       docker image prune -f
       EOF
+    - |
+      echo ""
+      echo "=========================================="
+      echo " Deployed: $STACK_NAME"
+      echo "=========================================="
+      echo "  Frontend (client) → https://$DOM_FRONT"
+      echo "  Backend API       → https://$DOM_API"
+      echo "=========================================="
+      echo ""
 
 # Production: branch push to main/master only (CI_COMMIT_BRANCH empty on MR)
 deploy-production:
