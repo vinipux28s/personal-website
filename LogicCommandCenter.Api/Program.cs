@@ -14,6 +14,9 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OAuth;
 
+// Root .env uses Assistant__Pinecone__* etc.; ASP.NET maps __ → : into appsettings
+LoadRootEnvFiles();
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container
@@ -264,3 +267,60 @@ app.MapGet("/", () => Results.Ok(new
 }));
 
 app.Run();
+
+// ponytail: no DotNetEnv package — walk up for monorepo .env; process/docker env wins
+void LoadRootEnvFiles()
+{
+    for (var dir = new DirectoryInfo(Directory.GetCurrentDirectory()); dir != null; dir = dir.Parent)
+    {
+        var envPath = Path.Combine(dir.FullName, ".env");
+        if (!File.Exists(envPath))
+            continue;
+
+        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        ReadEnvFile(envPath, values);
+
+        var environmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+        if (!string.IsNullOrWhiteSpace(environmentName))
+        {
+            var envSpecific = Path.Combine(dir.FullName, $".env.{environmentName}");
+            if (File.Exists(envSpecific))
+                ReadEnvFile(envSpecific, values);
+        }
+
+        foreach (var (key, value) in values)
+        {
+            if (Environment.GetEnvironmentVariable(key) is null)
+                Environment.SetEnvironmentVariable(key, value);
+        }
+
+        return;
+    }
+}
+
+static void ReadEnvFile(string path, Dictionary<string, string> values)
+{
+    foreach (var raw in File.ReadLines(path))
+    {
+        var line = raw.Trim();
+        if (line.Length == 0 || line.StartsWith('#'))
+            continue;
+
+        var eq = line.IndexOf('=');
+        if (eq <= 0)
+            continue;
+
+        var key = line[..eq].Trim();
+        if (key.Length == 0)
+            continue;
+
+        var value = line[(eq + 1)..].Trim();
+        if (value.Length >= 2 &&
+            ((value[0] == '"' && value[^1] == '"') || (value[0] == '\'' && value[^1] == '\'')))
+        {
+            value = value[1..^1];
+        }
+
+        values[key] = value;
+    }
+}

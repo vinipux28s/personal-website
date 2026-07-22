@@ -1,0 +1,239 @@
+stages:
+  - test
+  - package
+  - prepare
+  - deploy
+  - cleanup
+
+variables:
+  BASE_DOMAIN: "oleksandr-vinichenko.xyz"
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: "/certs"
+
+# ==========================================
+# STAGE 1: BUILD & TEST CHECKS
+# ==========================================
+api-test:
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  script:
+    - dotnet restore LogicCommandCenter.sln
+    - dotnet build LogicCommandCenter.sln --no-restore --configuration Release
+    # Api.Tests is a self-check exe (not an xUnit project)
+    - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release
+
+client-test:
+  stage: test
+  image: node:22
+  cache:
+    key:
+      files:
+        - LogicCommandCenter.Client/package-lock.json
+    paths:
+      - LogicCommandCenter.Client/node_modules/
+  script:
+    - cd LogicCommandCenter.Client
+    - npm ci --legacy-peer-deps
+    - npm run build
+
+# ==========================================
+# STAGE 2: BUILD & PUSH DOCKER IMAGES
+# ==========================================
+package-images:
+  stage: package
+  image: docker:27
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+  script:
+    - |
+      if [ "$CI_COMMIT_BRANCH" = "main" ] || [ "$CI_COMMIT_BRANCH" = "master" ]; then
+        DOM_API="api.lcc.$BASE_DOMAIN"
+      else
+        DOM_API="api-lcc-$CI_COMMIT_REF_SLUG.$BASE_DOMAIN"
+      fi
+
+    - docker build -t "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG" ./LogicCommandCenter.Api
+    - docker push "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG"
+
+    - |
+      docker build \
+        --build-arg "VITE_API_URL=https://$DOM_API" \
+        --build-arg "VITE_EMAILJS_SERVICE_ID=${VITE_EMAILJS_SERVICE_ID:-mock_service_id}" \
+        --build-arg "VITE_EMAILJS_TEMPLATE_ID=${VITE_EMAILJS_TEMPLATE_ID:-mock_template_id}" \
+        --build-arg "VITE_EMAILJS_PUBLIC_KEY=${VITE_EMAILJS_PUBLIC_KEY:-mock_public_key}" \
+        --build-arg "VITE_VINI_JR_SPLINE_SCENE_URL=${VITE_VINI_JR_SPLINE_SCENE_URL:-}" \
+        --build-arg "VITE_ASSISTANT_STREAM_MODE=${VITE_ASSISTANT_STREAM_MODE:-api}" \
+        -t "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG" \
+        ./LogicCommandCenter.Client
+    - docker push "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG"
+
+# ==========================================
+# STAGE 3: CALCULATE DYNAMIC VARIABLES
+# ==========================================
+prepare-vars:
+  stage: prepare
+  script:
+    - DB_SLUG=$(echo "$CI_COMMIT_REF_SLUG" | tr '-' '_')
+    - |
+      if [ "$CI_COMMIT_BRANCH" = "main" ] || [ "$CI_COMMIT_BRANCH" = "master" ]; then
+        echo "STACK_NAME=lcc-prod" >> deploy.env
+        echo "DB_NAME=lcc_production" >> deploy.env
+        echo "DOM_FRONT=lcc.$BASE_DOMAIN" >> deploy.env
+        echo "DOM_API=api.lcc.$BASE_DOMAIN" >> deploy.env
+        echo "ENV_NAME=production" >> deploy.env
+        echo "IS_PRODUCTION=true" >> deploy.env
+      else
+        echo "STACK_NAME=lcc-preview-$CI_COMMIT_REF_SLUG" >> deploy.env
+        echo "DB_NAME=lcc_preview_$DB_SLUG" >> deploy.env
+        echo "DOM_FRONT=lcc-$CI_COMMIT_REF_SLUG.$BASE_DOMAIN" >> deploy.env
+        echo "DOM_API=api-lcc-$CI_COMMIT_REF_SLUG.$BASE_DOMAIN" >> deploy.env
+        echo "ENV_NAME=preview/$CI_COMMIT_REF_SLUG" >> deploy.env
+        echo "IS_PRODUCTION=false" >> deploy.env
+      fi
+  artifacts:
+    reports:
+      dotenv: deploy.env
+
+# ==========================================
+# STAGE 4: DEPLOY TO REMOTE SERVER
+# ==========================================
+deploy-base:
+  stage: deploy
+  image: alpine:latest
+  needs:
+    - prepare-vars
+    - package-images
+  before_script:
+    - apk add --no-cache openssh-client bash
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
+  script:
+    - |
+      ssh "$SERVER_USER@$SERVER_HOST" bash <<EOF
+      set -euo pipefail
+      mkdir -p ~/apps/$STACK_NAME
+      cd ~/apps/$STACK_NAME
+
+      # 1. Provision isolated database inside central-db
+      docker exec -i central-db psql -U postgres -c "SELECT 1 FROM pg_database WHERE datname = '$DB_NAME'" | grep -q 1 || \
+        docker exec -i central-db psql -U postgres -c "CREATE DATABASE $DB_NAME;"
+
+      # 2. Runtime .env — keys match appsettings.json (__ → :)
+      cat > .env <<ENVFILE
+      ASPNETCORE_ENVIRONMENT=Production
+      ConnectionStrings__DefaultConnection=Host=central-db;Database=$DB_NAME;Username=postgres;Password=$CENTRAL_DB_PASSWORD
+      Hevy__AuthToken=${Hevy__AuthToken:-$HEVY_AUTH_TOKEN}
+      Hevy__BaseUrl=https://api.hevyapp.com
+      Notion__ApiToken=${Notion__ApiToken:-$NOTION_API_TOKEN}
+      Notion__TaskDatabaseId=${Notion__TaskDatabaseId:-$NOTION_TASK_DATABASE_ID}
+      GitHub__Accounts__0__Username=${GitHub__Accounts__0__Username:-$GITHUB_USERNAME_1}
+      GitHub__Accounts__0__Token=${GitHub__Accounts__0__Token:-$GITHUB_TOKEN_1}
+      GitHub__Accounts__1__Username=${GitHub__Accounts__1__Username:-$GITHUB_USERNAME_2}
+      GitHub__Accounts__1__Token=${GitHub__Accounts__1__Token:-$GITHUB_TOKEN_2}
+      Assistant__VectorProvider=${Assistant__VectorProvider:-Pinecone}
+      Assistant__Groq__ApiKey=${Assistant__Groq__ApiKey:-$ASSISTANT_GROQ_API_KEY}
+      Assistant__Groq__Model=${Assistant__Groq__Model:-llama-3.1-8b-instant}
+      Assistant__Pinecone__ApiKey=${Assistant__Pinecone__ApiKey:-$PINECONE_API_KEY}
+      Assistant__Pinecone__Host=${Assistant__Pinecone__Host:-$PINECONE_HOST}
+      Assistant__Pinecone__Namespace=$DB_NAME
+      Assistant__Supabase__Url=${Assistant__Supabase__Url:-$SUPABASE_URL}
+      Assistant__Supabase__ServiceRoleKey=${Assistant__Supabase__ServiceRoleKey:-$SUPABASE_SERVICE_ROLE_KEY}
+      Assistant__Supabase__RpcName=${Assistant__Supabase__RpcName:-match_assistant_documents}
+      Authentication__GitHub__ClientId=${Authentication__GitHub__ClientId}
+      Authentication__GitHub__ClientSecret=${Authentication__GitHub__ClientSecret}
+      Authentication__Google__ClientId=${Authentication__Google__ClientId:-}
+      Authentication__Google__ClientSecret=${Authentication__Google__ClientSecret:-}
+      Jwt__Key=${Jwt__Key}
+      Jwt__Issuer=LogicCommandCenter
+      Jwt__Audience=LogicCommandCenterClient
+      FrontendUrl=https://$DOM_FRONT
+      Cors__AllowedOrigins__0=https://$DOM_FRONT
+      Cors__AllowedOrigins__1=https://$DOM_API
+      ENVFILE
+
+      # 3. Compose stack with Caddy labels (client listens on 3000)
+      cat > docker-compose.yml <<COMPOSEFILE
+      services:
+        api:
+          image: $CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG
+          container_name: $STACK_NAME-api
+          restart: always
+          env_file: .env
+          networks:
+            - shared-network
+          labels:
+            caddy: $DOM_API
+            caddy.reverse_proxy: :8080
+
+        client:
+          image: $CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG
+          container_name: $STACK_NAME-client
+          restart: always
+          networks:
+            - shared-network
+          labels:
+            caddy: $DOM_FRONT
+            caddy.reverse_proxy: :3000
+
+      networks:
+        shared-network:
+          external: true
+      COMPOSEFILE
+
+      # 4. Pull and start
+      echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+      docker compose -p "$STACK_NAME" pull
+      docker compose -p "$STACK_NAME" up -d
+      docker image prune -f
+      EOF
+
+deploy-preview:
+  extends: .deploy-base
+  rules:
+    - if: $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master"
+  environment:
+    name: $ENV_NAME
+    url: https://$DOM_FRONT
+    on_stop: stop-environment
+
+deploy-production:
+  extends: .deploy-base
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master"
+  environment:
+    name: $ENV_NAME
+    url: https://$DOM_FRONT
+
+# ==========================================
+# STAGE 5: AUTOMATED CLEANUP (previews only)
+# ==========================================
+stop-environment:
+  stage: cleanup
+  image: alpine:latest
+  needs:
+    - prepare-vars
+  rules:
+    - if: $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master"
+      when: manual
+  before_script:
+    - apk add --no-cache openssh-client bash
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
+  script:
+    - |
+      ssh "$SERVER_USER@$SERVER_HOST" bash <<EOF
+      set -euo pipefail
+      echo "Tearing down environment: $STACK_NAME..."
+      cd ~/apps/$STACK_NAME && docker compose -p "$STACK_NAME" down -v || true
+      docker exec -i central-db psql -U postgres -c "DROP DATABASE IF EXISTS $DB_NAME;" || true
+      rm -rf ~/apps/$STACK_NAME
+      EOF
+  environment:
+    name: $ENV_NAME
+    action: stop
