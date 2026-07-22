@@ -150,12 +150,24 @@ package-client:
   script:
     - |
       set -euo pipefail
-      test -n "${STACK_NAME:-}"
-      test -n "${DB_NAME:-}"
-      test -n "${DOM_FRONT:-}"
-      test -n "${DOM_API:-}"
-      test -n "${APP_ENV_FILE:-}"
-      test -f "$APP_ENV_FILE"
+      require() { [ -n "${1:-}" ] || { echo "ERROR: missing required var $2"; exit 1; }; }
+      require "${STACK_NAME:-}" STACK_NAME
+      require "${DB_NAME:-}" DB_NAME
+      require "${DOM_FRONT:-}" DOM_FRONT
+      require "${DOM_API:-}" DOM_API
+      require "${CENTRAL_DB_PASSWORD:-}" CENTRAL_DB_PASSWORD
+
+      if [ -z "${APP_ENV_FILE:-}" ]; then
+        echo "ERROR: APP_ENV_FILE is unset."
+        echo "Add a GitLab CI/CD File variable named APP_ENV_FILE with your production .env."
+        echo "If it is Protected, either unprotect it or protect the source branch (e.g. dev)."
+        exit 1
+      fi
+      if [ ! -f "$APP_ENV_FILE" ]; then
+        echo "ERROR: APP_ENV_FILE path does not exist: $APP_ENV_FILE"
+        exit 1
+      fi
+      echo "Using APP_ENV_FILE=$APP_ENV_FILE ($(wc -c < "$APP_ENV_FILE") bytes)"
 
       mkdir -p deploy-out
 
@@ -204,7 +216,7 @@ package-client:
             - shared-network
           labels:
             caddy: ${DOM_API}
-            caddy.reverse_proxy: :8080
+            caddy.reverse_proxy: "{{upstreams 8080}}"
 
         client:
           image: ${CI_REGISTRY_IMAGE}/client:${CI_COMMIT_REF_SLUG}
@@ -214,7 +226,7 @@ package-client:
             - shared-network
           labels:
             caddy: ${DOM_FRONT}
-            caddy.reverse_proxy: :3000
+            caddy.reverse_proxy: "{{upstreams 3000}}"
 
       networks:
         shared-network:
