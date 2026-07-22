@@ -137,6 +137,7 @@ package-client:
 
 # ==========================================
 # STAGE 4: DEPLOY TO REMOTE SERVER
+# Write files in the job, scp them, then SSH compose — no nested SSH heredocs
 # ==========================================
 .deploy-script: &deploy-script
   <<: *ssh-setup
@@ -148,70 +149,67 @@ package-client:
     - job: package-client
   script:
     - |
-      ssh "${SERVER_USER:-ubuntu}@$SERVER_HOST" bash <<EOF
-      set -e
-      mkdir -p ~/apps/$STACK_NAME
-      cd ~/apps/$STACK_NAME
+      set -euo pipefail
+      test -n "${STACK_NAME:-}"
+      test -n "${DB_NAME:-}"
+      test -n "${DOM_FRONT:-}"
+      test -n "${DOM_API:-}"
 
-      # 1. Provision isolated database inside central-db
-      sudo docker exec -i central-db psql -U postgres -c "SELECT 1 FROM pg_database WHERE datname = '$DB_NAME'" | grep -q 1 || \
-        sudo docker exec -i central-db psql -U postgres -c "CREATE DATABASE $DB_NAME;"
+      mkdir -p deploy-out
 
-      # 2. Runtime .env — keys match appsettings.json (__ → :)
-      cat > .env <<ENVFILE
+      cat > deploy-out/.env <<ENVFILE
       ASPNETCORE_ENVIRONMENT=Production
-      ConnectionStrings__DefaultConnection=Host=central-db;Database=$DB_NAME;Username=postgres;Password=$CENTRAL_DB_PASSWORD
-      Hevy__AuthToken=${Hevy__AuthToken:-$HEVY_AUTH_TOKEN}
+      ConnectionStrings__DefaultConnection=Host=central-db;Database=${DB_NAME};Username=postgres;Password=${CENTRAL_DB_PASSWORD}
+      Hevy__AuthToken=${Hevy__AuthToken:-${HEVY_AUTH_TOKEN:-}}
       Hevy__BaseUrl=https://api.hevyapp.com
-      Notion__ApiToken=${Notion__ApiToken:-$NOTION_API_TOKEN}
-      Notion__TaskDatabaseId=${Notion__TaskDatabaseId:-$NOTION_TASK_DATABASE_ID}
-      GitHub__Accounts__0__Username=${GitHub__Accounts__0__Username:-$GITHUB_USERNAME_1}
-      GitHub__Accounts__0__Token=${GitHub__Accounts__0__Token:-$GITHUB_TOKEN_1}
-      GitHub__Accounts__1__Username=${GitHub__Accounts__1__Username:-$GITHUB_USERNAME_2}
-      GitHub__Accounts__1__Token=${GitHub__Accounts__1__Token:-$GITHUB_TOKEN_2}
+      Notion__ApiToken=${Notion__ApiToken:-${NOTION_API_TOKEN:-}}
+      Notion__TaskDatabaseId=${Notion__TaskDatabaseId:-${NOTION_TASK_DATABASE_ID:-}}
+      GitHub__Accounts__0__Username=${GitHub__Accounts__0__Username:-${GITHUB_USERNAME_1:-}}
+      GitHub__Accounts__0__Token=${GitHub__Accounts__0__Token:-${GITHUB_TOKEN_1:-}}
+      GitHub__Accounts__1__Username=${GitHub__Accounts__1__Username:-${GITHUB_USERNAME_2:-}}
+      GitHub__Accounts__1__Token=${GitHub__Accounts__1__Token:-${GITHUB_TOKEN_2:-}}
       Assistant__VectorProvider=${Assistant__VectorProvider:-Pinecone}
-      Assistant__Groq__ApiKey=${Assistant__Groq__ApiKey:-$ASSISTANT_GROQ_API_KEY}
+      Assistant__Groq__ApiKey=${Assistant__Groq__ApiKey:-${ASSISTANT_GROQ_API_KEY:-}}
       Assistant__Groq__Model=${Assistant__Groq__Model:-llama-3.1-8b-instant}
-      Assistant__Pinecone__ApiKey=${Assistant__Pinecone__ApiKey:-$PINECONE_API_KEY}
-      Assistant__Pinecone__Host=${Assistant__Pinecone__Host:-$PINECONE_HOST}
-      Assistant__Pinecone__Namespace=$DB_NAME
-      Assistant__Supabase__Url=${Assistant__Supabase__Url:-$SUPABASE_URL}
-      Assistant__Supabase__ServiceRoleKey=${Assistant__Supabase__ServiceRoleKey:-$SUPABASE_SERVICE_ROLE_KEY}
+      Assistant__Pinecone__ApiKey=${Assistant__Pinecone__ApiKey:-${PINECONE_API_KEY:-}}
+      Assistant__Pinecone__Host=${Assistant__Pinecone__Host:-${PINECONE_HOST:-}}
+      Assistant__Pinecone__Namespace=${DB_NAME}
+      Assistant__Supabase__Url=${Assistant__Supabase__Url:-${SUPABASE_URL:-}}
+      Assistant__Supabase__ServiceRoleKey=${Assistant__Supabase__ServiceRoleKey:-${SUPABASE_SERVICE_ROLE_KEY:-}}
       Assistant__Supabase__RpcName=${Assistant__Supabase__RpcName:-match_assistant_documents}
-      Authentication__GitHub__ClientId=${Authentication__GitHub__ClientId}
-      Authentication__GitHub__ClientSecret=${Authentication__GitHub__ClientSecret}
+      Authentication__GitHub__ClientId=${Authentication__GitHub__ClientId:-}
+      Authentication__GitHub__ClientSecret=${Authentication__GitHub__ClientSecret:-}
       Authentication__Google__ClientId=${Authentication__Google__ClientId:-}
       Authentication__Google__ClientSecret=${Authentication__Google__ClientSecret:-}
-      Jwt__Key=${Jwt__Key}
+      Jwt__Key=${Jwt__Key:-}
       Jwt__Issuer=LogicCommandCenter
       Jwt__Audience=LogicCommandCenterClient
-      FrontendUrl=https://$DOM_FRONT
-      Cors__AllowedOrigins__0=https://$DOM_FRONT
-      Cors__AllowedOrigins__1=https://$DOM_API
+      FrontendUrl=https://${DOM_FRONT}
+      Cors__AllowedOrigins__0=https://${DOM_FRONT}
+      Cors__AllowedOrigins__1=https://${DOM_API}
       ENVFILE
 
-      # 3. Compose stack with Caddy labels (client listens on 3000)
-      cat > docker-compose.yml <<COMPOSEFILE
+      cat > deploy-out/docker-compose.yml <<COMPOSEFILE
       services:
         api:
-          image: $CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG
-          container_name: $STACK_NAME-api
+          image: ${CI_REGISTRY_IMAGE}/api:${CI_COMMIT_REF_SLUG}
+          container_name: ${STACK_NAME}-api
           restart: always
           env_file: .env
           networks:
             - shared-network
           labels:
-            caddy: $DOM_API
+            caddy: ${DOM_API}
             caddy.reverse_proxy: :8080
 
         client:
-          image: $CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG
-          container_name: $STACK_NAME-client
+          image: ${CI_REGISTRY_IMAGE}/client:${CI_COMMIT_REF_SLUG}
+          container_name: ${STACK_NAME}-client
           restart: always
           networks:
             - shared-network
           labels:
-            caddy: $DOM_FRONT
+            caddy: ${DOM_FRONT}
             caddy.reverse_proxy: :3000
 
       networks:
@@ -219,19 +217,36 @@ package-client:
           external: true
       COMPOSEFILE
 
-      # 4. Pull and start
-      echo "$CI_REGISTRY_PASSWORD" | sudo docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
-      sudo docker compose -p "$STACK_NAME" pull
-      sudo docker compose -p "$STACK_NAME" up -d
+      echo "Generated deploy files:"
+      ls -la deploy-out/
+      remote="${SERVER_USER:-ubuntu}@${SERVER_HOST}"
+      remote_dir="apps/${STACK_NAME}"
+
+      ssh "$remote" "mkdir -p ~/${remote_dir}"
+      scp deploy-out/.env deploy-out/docker-compose.yml "${remote}:~/${remote_dir}/"
+
+      ssh "$remote" "bash -s" <<REMOTE
+      set -euo pipefail
+      cd ~/${remote_dir}
+      echo "Remote contents:"
+      ls -la
+
+      sudo docker exec -i central-db psql -U postgres -tc "SELECT 1 FROM pg_database WHERE datname = '${DB_NAME}'" | grep -q 1 || \
+        sudo docker exec -i central-db psql -U postgres -c "CREATE DATABASE ${DB_NAME};"
+
+      echo "${CI_REGISTRY_PASSWORD}" | sudo docker login "${CI_REGISTRY}" -u "${CI_REGISTRY_USER}" --password-stdin
+      sudo docker compose -p "${STACK_NAME}" pull
+      sudo docker compose -p "${STACK_NAME}" up -d
+      sudo docker compose -p "${STACK_NAME}" ps
       sudo docker image prune -f
-      EOF
+      REMOTE
     - |
       echo ""
       echo "=========================================="
-      echo " 🚀 DEPLOYMENT SUCCESSFUL: $STACK_NAME"
+      echo " Deployed: $STACK_NAME"
       echo "=========================================="
-      echo " 🌐 Frontend (client) → https://$DOM_FRONT"
-      echo " ⚙️ Backend API       → https://$DOM_API"
+      echo "  Frontend (client) → https://$DOM_FRONT"
+      echo "  Backend API       → https://$DOM_API"
       echo "=========================================="
       echo ""
 
