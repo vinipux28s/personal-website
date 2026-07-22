@@ -10,12 +10,20 @@ variables:
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: "/certs"
 
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
 # ==========================================
 # STAGE 1: BUILD & TEST CHECKS
 # ==========================================
 api-test:
   stage: test
   image: mcr.microsoft.com/dotnet/sdk:10.0
+  rules:
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
     - dotnet restore LogicCommandCenter.sln
     - dotnet build LogicCommandCenter.sln --no-restore --configuration Release
@@ -25,6 +33,9 @@ api-test:
 client-test:
   stage: test
   image: node:22
+  rules:
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   cache:
     key:
       files:
@@ -42,6 +53,14 @@ client-test:
 package-images:
   stage: package
   image: docker:27
+  services:
+    - docker:27-dind
+  rules:
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  needs:
+    - api-test
+    - client-test
   before_script:
     - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
   script:
@@ -49,7 +68,7 @@ package-images:
       if [ "$CI_COMMIT_BRANCH" = "main" ] || [ "$CI_COMMIT_BRANCH" = "master" ]; then
         DOM_API="api.lcc.$BASE_DOMAIN"
       else
-        DOM_API="api-lcc-$CI_COMMIT_REF_SLUG.$BASE_DOMAIN"
+        DOM_API="api-lcc-${CI_COMMIT_REF_SLUG}.$BASE_DOMAIN"
       fi
 
     - docker build -t "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG" ./LogicCommandCenter.Api
@@ -72,6 +91,9 @@ package-images:
 # ==========================================
 prepare-vars:
   stage: prepare
+  rules:
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
     - DB_SLUG=$(echo "$CI_COMMIT_REF_SLUG" | tr '-' '_')
     - |
@@ -81,14 +103,12 @@ prepare-vars:
         echo "DOM_FRONT=lcc.$BASE_DOMAIN" >> deploy.env
         echo "DOM_API=api.lcc.$BASE_DOMAIN" >> deploy.env
         echo "ENV_NAME=production" >> deploy.env
-        echo "IS_PRODUCTION=true" >> deploy.env
       else
         echo "STACK_NAME=lcc-preview-$CI_COMMIT_REF_SLUG" >> deploy.env
         echo "DB_NAME=lcc_preview_$DB_SLUG" >> deploy.env
         echo "DOM_FRONT=lcc-$CI_COMMIT_REF_SLUG.$BASE_DOMAIN" >> deploy.env
         echo "DOM_API=api-lcc-$CI_COMMIT_REF_SLUG.$BASE_DOMAIN" >> deploy.env
         echo "ENV_NAME=preview/$CI_COMMIT_REF_SLUG" >> deploy.env
-        echo "IS_PRODUCTION=false" >> deploy.env
       fi
   artifacts:
     reports:
@@ -97,12 +117,12 @@ prepare-vars:
 # ==========================================
 # STAGE 4: DEPLOY TO REMOTE SERVER
 # ==========================================
-.deploy-base:
+.deploy-script: &deploy-script
   stage: deploy
   image: alpine:latest
   needs:
-    - prepare-vars
-    - package-images
+    - job: prepare-vars
+    - job: package-images
   before_script:
     - apk add --no-cache openssh-client bash
     - eval $(ssh-agent -s)
@@ -190,33 +210,34 @@ prepare-vars:
       docker image prune -f
       EOF
 
-deploy-preview:
-  extends: .deploy-base
-  rules:
-    - if: $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master"
-  environment:
-    name: $ENV_NAME
-    url: https://$DOM_FRONT
-    on_stop: stop-environment
-
 deploy-production:
-  extends: .deploy-base
+  <<: *deploy-script
   rules:
     - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master"
   environment:
-    name: $ENV_NAME
+    name: production
     url: https://$DOM_FRONT
 
+deploy-preview:
+  <<: *deploy-script
+  rules:
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master"
+  environment:
+    name: preview/$CI_COMMIT_REF_SLUG
+    url: https://$DOM_FRONT
+    on_stop: stop-environment
+    auto_stop_in: 7 days
+
 # ==========================================
-# STAGE 5: AUTOMATED CLEANUP (previews only)
+# STAGE 5: STOP PREVIEW (no needs — stop pipelines only include this job)
 # ==========================================
 stop-environment:
   stage: cleanup
   image: alpine:latest
-  needs:
-    - prepare-vars
+  # Stop-action pipelines do not include prepare-vars / package-images
+  needs: []
   rules:
-    - if: $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master"
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master"
       when: manual
   before_script:
     - apk add --no-cache openssh-client bash
@@ -227,6 +248,8 @@ stop-environment:
     - ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
   script:
     - |
+      STACK_NAME="lcc-preview-$CI_COMMIT_REF_SLUG"
+      DB_NAME="lcc_preview_$(echo "$CI_COMMIT_REF_SLUG" | tr '-' '_')"
       ssh "$SERVER_USER@$SERVER_HOST" bash <<EOF
       set -euo pipefail
       echo "Tearing down environment: $STACK_NAME..."
@@ -235,5 +258,5 @@ stop-environment:
       rm -rf ~/apps/$STACK_NAME
       EOF
   environment:
-    name: $ENV_NAME
+    name: preview/$CI_COMMIT_REF_SLUG
     action: stop
