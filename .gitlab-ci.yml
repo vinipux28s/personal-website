@@ -148,14 +148,14 @@ package-client:
     - job: package-client
   script:
     - |
-      ssh "$SERVER_USER@$SERVER_HOST" bash <<EOF
-      set -euo pipefail
+      ssh "${SERVER_USER:-ubuntu}@$SERVER_HOST" bash <<EOF
+      set -e
       mkdir -p ~/apps/$STACK_NAME
       cd ~/apps/$STACK_NAME
 
       # 1. Provision isolated database inside central-db
-      docker exec -i central-db psql -U postgres -c "SELECT 1 FROM pg_database WHERE datname = '$DB_NAME'" | grep -q 1 || \
-        docker exec -i central-db psql -U postgres -c "CREATE DATABASE $DB_NAME;"
+      sudo docker exec -i central-db psql -U postgres -c "SELECT 1 FROM pg_database WHERE datname = '$DB_NAME'" | grep -q 1 || \
+        sudo docker exec -i central-db psql -U postgres -c "CREATE DATABASE $DB_NAME;"
 
       # 2. Runtime .env — keys match appsettings.json (__ → :)
       cat > .env <<ENVFILE
@@ -220,18 +220,18 @@ package-client:
       COMPOSEFILE
 
       # 4. Pull and start
-      echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
-      docker compose -p "$STACK_NAME" pull
-      docker compose -p "$STACK_NAME" up -d
-      docker image prune -f
+      echo "$CI_REGISTRY_PASSWORD" | sudo docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+      sudo docker compose -p "$STACK_NAME" pull
+      sudo docker compose -p "$STACK_NAME" up -d
+      sudo docker image prune -f
       EOF
     - |
       echo ""
       echo "=========================================="
-      echo " Deployed: $STACK_NAME"
+      echo " 🚀 DEPLOYMENT SUCCESSFUL: $STACK_NAME"
       echo "=========================================="
-      echo "  Frontend (client) → https://$DOM_FRONT"
-      echo "  Backend API       → https://$DOM_API"
+      echo " 🌐 Frontend (client) → https://$DOM_FRONT"
+      echo " ⚙️ Backend API       → https://$DOM_API"
       echo "=========================================="
       echo ""
 
@@ -273,11 +273,11 @@ stop-environment:
     - |
       STACK_NAME="lcc-preview-$CI_COMMIT_REF_SLUG"
       DB_NAME="lcc_preview_$(echo "$CI_COMMIT_REF_SLUG" | tr '-' '_')"
-      ssh "$SERVER_USER@$SERVER_HOST" bash <<EOF
-      set -euo pipefail
+      ssh "${SERVER_USER:-ubuntu}@$SERVER_HOST" bash <<EOF
+      set -e
       echo "Tearing down environment: $STACK_NAME..."
-      cd ~/apps/$STACK_NAME && docker compose -p "$STACK_NAME" down -v || true
-      docker exec -i central-db psql -U postgres -c "DROP DATABASE IF EXISTS $DB_NAME;" || true
+      cd ~/apps/$STACK_NAME && sudo docker compose -p "$STACK_NAME" down -v || true
+      sudo docker exec -i central-db psql -U postgres -c "DROP DATABASE IF EXISTS $DB_NAME;" || true
       rm -rf ~/apps/$STACK_NAME
       EOF
   environment:
