@@ -6,9 +6,9 @@ stages:
   - cleanup
 
 variables:
-  BASE_DOMAIN: "oleksandr-vinichenko.xyz"
+  # All apps live under preview.<apex> (Caddy on shared-network)
+  PREVIEW_ROOT: "preview.oleksandr-vinichenko.xyz"
   DOCKER_DRIVER: overlay2
-  DOCKER_TLS_CERTDIR: "/certs"
 
 workflow:
   rules:
@@ -49,12 +49,11 @@ client-test:
 
 # ==========================================
 # STAGE 2: BUILD & PUSH DOCKER IMAGES
+# Uses host Docker socket (/var/run/docker.sock) — never DinD
 # ==========================================
 package-images:
   stage: package
   image: docker:27
-  services:
-    - docker:27-dind
   rules:
     - if: $CI_COMMIT_BRANCH
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -66,9 +65,9 @@ package-images:
   script:
     - |
       if [ "$CI_COMMIT_BRANCH" = "main" ] || [ "$CI_COMMIT_BRANCH" = "master" ]; then
-        DOM_API="api.lcc.$BASE_DOMAIN"
+        DOM_API="api.$PREVIEW_ROOT"
       else
-        DOM_API="api-lcc-${CI_COMMIT_REF_SLUG}.$BASE_DOMAIN"
+        DOM_API="api-${CI_COMMIT_REF_SLUG}.$PREVIEW_ROOT"
       fi
 
     - docker build -t "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG" ./LogicCommandCenter.Api
@@ -100,14 +99,14 @@ prepare-vars:
       if [ "$CI_COMMIT_BRANCH" = "main" ] || [ "$CI_COMMIT_BRANCH" = "master" ]; then
         echo "STACK_NAME=lcc-prod" >> deploy.env
         echo "DB_NAME=lcc_production" >> deploy.env
-        echo "DOM_FRONT=lcc.$BASE_DOMAIN" >> deploy.env
-        echo "DOM_API=api.lcc.$BASE_DOMAIN" >> deploy.env
+        echo "DOM_FRONT=$PREVIEW_ROOT" >> deploy.env
+        echo "DOM_API=api.$PREVIEW_ROOT" >> deploy.env
         echo "ENV_NAME=production" >> deploy.env
       else
         echo "STACK_NAME=lcc-preview-$CI_COMMIT_REF_SLUG" >> deploy.env
         echo "DB_NAME=lcc_preview_$DB_SLUG" >> deploy.env
-        echo "DOM_FRONT=lcc-$CI_COMMIT_REF_SLUG.$BASE_DOMAIN" >> deploy.env
-        echo "DOM_API=api-lcc-$CI_COMMIT_REF_SLUG.$BASE_DOMAIN" >> deploy.env
+        echo "DOM_FRONT=$CI_COMMIT_REF_SLUG.$PREVIEW_ROOT" >> deploy.env
+        echo "DOM_API=api-$CI_COMMIT_REF_SLUG.$PREVIEW_ROOT" >> deploy.env
         echo "ENV_NAME=preview/$CI_COMMIT_REF_SLUG" >> deploy.env
       fi
   artifacts:

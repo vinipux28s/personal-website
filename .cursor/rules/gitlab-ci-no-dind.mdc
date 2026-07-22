@@ -1,0 +1,43 @@
+---
+description: GitLab CI must use host Docker socket — never DinD
+globs: .gitlab-ci.yml
+alwaysApply: false
+---
+
+# GitLab CI: no Docker-in-Docker
+
+When generating or refactoring `.gitlab-ci.yml` for this project, **never** include Docker-in-Docker.
+
+## Forbidden
+
+- `services: - docker:dind` / `docker:*-dind`
+- `DOCKER_TLS_CERTDIR`
+- `DOCKER_HOST: tcp://docker:...`
+- Nested DinD TLS cert setup
+
+## Required
+
+Write `package` / Docker jobs assuming the **self-hosted GitLab Runner** uses the host-mounted socket:
+
+```text
+/var/run/docker.sock
+```
+
+Use a plain `image: docker:...` job (login, build, push) with **no** `services:` DinD sidecar.
+
+## Why
+
+1. DinD drops image layer cache between runs → slow builds
+2. Extra CPU/RAM and TLS complexity
+3. OCI runner already exposes the host Docker engine via the socket
+
+## Domains
+
+Preview root: `preview.oleksandr-vinichenko.xyz`
+
+| Branch | Frontend | API | DB |
+|--------|----------|-----|-----|
+| main/master | `preview.…` | `api.preview.…` | `lcc_production` |
+| `<slug>` | `<slug>.preview.…` | `api-<slug>.preview.…` | `lcc_preview_<slug>` |
+
+Deploy via SSH + `docker compose` on `shared-network`; Caddy picks up `caddy:` labels for TLS/routing.
