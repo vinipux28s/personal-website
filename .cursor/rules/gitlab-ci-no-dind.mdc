@@ -55,6 +55,8 @@ Deploy copies it to the stack dir, then overrides only:
 
 Do not rebuild secrets from individual CI vars when `APP_ENV_FILE` exists. Do not mock OAuth/Hevy/Notion in app code for missing deploy env.
 
+`VITE_*` (EmailJS, etc.) are compile-time: `package-client` must read them from `APP_ENV_FILE` (or explicit CI vars) as Docker build-args — never fall back to `mock_*`.
+
 ## Merge request pipelines
 
 Prefer `merge_request_event` when an MR is open (skip duplicate branch pipelines via `$CI_OPEN_MERGE_REQUESTS`).

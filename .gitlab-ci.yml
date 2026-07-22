@@ -123,14 +123,53 @@ package-client:
   before_script:
     - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
   script:
+    # VITE_* are compile-time — read from APP_ENV_FILE (same .env as local), not runtime container env
     - |
+      set -euo pipefail
+      if [ -z "${APP_ENV_FILE:-}" ] || [ ! -f "$APP_ENV_FILE" ]; then
+        echo "ERROR: APP_ENV_FILE (File variable) required to bake VITE_* into the client image"
+        exit 1
+      fi
+      if [ -z "${DOM_API:-}" ]; then
+        echo "ERROR: DOM_API missing from prepare-vars"
+        exit 1
+      fi
+
+      env_get() {
+        # Prefer explicit CI var, else value from APP_ENV_FILE
+        eval "explicit=\${$1:-}"
+        if [ -n "$explicit" ]; then
+          printf '%s' "$explicit"
+          return
+        fi
+        grep -E "^$1=" "$APP_ENV_FILE" | head -1 | cut -d= -f2- | tr -d '\r' || true
+      }
+
+      VITE_EMAILJS_SERVICE_ID="$(env_get VITE_EMAILJS_SERVICE_ID)"
+      VITE_EMAILJS_TEMPLATE_ID="$(env_get VITE_EMAILJS_TEMPLATE_ID)"
+      VITE_EMAILJS_PUBLIC_KEY="$(env_get VITE_EMAILJS_PUBLIC_KEY)"
+      VITE_VINI_JR_SPLINE_SCENE_URL="$(env_get VITE_VINI_JR_SPLINE_SCENE_URL)"
+      VITE_ASSISTANT_STREAM_MODE="$(env_get VITE_ASSISTANT_STREAM_MODE)"
+      VITE_ASSISTANT_STREAM_MODE="${VITE_ASSISTANT_STREAM_MODE:-api}"
+
+      for key in VITE_EMAILJS_SERVICE_ID VITE_EMAILJS_TEMPLATE_ID VITE_EMAILJS_PUBLIC_KEY; do
+        eval "val=\$$key"
+        if [ -z "$val" ]; then
+          echo "ERROR: $key missing in APP_ENV_FILE (and not set as a CI variable)"
+          exit 1
+        fi
+      done
+
+      echo "Building client with VITE_API_URL=https://$DOM_API"
+      echo "EmailJS service/template/key present: yes"
+
       docker build \
         --build-arg "VITE_API_URL=https://$DOM_API" \
-        --build-arg "VITE_EMAILJS_SERVICE_ID=${VITE_EMAILJS_SERVICE_ID:-mock_service_id}" \
-        --build-arg "VITE_EMAILJS_TEMPLATE_ID=${VITE_EMAILJS_TEMPLATE_ID:-mock_template_id}" \
-        --build-arg "VITE_EMAILJS_PUBLIC_KEY=${VITE_EMAILJS_PUBLIC_KEY:-mock_public_key}" \
-        --build-arg "VITE_VINI_JR_SPLINE_SCENE_URL=${VITE_VINI_JR_SPLINE_SCENE_URL:-}" \
-        --build-arg "VITE_ASSISTANT_STREAM_MODE=${VITE_ASSISTANT_STREAM_MODE:-api}" \
+        --build-arg "VITE_EMAILJS_SERVICE_ID=$VITE_EMAILJS_SERVICE_ID" \
+        --build-arg "VITE_EMAILJS_TEMPLATE_ID=$VITE_EMAILJS_TEMPLATE_ID" \
+        --build-arg "VITE_EMAILJS_PUBLIC_KEY=$VITE_EMAILJS_PUBLIC_KEY" \
+        --build-arg "VITE_VINI_JR_SPLINE_SCENE_URL=$VITE_VINI_JR_SPLINE_SCENE_URL" \
+        --build-arg "VITE_ASSISTANT_STREAM_MODE=$VITE_ASSISTANT_STREAM_MODE" \
         -t "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG" \
         ./LogicCommandCenter.Client
     - docker push "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG"
