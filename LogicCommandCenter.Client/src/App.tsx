@@ -470,6 +470,16 @@ export default function App() {
                     <motion.a
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
+                      href="/blog"
+                      className={`flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-[12px] font-semibold transition-all ${ghostButtonClass}`}
+                    >
+                      <Layers className="h-3.5 w-3.5" />
+                      Blog
+                    </motion.a>
+
+                    <motion.a
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
                       href="https://cal.com/oleksandr-vinichenko/"
                       target="_blank"
                       rel="noopener noreferrer"

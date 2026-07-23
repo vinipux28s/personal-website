@@ -115,7 +115,7 @@ public class SyncTriggerService : ISyncTriggerService
 
     /// <summary>
     /// Non-blocking sync trigger - validates, signals workers, returns immediately.
-    /// Returns within < 200ms, actual sync happens in background workers.
+    /// Returns within under 200ms; actual sync happens in background workers.
     /// </summary>
     public SyncTriggerResult TriggerSync(string[] sources)
     {

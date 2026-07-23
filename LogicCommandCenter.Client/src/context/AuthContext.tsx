@@ -62,7 +62,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (response.ok) {
           const userData = await response.json();
-          setUser(userData);
+          setUser({
+            id: userData.id,
+            name: userData.name,
+            email: userData.email,
+            avatarUrl: userData.avatarUrl ?? userData.AvatarUrl ?? '',
+            isAdmin: Boolean(userData.isAdmin ?? userData.IsAdmin),
+          });
         } else {
           // Token invalid
           logout();

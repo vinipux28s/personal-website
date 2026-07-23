@@ -1,9 +1,34 @@
 using LogicCommandCenter.Api.Models;
 using LogicCommandCenter.Api.Services;
+using LogicCommandCenter.Api.Services.Blog;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 await AssistantChatServiceVerification.RunAsync();
+BlogPostHelpersVerification.Run();
+
+internal static class BlogPostHelpersVerification
+{
+    public static void Run()
+    {
+        Assert(BlogPostService.Slugify("Hello World") == "hello-world", "Slugify should kebab-case titles.");
+        Assert(BlogPostService.Slugify("  .NET & React!! ") == "net-react", "Slugify should strip punctuation.");
+        Assert(BlogPostService.Slugify("") == "post", "Slugify should fall back to post.");
+        Assert(BlogPostService.EstimateReadingTime("short") == 1, "Reading time floor is 1 minute.");
+        Assert(
+            BlogPostService.EstimateReadingTime(string.Join(' ', Enumerable.Repeat("word", 450))) >= 3,
+            "Longer copy should estimate multiple minutes.");
+        Console.WriteLine("Blog helpers verification passed.");
+    }
+
+    private static void Assert(bool condition, string message)
+    {
+        if (!condition)
+        {
+            throw new InvalidOperationException(message);
+        }
+    }
+}
 
 internal static class AssistantChatServiceVerification
 {
