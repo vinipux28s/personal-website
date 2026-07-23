@@ -6,24 +6,41 @@ stages:
   - cleanup
 
 variables:
-  # All apps live under preview.<apex> (Caddy on shared-network)
   PREVIEW_ROOT: "preview.oleksandr-vinichenko.xyz"
   DOCKER_DRIVER: overlay2
   DOCKER_BUILDKIT: "1"
 
-# Prefer MR pipelines when an MR is open; skip duplicate branch pipelines
+# Exactly one pipeline per push: MR pipeline when MR exists; always branch on default branch
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master"
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
       when: never
     - if: $CI_COMMIT_BRANCH
 
-# Shared: run on branch pushes and MR pipelines
-.rules-branch-or-mr: &rules-branch-or-mr
+# App paths — skip heavy jobs when only docs/meta files change
+.app-paths: &app-paths
+  - LogicCommandCenter.Api/**/*
+  - LogicCommandCenter.Api.Tests/**/*
+  - LogicCommandCenter.Client/**/*
+  - LogicCommandCenter.sln
+  - .gitlab-ci.yml
+  - docker-compose*.yml
+  - "**/Dockerfile"
+  - .env.example
+
+# Branch or MR, only when application-relevant files changed
+.rules-app-code: &rules-app-code
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: *app-paths
     - if: $CI_COMMIT_BRANCH
+      changes: *app-paths
+
+.interruptible: &interruptible
+  interruptible: true
 
 .ssh-setup: &ssh-setup
   before_script:
@@ -31,7 +48,6 @@ workflow:
     - eval $(ssh-agent -s)
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
-    # Read the File variable, strip CRLF (\r), and write to standard SSH path
     - tr -d '\r' < "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
     - chmod 600 ~/.ssh/id_ed25519
     - ssh-add ~/.ssh/id_ed25519
@@ -41,7 +57,7 @@ workflow:
 # STAGE 1: EARLY VARIABLE CALCULATION
 # ==========================================
 prepare-vars:
-  <<: *rules-branch-or-mr
+  <<: [*rules-app-code, *interruptible]
   stage: prepare
   script:
     - DB_SLUG=$(echo "$CI_COMMIT_REF_SLUG" | tr '-' '_')
@@ -68,7 +84,7 @@ prepare-vars:
 # STAGE 2: BUILD & TEST CHECKS (parallel)
 # ==========================================
 api-test:
-  <<: *rules-branch-or-mr
+  <<: [*rules-app-code, *interruptible]
   stage: test
   image: mcr.microsoft.com/dotnet/sdk:10.0
   needs:
@@ -76,11 +92,10 @@ api-test:
   script:
     - dotnet restore LogicCommandCenter.sln
     - dotnet build LogicCommandCenter.sln --no-restore --configuration Release
-    # Api.Tests is a self-check exe (not an xUnit project)
     - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release
 
 client-test:
-  <<: *rules-branch-or-mr
+  <<: [*rules-app-code, *interruptible]
   stage: test
   image: node:22
   needs:
@@ -98,10 +113,10 @@ client-test:
 
 # ==========================================
 # STAGE 3: PARALLEL DOCKER BUILDS
-# Uses host Docker socket (/var/run/docker.sock) — never DinD
+# Host Docker socket only — never DinD
 # ==========================================
 package-api:
-  <<: *rules-branch-or-mr
+  <<: [*rules-app-code, *interruptible]
   stage: package
   image: docker:27
   needs:
@@ -114,7 +129,7 @@ package-api:
     - docker push "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG"
 
 package-client:
-  <<: *rules-branch-or-mr
+  <<: [*rules-app-code, *interruptible]
   stage: package
   image: docker:27
   needs:
@@ -123,7 +138,6 @@ package-client:
   before_script:
     - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
   script:
-    # VITE_* are compile-time — read from APP_ENV_FILE (same .env as local), not runtime container env
     - |
       set -euo pipefail
       if [ -z "${APP_ENV_FILE:-}" ] || [ ! -f "$APP_ENV_FILE" ]; then
@@ -136,7 +150,6 @@ package-client:
       fi
 
       env_get() {
-        # Prefer explicit CI var, else value from APP_ENV_FILE
         eval "explicit=\${$1:-}"
         if [ -n "$explicit" ]; then
           printf '%s' "$explicit"
@@ -161,8 +174,6 @@ package-client:
       done
 
       echo "Building client with VITE_API_URL=https://$DOM_API"
-      echo "EmailJS service/template/key present: yes"
-
       docker build \
         --build-arg "VITE_API_URL=https://$DOM_API" \
         --build-arg "VITE_EMAILJS_SERVICE_ID=$VITE_EMAILJS_SERVICE_ID" \
@@ -175,8 +186,7 @@ package-client:
     - docker push "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG"
 
 # ==========================================
-# STAGE 4: DEPLOY TO REMOTE SERVER
-# Write files in the job, scp them, then SSH compose — no nested SSH heredocs
+# STAGE 4: DEPLOY
 # ==========================================
 .deploy-script: &deploy-script
   <<: *ssh-setup
@@ -199,7 +209,7 @@ package-client:
       if [ -z "${APP_ENV_FILE:-}" ]; then
         echo "ERROR: APP_ENV_FILE is unset."
         echo "Add a GitLab CI/CD File variable named APP_ENV_FILE with your production .env."
-        echo "If it is Protected, either unprotect it or protect the source branch (e.g. dev)."
+        echo "If it is Protected, either unprotect it or protect the source branch."
         exit 1
       fi
       if [ ! -f "$APP_ENV_FILE" ]; then
@@ -209,11 +219,8 @@ package-client:
       echo "Using APP_ENV_FILE=$APP_ENV_FILE ($(wc -c < "$APP_ENV_FILE") bytes)"
 
       mkdir -p deploy-out
-
-      # GitLab File variable → path to the production .env contents
       tr -d '\r' < "$APP_ENV_FILE" > deploy-out/.env
 
-      # Drop keys we override per stack (preview DB / public URLs), then append
       for key in \
         ASPNETCORE_ENVIRONMENT \
         ConnectionStrings__DefaultConnection \
@@ -235,7 +242,6 @@ package-client:
       Assistant__Pinecone__Namespace=${DB_NAME}
       OVERRIDES
 
-      # Sanity: required secrets must be present and non-empty from APP_ENV_FILE
       for key in Hevy__AuthToken Notion__ApiToken Notion__TaskDatabaseId Authentication__GitHub__ClientId Authentication__GitHub__ClientSecret Jwt__Key; do
         val=$(grep -E "^${key}=" deploy-out/.env | head -1 | cut -d= -f2- || true)
         if [ -z "$val" ]; then
@@ -288,7 +294,6 @@ package-client:
       echo "Remote contents:"
       ls -la
 
-      # \$() must run on the server — unescaped \$(...) is evaluated on the Alpine CI image (no docker)
       DB_EXISTS=\$(docker exec central-db psql -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'" || true)
       if [ "\$DB_EXISTS" != "1" ]; then
         docker exec central-db psql -U postgres -c "CREATE DATABASE ${DB_NAME};"
@@ -312,21 +317,33 @@ package-client:
       echo "=========================================="
       echo ""
 
-# Production: branch push to main/master only (CI_COMMIT_BRANCH empty on MR)
+# Production: default-branch push only (not interruptible)
 deploy-production:
   <<: *deploy-script
   rules:
-    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master"
+    - if: ($CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master")
+      changes: *app-paths
   environment:
     name: production
     url: https://$DOM_FRONT
 
-# Preview: feature branch pushes (no open MR) OR MR from a non-main source branch
+# Preview: auto on ready MRs / feature branches; manual for Draft/WIP
 deploy-preview:
-  <<: *deploy-script
+  <<: [*deploy-script, *interruptible]
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "main" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "master"
-    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master"
+    # Draft / WIP — available but must be started manually
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DRAFT == "true"
+      changes: *app-paths
+      when: manual
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && ($CI_MERGE_REQUEST_TITLE =~ /^Draft:/i || $CI_MERGE_REQUEST_TITLE =~ /^WIP:/i)
+      changes: *app-paths
+      when: manual
+    # Ready MR from a feature branch
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "main" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "master" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != $CI_DEFAULT_BRANCH
+      changes: *app-paths
+    # Feature branch push with no open MR (workflow already blocks when MR exists)
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master" && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
+      changes: *app-paths
   environment:
     name: preview/$CI_COMMIT_REF_SLUG
     url: https://$DOM_FRONT
@@ -334,7 +351,7 @@ deploy-preview:
     auto_stop_in: 7 days
 
 # ==========================================
-# STAGE 5: STOP PREVIEW (no needs — stop pipelines only include this job)
+# STAGE 5: STOP PREVIEW
 # ==========================================
 stop-environment:
   <<: *ssh-setup
@@ -342,9 +359,9 @@ stop-environment:
   image: alpine:latest
   needs: []
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "main" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "master"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "main" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "master" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != $CI_DEFAULT_BRANCH
       when: manual
-    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master"
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master" && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
       when: manual
   script:
     - |
