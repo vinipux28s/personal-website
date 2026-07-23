@@ -1,0 +1,362 @@
+stages:
+  - prepare
+  - test
+  - package
+  - deploy
+  - cleanup
+
+variables:
+  # All apps live under preview.<apex> (Caddy on shared-network)
+  PREVIEW_ROOT: "preview.oleksandr-vinichenko.xyz"
+  DOCKER_DRIVER: overlay2
+  DOCKER_BUILDKIT: "1"
+
+# Prefer MR pipelines when an MR is open; skip duplicate branch pipelines
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
+
+# Shared: run on branch pushes and MR pipelines
+.rules-branch-or-mr: &rules-branch-or-mr
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+.ssh-setup: &ssh-setup
+  before_script:
+    - apk add --no-cache openssh-client bash
+    - eval $(ssh-agent -s)
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    # Read the File variable, strip CRLF (\r), and write to standard SSH path
+    - tr -d '\r' < "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-add ~/.ssh/id_ed25519
+    - ssh-keyscan -H "$SERVER_HOST" >> ~/.ssh/known_hosts
+
+# ==========================================
+# STAGE 1: EARLY VARIABLE CALCULATION
+# ==========================================
+prepare-vars:
+  <<: *rules-branch-or-mr
+  stage: prepare
+  script:
+    - DB_SLUG=$(echo "$CI_COMMIT_REF_SLUG" | tr '-' '_')
+    - |
+      BRANCH_NAME="${CI_COMMIT_BRANCH:-$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME}"
+      if [ "$BRANCH_NAME" = "main" ] || [ "$BRANCH_NAME" = "master" ]; then
+        echo "STACK_NAME=lcc-prod" >> deploy.env
+        echo "DB_NAME=lcc_production" >> deploy.env
+        echo "DOM_FRONT=$PREVIEW_ROOT" >> deploy.env
+        echo "DOM_API=api.$PREVIEW_ROOT" >> deploy.env
+        echo "ENV_NAME=production" >> deploy.env
+      else
+        echo "STACK_NAME=lcc-preview-$CI_COMMIT_REF_SLUG" >> deploy.env
+        echo "DB_NAME=lcc_preview_$DB_SLUG" >> deploy.env
+        echo "DOM_FRONT=$CI_COMMIT_REF_SLUG.$PREVIEW_ROOT" >> deploy.env
+        echo "DOM_API=api-$CI_COMMIT_REF_SLUG.$PREVIEW_ROOT" >> deploy.env
+        echo "ENV_NAME=preview/$CI_COMMIT_REF_SLUG" >> deploy.env
+      fi
+  artifacts:
+    reports:
+      dotenv: deploy.env
+
+# ==========================================
+# STAGE 2: BUILD & TEST CHECKS (parallel)
+# ==========================================
+api-test:
+  <<: *rules-branch-or-mr
+  stage: test
+  image: mcr.microsoft.com/dotnet/sdk:10.0
+  needs:
+    - prepare-vars
+  script:
+    - dotnet restore LogicCommandCenter.sln
+    - dotnet build LogicCommandCenter.sln --no-restore --configuration Release
+    # Api.Tests is a self-check exe (not an xUnit project)
+    - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release
+
+client-test:
+  <<: *rules-branch-or-mr
+  stage: test
+  image: node:22
+  needs:
+    - prepare-vars
+  cache:
+    key:
+      files:
+        - LogicCommandCenter.Client/package-lock.json
+    paths:
+      - LogicCommandCenter.Client/node_modules/
+  script:
+    - cd LogicCommandCenter.Client
+    - npm ci --legacy-peer-deps
+    - npm run build
+
+# ==========================================
+# STAGE 3: PARALLEL DOCKER BUILDS
+# Uses host Docker socket (/var/run/docker.sock) — never DinD
+# ==========================================
+package-api:
+  <<: *rules-branch-or-mr
+  stage: package
+  image: docker:27
+  needs:
+    - prepare-vars
+    - api-test
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+  script:
+    - docker build -t "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG" ./LogicCommandCenter.Api
+    - docker push "$CI_REGISTRY_IMAGE/api:$CI_COMMIT_REF_SLUG"
+
+package-client:
+  <<: *rules-branch-or-mr
+  stage: package
+  image: docker:27
+  needs:
+    - prepare-vars
+    - client-test
+  before_script:
+    - docker login -u "$CI_REGISTRY_USER" -p "$CI_REGISTRY_PASSWORD" "$CI_REGISTRY"
+  script:
+    # VITE_* are compile-time — read from APP_ENV_FILE (same .env as local), not runtime container env
+    - |
+      set -euo pipefail
+      if [ -z "${APP_ENV_FILE:-}" ] || [ ! -f "$APP_ENV_FILE" ]; then
+        echo "ERROR: APP_ENV_FILE (File variable) required to bake VITE_* into the client image"
+        exit 1
+      fi
+      if [ -z "${DOM_API:-}" ]; then
+        echo "ERROR: DOM_API missing from prepare-vars"
+        exit 1
+      fi
+
+      env_get() {
+        # Prefer explicit CI var, else value from APP_ENV_FILE
+        eval "explicit=\${$1:-}"
+        if [ -n "$explicit" ]; then
+          printf '%s' "$explicit"
+          return
+        fi
+        grep -E "^$1=" "$APP_ENV_FILE" | head -1 | cut -d= -f2- | tr -d '\r' || true
+      }
+
+      VITE_EMAILJS_SERVICE_ID="$(env_get VITE_EMAILJS_SERVICE_ID)"
+      VITE_EMAILJS_TEMPLATE_ID="$(env_get VITE_EMAILJS_TEMPLATE_ID)"
+      VITE_EMAILJS_PUBLIC_KEY="$(env_get VITE_EMAILJS_PUBLIC_KEY)"
+      VITE_VINI_JR_SPLINE_SCENE_URL="$(env_get VITE_VINI_JR_SPLINE_SCENE_URL)"
+      VITE_ASSISTANT_STREAM_MODE="$(env_get VITE_ASSISTANT_STREAM_MODE)"
+      VITE_ASSISTANT_STREAM_MODE="${VITE_ASSISTANT_STREAM_MODE:-api}"
+
+      for key in VITE_EMAILJS_SERVICE_ID VITE_EMAILJS_TEMPLATE_ID VITE_EMAILJS_PUBLIC_KEY; do
+        eval "val=\$$key"
+        if [ -z "$val" ]; then
+          echo "ERROR: $key missing in APP_ENV_FILE (and not set as a CI variable)"
+          exit 1
+        fi
+      done
+
+      echo "Building client with VITE_API_URL=https://$DOM_API"
+      echo "EmailJS service/template/key present: yes"
+
+      docker build \
+        --build-arg "VITE_API_URL=https://$DOM_API" \
+        --build-arg "VITE_EMAILJS_SERVICE_ID=$VITE_EMAILJS_SERVICE_ID" \
+        --build-arg "VITE_EMAILJS_TEMPLATE_ID=$VITE_EMAILJS_TEMPLATE_ID" \
+        --build-arg "VITE_EMAILJS_PUBLIC_KEY=$VITE_EMAILJS_PUBLIC_KEY" \
+        --build-arg "VITE_VINI_JR_SPLINE_SCENE_URL=$VITE_VINI_JR_SPLINE_SCENE_URL" \
+        --build-arg "VITE_ASSISTANT_STREAM_MODE=$VITE_ASSISTANT_STREAM_MODE" \
+        -t "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG" \
+        ./LogicCommandCenter.Client
+    - docker push "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG"
+
+# ==========================================
+# STAGE 4: DEPLOY TO REMOTE SERVER
+# Write files in the job, scp them, then SSH compose — no nested SSH heredocs
+# ==========================================
+.deploy-script: &deploy-script
+  <<: *ssh-setup
+  stage: deploy
+  image: alpine:latest
+  needs:
+    - job: prepare-vars
+    - job: package-api
+    - job: package-client
+  script:
+    - |
+      set -euo pipefail
+      require() { [ -n "${1:-}" ] || { echo "ERROR: missing required var $2"; exit 1; }; }
+      require "${STACK_NAME:-}" STACK_NAME
+      require "${DB_NAME:-}" DB_NAME
+      require "${DOM_FRONT:-}" DOM_FRONT
+      require "${DOM_API:-}" DOM_API
+      require "${CENTRAL_DB_PASSWORD:-}" CENTRAL_DB_PASSWORD
+
+      if [ -z "${APP_ENV_FILE:-}" ]; then
+        echo "ERROR: APP_ENV_FILE is unset."
+        echo "Add a GitLab CI/CD File variable named APP_ENV_FILE with your production .env."
+        echo "If it is Protected, either unprotect it or protect the source branch (e.g. dev)."
+        exit 1
+      fi
+      if [ ! -f "$APP_ENV_FILE" ]; then
+        echo "ERROR: APP_ENV_FILE path does not exist: $APP_ENV_FILE"
+        exit 1
+      fi
+      echo "Using APP_ENV_FILE=$APP_ENV_FILE ($(wc -c < "$APP_ENV_FILE") bytes)"
+
+      mkdir -p deploy-out
+
+      # GitLab File variable → path to the production .env contents
+      tr -d '\r' < "$APP_ENV_FILE" > deploy-out/.env
+
+      # Drop keys we override per stack (preview DB / public URLs), then append
+      for key in \
+        ASPNETCORE_ENVIRONMENT \
+        ConnectionStrings__DefaultConnection \
+        FrontendUrl \
+        Cors__AllowedOrigins__0 \
+        Cors__AllowedOrigins__1 \
+        Assistant__Pinecone__Namespace
+      do
+        grep -v "^${key}=" deploy-out/.env > deploy-out/.env.tmp || true
+        mv deploy-out/.env.tmp deploy-out/.env
+      done
+
+      cat >> deploy-out/.env <<OVERRIDES
+      ASPNETCORE_ENVIRONMENT=Production
+      ConnectionStrings__DefaultConnection=Host=central-db;Database=${DB_NAME};Username=postgres;Password=${CENTRAL_DB_PASSWORD}
+      FrontendUrl=https://${DOM_FRONT}
+      Cors__AllowedOrigins__0=https://${DOM_FRONT}
+      Cors__AllowedOrigins__1=https://${DOM_API}
+      Assistant__Pinecone__Namespace=${DB_NAME}
+      OVERRIDES
+
+      # Sanity: required secrets must be present and non-empty from APP_ENV_FILE
+      for key in Hevy__AuthToken Notion__ApiToken Notion__TaskDatabaseId Authentication__GitHub__ClientId Authentication__GitHub__ClientSecret Jwt__Key; do
+        val=$(grep -E "^${key}=" deploy-out/.env | head -1 | cut -d= -f2- || true)
+        if [ -z "$val" ]; then
+          echo "ERROR: ${key} missing/empty in APP_ENV_FILE"
+          exit 1
+        fi
+      done
+
+      cat > deploy-out/docker-compose.yml <<COMPOSEFILE
+      services:
+        api:
+          image: ${CI_REGISTRY_IMAGE}/api:${CI_COMMIT_REF_SLUG}
+          container_name: ${STACK_NAME}-api
+          restart: always
+          env_file: .env
+          networks:
+            - shared-network
+          labels:
+            caddy: ${DOM_API}
+            caddy.reverse_proxy: "{{upstreams 8080}}"
+
+        client:
+          image: ${CI_REGISTRY_IMAGE}/client:${CI_COMMIT_REF_SLUG}
+          container_name: ${STACK_NAME}-client
+          restart: always
+          networks:
+            - shared-network
+          labels:
+            caddy: ${DOM_FRONT}
+            caddy.reverse_proxy: "{{upstreams 3000}}"
+
+      networks:
+        shared-network:
+          external: true
+      COMPOSEFILE
+
+      echo "Deploy .env keys (names only):"
+      cut -d= -f1 deploy-out/.env | grep -v '^#' | grep -v '^$' || true
+      ls -la deploy-out/
+
+      remote="${SERVER_USER:-ubuntu}@${SERVER_HOST}"
+      remote_dir="apps/${STACK_NAME}"
+
+      ssh "$remote" "mkdir -p ~/${remote_dir}"
+      scp deploy-out/.env deploy-out/docker-compose.yml "${remote}:~/${remote_dir}/"
+
+      ssh "$remote" "bash -s" <<REMOTE
+      set -euo pipefail
+      cd ~/${remote_dir}
+      echo "Remote contents:"
+      ls -la
+
+      # \$() must run on the server — unescaped \$(...) is evaluated on the Alpine CI image (no docker)
+      DB_EXISTS=\$(docker exec central-db psql -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname='${DB_NAME}'" || true)
+      if [ "\$DB_EXISTS" != "1" ]; then
+        docker exec central-db psql -U postgres -c "CREATE DATABASE ${DB_NAME};"
+      else
+        echo "Database ${DB_NAME} already exists — skipping create"
+      fi
+
+      echo "${CI_REGISTRY_PASSWORD}" | docker login "${CI_REGISTRY}" -u "${CI_REGISTRY_USER}" --password-stdin
+      docker compose -p "${STACK_NAME}" pull
+      docker compose -p "${STACK_NAME}" up -d --force-recreate
+      docker compose -p "${STACK_NAME}" ps
+      docker image prune -f
+      REMOTE
+    - |
+      echo ""
+      echo "=========================================="
+      echo " Deployed: $STACK_NAME"
+      echo "=========================================="
+      echo "  Frontend (client) → https://$DOM_FRONT"
+      echo "  Backend API       → https://$DOM_API"
+      echo "=========================================="
+      echo ""
+
+# Production: branch push to main/master only (CI_COMMIT_BRANCH empty on MR)
+deploy-production:
+  <<: *deploy-script
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master"
+  environment:
+    name: production
+    url: https://$DOM_FRONT
+
+# Preview: feature branch pushes (no open MR) OR MR from a non-main source branch
+deploy-preview:
+  <<: *deploy-script
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "main" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "master"
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master"
+  environment:
+    name: preview/$CI_COMMIT_REF_SLUG
+    url: https://$DOM_FRONT
+    on_stop: stop-environment
+    auto_stop_in: 7 days
+
+# ==========================================
+# STAGE 5: STOP PREVIEW (no needs — stop pipelines only include this job)
+# ==========================================
+stop-environment:
+  <<: *ssh-setup
+  stage: cleanup
+  image: alpine:latest
+  needs: []
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "main" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "master"
+      when: manual
+    - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master"
+      when: manual
+  script:
+    - |
+      STACK_NAME="lcc-preview-$CI_COMMIT_REF_SLUG"
+      DB_NAME="lcc_preview_$(echo "$CI_COMMIT_REF_SLUG" | tr '-' '_')"
+      ssh "${SERVER_USER:-ubuntu}@$SERVER_HOST" bash <<EOF
+      set -e
+      echo "Tearing down environment: $STACK_NAME..."
+      cd ~/apps/$STACK_NAME && docker compose -p "$STACK_NAME" down -v || true
+      docker exec -i central-db psql -U postgres -c "DROP DATABASE IF EXISTS $DB_NAME;" || true
+      rm -rf ~/apps/$STACK_NAME
+      EOF
+  environment:
+    name: preview/$CI_COMMIT_REF_SLUG
+    action: stop
