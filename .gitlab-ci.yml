@@ -291,8 +291,7 @@ package-client:
             - shared-network
           labels:
             caddy: ${DOM_FRONT}
-            caddy.reverse_proxy: "{{upstreams 3000}}"
-${AUTH_LABELS}
+            caddy.reverse_proxy: "{{upstreams 3000}}"${AUTH_LABELS}
 
       networks:
         shared-network:
