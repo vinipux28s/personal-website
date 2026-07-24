@@ -282,9 +282,23 @@ package-client:
           env_file: .env
           networks:
             - shared-network
+          logging:
+            driver: json-file
+            options:
+              max-size: "10m"
+              max-file: "3"
+          healthcheck:
+            test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/api/systemstatus/health || exit 1"]
+            interval: 5s
+            timeout: 3s
+            retries: 5
+            start_period: 20s
           labels:
             caddy: ${DOM_API}
             caddy.reverse_proxy: "{{upstreams 8080}}"
+            caddy.reverse_proxy.health_uri: /api/systemstatus/health
+            caddy.reverse_proxy.health_interval: 5s
+            caddy.reverse_proxy.health_timeout: 3s
 
         client:
           image: ${CI_REGISTRY_IMAGE}/client:${CI_COMMIT_REF_SLUG}
@@ -292,9 +306,24 @@ package-client:
           restart: always
           networks:
             - shared-network
+          logging:
+            driver: json-file
+            options:
+              max-size: "10m"
+              max-file: "3"
+          healthcheck:
+            test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3000/ || exit 1"]
+            interval: 5s
+            timeout: 3s
+            retries: 3
+            start_period: 10s
           labels:
             caddy: ${DOM_FRONT}
-            caddy.reverse_proxy: "{{upstreams 3000}}"${AUTH_LABELS}
+            caddy.reverse_proxy: "{{upstreams 3000}}"
+            caddy.reverse_proxy.health_uri: /
+            caddy.reverse_proxy.health_interval: 5s
+            caddy.reverse_proxy.health_timeout: 3s
+${AUTH_LABELS}
 
       networks:
         shared-network:
@@ -306,6 +335,36 @@ package-client:
       ls -la deploy-out/
 
       remote="${SERVER_USER:-ubuntu}@${SERVER_HOST}"
+
+      # Host-wide Docker log rotation (once) — prevents /var/lib/docker filling the disk
+      ssh "$remote" "bash -s" <<'HOSTLOG'
+      set -euo pipefail
+      DAEMON_JSON=/etc/docker/daemon.json
+      if [ -f "$DAEMON_JSON" ] && grep -q '"max-size"' "$DAEMON_JSON"; then
+        echo "Docker log rotation already configured in $DAEMON_JSON"
+        exit 0
+      fi
+      echo "Configuring Docker log rotation in $DAEMON_JSON"
+      sudo mkdir -p /etc/docker
+      if [ -f "$DAEMON_JSON" ]; then
+        sudo cp "$DAEMON_JSON" "$DAEMON_JSON.bak.$(date +%s)"
+      fi
+      sudo tee "$DAEMON_JSON" >/dev/null <<'EOF'
+      {
+        "log-driver": "json-file",
+        "log-opts": {
+          "max-size": "10m",
+          "max-file": "3"
+        }
+      }
+      EOF
+      if command -v systemctl >/dev/null 2>&1; then
+        sudo systemctl reload docker 2>/dev/null || sudo systemctl restart docker
+      else
+        sudo service docker reload 2>/dev/null || sudo service docker restart
+      fi
+      echo "Docker log rotation applied"
+      HOSTLOG
 
       ssh "$remote" "mkdir -p ~/${REMOTE_DIR}"
       scp deploy-out/.env deploy-out/docker-compose.yml "${remote}:~/${REMOTE_DIR}/"
@@ -325,7 +384,7 @@ package-client:
 
       echo "${CI_REGISTRY_PASSWORD}" | docker login "${CI_REGISTRY}" -u "${CI_REGISTRY_USER}" --password-stdin
       docker compose -p "${STACK_NAME}" pull
-      docker compose -p "${STACK_NAME}" up -d --force-recreate
+      docker compose -p "${STACK_NAME}" up -d --force-recreate --wait --wait-timeout 120
       docker compose -p "${STACK_NAME}" ps
       docker image prune -f
       REMOTE
