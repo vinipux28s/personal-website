@@ -322,8 +322,7 @@ package-client:
             caddy.reverse_proxy: "{{upstreams 3000}}"
             caddy.reverse_proxy.health_uri: /
             caddy.reverse_proxy.health_interval: 5s
-            caddy.reverse_proxy.health_timeout: 3s
-${AUTH_LABELS}
+            caddy.reverse_proxy.health_timeout: 3s${AUTH_LABELS}
 
       networks:
         shared-network:
