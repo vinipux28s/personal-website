@@ -250,11 +250,27 @@ package-client:
         FrontendUrl \
         Cors__AllowedOrigins__0 \
         Cors__AllowedOrigins__1 \
-        Assistant__Pinecone__Namespace
+        Assistant__Pinecone__Namespace \
+        DOTNET_gcServer \
+        DOTNET_EnableDiagnostics \
+        DOTNET_SYSTEM_GLOBALIZATION_INVARIANT
       do
         grep -v "^${key}=" deploy-out/.env > deploy-out/.env.tmp || true
         mv deploy-out/.env.tmp deploy-out/.env
       done
+
+      # .NET 10 runtime: low-RAM for previews, max throughput for production
+      if [ "${ENV_NAME}" != "production" ]; then
+        echo "Preview .NET flags: Workstation GC, diagnostics off, invariant globalization"
+        DOTNET_gcServer=0
+        DOTNET_EnableDiagnostics=0
+        DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+      else
+        echo "Production .NET flags: Server GC, diagnostics on, full globalization"
+        DOTNET_gcServer=1
+        DOTNET_EnableDiagnostics=1
+        DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=0
+      fi
 
       cat >> deploy-out/.env <<OVERRIDES
       ASPNETCORE_ENVIRONMENT=Production
@@ -263,6 +279,9 @@ package-client:
       Cors__AllowedOrigins__0=https://${DOM_FRONT}
       Cors__AllowedOrigins__1=https://${DOM_API}
       Assistant__Pinecone__Namespace=${DB_NAME}
+      DOTNET_gcServer=${DOTNET_gcServer}
+      DOTNET_EnableDiagnostics=${DOTNET_EnableDiagnostics}
+      DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=${DOTNET_SYSTEM_GLOBALIZATION_INVARIANT}
       OVERRIDES
 
       for key in Hevy__AuthToken Notion__ApiToken Notion__TaskDatabaseId Authentication__GitHub__ClientId Authentication__GitHub__ClientSecret Jwt__Key; do
@@ -322,7 +341,8 @@ package-client:
             caddy.reverse_proxy: "{{upstreams 3000}}"
             caddy.reverse_proxy.health_uri: /
             caddy.reverse_proxy.health_interval: 5s
-            caddy.reverse_proxy.health_timeout: 3s${AUTH_LABELS}
+            caddy.reverse_proxy.health_timeout: 3s
+${AUTH_LABELS}
 
       networks:
         shared-network:
