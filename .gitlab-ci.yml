@@ -6,6 +6,7 @@ stages:
   - cleanup
 
 variables:
+  PRODUCTION_ROOT: "oleksandr-vinichenko.xyz"
   PREVIEW_ROOT: "preview.oleksandr-vinichenko.xyz"
   DOCKER_DRIVER: overlay2
   DOCKER_BUILDKIT: "1"
@@ -73,8 +74,8 @@ prepare-vars:
 
       if [ "$BRANCH_NAME" = "main" ] || [ "$BRANCH_NAME" = "master" ]; then
         echo "DB_NAME=lcc_production" >> deploy.env
-        echo "DOM_FRONT=$PREVIEW_ROOT" >> deploy.env
-        echo "DOM_API=api.$PREVIEW_ROOT" >> deploy.env
+        echo "DOM_FRONT=$PRODUCTION_ROOT" >> deploy.env
+        echo "DOM_API=api.$PRODUCTION_ROOT" >> deploy.env
         echo "ENV_NAME=production" >> deploy.env
       else
         echo "DB_NAME=lcc_preview_$DB_SLUG" >> deploy.env
