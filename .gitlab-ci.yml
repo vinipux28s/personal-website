@@ -215,14 +215,17 @@ package-client:
       require "${ENV_NAME:-}" ENV_NAME
 
       AUTH_LABELS=""
-      if [ "${ENV_NAME}" != "production" ]; then
-        echo "Enabling Basic Auth protection for preview environment: ${ENV_NAME}"
-        require "${PREVIEW_AUTH_HASH:-}" PREVIEW_AUTH_HASH
+      if [ "${ENV_NAME:-}" != "production" ]; then
+        echo "🔒 Enabling Basic Auth protection for preview environment: ${ENV_NAME}"
+        
+        # Double-escape '$' to '$$' so Docker Compose preserves the bcrypt hash intact
+        ESCAPED_HASH=$(echo "${PREVIEW_AUTH_HASH:-}" | sed 's/\$/\$\$/g')
+        USER_NAME="${PREVIEW_AUTH_USER:-preview}"
+
         AUTH_LABELS="
-            caddy.basic_auth: \"*\"
-            caddy.basic_auth.${PREVIEW_AUTH_USER:-preview}: \"${PREVIEW_AUTH_HASH}\""
+            caddy.basic_auth.${USER_NAME}: \"${ESCAPED_HASH}\""
       else
-        echo "Public production deployment — skipping Basic Auth"
+        echo "🌐 Public production deployment detected — skipping Basic Auth"
       fi
 
       if [ -z "${APP_ENV_FILE:-}" ]; then
