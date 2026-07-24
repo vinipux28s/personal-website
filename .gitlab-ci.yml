@@ -63,14 +63,20 @@ prepare-vars:
     - DB_SLUG=$(echo "$CI_COMMIT_REF_SLUG" | tr '-' '_')
     - |
       BRANCH_NAME="${CI_COMMIT_BRANCH:-$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME}"
+      PROJECT_NAME="${CI_PROJECT_NAME}"
+      BRANCH_SLUG="${CI_COMMIT_REF_SLUG}"
+      # apps/<repo>/<branch> on the server; compose project stays unique per repo+branch
+      echo "PROJECT_NAME=$PROJECT_NAME" >> deploy.env
+      echo "BRANCH_SLUG=$BRANCH_SLUG" >> deploy.env
+      echo "REMOTE_DIR=apps/${PROJECT_NAME}/${BRANCH_SLUG}" >> deploy.env
+      echo "STACK_NAME=${PROJECT_NAME}-${BRANCH_SLUG}" >> deploy.env
+
       if [ "$BRANCH_NAME" = "main" ] || [ "$BRANCH_NAME" = "master" ]; then
-        echo "STACK_NAME=lcc-prod" >> deploy.env
         echo "DB_NAME=lcc_production" >> deploy.env
         echo "DOM_FRONT=$PREVIEW_ROOT" >> deploy.env
         echo "DOM_API=api.$PREVIEW_ROOT" >> deploy.env
         echo "ENV_NAME=production" >> deploy.env
       else
-        echo "STACK_NAME=lcc-preview-$CI_COMMIT_REF_SLUG" >> deploy.env
         echo "DB_NAME=lcc_preview_$DB_SLUG" >> deploy.env
         echo "DOM_FRONT=$CI_COMMIT_REF_SLUG.$PREVIEW_ROOT" >> deploy.env
         echo "DOM_API=api-$CI_COMMIT_REF_SLUG.$PREVIEW_ROOT" >> deploy.env
@@ -201,10 +207,23 @@ package-client:
       set -euo pipefail
       require() { [ -n "${1:-}" ] || { echo "ERROR: missing required var $2"; exit 1; }; }
       require "${STACK_NAME:-}" STACK_NAME
+      require "${REMOTE_DIR:-}" REMOTE_DIR
       require "${DB_NAME:-}" DB_NAME
       require "${DOM_FRONT:-}" DOM_FRONT
       require "${DOM_API:-}" DOM_API
       require "${CENTRAL_DB_PASSWORD:-}" CENTRAL_DB_PASSWORD
+      require "${ENV_NAME:-}" ENV_NAME
+
+      AUTH_LABELS=""
+      if [ "${ENV_NAME}" != "production" ]; then
+        echo "Enabling Basic Auth protection for preview environment: ${ENV_NAME}"
+        require "${PREVIEW_AUTH_HASH:-}" PREVIEW_AUTH_HASH
+        AUTH_LABELS="
+            caddy.basic_auth: \"*\"
+            caddy.basic_auth.${PREVIEW_AUTH_USER:-preview}: \"${PREVIEW_AUTH_HASH}\""
+      else
+        echo "Public production deployment — skipping Basic Auth"
+      fi
 
       if [ -z "${APP_ENV_FILE:-}" ]; then
         echo "ERROR: APP_ENV_FILE is unset."
@@ -217,6 +236,7 @@ package-client:
         exit 1
       fi
       echo "Using APP_ENV_FILE=$APP_ENV_FILE ($(wc -c < "$APP_ENV_FILE") bytes)"
+      echo "Remote dir: ~/${REMOTE_DIR}"
 
       mkdir -p deploy-out
       tr -d '\r' < "$APP_ENV_FILE" > deploy-out/.env
@@ -272,6 +292,7 @@ package-client:
           labels:
             caddy: ${DOM_FRONT}
             caddy.reverse_proxy: "{{upstreams 3000}}"
+${AUTH_LABELS}
 
       networks:
         shared-network:
@@ -283,14 +304,13 @@ package-client:
       ls -la deploy-out/
 
       remote="${SERVER_USER:-ubuntu}@${SERVER_HOST}"
-      remote_dir="apps/${STACK_NAME}"
 
-      ssh "$remote" "mkdir -p ~/${remote_dir}"
-      scp deploy-out/.env deploy-out/docker-compose.yml "${remote}:~/${remote_dir}/"
+      ssh "$remote" "mkdir -p ~/${REMOTE_DIR}"
+      scp deploy-out/.env deploy-out/docker-compose.yml "${remote}:~/${REMOTE_DIR}/"
 
       ssh "$remote" "bash -s" <<REMOTE
       set -euo pipefail
-      cd ~/${remote_dir}
+      cd ~/${REMOTE_DIR}
       echo "Remote contents:"
       ls -la
 
@@ -311,6 +331,7 @@ package-client:
       echo ""
       echo "=========================================="
       echo " Deployed: $STACK_NAME"
+      echo " Path:     ~/$REMOTE_DIR"
       echo "=========================================="
       echo "  Frontend (client) → https://$DOM_FRONT"
       echo "  Backend API       → https://$DOM_API"
@@ -365,14 +386,17 @@ stop-environment:
       when: manual
   script:
     - |
-      STACK_NAME="lcc-preview-$CI_COMMIT_REF_SLUG"
-      DB_NAME="lcc_preview_$(echo "$CI_COMMIT_REF_SLUG" | tr '-' '_')"
+      PROJECT_NAME="${CI_PROJECT_NAME}"
+      BRANCH_SLUG="${CI_COMMIT_REF_SLUG}"
+      STACK_NAME="${PROJECT_NAME}-${BRANCH_SLUG}"
+      REMOTE_DIR="apps/${PROJECT_NAME}/${BRANCH_SLUG}"
+      DB_NAME="lcc_preview_$(echo "$BRANCH_SLUG" | tr '-' '_')"
       ssh "${SERVER_USER:-ubuntu}@$SERVER_HOST" bash <<EOF
       set -e
-      echo "Tearing down environment: $STACK_NAME..."
-      cd ~/apps/$STACK_NAME && docker compose -p "$STACK_NAME" down -v || true
+      echo "Tearing down environment: $STACK_NAME ($REMOTE_DIR)..."
+      cd ~/$REMOTE_DIR && docker compose -p "$STACK_NAME" down -v || true
       docker exec -i central-db psql -U postgres -c "DROP DATABASE IF EXISTS $DB_NAME;" || true
-      rm -rf ~/apps/$STACK_NAME
+      rm -rf ~/$REMOTE_DIR
       EOF
   environment:
     name: preview/$CI_COMMIT_REF_SLUG
