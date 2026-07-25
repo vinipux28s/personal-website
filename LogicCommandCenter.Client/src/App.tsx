@@ -32,6 +32,7 @@ import { useEmblaSectionScroll } from './hooks/useEmblaSectionScroll';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker, SiGooglecloud, SiCplusplus, SiPython, SiLinux } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
 import type { AssistantUiAction } from './types/assistant';
+import { isProductionSite } from './site';
 
 // Tech stack with real icons
 const techStack = [
@@ -467,15 +468,17 @@ export default function App() {
                       {copy.hero.quickContact}
                     </motion.button>
 
-                    <motion.a
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      href="/blog"
-                      className={`flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-[12px] font-semibold transition-all ${ghostButtonClass}`}
-                    >
-                      <Layers className="h-3.5 w-3.5" />
-                      Blog
-                    </motion.a>
+                    {!isProductionSite() && (
+                      <motion.a
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        href="/blog"
+                        className={`flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-[12px] font-semibold transition-all ${ghostButtonClass}`}
+                      >
+                        <Layers className="h-3.5 w-3.5" />
+                        Blog
+                      </motion.a>
+                    )}
 
                     <motion.a
                       whileHover={{ scale: 1.02 }}
