@@ -11,13 +11,10 @@ variables:
   DOCKER_DRIVER: overlay2
   DOCKER_BUILDKIT: "1"
 
-# Exactly one pipeline per push: MR pipeline when MR exists; always branch on default branch
+# Branch push pipelines only — never merge_request_event
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "master"
-    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
       when: never
     - if: $CI_COMMIT_BRANCH
 
@@ -32,11 +29,9 @@ workflow:
   - "**/Dockerfile"
   - .env.example
 
-# Branch or MR, only when application-relevant files changed
+# Branch push, only when application-relevant files changed
 .rules-app-code: &rules-app-code
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      changes: *app-paths
     - if: $CI_COMMIT_BRANCH
       changes: *app-paths
 
@@ -428,21 +423,10 @@ deploy-production:
     name: production
     url: https://$DOM_FRONT
 
-# Preview: auto on ready MRs / feature branches; manual for Draft/WIP
+# Preview: feature-branch push only
 deploy-preview:
   <<: [*deploy-script, *interruptible]
   rules:
-    # Draft / WIP — available but must be started manually
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_DRAFT == "true"
-      changes: *app-paths
-      when: manual
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && ($CI_MERGE_REQUEST_TITLE =~ /^Draft:/i || $CI_MERGE_REQUEST_TITLE =~ /^WIP:/i)
-      changes: *app-paths
-      when: manual
-    # Ready MR from a feature branch
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "main" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "master" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != $CI_DEFAULT_BRANCH
-      changes: *app-paths
-    # Feature branch push with no open MR (workflow already blocks when MR exists)
     - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master" && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
       changes: *app-paths
   environment:
@@ -460,8 +444,6 @@ stop-environment:
   image: alpine:latest
   needs: []
   rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "main" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != "master" && $CI_MERGE_REQUEST_SOURCE_BRANCH_NAME != $CI_DEFAULT_BRANCH
-      when: manual
     - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master" && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
       when: manual
   script:
