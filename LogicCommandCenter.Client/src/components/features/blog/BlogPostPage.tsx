@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Clock, Pencil } from 'lucide-react';
-import { motion } from 'motion/react';
+import { ArrowLeft, Clock, Pencil } from 'lucide-react';
+import { motion, useScroll, useSpring } from 'motion/react';
 import { toast } from 'sonner';
 import { blogApi } from '../../../api/blog';
 import { useAuth } from '../../../context/AuthContext';
@@ -12,6 +12,19 @@ import { CommentThread } from './CommentThread';
 import { ReactionBar } from './ReactionBar';
 import { ReactionUsersModal } from './ReactionUsersModal';
 import { SocialProofBadges } from './SocialProofBadges';
+
+function ReadingProgress() {
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, { stiffness: 120, damping: 30, restDelta: 0.001 });
+
+  return (
+    <motion.div
+      aria-hidden="true"
+      className="fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-gradient-to-r from-[#0070f3] to-[#00c3ff]"
+      style={{ scaleX }}
+    />
+  );
+}
 
 export function BlogPostPage() {
   const { slug = '' } = useParams();
@@ -55,7 +68,11 @@ export function BlogPostPage() {
   if (loading) {
     return (
       <BlogShell>
-        <p className={theme.muted}>Loading…</p>
+        <div className="space-y-4" aria-busy="true">
+          <div className={`h-8 w-2/3 animate-pulse rounded-lg ${theme.isLight ? 'bg-slate-200' : 'bg-white/10'}`} />
+          <div className={`h-4 w-1/3 animate-pulse rounded-lg ${theme.isLight ? 'bg-slate-200' : 'bg-white/10'}`} />
+          <div className={`h-64 animate-pulse rounded-2xl ${theme.isLight ? 'bg-slate-200' : 'bg-white/5'}`} />
+        </div>
       </BlogShell>
     );
   }
@@ -88,33 +105,44 @@ export function BlogPostPage() {
         ) : null
       }
     >
+      <ReadingProgress />
+
       <article className="relative">
-        <div className="hidden lg:block absolute -left-16 top-24">
-          <ReactionBar
-            floating
-            reactions={post.reactions}
-            onToggle={toggleReaction}
-            onShowUsers={setModalKind}
-          />
+        {/* Floating reaction rail — follows the reader down the page */}
+        <div className="absolute -left-16 bottom-0 top-0 hidden lg:block">
+          <div className="sticky top-24">
+            <ReactionBar
+              floating
+              reactions={post.reactions}
+              onToggle={toggleReaction}
+              onShowUsers={setModalKind}
+            />
+          </div>
         </div>
 
         {post.coverImageUrl && (
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="mb-8 overflow-hidden rounded-2xl border border-white/10"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`relative mb-8 overflow-hidden rounded-2xl border ${theme.border}`}
           >
             <img src={post.coverImageUrl} alt="" className="max-h-[420px] w-full object-cover" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
           </motion.div>
         )}
 
-        <header className="mb-8 space-y-4">
+        <motion.header
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.05 }}
+          className="mb-8 space-y-4"
+        >
           <div className="flex flex-wrap gap-2">
             {post.tags.map((t) => (
               <Link
                 key={t}
                 to={`/blog?tag=${encodeURIComponent(t)}`}
-                className={`rounded-full border px-2.5 py-0.5 text-[11px] ${theme.chip}`}
+                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors hover:border-[#0070f3]/40 hover:text-[#0070f3] ${theme.chip}`}
               >
                 {t}
               </Link>
@@ -122,7 +150,16 @@ export function BlogPostPage() {
           </div>
           <h1 className={`text-3xl font-bold leading-tight md:text-4xl ${theme.heading}`}>{post.title}</h1>
           <div className={`flex flex-wrap items-center gap-3 text-sm ${theme.muted}`}>
-            <span>{post.author.name}</span>
+            <span className="inline-flex items-center gap-2">
+              {post.author.avatarUrl ? (
+                <img src={post.author.avatarUrl} alt="" className="h-6 w-6 rounded-full border border-white/10 object-cover" />
+              ) : (
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0070f3]/20 text-[10px] font-semibold text-[#0070f3]">
+                  {post.author.name.slice(0, 1).toUpperCase()}
+                </span>
+              )}
+              <span className={`font-medium ${theme.heading}`}>{post.author.name}</span>
+            </span>
             <span className={theme.quiet}>·</span>
             <span className="inline-flex items-center gap-1">
               <Clock className="h-3.5 w-3.5" />
@@ -131,7 +168,13 @@ export function BlogPostPage() {
             {post.publishedAt && (
               <>
                 <span className={theme.quiet}>·</span>
-                <time dateTime={post.publishedAt}>{new Date(post.publishedAt).toLocaleDateString()}</time>
+                <time dateTime={post.publishedAt}>
+                  {new Date(post.publishedAt).toLocaleDateString(undefined, {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                  })}
+                </time>
               </>
             )}
           </div>
@@ -143,10 +186,31 @@ export function BlogPostPage() {
               onShowUsers={setModalKind}
             />
           </div>
-        </header>
+        </motion.header>
 
-        <div className={`rounded-2xl border p-5 sm:p-8 ${theme.card}`}>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+          className={`rounded-2xl border p-5 backdrop-blur-xl sm:p-8 ${theme.card}`}
+        >
           <BlogMarkdown content={post.contentMarkdown} />
+        </motion.div>
+
+        {/* Reactions repeated after the article, where readers finish */}
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+          <ReactionBar
+            reactions={post.reactions}
+            onToggle={toggleReaction}
+            onShowUsers={setModalKind}
+          />
+          <Link
+            to="/blog"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${theme.ghost}`}
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            All articles
+          </Link>
         </div>
 
         <div className="mt-10">
