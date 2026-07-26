@@ -27,7 +27,7 @@ interface RepoHeaderProps {
 
 export function RepoHeader({ activeTab = 'issues', issueCount = 0 }: RepoHeaderProps) {
   const navigate = useNavigate();
-  const { user, login, logout } = useAuth();
+  const { user, openAuthModal, logout } = useAuth();
 
   const tabs = [
     { id: 'code', label: 'Code', icon: CodeIcon, path: '/' },
@@ -83,7 +83,7 @@ export function RepoHeader({ activeTab = 'issues', issueCount = 0 }: RepoHeaderP
               </ActionMenu>
             ) : (
               <button
-                onClick={() => login('github')}
+                onClick={() => openAuthModal('login')}
                 className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs font-semibold text-white transition-colors hover:border-[#0070f3]/35 hover:bg-[#0070f3]/10"
               >
                 Sign in

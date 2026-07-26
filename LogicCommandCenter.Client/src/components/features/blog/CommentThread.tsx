@@ -20,7 +20,7 @@ function CommentItem({
   onRefresh: () => void;
 }) {
   const theme = useBlogTheme();
-  const { user, token, login } = useAuth();
+  const { user, token, openAuthModal } = useAuth();
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyText, setReplyText] = useState('');
   const [reactions, setReactions] = useState(comment.reactions);
@@ -29,7 +29,7 @@ function CommentItem({
 
   const toggle = async (kind: BlogReactionKind) => {
     if (!token) {
-      login('github');
+      openAuthModal('login');
       return;
     }
     try {
@@ -95,7 +95,7 @@ function CommentItem({
             />
             <button
               type="button"
-              onClick={() => (token ? setReplyOpen((v) => !v) : login('github'))}
+              onClick={() => (token ? setReplyOpen((v) => !v) : openAuthModal('login'))}
               className={`text-xs font-medium ${theme.muted} hover:text-[#0070f3]`}
             >
               Reply
@@ -156,13 +156,13 @@ export function CommentThread({
   onRefresh: () => void;
 }) {
   const theme = useBlogTheme();
-  const { token, login } = useAuth();
+  const { token, openAuthModal } = useAuth();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
     if (!token) {
-      login('github');
+      openAuthModal('login');
       return;
     }
     if (!text.trim()) return;

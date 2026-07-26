@@ -24,7 +24,7 @@ export function BlogAdminPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const theme = useBlogTheme();
-  const { user, token, isLoading, login } = useAuth();
+  const { user, token, isLoading, openAuthModal } = useAuth();
   const [form, setForm] = useState<CreateBlogPostPayload>(emptyForm);
   const [tagInput, setTagInput] = useState('');
   const [post, setPost] = useState<BlogPostDetail | null>(null);
@@ -38,14 +38,14 @@ export function BlogAdminPage() {
   useEffect(() => {
     if (isLoading) return;
     if (!user) {
-      login('github');
+      openAuthModal('login');
       return;
     }
     if (!user.isAdmin) {
       toast.error('Admin access required');
       navigate('/blog');
     }
-  }, [user, isLoading, login, navigate]);
+  }, [user, isLoading, openAuthModal, navigate]);
 
   useEffect(() => {
     if (!id || !token || !user?.isAdmin) return;

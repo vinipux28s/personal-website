@@ -16,7 +16,7 @@ import { SocialProofBadges } from './SocialProofBadges';
 export function BlogPostPage() {
   const { slug = '' } = useParams();
   const theme = useBlogTheme();
-  const { user, token, login } = useAuth();
+  const { user, token, openAuthModal } = useAuth();
   const [post, setPost] = useState<BlogPostDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +41,7 @@ export function BlogPostPage() {
 
   const toggleReaction = async (kind: BlogReactionKind) => {
     if (!token || !post) {
-      login('github');
+      openAuthModal('login');
       return;
     }
     try {
