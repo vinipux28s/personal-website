@@ -596,6 +596,29 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'Regional',
     issuer: 'AIBEST / SoftServe / Burgas Municipality',
     metrics: '1st place, Tech Lead, 20 teams, 150+ participants',
+    media: [
+      {
+        id: 'aibest-tech-academy-2026-01',
+        type: 'image',
+        src: asset('aibest-tech-academy-2026-01.png'),
+        caption: 'AIBEST Tech Academy 2026 award proof',
+      },
+      {
+        id: 'aibest-tech-academy-2026-02',
+        type: 'image',
+        src: asset('aibest-tech-academy-2026-02.png'),
+        caption: 'AIBEST Tech Academy 2026 team proof',
+      },
+      ...Array.from({ length: 10 }, (_, index) => ({
+        id: `aibest-tech-academy-2026-${String(index + 3).padStart(2, '0')}`,
+        type: 'image' as const,
+        src: asset(`aibest-tech-academy-2026-${String(index + 3).padStart(2, '0')}.jpg`),
+        caption: `AIBEST Tech Academy 2026 event photo ${index + 1}`,
+      })),
+    ],
+    links: {
+      live: asset('aibest-tech-academy-2026-01.png'),
+    },
     bullets: [
       'Led team Hades through a three-week commercial-style software build',
       'Owned technical architecture, task distribution, and engineering guidance',
@@ -614,6 +637,17 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'International',
     issuer: 'DataArt Bulgaria',
     metrics: '2nd place, Amateurs category',
+    media: [
+      {
+        id: 'proggy-buggy-2026-2nd-place-proof',
+        type: 'image',
+        src: asset('proggy-buggy-2026-2nd-place.png'),
+        caption: 'International Proggy-Buggy Contest 2026 result proof',
+      },
+    ],
+    links: {
+      live: asset('proggy-buggy-2026-2nd-place.png'),
+    },
     bullets: [
       'International programming contest result in the Amateurs category',
       'Demonstrated speed across algorithmic, mathematical, and logic-heavy tasks',
@@ -632,6 +666,17 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'International',
     issuer: 'Cambridge English',
     metrics: '202/210 overall, Grade A, CEFR C2',
+    media: [
+      {
+        id: 'cambridge-c1-advanced-c2-2026-proof',
+        type: 'image',
+        src: asset('cambridge-c1-advanced-c2-2026.png'),
+        caption: 'Cambridge C1 Advanced Grade A / CEFR C2 result proof',
+      },
+    ],
+    links: {
+      live: asset('cambridge-c1-advanced-c2-2026.png'),
+    },
     bullets: [
       'Perfect 210/210 in Reading and Use of English',
       'Exam preparation and organization supported by PGKPI Burgas',
@@ -650,6 +695,17 @@ export const achievementsData: AchievementRecord[] = [
     scope: 'International',
     issuer: 'Goethe-Institut',
     metrics: 'B1 certified German',
+    media: [
+      {
+        id: 'goethe-zertifikat-b1-2026-proof',
+        type: 'image',
+        src: asset('goethe-zertifikat-b1-2026.png'),
+        caption: 'Goethe-Zertifikat B1 result proof',
+      },
+    ],
+    links: {
+      live: asset('goethe-zertifikat-b1-2026.png'),
+    },
     bullets: [
       'International German-language certificate at CEFR B1',
       'Completed ahead of the regular school A2 progression',
