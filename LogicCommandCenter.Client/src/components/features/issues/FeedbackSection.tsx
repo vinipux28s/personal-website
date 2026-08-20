@@ -2349,8 +2349,8 @@ export function FeedbackSection() {
             <div className="feedback-issues-scroll flex-1 overflow-y-auto">
               {filteredComments.length === 0 ? (
                 /* No Results View - GitHub Style */
-                <div className="py-16 px-8 text-center" style={{ backgroundColor: 'var(--bgColor-canvas-default)' }}>
-                <SearchIcon size={48} className="text-[#484f58] mx-auto mb-4" />
+                <div className="flex flex-col items-center py-16 px-8 text-center" style={{ backgroundColor: 'var(--bgColor-canvas-default)' }}>
+                <SearchIcon size={48} className="text-[#484f58] mb-4" />
                 <Heading as="h3" className="text-2xl mb-2 text-[var(--fgColor-default)]">{copy.feedback.noResults}</Heading>
                 <Text sx={{ color: chrome.muted, display: 'block', mb: 6 }}>
                   {copy.feedback.noResultsHint}
