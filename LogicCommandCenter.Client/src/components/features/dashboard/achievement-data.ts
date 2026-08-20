@@ -617,7 +617,7 @@ export const achievementsData: AchievementRecord[] = [
       })),
     ],
     links: {
-      live: asset('aibest-tech-academy-2026-01.png'),
+      live: "https://www.linkedin.com/feed/update/urn:li:activity:7480332447788851200/",
     },
     bullets: [
       'Led team Hades through a three-week commercial-style software build',
@@ -646,7 +646,7 @@ export const achievementsData: AchievementRecord[] = [
       },
     ],
     links: {
-      live: asset('proggy-buggy-2026-2nd-place.png'),
+      live: "https://www.facebook.com/share/p/1DGZgfnMUZ/",
     },
     bullets: [
       'International programming contest result in the Amateurs category',
