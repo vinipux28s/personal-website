@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { Github, Linkedin, Mail, Code2, Layers, Download, Calendar, Clock, Zap } from 'lucide-react';
-import { Toaster, toast } from 'sonner';
+import { toast } from 'sonner';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ParticleMesh } from './components/ui/ParticleMesh';
 import { SectionToc, tocSections } from './components/ui/SectionToc';
@@ -261,21 +261,6 @@ export default function App() {
 
         {/* Quick Contact Modal */}
         <QuickContactModal isOpen={isQuickContactOpen} onClose={() => setIsQuickContactOpen(false)} />
-
-        {/* Toast notifications - always visible regardless of panel state */}
-        <Toaster
-          position="bottom-left"
-          theme={themeMode}
-          toastOptions={{
-            unstyled: true,
-            classNames: {
-              toast: 'toast-custom',
-              title: 'toast-title',
-              description: 'toast-description',
-              actionButton: 'toast-action',
-            },
-          }}
-        />
 
         {/* System Status Sidebar */}
         <SystemStatus ref={systemStatusRef} />
