@@ -33,7 +33,19 @@ function RootShell() {
 
   return (
     <>
-      <Toaster position="bottom-left" theme="system" />
+      <Toaster
+        position="bottom-left"
+        theme="system"
+        toastOptions={{
+          unstyled: true,
+          classNames: {
+            toast: 'toast-custom',
+            title: 'toast-title',
+            description: 'toast-description',
+            actionButton: 'toast-action',
+          },
+        }}
+      />
       <Routes>
         <Route path="/" element={<App />} />
         <Route path="/auth/callback" element={<App />} />

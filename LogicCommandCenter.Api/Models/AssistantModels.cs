@@ -52,7 +52,8 @@ public sealed class GroqOptions
 {
     public string ApiKey { get; set; } = string.Empty;
     public string BaseUrl { get; set; } = "https://api.groq.com/openai/v1";
-    public string Model { get; set; } = "llama-3.1-8b-instant";
+    public string Model { get; set; } = "openai/gpt-oss-120b";
+    public string[] FallbackModels { get; set; } = [];
     public double Temperature { get; set; } = 0.2;
     public int MaxTokens { get; set; } = 700;
 }

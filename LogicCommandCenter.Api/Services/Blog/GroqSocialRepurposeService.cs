@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -71,30 +72,50 @@ public sealed class GroqSocialRepurposeService : ISocialRepurposeService
             {truncated}
             """;
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{groq.BaseUrl.TrimEnd('/')}/chat/completions");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", groq.ApiKey);
-        request.Content = new StringContent(JsonSerializer.Serialize(new
-        {
-            model = groq.Model,
-            temperature = 0.5,
-            max_tokens = 900,
-            stream = false,
-            messages = new[]
-            {
-                new { role = "system", content = systemPrompt },
-                new { role = "user", content = userPrompt }
-            }
-        }, JsonOptions), Encoding.UTF8, "application/json");
-
         _logger.LogInformation("Invoking Groq social repurpose for title length={TitleLen}", title.Length);
 
-        using var response = await _httpClient.SendAsync(request, ct);
-        var body = await response.Content.ReadAsStringAsync(ct);
+        var candidateModels = GroqModelSelection.BuildCandidateModels(groq);
+        string body = string.Empty;
+        HttpStatusCode? lastStatusCode = null;
 
-        if (!response.IsSuccessStatusCode)
+        for (var index = 0; index < candidateModels.Length; index++)
         {
+            var model = candidateModels[index];
+            using var request = CreateRequest(groq, model, systemPrompt, userPrompt);
+            using var response = await _httpClient.SendAsync(request, ct);
+            body = await response.Content.ReadAsStringAsync(ct);
+            lastStatusCode = response.StatusCode;
+
+            if (response.IsSuccessStatusCode)
+            {
+                if (!string.Equals(model, groq.Model, StringComparison.Ordinal))
+                {
+                    _logger.LogInformation("Groq social repurpose fell back from model {ConfiguredModel} to {Model}.", groq.Model, model);
+                }
+
+                break;
+            }
+
+            var shouldRetry = index < candidateModels.Length - 1 &&
+                GroqModelSelection.ShouldRetryWithNextModel(response.StatusCode, body);
+
+            if (shouldRetry)
+            {
+                _logger.LogWarning(
+                    "Groq model {Model} rejected social repurpose with {StatusCode}. Trying fallback model.",
+                    model,
+                    response.StatusCode);
+                continue;
+            }
+
             _logger.LogWarning("Groq social repurpose failed {StatusCode}: {Body}", response.StatusCode, body);
             throw new HttpRequestException($"Groq social repurpose failed with {(int)response.StatusCode}.");
+        }
+
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            throw new HttpRequestException(
+                $"Groq social repurpose failed before a response body was returned. Last status={(lastStatusCode.HasValue ? (int)lastStatusCode.Value : null)}.");
         }
 
         using var doc = JsonDocument.Parse(body);
@@ -124,6 +145,26 @@ public sealed class GroqSocialRepurposeService : ISocialRepurposeService
             result.XCopy.Length);
 
         return result;
+    }
+
+    private HttpRequestMessage CreateRequest(GroqOptions groq, string model, string systemPrompt, string userPrompt)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, $"{groq.BaseUrl.TrimEnd('/')}/chat/completions");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", groq.ApiKey);
+        request.Content = new StringContent(JsonSerializer.Serialize(new
+        {
+            model,
+            temperature = 0.5,
+            max_tokens = 900,
+            stream = false,
+            messages = new[]
+            {
+                new { role = "system", content = systemPrompt },
+                new { role = "user", content = userPrompt }
+            }
+        }, JsonOptions), Encoding.UTF8, "application/json");
+
+        return request;
     }
 
     private static JsonElement ParseJsonPayload(string content)
