@@ -21,6 +21,11 @@ const LOCATION = {
   lng: 27.4100024,
 };
 
+const cartoBasemapKey = import.meta.env.VITE_CARTO_BASEMAP_KEY?.trim();
+const cartoBasemapUrl = `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png${
+  cartoBasemapKey ? `?key=${encodeURIComponent(cartoBasemapKey)}` : ''
+}`;
+
 // Custom marker icon
 const customIcon = L.divIcon({
   className: 'custom-marker',
@@ -148,7 +153,13 @@ export function InteractiveMap() {
           color: ${isLightTheme ? '#0070f3' : '#fff'} !important;
         }
         .leaflet-control-attribution {
-          display: none !important;
+          background: ${isLightTheme ? 'rgba(255, 255, 255, 0.85)' : 'rgba(13, 17, 23, 0.75)'} !important;
+          color: ${isLightTheme ? '#475569' : 'rgba(255, 255, 255, 0.65)'} !important;
+          border-radius: 6px 0 0 0;
+          font-size: 10px;
+        }
+        .leaflet-control-attribution a {
+          color: #0070f3 !important;
         }
         .leaflet-tile {
           filter: ${isLightTheme ? 'none' : 'brightness(0.6) contrast(1.2) saturate(0.3) hue-rotate(180deg) invert(1)'};
@@ -167,8 +178,10 @@ export function InteractiveMap() {
         whenReady={() => setIsMapReady(true)}
       >
         <TileLayer
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url={cartoBasemapUrl}
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, &copy; <a href="https://carto.com/attributions">CARTO</a>'
+          subdomains="abcd"
+          maxZoom={20}
         />
         <Marker position={[LOCATION.lat, LOCATION.lng]} icon={customIcon} />
         <MapAnimator />
