@@ -26,13 +26,16 @@ OpenAPI document: `GET /openapi/v1.json` (Development).
 | POST | `/api/blog/reactions` | User |
 | GET | `/api/blog/reactions/users` | Public |
 
+Blog posts use a structured `imageUrls` array separate from markdown. The first URL is image 1, the second URL is image 2, and so on. Admin image upload stores files under `/blog-images/*` and returns direct URLs. Buffer dispatch sends those URLs as ordered image `assets`; Buffer only accepts public, direct HTTPS media URLs, so configure `Blog__MediaPublicBaseUrl` to the deployed HTTPS API/media origin before dispatching image posts.
+
 ## Secrets
 
 Copy `LogicCommandCenter.Api/appsettings.Blog.example.json` into your local secrets / env:
 
 - `Blog__Buffer__AccessToken`
-- `Blog__Buffer__LinkedInProfileId`
-- `Blog__Buffer__XProfileId`
+- `Blog__Buffer__LinkedInChannelId`
+- `Blog__Buffer__XChannelId`
+- `Blog__MediaPublicBaseUrl` (public HTTPS API/media origin used for uploaded Buffer assets)
 - `Blog__DevTo__ApiKey` (optional)
 
 Also mirrored in `.env.example` for Docker Compose.
