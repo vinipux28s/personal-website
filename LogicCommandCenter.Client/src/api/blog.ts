@@ -6,6 +6,7 @@ import type {
   BlogReactionSummary,
   BlogReactionUser,
   BlogReactionKind,
+  BlogImageUploadResult,
   CreateBlogPostPayload,
   PublishBlogPostResult,
   SocialRepurposeResult,
@@ -15,6 +16,10 @@ function authHeaders(token?: string | null): HeadersInit {
   return token
     ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
     : { 'Content-Type': 'application/json' };
+}
+
+function authOnlyHeaders(token?: string | null): HeadersInit {
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 async function blogFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -72,7 +77,17 @@ export const blogApi = {
       method: 'PUT',
       headers: authHeaders(token),
       body: JSON.stringify(payload),
-      });
+    });
+  },
+
+  uploadImages(files: File[], token: string) {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('files', file));
+    return blogFetch<BlogImageUploadResult>('/api/blog/posts/media', {
+      method: 'POST',
+      headers: authOnlyHeaders(token),
+      body: formData,
+    });
   },
 
   remove(id: string, token: string) {

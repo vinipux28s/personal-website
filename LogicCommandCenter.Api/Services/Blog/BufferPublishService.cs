@@ -17,7 +17,7 @@ public interface IBufferPublishService
     Task<BufferDispatchResult> DispatchAsync(
         string linkedInText,
         string xText,
-        string? mediaUrl,
+        IReadOnlyList<string> mediaUrls,
         string? articleUrl,
         CancellationToken ct);
 
@@ -50,41 +50,41 @@ public sealed class BufferPublishService : IBufferPublishService
 
     public bool IsConfigured =>
         !string.IsNullOrWhiteSpace(_options.Buffer.AccessToken) &&
-        (!string.IsNullOrWhiteSpace(_options.Buffer.LinkedInProfileId) ||
-         !string.IsNullOrWhiteSpace(_options.Buffer.XProfileId));
+        (!string.IsNullOrWhiteSpace(_options.Buffer.LinkedInChannelId) ||
+         !string.IsNullOrWhiteSpace(_options.Buffer.XChannelId));
 
     public async Task<BufferDispatchResult> DispatchAsync(
         string linkedInText,
         string xText,
-        string? mediaUrl,
+        IReadOnlyList<string> mediaUrls,
         string? articleUrl,
         CancellationToken ct)
     {
         if (!IsConfigured)
         {
-            _logger.LogWarning("Buffer dispatch skipped — access token or profile ids not configured");
+            _logger.LogWarning("Buffer dispatch skipped — access token or channel ids not configured");
             return new BufferDispatchResult(false, []);
         }
 
         var results = new List<BufferPlatformResult>();
 
-        if (!string.IsNullOrWhiteSpace(_options.Buffer.LinkedInProfileId) && !string.IsNullOrWhiteSpace(linkedInText))
+        if (!string.IsNullOrWhiteSpace(_options.Buffer.LinkedInChannelId) && !string.IsNullOrWhiteSpace(linkedInText))
         {
             results.Add(await CreateUpdateAsync(
                 SocialPlatform.LinkedIn,
-                _options.Buffer.LinkedInProfileId,
+                _options.Buffer.LinkedInChannelId,
                 AppendUrl(linkedInText, articleUrl),
-                mediaUrl,
+                mediaUrls,
                 ct));
         }
 
-        if (!string.IsNullOrWhiteSpace(_options.Buffer.XProfileId) && !string.IsNullOrWhiteSpace(xText))
+        if (!string.IsNullOrWhiteSpace(_options.Buffer.XChannelId) && !string.IsNullOrWhiteSpace(xText))
         {
             results.Add(await CreateUpdateAsync(
                 SocialPlatform.X,
-                _options.Buffer.XProfileId,
+                _options.Buffer.XChannelId,
                 AppendUrl(xText, articleUrl),
-                mediaUrl,
+                mediaUrls,
                 ct));
         }
 
@@ -103,8 +103,19 @@ public sealed class BufferPublishService : IBufferPublishService
             return null;
         }
 
-        var url = $"{_options.Buffer.BaseUrl.TrimEnd('/')}/updates/{updateId}.json?access_token={Uri.EscapeDataString(_options.Buffer.AccessToken)}";
-        using var response = await _httpClient.GetAsync(url, ct);
+        const string query = """
+            query GetPostMetrics($id: ID!) {
+              post(input: { id: $id }) {
+                metrics {
+                  type
+                  name
+                  value
+                }
+              }
+            }
+            """;
+
+        using var response = await SendGraphQlAsync(query, new { id = updateId }, ct);
         var body = await response.Content.ReadAsStringAsync(ct);
 
         if (!response.IsSuccessStatusCode)
@@ -117,50 +128,98 @@ public sealed class BufferPublishService : IBufferPublishService
         }
 
         using var doc = JsonDocument.Parse(body);
-        var root = doc.RootElement;
-        var stats = root.TryGetProperty("statistics", out var statistics) ? statistics : default;
+        if (HasGraphQlErrors(doc.RootElement))
+        {
+            _logger.LogWarning("Buffer update stats failed for {UpdateId} body={Body}", updateId, body);
+            return null;
+        }
 
-        int ReadStat(string name) =>
-            stats.ValueKind == JsonValueKind.Object && stats.TryGetProperty(name, out var v) && v.TryGetInt32(out var n)
-                ? n
-                : 0;
+        if (!doc.RootElement.TryGetProperty("data", out var data) ||
+            !data.TryGetProperty("post", out var post) ||
+            !post.TryGetProperty("metrics", out var metrics) ||
+            metrics.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
 
-        var serviceUrl = root.TryGetProperty("service_link", out var link) ? link.GetString()
-            : root.TryGetProperty("service_url", out var urlProp) ? urlProp.GetString()
-            : null;
+        static int ReadMetric(JsonElement metrics, params string[] names)
+        {
+            var total = 0;
+            foreach (var metric in metrics.EnumerateArray())
+            {
+                var name = metric.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : null;
+                var type = metric.TryGetProperty("type", out var typeProp) ? typeProp.GetString() : null;
+                if (!names.Contains(name, StringComparer.OrdinalIgnoreCase) &&
+                    !names.Contains(type, StringComparer.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (metric.TryGetProperty("value", out var value) && value.TryGetInt32(out var n))
+                {
+                    total += n;
+                }
+            }
+
+            return total;
+        }
 
         return new BufferUpdateStats(
-            Likes: ReadStat("likes") + ReadStat("favorites") + ReadStat("reactions"),
-            Comments: ReadStat("comments") + ReadStat("replies"),
-            Shares: ReadStat("retweets") + ReadStat("shares") + ReadStat("reposts"),
-            ServiceUrl: serviceUrl);
+            Likes: ReadMetric(metrics, "likes", "favorites", "reactions"),
+            Comments: ReadMetric(metrics, "comments", "replies"),
+            Shares: ReadMetric(metrics, "retweets", "shares", "reposts"),
+            ServiceUrl: null);
     }
 
     private async Task<BufferPlatformResult> CreateUpdateAsync(
         SocialPlatform platform,
-        string profileId,
+        string channelId,
         string text,
-        string? mediaUrl,
+        IReadOnlyList<string> mediaUrls,
         CancellationToken ct)
     {
         try
         {
-            var endpoint = $"{_options.Buffer.BaseUrl.TrimEnd('/')}/updates/create.json";
-            using var content = new MultipartFormDataContent
+            const string mutation = """
+                mutation CreatePost($input: CreatePostInput!) {
+                  createPost(input: $input) {
+                    ... on PostActionSuccess {
+                      post {
+                        id
+                      }
+                    }
+                    ... on MutationError {
+                      message
+                    }
+                  }
+                }
+                """;
+
+            var input = new Dictionary<string, object>
             {
-                { new StringContent(_options.Buffer.AccessToken), "access_token" },
-                { new StringContent(profileId), "profile_ids[]" },
-                { new StringContent(text), "text" },
-                { new StringContent("true"), "now" }
+                ["text"] = text,
+                ["channelId"] = channelId,
+                ["schedulingType"] = "automatic",
+                ["mode"] = "addToQueue"
             };
 
-            if (!string.IsNullOrWhiteSpace(mediaUrl))
+            var assets = mediaUrls
+                .Where(url => !string.IsNullOrWhiteSpace(url))
+                .Select(url => new
+                {
+                    image = new
+                    {
+                        url
+                    }
+                })
+                .ToArray();
+
+            if (assets.Length > 0)
             {
-                content.Add(new StringContent(mediaUrl), "media[photo]");
-                content.Add(new StringContent(mediaUrl), "media[thumbnail]");
+                input["assets"] = assets;
             }
 
-            using var response = await _httpClient.PostAsync(endpoint, content, ct);
+            using var response = await SendGraphQlAsync(mutation, new { input }, ct);
             var body = await response.Content.ReadAsStringAsync(ct);
 
             if (!response.IsSuccessStatusCode)
@@ -172,23 +231,25 @@ public sealed class BufferPublishService : IBufferPublishService
             }
 
             using var doc = JsonDocument.Parse(body);
-            string? updateId = null;
-            string? shareUrl = null;
-
-            if (doc.RootElement.TryGetProperty("updates", out var updates) &&
-                updates.ValueKind == JsonValueKind.Array &&
-                updates.GetArrayLength() > 0)
+            if (HasGraphQlErrors(doc.RootElement))
             {
-                var first = updates[0];
-                updateId = first.TryGetProperty("id", out var id) ? id.GetString() : null;
-                shareUrl = first.TryGetProperty("service_link", out var link) ? link.GetString() : null;
+                _logger.LogWarning("Buffer create failed platform={Platform} body={Body}", platform, body);
+                return new BufferPlatformResult(platform, false, null, null, body);
             }
+
+            var createPost = doc.RootElement.GetProperty("data").GetProperty("createPost");
+            if (createPost.TryGetProperty("message", out var message))
+            {
+                return new BufferPlatformResult(platform, false, null, null, message.GetString());
+            }
+
+            var updateId = createPost.GetProperty("post").GetProperty("id").GetString();
 
             _logger.LogInformation(
                 "Buffer update created platform={Platform} updateId={UpdateId}",
                 platform, updateId);
 
-            return new BufferPlatformResult(platform, true, updateId, shareUrl, null);
+            return new BufferPlatformResult(platform, true, updateId, null, null);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -206,4 +267,23 @@ public sealed class BufferPublishService : IBufferPublishService
 
         return $"{text.TrimEnd()}\n\n{articleUrl}";
     }
+
+    private async Task<HttpResponseMessage> SendGraphQlAsync(string query, object variables, CancellationToken ct)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, _options.Buffer.BaseUrl.TrimEnd('/'))
+        {
+            Content = new StringContent(
+                JsonSerializer.Serialize(new { query, variables }, JsonOptions),
+                Encoding.UTF8,
+                "application/json")
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.Buffer.AccessToken);
+
+        return await _httpClient.SendAsync(request, ct);
+    }
+
+    private static bool HasGraphQlErrors(JsonElement root) =>
+        root.TryGetProperty("errors", out var errors) &&
+        errors.ValueKind == JsonValueKind.Array &&
+        errors.GetArrayLength() > 0;
 }

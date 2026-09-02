@@ -122,13 +122,12 @@ public sealed class BlogPostService : IBlogPostService
                 ? BuildExcerpt(request.ContentMarkdown)
                 : request.Excerpt.Trim(),
             ContentMarkdown = request.ContentMarkdown,
-            CoverImageUrl = request.CoverImageUrl,
+            ImageUrls = NormalizeImageUrls(request.ImageUrls),
             Tags = NormalizeTags(request.Tags),
             ReadingTimeMinutes = EstimateReadingTime(request.ContentMarkdown),
             AuthorId = author.Id,
             LinkedInCopy = request.LinkedInCopy,
             XCopy = request.XCopy,
-            SocialImageUrl = request.SocialImageUrl,
             Status = BlogPostStatus.Draft,
             CreatedAt = now,
             UpdatedAt = now
@@ -154,12 +153,11 @@ public sealed class BlogPostService : IBlogPostService
             ? BuildExcerpt(request.ContentMarkdown)
             : request.Excerpt.Trim();
         post.ContentMarkdown = request.ContentMarkdown;
-        post.CoverImageUrl = request.CoverImageUrl;
+        post.ImageUrls = NormalizeImageUrls(request.ImageUrls);
         post.Tags = NormalizeTags(request.Tags);
         post.ReadingTimeMinutes = EstimateReadingTime(request.ContentMarkdown);
         post.LinkedInCopy = request.LinkedInCopy;
         post.XCopy = request.XCopy;
-        post.SocialImageUrl = request.SocialImageUrl;
         post.UpdatedAt = DateTime.UtcNow;
 
         if (request.Status.HasValue && request.Status.Value != post.Status)
@@ -259,13 +257,20 @@ public sealed class BlogPostService : IBlogPostService
             .Take(12)
             .ToList();
 
+    private static List<string> NormalizeImageUrls(IEnumerable<string>? urls) =>
+        (urls ?? [])
+            .Select(u => u.Trim())
+            .Where(u => u.Length > 0 && u.Length <= 1000)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
     private static BlogPostListItemDto MapListItem(BlogPost post) =>
         new(
             post.Id,
             post.Slug,
             post.Title,
             post.Excerpt,
-            post.CoverImageUrl,
+            post.ImageUrls,
             post.Status,
             post.Tags,
             post.ReadingTimeMinutes,
@@ -288,7 +293,7 @@ public sealed class BlogPostService : IBlogPostService
             post.Title,
             post.Excerpt,
             post.ContentMarkdown,
-            post.CoverImageUrl,
+            post.ImageUrls,
             post.Status,
             post.Tags,
             post.ReadingTimeMinutes,
@@ -298,7 +303,6 @@ public sealed class BlogPostService : IBlogPostService
             new BlogAuthorDto(post.AuthorId, post.Author?.Name ?? "Author", post.Author?.AvatarUrl),
             post.LinkedInCopy,
             post.XCopy,
-            post.SocialImageUrl,
             post.DevToUrl,
             SummarizeReactions(post.Reactions, viewerId),
             post.SocialMetrics.Select(MapMetric).ToList(),

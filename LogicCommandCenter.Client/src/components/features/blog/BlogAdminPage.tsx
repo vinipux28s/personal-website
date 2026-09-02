@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useRef, useEffect, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArchiveRestore, Loader2, Rocket, Save, Sparkles, Trash2 } from 'lucide-react';
+import { ArchiveRestore, Loader2, LogIn, Rocket, Save, Sparkles, TestTube2, Trash2, UploadCloud, X } from 'lucide-react';
 import { blogApi } from '../../../api/blog';
 import { useAuth } from '../../../context/AuthContext';
 import type { BlogPostDetail, CreateBlogPostPayload } from '../../../types/blog';
@@ -13,15 +13,37 @@ const emptyForm: CreateBlogPostPayload = {
   slug: '',
   excerpt: '',
   contentMarkdown: '',
-  coverImageUrl: '',
+  imageUrls: [],
   tags: [],
   linkedInCopy: '',
   xCopy: '',
-  socialImageUrl: '',
 };
 
 const LINKEDIN_LIMIT = 3000;
 const X_LIMIT = 280;
+
+const mockTestPost: CreateBlogPostPayload = {
+  title: 'Test post: multiple images in one article',
+  slug: 'test-post-multiple-images',
+  excerpt: 'A local draft for checking ordered post images, previews, upload, and Buffer media dispatch.',
+  contentMarkdown: [
+    '## Why this draft exists',
+    'This mock post verifies the blog editor with several images attached to the article outside the markdown body.',
+    'The images should render in the article gallery and be available to Buffer as media assets when they use public HTTPS URLs.',
+    '## Checklist',
+    '- [ ] Add two or more image URLs',
+    '- [ ] Save the draft',
+    '- [ ] Reopen the draft and confirm every image is still listed',
+  ].join('\n\n'),
+  imageUrls: [
+    'https://images.unsplash.com/photo-1742850541164-8eb59ecb3282?q=80&w=1600&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1600&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?q=80&w=1600&auto=format&fit=crop',
+  ],
+  tags: ['dotnet', 'react', 'blog'],
+  linkedInCopy: 'Testing the blog editor with structured post images, markdown preview, and the publish workflow.',
+  xCopy: 'Testing structured post images in the blog editor.',
+};
 
 function CharCounter({ value, limit }: { value: string; limit: number }) {
   const count = value.length;
@@ -33,16 +55,28 @@ function CharCounter({ value, limit }: { value: string; limit: number }) {
   );
 }
 
+function appendUniqueUrls(current: string[] | undefined, next: string[]) {
+  const seen = new Set(current ?? []);
+  return [
+    ...(current ?? []),
+    ...next.filter((url) => {
+      if (seen.has(url)) return false;
+      seen.add(url);
+      return true;
+    }),
+  ];
+}
+
 /** Minimal platform-flavored preview of the social copy + image. */
 function SocialPreview({
   platform,
   copy,
-  imageUrl,
+  imageUrls,
   authorName,
 }: {
   platform: 'LinkedIn' | 'X';
   copy: string;
-  imageUrl?: string;
+  imageUrls?: string[];
   authorName: string;
 }) {
   const theme = useBlogTheme();
@@ -65,7 +99,20 @@ function SocialPreview({
         </div>
       </div>
       <p className={`whitespace-pre-wrap px-3 pb-3 text-[13px] leading-relaxed ${theme.muted}`}>{copy}</p>
-      {imageUrl && <img src={imageUrl} alt="" className="max-h-48 w-full border-t border-white/5 object-cover" />}
+      {imageUrls && imageUrls.length > 0 && (
+        <div className={`grid gap-1 border-t border-white/5 p-1 ${imageUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          {imageUrls.slice(0, 4).map((url, index) => (
+            <div key={url} className="relative">
+              <img src={url} alt="" className="h-32 w-full rounded-lg object-cover" />
+              {index === 3 && imageUrls.length > 4 && (
+                <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/55 text-sm font-semibold text-white">
+                  +{imageUrls.length - 4}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -75,10 +122,13 @@ export function BlogAdminPage() {
   const navigate = useNavigate();
   const theme = useBlogTheme();
   const { user, token, isLoading, openAuthModal } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<CreateBlogPostPayload>(emptyForm);
   const [tagInput, setTagInput] = useState('');
   const [post, setPost] = useState<BlogPostDetail | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [draggingImages, setDraggingImages] = useState(false);
   const [repurposing, setRepurposing] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [unpublishing, setUnpublishing] = useState(false);
@@ -109,11 +159,10 @@ export function BlogAdminPage() {
           slug: data.slug,
           excerpt: data.excerpt,
           contentMarkdown: data.contentMarkdown,
-          coverImageUrl: data.coverImageUrl ?? '',
+          imageUrls: data.imageUrls ?? [],
           tags: data.tags,
           linkedInCopy: data.linkedInCopy ?? '',
           xCopy: data.xCopy ?? '',
-          socialImageUrl: data.socialImageUrl ?? '',
         });
         setTagInput(data.tags.join(', '));
       })
@@ -126,6 +175,44 @@ export function BlogAdminPage() {
       .map((t) => t.trim())
       .filter(Boolean);
 
+  const loadMockPost = () => {
+    setForm(mockTestPost);
+    setTagInput(mockTestPost.tags?.join(', ') ?? '');
+    setImageRationale(null);
+    toast.success('Mock test post loaded');
+  };
+
+  const uploadImages = async (files: File[]) => {
+    if (!token || files.length === 0) return;
+    setUploadingImages(true);
+    try {
+      const result = await blogApi.uploadImages(files, token);
+      const urls = result.images.map((image) => image.url);
+      setForm((prev) => ({ ...prev, imageUrls: appendUniqueUrls(prev.imageUrls, urls) }));
+      toast.success(`Uploaded ${result.images.length} image${result.images.length === 1 ? '' : 's'}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Image upload failed');
+    } finally {
+      setUploadingImages(false);
+    }
+  };
+
+  const handleFileInput = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    void uploadImages(files);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDraggingImages(false);
+    void uploadImages(Array.from(event.dataTransfer.files));
+  };
+
+  const removeImage = (url: string) => {
+    setForm((prev) => ({ ...prev, imageUrls: (prev.imageUrls ?? []).filter((imageUrl) => imageUrl !== url) }));
+  };
+
   const save = async (): Promise<BlogPostDetail | null> => {
     if (!token) return null;
     setSaving(true);
@@ -133,8 +220,7 @@ export function BlogAdminPage() {
       const payload: CreateBlogPostPayload = {
         ...form,
         tags: parseTags(),
-        coverImageUrl: form.coverImageUrl || undefined,
-        socialImageUrl: form.socialImageUrl || undefined,
+        imageUrls: form.imageUrls ?? [],
       };
       const saved = id
         ? await blogApi.update(id, payload, token)
@@ -169,7 +255,7 @@ export function BlogAdminPage() {
         ...prev,
         linkedInCopy: result.linkedInCopy,
         xCopy: result.xCopy,
-        socialImageUrl: result.suggestedSocialImageUrl,
+        imageUrls: result.suggestedImageUrl ? appendUniqueUrls(prev.imageUrls, [result.suggestedImageUrl]) : prev.imageUrls,
       }));
       setImageRationale(result.imageRationale);
       toast.success('Groq generated social drafts');
@@ -230,10 +316,37 @@ export function BlogAdminPage() {
     }
   };
 
-  if (isLoading || !user?.isAdmin) {
+  if (isLoading) {
     return (
       <BlogShell title="Admin Editor">
         <p className={theme.muted}>Checking access…</p>
+      </BlogShell>
+    );
+  }
+
+  if (!user) {
+    return (
+      <BlogShell title="Admin Editor">
+        <div className={`max-w-md rounded-xl border p-6 ${theme.card}`}>
+          <h1 className={`text-xl font-semibold ${theme.heading}`}>Sign in to write</h1>
+          <p className={`mt-2 text-sm ${theme.muted}`}>The editor is only available to the site admin.</p>
+          <button
+            type="button"
+            onClick={() => openAuthModal('login')}
+            className={`mt-5 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium ${theme.ghost}`}
+          >
+            <LogIn className="h-4 w-4" />
+            Sign in
+          </button>
+        </div>
+      </BlogShell>
+    );
+  }
+
+  if (!user.isAdmin) {
+    return (
+      <BlogShell title="Admin Editor">
+        <p className={theme.muted}>Admin access required.</p>
       </BlogShell>
     );
   }
@@ -265,6 +378,14 @@ export function BlogAdminPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={loadMockPost}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${theme.ghost}`}
+          >
+            <TestTube2 className="h-3.5 w-3.5" />
+            Load test post
+          </button>
           <Link to="/blog" className={`rounded-full border px-3 py-1.5 text-xs font-medium ${theme.ghost}`}>
             View blog
           </Link>
@@ -323,22 +444,63 @@ export function BlogAdminPage() {
             />
           </div>
           <div>
-            <label className={labelClass}>Cover image URL</label>
-            <input
-              className={fieldClass}
-              placeholder="https://…"
-              value={form.coverImageUrl}
-              onChange={(e) => setForm({ ...form, coverImageUrl: e.target.value })}
-            />
-            {form.coverImageUrl && (
-              <img
-                src={form.coverImageUrl}
-                alt="Cover preview"
-                className={`mt-2 max-h-44 w-full rounded-xl border object-cover ${theme.border}`}
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
+            <label className={labelClass}>Post images</label>
+            <div
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDraggingImages(true);
+              }}
+              onDragLeave={() => setDraggingImages(false)}
+              onDrop={handleDrop}
+              className={`flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed p-4 text-center transition-colors ${
+                draggingImages ? 'border-[#0070f3] bg-[#0070f3]/10' : theme.border
+              }`}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                multiple
+                className="hidden"
+                onChange={handleFileInput}
               />
+              {uploadingImages ? <Loader2 className="mb-2 h-6 w-6 animate-spin text-[#0070f3]" /> : <UploadCloud className={`mb-2 h-6 w-6 ${theme.quiet}`} />}
+              <p className={`text-sm font-medium ${theme.heading}`}>
+                {uploadingImages ? 'Uploading images…' : 'Drop images here or select from machine'}
+              </p>
+              <p className={`mt-1 text-xs ${theme.quiet}`}>PNG, JPG, GIF, or WebP. Order is the order used in the post and Buffer.</p>
+            </div>
+            {(form.imageUrls?.length ?? 0) > 0 && (
+              <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                {form.imageUrls?.map((url, index) => (
+                  <div key={url} className={`group relative overflow-hidden rounded-xl border ${theme.border}`}>
+                    <img
+                      src={url}
+                      alt=""
+                      className="h-28 w-full object-cover"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                    />
+                    <div className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white">
+                      {index + 1}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        removeImage(url);
+                      }}
+                      className="absolute right-2 top-2 rounded-full bg-black/70 p-1 text-white opacity-0 transition-opacity hover:bg-red-500 group-hover:opacity-100"
+                      aria-label={`Remove image ${index + 1}`}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                    <div className={`truncate px-2 py-1 text-[10px] ${theme.quiet}`}>{url}</div>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
           <div>
@@ -396,14 +558,6 @@ export function BlogAdminPage() {
               />
             </div>
 
-            <div>
-              <label className={`text-xs font-medium ${theme.quiet}`}>Social image URL</label>
-              <input
-                className={`mt-1 ${fieldClass}`}
-                value={form.socialImageUrl}
-                onChange={(e) => setForm({ ...form, socialImageUrl: e.target.value })}
-              />
-            </div>
             {imageRationale && <p className={`text-[11px] ${theme.quiet}`}>{imageRationale}</p>}
 
             {(form.linkedInCopy || form.xCopy) && (
@@ -412,13 +566,13 @@ export function BlogAdminPage() {
                 <SocialPreview
                   platform="LinkedIn"
                   copy={form.linkedInCopy ?? ''}
-                  imageUrl={form.socialImageUrl}
+                  imageUrls={form.imageUrls}
                   authorName={user?.name ?? 'You'}
                 />
                 <SocialPreview
                   platform="X"
                   copy={form.xCopy ?? ''}
-                  imageUrl={form.socialImageUrl}
+                  imageUrls={form.imageUrls}
                   authorName={user?.name ?? 'You'}
                 />
               </div>

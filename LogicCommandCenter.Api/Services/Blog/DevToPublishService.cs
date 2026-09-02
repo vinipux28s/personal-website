@@ -9,7 +9,7 @@ namespace LogicCommandCenter.Api.Services.Blog;
 public interface IDevToPublishService
 {
     bool IsConfigured { get; }
-    Task<DevToPublishResult> PublishAsync(string title, string markdown, IReadOnlyList<string> tags, string? coverImageUrl, CancellationToken ct);
+    Task<DevToPublishResult> PublishAsync(string title, string markdown, IReadOnlyList<string> tags, string? mainImageUrl, CancellationToken ct);
 }
 
 public record DevToPublishResult(bool Attempted, bool Success, string? Url, string? Error);
@@ -38,7 +38,7 @@ public sealed class DevToPublishService : IDevToPublishService
         string title,
         string markdown,
         IReadOnlyList<string> tags,
-        string? coverImageUrl,
+        string? mainImageUrl,
         CancellationToken ct)
     {
         if (!IsConfigured)
@@ -61,7 +61,7 @@ public sealed class DevToPublishService : IDevToPublishService
                     published = true,
                     body_markdown = markdown,
                     tags = tags.Take(4).ToArray(),
-                    main_image = coverImageUrl
+                    main_image = mainImageUrl
                 }
             };
 

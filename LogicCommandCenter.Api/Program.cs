@@ -271,6 +271,8 @@ app.UseRateLimiter();
 
 app.UseHttpsRedirection();
 
+app.UseStaticFiles();
+
 // Map controllers
 app.MapControllers();
 

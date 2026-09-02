@@ -8,14 +8,15 @@ public class BlogOptions
     public BufferOptions Buffer { get; set; } = new();
     public DevToOptions DevTo { get; set; } = new();
     public SocialMetricsOptions SocialMetrics { get; set; } = new();
+    public string MediaPublicBaseUrl { get; set; } = string.Empty;
 }
 
 public class BufferOptions
 {
     public string AccessToken { get; set; } = string.Empty;
-    public string BaseUrl { get; set; } = "https://api.bufferapp.com/1";
-    public string LinkedInProfileId { get; set; } = string.Empty;
-    public string XProfileId { get; set; } = string.Empty;
+    public string BaseUrl { get; set; } = "https://api.buffer.com";
+    public string LinkedInChannelId { get; set; } = string.Empty;
+    public string XChannelId { get; set; } = string.Empty;
 }
 
 public class DevToOptions

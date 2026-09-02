@@ -120,17 +120,6 @@ export function BlogPostPage() {
           </div>
         </div>
 
-        {post.coverImageUrl && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            className={`relative mb-8 overflow-hidden rounded-2xl border ${theme.border}`}
-          >
-            <img src={post.coverImageUrl} alt="" className="max-h-[420px] w-full object-cover" />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
-          </motion.div>
-        )}
-
         <motion.header
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -187,6 +176,27 @@ export function BlogPostPage() {
             />
           </div>
         </motion.header>
+
+        {post.imageUrls.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.08 }}
+            className="mb-8 grid gap-3 sm:grid-cols-2"
+          >
+            {post.imageUrls.map((url, index) => (
+              <figure key={url} className={`overflow-hidden rounded-2xl border ${theme.border}`}>
+                <img
+                  src={url}
+                  alt=""
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  className="h-64 w-full object-cover"
+                />
+                <figcaption className={`px-3 py-2 text-xs ${theme.quiet}`}>Image {index + 1}</figcaption>
+              </figure>
+            ))}
+          </motion.div>
+        )}
 
         <motion.div
           initial={{ opacity: 0, y: 12 }}

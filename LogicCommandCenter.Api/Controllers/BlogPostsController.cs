@@ -15,20 +15,40 @@ namespace LogicCommandCenter.Api.Controllers;
 [Produces("application/json")]
 public class BlogPostsController : ControllerBase
 {
+    private static readonly HashSet<string> AllowedImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/gif",
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    };
+
+    private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".gif",
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp"
+    };
+
     private readonly IBlogPostService _posts;
     private readonly IBlogPublishOrchestrator _publish;
     private readonly IConfiguration _configuration;
+    private readonly IWebHostEnvironment _environment;
     private readonly ILogger<BlogPostsController> _logger;
 
     public BlogPostsController(
         IBlogPostService posts,
         IBlogPublishOrchestrator publish,
         IConfiguration configuration,
+        IWebHostEnvironment environment,
         ILogger<BlogPostsController> logger)
     {
         _posts = posts;
         _publish = publish;
         _configuration = configuration;
+        _environment = environment;
         _logger = logger;
     }
 
@@ -89,6 +109,57 @@ public class BlogPostsController : ControllerBase
     {
         var post = await _posts.UpdateAsync(id, request, ct);
         return Ok(post);
+    }
+
+    /// <summary>Upload post images and return direct URLs for ordered image assets.</summary>
+    [HttpPost("media")]
+    [Authorize]
+    [AdminOnly]
+    [RequestSizeLimit(200_000_000)]
+    [ProducesResponseType(typeof(BlogImageUploadResultDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<BlogImageUploadResultDto>> UploadMedia(CancellationToken ct)
+    {
+        if (!Request.HasFormContentType)
+        {
+            return BadRequest(new { message = "Expected multipart/form-data." });
+        }
+
+        var form = await Request.ReadFormAsync(ct);
+        var files = form.Files;
+        if (files.Count == 0)
+        {
+            return BadRequest(new { message = "Select at least one image." });
+        }
+
+        var uploadRoot = Path.Combine(_environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot"), "blog-images");
+        Directory.CreateDirectory(uploadRoot);
+
+        var uploaded = new List<BlogImageUploadDto>();
+        foreach (var file in files)
+        {
+            ct.ThrowIfCancellationRequested();
+            var extension = Path.GetExtension(file.FileName);
+            if (file.Length == 0 ||
+                !AllowedImageContentTypes.Contains(file.ContentType) ||
+                !AllowedImageExtensions.Contains(extension))
+            {
+                return BadRequest(new { message = $"Unsupported image file: {file.FileName}" });
+            }
+
+            var storedName = $"{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+            var storedPath = Path.Combine(uploadRoot, storedName);
+            await using (var stream = System.IO.File.Create(storedPath))
+            {
+                await file.CopyToAsync(stream, ct);
+            }
+
+            uploaded.Add(new BlogImageUploadDto(
+                BuildPublicMediaUrl(storedName),
+                file.FileName,
+                file.Length));
+        }
+
+        return Ok(new BlogImageUploadResultDto(uploaded));
     }
 
     /// <summary>Delete a post (admin).</summary>
@@ -158,4 +229,14 @@ public class BlogPostsController : ControllerBase
         TryGetUserId() ?? throw new UnauthorizedAccessException("Authenticated user id missing.");
 
     private bool IsAdmin() => User.FindFirst("IsAdmin")?.Value == "True";
+
+    private string BuildPublicMediaUrl(string storedName)
+    {
+        var configuredBaseUrl = _configuration["Blog:MediaPublicBaseUrl"];
+        var baseUrl = string.IsNullOrWhiteSpace(configuredBaseUrl)
+            ? $"{Request.Scheme}://{Request.Host}"
+            : configuredBaseUrl.TrimEnd('/');
+
+        return $"{baseUrl}/blog-images/{Uri.EscapeDataString(storedName)}";
+    }
 }

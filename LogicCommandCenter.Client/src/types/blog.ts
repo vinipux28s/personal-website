@@ -47,7 +47,7 @@ export interface BlogPostListItem {
   slug: string;
   title: string;
   excerpt: string;
-  coverImageUrl?: string | null;
+  imageUrls: string[];
   status: BlogPostStatus;
   tags: string[];
   readingTimeMinutes: number;
@@ -64,7 +64,6 @@ export interface BlogPostDetail extends BlogPostListItem {
   author: BlogAuthor;
   linkedInCopy?: string | null;
   xCopy?: string | null;
-  socialImageUrl?: string | null;
   devToUrl?: string | null;
   reactions: BlogReactionSummary[];
   comments: BlogComment[];
@@ -75,19 +74,28 @@ export interface CreateBlogPostPayload {
   slug?: string;
   excerpt?: string;
   contentMarkdown: string;
-  coverImageUrl?: string;
+  imageUrls?: string[];
   tags?: string[];
   linkedInCopy?: string;
   xCopy?: string;
-  socialImageUrl?: string;
   status?: BlogPostStatus;
 }
 
 export interface SocialRepurposeResult {
   linkedInCopy: string;
   xCopy: string;
-  suggestedSocialImageUrl: string;
+  suggestedImageUrl?: string | null;
   imageRationale: string;
+}
+
+export interface BlogImageUpload {
+  url: string;
+  fileName: string;
+  size: number;
+}
+
+export interface BlogImageUploadResult {
+  images: BlogImageUpload[];
 }
 
 export interface PublishBlogPostResult {

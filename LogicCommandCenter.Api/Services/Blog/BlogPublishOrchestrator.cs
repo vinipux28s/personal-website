@@ -55,11 +55,15 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
             ? post.ContentMarkdown
             : request.SourceMarkdown!;
 
-        var result = await _repurpose.RepurposeAsync(post.Title, source, post.CoverImageUrl, ct);
+        var result = await _repurpose.RepurposeAsync(post.Title, source, post.ImageUrls.FirstOrDefault(), ct);
 
         post.LinkedInCopy = result.LinkedInCopy;
         post.XCopy = result.XCopy;
-        post.SocialImageUrl = result.SuggestedSocialImageUrl;
+        if (!string.IsNullOrWhiteSpace(result.SuggestedImageUrl) &&
+            !post.ImageUrls.Contains(result.SuggestedImageUrl, StringComparer.OrdinalIgnoreCase))
+        {
+            post.ImageUrls.Add(result.SuggestedImageUrl);
+        }
         post.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
 
@@ -104,7 +108,11 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
         {
             var li = post.LinkedInCopy ?? $"{post.Title}\n\n{post.Excerpt}";
             var x = post.XCopy ?? post.Title;
-            var media = post.SocialImageUrl ?? post.CoverImageUrl;
+            var media = BuildBufferMediaUrls(post);
+            if (post.ImageUrls.Count > 0 && media.Count == 0)
+            {
+                messages.Add("Buffer media skipped (image URLs must be public HTTPS).");
+            }
 
             try
             {
@@ -136,7 +144,7 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
         {
             try
             {
-                var result = await _devTo.PublishAsync(post.Title, post.ContentMarkdown, post.Tags, post.CoverImageUrl, ct);
+                var result = await _devTo.PublishAsync(post.Title, post.ContentMarkdown, post.Tags, post.ImageUrls.FirstOrDefault(), ct);
                 devToOk = result.Success;
                 if (result.Success && !string.IsNullOrWhiteSpace(result.Url))
                 {
@@ -262,4 +270,14 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
 
         metric.LastSyncedAt ??= DateTime.UtcNow;
     }
+
+    private static IReadOnlyList<string> BuildBufferMediaUrls(BlogPost post) =>
+        post.ImageUrls
+            .Where(IsPublicHttpsUrl)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+    private static bool IsPublicHttpsUrl(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+        uri.Scheme == Uri.UriSchemeHttps;
 }

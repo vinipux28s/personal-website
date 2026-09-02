@@ -35,7 +35,7 @@ public record BlogPostListItemDto(
     string Slug,
     string Title,
     string Excerpt,
-    string? CoverImageUrl,
+    IReadOnlyList<string> ImageUrls,
     BlogPostStatus Status,
     IReadOnlyList<string> Tags,
     int ReadingTimeMinutes,
@@ -50,7 +50,7 @@ public record BlogPostDetailDto(
     string Title,
     string Excerpt,
     string ContentMarkdown,
-    string? CoverImageUrl,
+    IReadOnlyList<string> ImageUrls,
     BlogPostStatus Status,
     IReadOnlyList<string> Tags,
     int ReadingTimeMinutes,
@@ -60,7 +60,6 @@ public record BlogPostDetailDto(
     BlogAuthorDto Author,
     string? LinkedInCopy,
     string? XCopy,
-    string? SocialImageUrl,
     string? DevToUrl,
     IReadOnlyList<BlogReactionSummaryDto> Reactions,
     IReadOnlyList<BlogSocialMetricDto> SocialMetrics,
@@ -80,8 +79,7 @@ public class CreateBlogPostRequest
     [Required]
     public string ContentMarkdown { get; set; } = string.Empty;
 
-    [MaxLength(1000)]
-    public string? CoverImageUrl { get; set; }
+    public List<string> ImageUrls { get; set; } = [];
 
     public List<string> Tags { get; set; } = [];
 
@@ -89,8 +87,6 @@ public class CreateBlogPostRequest
 
     public string? XCopy { get; set; }
 
-    [MaxLength(1000)]
-    public string? SocialImageUrl { get; set; }
 }
 
 public class UpdateBlogPostRequest : CreateBlogPostRequest
@@ -125,8 +121,12 @@ public class RepurposeSocialCopyRequest
 public record SocialRepurposeResultDto(
     string LinkedInCopy,
     string XCopy,
-    string SuggestedSocialImageUrl,
+    string? SuggestedImageUrl,
     string ImageRationale);
+
+public record BlogImageUploadDto(string Url, string FileName, long Size);
+
+public record BlogImageUploadResultDto(IReadOnlyList<BlogImageUploadDto> Images);
 
 public class PublishBlogPostRequest
 {

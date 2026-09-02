@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Clock, Flame, MessageCircle, Search, Sparkles, X } from 'lucide-react';
+import { Clock, Flame, MessageCircle, PenSquare, Search, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { blogApi } from '../../../api/blog';
 import { useAuth } from '../../../context/AuthContext';
@@ -31,6 +31,7 @@ function PostCard({
 }) {
   const theme = useBlogTheme();
   const reactionTotal = post.reactionCount;
+  const primaryImageUrl = post.imageUrls[0];
 
   return (
     <motion.article
@@ -43,9 +44,9 @@ function PostCard({
     >
       <Link to={`/blog/${post.slug}`} className={`block ${featured ? 'md:grid md:grid-cols-2' : ''}`}>
         <div className={`overflow-hidden ${featured ? 'aspect-[16/9] md:aspect-auto md:h-full' : 'aspect-[16/9]'}`}>
-          {post.coverImageUrl ? (
+          {primaryImageUrl ? (
             <img
-              src={post.coverImageUrl}
+              src={primaryImageUrl}
               alt=""
               loading="lazy"
               className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
@@ -57,8 +58,7 @@ function PostCard({
         <div className={`space-y-3 p-5 ${featured ? 'md:flex md:flex-col md:justify-center md:p-8' : ''}`}>
           <div className="flex flex-wrap items-center gap-2">
             {featured && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#0070f3]/40 bg-[#0070f3]/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#0070f3]">
-                <Sparkles className="h-3 w-3" />
+              <span className="rounded-full border border-[#0070f3]/30 bg-[#0070f3]/10 px-2 py-0.5 text-[10px] font-medium text-[#0070f3]">
                 Latest
               </span>
             )}
@@ -129,7 +129,7 @@ function CardSkeleton({ isLight }: { isLight: boolean }) {
 
 export function BlogIndexPage() {
   const theme = useBlogTheme();
-  const { user, token } = useAuth();
+  const { user, token, openAuthModal } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [posts, setPosts] = useState<BlogPostListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -188,16 +188,13 @@ export function BlogIndexPage() {
   return (
     <BlogShell title="Engineering Blog">
       <div className="mb-8 space-y-5">
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-          <p className="mb-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-[#0070f3]">
-            <Sparkles className="h-3.5 w-3.5" />
-            Notes from the stack
+        <div>
+          <p className="mb-2 text-xs font-medium text-[#0070f3]">Engineering notes</p>
+          <h1 className={`text-3xl font-semibold md:text-4xl ${theme.heading}`}>Writing</h1>
+          <p className={`mt-2 max-w-2xl text-base leading-relaxed ${theme.muted}`}>
+            Practical notes on .NET, React, operations, and the bits I keep relearning.
           </p>
-          <h1 className={`text-3xl font-bold md:text-4xl ${theme.heading}`}>Blog</h1>
-          <p className={`mt-2 max-w-2xl text-base ${theme.muted}`}>
-            Deep dives on .NET, React, and building resilient systems — with native reactions and live social proof.
-          </p>
-        </motion.div>
+        </div>
 
         <label
           className={`relative flex items-center rounded-xl border transition-colors focus-within:border-[#0070f3]/50 ${theme.border} ${
@@ -260,10 +257,12 @@ export function BlogIndexPage() {
           <CardSkeleton isLight={theme.isLight} />
         </div>
       ) : !error && posts.length === 0 ? (
-        <div className={`flex flex-col items-center rounded-2xl border p-12 text-center ${theme.card}`}>
-          <Search className={`mb-3 h-10 w-10 ${theme.quiet}`} />
+        <div className={`rounded-xl border p-6 ${theme.card}`}>
           <p className={`font-medium ${theme.heading}`}>
             {hasFilters ? 'No articles match your filters' : 'No published articles yet'}
+          </p>
+          <p className={`mt-1 text-sm ${theme.muted}`}>
+            {hasFilters ? 'Try a different search term or clear the current filters.' : 'Drafts stay private until they are published from the editor.'}
           </p>
           {hasFilters ? (
             <button
@@ -274,10 +273,19 @@ export function BlogIndexPage() {
               Clear filters
             </button>
           ) : (
-            user?.isAdmin && (
-              <Link to="/blog/admin" className="mt-3 inline-block text-sm font-semibold text-[#0070f3]">
+            user?.isAdmin ? (
+              <Link to="/blog/admin" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#0070f3]">
+                <PenSquare className="h-4 w-4" />
                 Write the first post
               </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAuthModal('login')}
+                className={`mt-4 rounded-full border px-4 py-1.5 text-xs font-medium ${theme.ghost}`}
+              >
+                Sign in to manage posts
+              </button>
             )
           )}
         </div>

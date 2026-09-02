@@ -11,10 +11,10 @@ namespace LogicCommandCenter.Api.Services.Blog;
 public interface ISocialRepurposeService
 {
     /// <summary>
-    /// Uses Groq to generate LinkedIn/X hooks and a suggested social card image URL.
+    /// Uses Groq to generate LinkedIn/X hooks and a suggested image URL.
     /// Failures are surfaced as InvalidOperationException so local editing remains usable.
     /// </summary>
-    Task<SocialRepurposeResultDto> RepurposeAsync(string title, string markdown, string? coverImageUrl, CancellationToken ct);
+    Task<SocialRepurposeResultDto> RepurposeAsync(string title, string markdown, string? firstImageUrl, CancellationToken ct);
 }
 
 /// <summary>
@@ -42,7 +42,7 @@ public sealed class GroqSocialRepurposeService : ISocialRepurposeService
     public async Task<SocialRepurposeResultDto> RepurposeAsync(
         string title,
         string markdown,
-        string? coverImageUrl,
+        string? firstImageUrl,
         CancellationToken ct)
     {
         var groq = _assistantOptions.Groq;
@@ -106,17 +106,17 @@ public sealed class GroqSocialRepurposeService : ISocialRepurposeService
 
         var parsed = ParseJsonPayload(content);
         var keywords = parsed.GetProperty("imageKeywords").GetString() ?? "dotnet react engineering";
-        var imageUrl = !string.IsNullOrWhiteSpace(coverImageUrl)
-            ? coverImageUrl!
+        var imageUrl = !string.IsNullOrWhiteSpace(firstImageUrl)
+            ? firstImageUrl!
             : BuildFallbackImageUrl(keywords);
 
         var result = new SocialRepurposeResultDto(
             LinkedInCopy: parsed.GetProperty("linkedInCopy").GetString() ?? string.Empty,
             XCopy: parsed.GetProperty("xCopy").GetString() ?? string.Empty,
-            SuggestedSocialImageUrl: imageUrl,
+            SuggestedImageUrl: imageUrl,
             ImageRationale: parsed.TryGetProperty("imageRationale", out var rationale)
-                ? rationale.GetString() ?? "Using cover art for social cards."
-                : "Using cover art for social cards.");
+                ? rationale.GetString() ?? "Using the first post image for social publishing."
+                : "Using the first post image for social publishing.");
 
         _logger.LogInformation(
             "Groq social repurpose succeeded linkedInChars={Li} xChars={X}",
