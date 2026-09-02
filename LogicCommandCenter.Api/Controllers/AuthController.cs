@@ -28,10 +28,14 @@ public class AuthController : ControllerBase
     }
 
     [HttpGet("login/{provider}")]
-    public IActionResult Login(string provider)
+    public IActionResult Login(string provider, [FromQuery] string? returnUrl = null)
     {
         var redirectUrl = Url.Action("Callback", "Auth", new { provider });
         var properties = new AuthenticationProperties { RedirectUri = redirectUrl };
+        if (!string.IsNullOrWhiteSpace(returnUrl) && returnUrl.StartsWith('/') && !returnUrl.StartsWith("//"))
+        {
+            properties.Items["returnUrl"] = returnUrl;
+        }
         
         return provider.ToLower() switch
         {
@@ -104,7 +108,16 @@ public class AuthController : ControllerBase
 
         // Redirect to frontend with token
         var frontendUrl = _configuration["FrontendUrl"] ?? "http://localhost:5173";
-        return Redirect($"{frontendUrl}/auth/callback?token={token}");
+        var returnUrl = result.Properties?.Items.TryGetValue("returnUrl", out var storedReturnUrl) == true
+            ? storedReturnUrl
+            : "/auth/callback";
+        if (string.IsNullOrWhiteSpace(returnUrl) || !returnUrl.StartsWith('/') || returnUrl.StartsWith("//"))
+        {
+            returnUrl = "/auth/callback";
+        }
+
+        var separator = returnUrl.Contains('?') ? "&" : "?";
+        return Redirect($"{frontendUrl}{returnUrl}{separator}token={token}");
     }
 
     [HttpGet("me")]

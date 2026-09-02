@@ -91,7 +91,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [token]);
 
   const login = useCallback((provider: 'github' | 'google') => {
-    window.location.href = `${apiConfig.baseUrl}/api/auth/login/${provider}`;
+    const returnUrl = `${window.location.pathname}${window.location.search}`;
+    window.location.href = `${apiConfig.baseUrl}/api/auth/login/${provider}?returnUrl=${encodeURIComponent(returnUrl)}`;
   }, []);
 
   const openAuthModal = useCallback((mode: AuthMode = 'login') => {

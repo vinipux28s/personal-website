@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, PenSquare } from 'lucide-react';
+import { ArrowLeft, LogIn, LogOut, PenSquare } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import {
   applyResolvedThemeToDocument,
@@ -63,7 +63,7 @@ export function BlogShell({
   actions?: ReactNode;
 }) {
   const theme = useBlogTheme();
-  const { user } = useAuth();
+  const { user, openAuthModal, logout } = useAuth();
 
   return (
     <div
@@ -99,6 +99,25 @@ export function BlogShell({
                 <PenSquare className="h-3.5 w-3.5" />
                 Editor
               </Link>
+            )}
+            {!user ? (
+              <button
+                type="button"
+                onClick={() => openAuthModal('login')}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                Sign in
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={logout}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign out
+              </button>
             )}
           </div>
         </div>
