@@ -9,6 +9,7 @@ import {
   type ResolvedThemeMode,
 } from '../../../lib/theme-preference';
 import { useEffect, useState, type ReactNode } from 'react';
+import './blog-layout.css';
 
 const sectionContainerClass = 'mx-auto w-full max-w-[1080px] px-5 sm:px-8 lg:px-9';
 
@@ -41,8 +42,8 @@ export function useBlogTheme() {
     pageFg: isLight ? '#0f172a' : '#ffffff',
     border: isLight ? 'border-slate-200/80' : 'border-white/10',
     card: isLight
-      ? 'border-slate-200/80 bg-white/80 text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.08)]'
-      : 'border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] text-white',
+      ? 'border-slate-200/80 bg-white text-slate-950'
+      : 'border-white/10 bg-[#111116] text-white',
     muted: isLight ? 'text-slate-600' : 'text-gray-400',
     quiet: isLight ? 'text-slate-500' : 'text-gray-500',
     heading: isLight ? 'text-slate-950' : 'text-white',
@@ -57,17 +58,19 @@ export function BlogShell({
   children,
   title,
   actions,
+  wide = false,
 }: {
   children: ReactNode;
   title?: string;
   actions?: ReactNode;
+  wide?: boolean;
 }) {
   const theme = useBlogTheme();
   const { user, openAuthModal, logout } = useAuth();
 
   return (
     <div
-      className="min-h-screen transition-colors duration-300"
+      className="blog-shell min-h-screen transition-colors duration-300"
       data-theme={theme.themeMode}
       style={{
         fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif',
@@ -76,7 +79,7 @@ export function BlogShell({
       }}
     >
       <header className={`sticky top-0 z-30 border-b backdrop-blur-xl ${theme.border}`} style={{ backgroundColor: theme.isLight ? 'rgba(247,250,252,0.85)' : 'rgba(10,10,15,0.85)' }}>
-        <div className={`${sectionContainerClass} flex h-14 items-center justify-between gap-4`}>
+        <div className="blog-shell-nav flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link
               to="/"
@@ -85,8 +88,9 @@ export function BlogShell({
               <ArrowLeft className="h-3.5 w-3.5" />
               Portfolio
             </Link>
-            <Link to="/blog" className={`truncate text-sm font-semibold ${theme.heading}`}>
-              {title ?? 'Blog'}
+            <Link to="/blog" aria-label="Blog home" title={title} className={`blog-wordmark ${theme.heading}`}>
+              <span>OV<span className="text-[#0070f3]">.</span></span>
+              <span className={`blog-wordmark-label ${theme.quiet}`}>Writing</span>
             </Link>
           </div>
           <div className="flex items-center gap-2">
@@ -122,7 +126,7 @@ export function BlogShell({
           </div>
         </div>
       </header>
-      <main className={`${sectionContainerClass} py-8 sm:py-10`}>{children}</main>
+      <main className={wide ? 'blog-wide-container' : `${sectionContainerClass} py-8 sm:py-14`}>{children}</main>
     </div>
   );
 }

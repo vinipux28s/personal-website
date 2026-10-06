@@ -94,8 +94,8 @@ export function BlogMarkdown({ content, className = '' }: { content: string; cla
           a: ({ href, children }) => (
             <a
               href={href}
-              target="_blank"
-              rel="noopener noreferrer"
+              target={href?.startsWith('#') ? undefined : '_blank'}
+              rel={href?.startsWith('#') ? undefined : 'noopener noreferrer'}
               className="font-medium text-[#0070f3] no-underline transition-colors hover:text-[#66b3ff] hover:underline"
             >
               {children}

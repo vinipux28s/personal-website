@@ -1,115 +1,53 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Clock, Flame, MessageCircle, PenSquare, Search, X } from 'lucide-react';
-import { motion } from 'motion/react';
+import { ArrowUpRight, MessageCircle, PenSquare, Search, X } from 'lucide-react';
 import { blogApi } from '../../../api/blog';
 import { useAuth } from '../../../context/AuthContext';
 import type { BlogPostListItem } from '../../../types/blog';
 import { BlogShell, useBlogTheme } from './BlogShell';
 import { SocialProofBadges } from './SocialProofBadges';
 
-function CoverFallback({ title }: { title: string }) {
-  return (
-    <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br from-[#0070f3]/25 via-[#14141c] to-emerald-500/15">
-      <div className="absolute -left-10 -top-10 h-40 w-40 rounded-full bg-[#0070f3]/20 blur-3xl" />
-      <div className="absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-emerald-500/15 blur-3xl" />
-      <span className="relative select-none text-5xl font-bold text-white/15">
-        {title.slice(0, 1).toUpperCase()}
-      </span>
-    </div>
-  );
-}
-
 function PostCard({
   post,
-  index,
   featured = false,
 }: {
   post: BlogPostListItem;
-  index: number;
   featured?: boolean;
 }) {
-  const theme = useBlogTheme();
-  const reactionTotal = post.reactionCount;
   const primaryImageUrl = post.imageUrls[0];
 
   return (
-    <motion.article
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min(index * 0.05, 0.3) }}
-      className={`group relative overflow-hidden rounded-2xl border backdrop-blur-xl transition-all hover:border-[#0070f3]/50 hover:shadow-[0_0_30px_rgba(0,112,243,0.15)] ${theme.card} ${
-        featured ? 'md:col-span-2' : ''
-      }`}
-    >
-      <Link to={`/blog/${post.slug}`} className={`block ${featured ? 'md:grid md:grid-cols-2' : ''}`}>
-        <div className={`overflow-hidden ${featured ? 'aspect-[16/9] md:aspect-auto md:h-full' : 'aspect-[16/9]'}`}>
-          {primaryImageUrl ? (
-            <img
-              src={primaryImageUrl}
-              alt=""
-              loading="lazy"
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-            />
-          ) : (
-            <CoverFallback title={post.title} />
-          )}
-        </div>
-        <div className={`space-y-3 p-5 ${featured ? 'md:flex md:flex-col md:justify-center md:p-8' : ''}`}>
-          <div className="flex flex-wrap items-center gap-2">
-            {featured && (
-              <span className="rounded-full border border-[#0070f3]/30 bg-[#0070f3]/10 px-2 py-0.5 text-[10px] font-medium text-[#0070f3]">
-                Latest
-              </span>
-            )}
-            {post.status === 'Draft' && (
-              <span className="rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-400">
-                Draft
-              </span>
-            )}
-            {post.tags.slice(0, 3).map((t) => (
-              <span key={t} className={`rounded-full border px-2 py-0.5 text-[10px] ${theme.chip}`}>
-                {t}
-              </span>
-            ))}
-          </div>
-          <h2
-            className={`font-semibold leading-snug transition-colors group-hover:text-[#0070f3] ${theme.heading} ${
-              featured ? 'text-2xl md:text-3xl' : 'text-xl'
-            }`}
-          >
-            {post.title}
-          </h2>
-          <p className={`text-sm leading-relaxed ${featured ? 'line-clamp-3' : 'line-clamp-2'} ${theme.muted}`}>
-            {post.excerpt}
-          </p>
-          <div className={`flex flex-wrap items-center gap-3 text-xs ${theme.quiet}`}>
+    <article className={`blog-post-entry ${featured ? 'blog-post-featured' : ''}`}>
+      <Link to={`/blog/${post.slug}`} className={`blog-post-link ${primaryImageUrl ? 'blog-post-with-image' : ''}`}>
+        <div className="blog-post-copy">
+          <div className="blog-eyebrow blog-post-date">
+            {featured && <span className="text-[#0070f3]">Latest article</span>}
+            {post.status === 'Draft' && <span className="text-amber-500">Draft</span>}
             {post.publishedAt && (
               <time dateTime={post.publishedAt}>
                 {new Date(post.publishedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
               </time>
             )}
+            <span>{post.readingTimeMinutes} min read</span>
+          </div>
+          <h2>{post.title}</h2>
+          <p className="blog-post-excerpt">{post.excerpt}</p>
+          <div className="blog-post-details">
+            {post.tags.slice(0, 3).map((tag) => <span key={tag}>{tag}</span>)}
             <span className="inline-flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5" />
-              {post.readingTimeMinutes} min
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <MessageCircle className="h-3.5 w-3.5" />
-              {post.commentCount}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <Flame className="h-3.5 w-3.5" />
-              {reactionTotal}
+              <MessageCircle size={12} aria-hidden="true" /> {post.commentCount} comments
             </span>
           </div>
+          <span className="blog-read-link">Read article <ArrowUpRight size={15} aria-hidden="true" /></span>
         </div>
+        {primaryImageUrl && <img src={primaryImageUrl} alt="" loading={featured ? 'eager' : 'lazy'} className="blog-post-image" />}
       </Link>
       {post.socialMetrics.length > 0 && (
-        <div className={`border-t px-5 py-3 ${theme.border}`}>
+        <div className="mt-5">
           <SocialProofBadges metrics={post.socialMetrics} />
         </div>
       )}
-    </motion.article>
+    </article>
   );
 }
 
@@ -187,10 +125,10 @@ export function BlogIndexPage() {
 
   return (
     <BlogShell title="Engineering Blog">
-      <div className="mb-8 space-y-5">
+      <div className="blog-index-header">
         <div>
-          <p className="mb-2 text-xs font-medium text-[#0070f3]">Engineering notes</p>
-          <h1 className={`text-3xl font-semibold md:text-4xl ${theme.heading}`}>Writing</h1>
+          <p className="blog-eyebrow mb-4 text-[#0070f3]">Engineering notes</p>
+          <h1>Writing</h1>
           <p className={`mt-2 max-w-2xl text-base leading-relaxed ${theme.muted}`}>
             Practical notes on .NET, React, operations, and the bits I keep relearning.
           </p>
@@ -203,6 +141,7 @@ export function BlogIndexPage() {
         >
           <Search className={`ml-3 h-4 w-4 shrink-0 ${theme.quiet}`} />
           <input
+            aria-label="Search articles"
             value={search}
             onChange={(e) => setParam('q', e.target.value)}
             placeholder="Search articles…"
@@ -227,6 +166,7 @@ export function BlogIndexPage() {
             <button
               type="button"
               onClick={() => setParam('tag', '')}
+              aria-pressed={!tag}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                 !tag ? 'border-[#0070f3]/50 bg-[#0070f3]/15 text-[#0070f3]' : `${theme.chip} hover:border-[#0070f3]/30`
               }`}
@@ -238,6 +178,7 @@ export function BlogIndexPage() {
                 key={t}
                 type="button"
                 onClick={() => setParam('tag', t)}
+                aria-pressed={tag === t}
                 className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                   tag === t ? 'border-[#0070f3]/50 bg-[#0070f3]/15 text-[#0070f3]' : `${theme.chip} hover:border-[#0070f3]/30`
                 }`}
@@ -290,9 +231,9 @@ export function BlogIndexPage() {
           )}
         </div>
       ) : (
-        <div className="grid gap-5 md:grid-cols-2">
+        <div className="blog-post-list">
           {posts.map((post, index) => (
-            <PostCard key={post.id} post={post} index={index} featured={featureFirst && index === 0} />
+            <PostCard key={post.id} post={post} featured={featureFirst && index === 0} />
           ))}
         </div>
       )}

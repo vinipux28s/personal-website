@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Clock, Pencil } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Pencil } from 'lucide-react';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { toast } from 'sonner';
 import { blogApi } from '../../../api/blog';
@@ -12,6 +12,8 @@ import { CommentThread } from './CommentThread';
 import { ReactionBar } from './ReactionBar';
 import { ReactionUsersModal } from './ReactionUsersModal';
 import { SocialProofBadges } from './SocialProofBadges';
+import { BlogTableOfContents } from './BlogTableOfContents';
+import { BlogShare } from './BlogShare';
 
 function ReadingProgress() {
   const { scrollYProgress } = useScroll();
@@ -20,7 +22,7 @@ function ReadingProgress() {
   return (
     <motion.div
       aria-hidden="true"
-      className="fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-gradient-to-r from-[#0070f3] to-[#00c3ff]"
+      className="fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-[#0070f3]"
       style={{ scaleX }}
     />
   );
@@ -34,6 +36,7 @@ export function BlogPostPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modalKind, setModalKind] = useState<BlogReactionKind | null>(null);
+  const articleRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(() => {
     if (!slug) return;
@@ -93,6 +96,7 @@ export function BlogPostPage() {
   return (
     <BlogShell
       title={post.title}
+      wide
       actions={
         user?.isAdmin ? (
           <Link
@@ -107,126 +111,124 @@ export function BlogPostPage() {
     >
       <ReadingProgress />
 
-      <article className="relative">
-        {/* Floating reaction rail — follows the reader down the page */}
-        <div className="absolute -left-16 bottom-0 top-0 hidden lg:block">
-          <div className="sticky top-24">
-            <ReactionBar
-              floating
-              reactions={post.reactions}
-              onToggle={toggleReaction}
-              onShowUsers={setModalKind}
-            />
-          </div>
-        </div>
-
-        <motion.header
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05 }}
-          className="mb-8 space-y-4"
-        >
-          <div className="flex flex-wrap gap-2">
-            {post.tags.map((t) => (
-              <Link
-                key={t}
-                to={`/blog?tag=${encodeURIComponent(t)}`}
-                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors hover:border-[#0070f3]/40 hover:text-[#0070f3] ${theme.chip}`}
-              >
-                {t}
-              </Link>
-            ))}
-          </div>
-          <h1 className={`text-3xl font-bold leading-tight md:text-4xl ${theme.heading}`}>{post.title}</h1>
-          <div className={`flex flex-wrap items-center gap-3 text-sm ${theme.muted}`}>
-            <span className="inline-flex items-center gap-2">
-              {post.author.avatarUrl ? (
-                <img src={post.author.avatarUrl} alt="" className="h-6 w-6 rounded-full border border-white/10 object-cover" />
-              ) : (
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0070f3]/20 text-[10px] font-semibold text-[#0070f3]">
-                  {post.author.name.slice(0, 1).toUpperCase()}
-                </span>
-              )}
-              <span className={`font-medium ${theme.heading}`}>{post.author.name}</span>
-            </span>
-            <span className={theme.quiet}>·</span>
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5" />
-              {post.readingTimeMinutes} min read
-            </span>
-            {post.publishedAt && (
-              <>
-                <span className={theme.quiet}>·</span>
+      <div className="blog-reading-layout">
+        <BlogTableOfContents articleRef={articleRef} content={post.contentMarkdown} />
+        <article className="blog-article">
+          <header className="blog-article-header">
+            <Link to="/blog" className="blog-back-link blog-eyebrow">
+              <ArrowLeft size={14} aria-hidden="true" /> All articles
+            </Link>
+            <div className="blog-article-date blog-eyebrow">
+              {post.publishedAt ? (
                 <time dateTime={post.publishedAt}>
-                  {new Date(post.publishedAt).toLocaleDateString(undefined, {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                  })}
+                  {new Date(post.publishedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
                 </time>
-              </>
-            )}
+              ) : <span>Draft</span>}
+              <span aria-hidden="true">/</span>
+              <span>{post.readingTimeMinutes} min read</span>
+            </div>
+            <h1 className="blog-article-title">{post.title}</h1>
+            {post.excerpt && <p className="blog-article-deck">{post.excerpt}</p>}
+            <div className="blog-mobile-meta">
+              <span className="blog-author">
+                {post.author.avatarUrl ? (
+                  <img src={post.author.avatarUrl} alt="" />
+                ) : (
+                  <span className="blog-author-initial">
+                    {post.author.name.slice(0, 1).toUpperCase()}
+                  </span>
+                )}
+                {post.author.name}
+              </span>
+              <BlogShare />
+              {post.tags.length > 0 && (
+                <div className="blog-topic-links basis-full">
+                  {post.tags.map((tag) => <Link key={tag} to={`/blog?tag=${encodeURIComponent(tag)}`}>{tag}</Link>)}
+                </div>
+              )}
+            </div>
+          </header>
+
+          {post.imageUrls.length > 0 && (
+            <div className="blog-article-media">
+              {post.imageUrls.map((url, index) => (
+                <figure key={`${url}-${index}`}>
+                  <img
+                    src={url}
+                    alt=""
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    className="h-auto w-full"
+                  />
+                </figure>
+              ))}
+            </div>
+          )}
+
+          <div ref={articleRef}>
+            <BlogMarkdown content={post.contentMarkdown} className="blog-article-prose" />
           </div>
-          <SocialProofBadges metrics={post.socialMetrics} />
-          <div className="lg:hidden">
+
+          <div className="blog-article-footer">
             <ReactionBar
               reactions={post.reactions}
               onToggle={toggleReaction}
               onShowUsers={setModalKind}
             />
+            <Link
+              to="/blog"
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${theme.ghost}`}
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              All articles
+            </Link>
           </div>
-        </motion.header>
+          <div className="mt-5"><SocialProofBadges metrics={post.socialMetrics} /></div>
 
-        {post.imageUrls.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.08 }}
-            className="mb-8 grid gap-3 sm:grid-cols-2"
-          >
-            {post.imageUrls.map((url, index) => (
-              <figure key={url} className={`overflow-hidden rounded-2xl border ${theme.border}`}>
-                <img
-                  src={url}
-                  alt=""
-                  loading={index === 0 ? 'eager' : 'lazy'}
-                  className="h-64 w-full object-cover"
-                />
-                <figcaption className={`px-3 py-2 text-xs ${theme.quiet}`}>Image {index + 1}</figcaption>
-              </figure>
-            ))}
-          </motion.div>
-        )}
-
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-          className={`rounded-2xl border p-5 backdrop-blur-xl sm:p-8 ${theme.card}`}
-        >
-          <BlogMarkdown content={post.contentMarkdown} />
-        </motion.div>
-
-        {/* Reactions repeated after the article, where readers finish */}
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
-          <ReactionBar
-            reactions={post.reactions}
-            onToggle={toggleReaction}
-            onShowUsers={setModalKind}
-          />
-          <Link
-            to="/blog"
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${theme.ghost}`}
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            All articles
-          </Link>
-        </div>
-
-        <div className="mt-10">
-          <CommentThread postId={post.id} comments={post.comments} onRefresh={load} />
-        </div>
-      </article>
+          <div className="mt-10">
+            <CommentThread postId={post.id} comments={post.comments} onRefresh={load} />
+          </div>
+        </article>
+        <aside className="blog-article-meta" aria-label="Article information">
+          <div className="blog-meta-inner">
+            <section>
+              <h2 className="blog-eyebrow">Author</h2>
+              <div className="blog-author">
+                {post.author.avatarUrl ? <img src={post.author.avatarUrl} alt="" /> : (
+                  <span className="blog-author-initial">{post.author.name.slice(0, 1).toUpperCase()}</span>
+                )}
+                <span>{post.author.name}</span>
+              </div>
+            </section>
+            {post.tags.length > 0 && (
+              <section>
+                <h2 className="blog-eyebrow">Topics</h2>
+                <div className="blog-topic-links">
+                  {post.tags.map((tag) => <Link key={tag} to={`/blog?tag=${encodeURIComponent(tag)}`}>{tag}</Link>)}
+                </div>
+              </section>
+            )}
+            {(post.devToUrl || post.socialMetrics.some((metric) => metric.externalUrl)) && (
+              <section>
+                <h2 className="blog-eyebrow">Elsewhere</h2>
+                <div className="blog-topic-links">
+                  {post.socialMetrics.filter((metric) => metric.externalUrl).map((metric) => (
+                    <a key={metric.platform} href={metric.externalUrl!} target="_blank" rel="noopener noreferrer">
+                      {metric.platform} <ArrowUpRight size={13} aria-hidden="true" />
+                    </a>
+                  ))}
+                  {post.devToUrl && !post.socialMetrics.some((metric) => metric.platform === 'DevTo' && metric.externalUrl) && (
+                    <a href={post.devToUrl} target="_blank" rel="noopener noreferrer">DEV <ArrowUpRight size={13} aria-hidden="true" /></a>
+                  )}
+                </div>
+              </section>
+            )}
+            <section>
+              <h2 className="blog-eyebrow">Share</h2>
+              <BlogShare />
+            </section>
+          </div>
+        </aside>
+      </div>
 
       {modalKind && (
         <ReactionUsersModal
