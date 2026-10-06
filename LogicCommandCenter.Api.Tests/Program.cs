@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 
 await AssistantChatServiceVerification.RunAsync();
 BlogPostHelpersVerification.Run();
+await BlogSocialRepurposeVerification.RunAsync();
 
 internal static class BlogPostHelpersVerification
 {
