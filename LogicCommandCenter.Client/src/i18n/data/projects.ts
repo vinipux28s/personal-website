@@ -66,7 +66,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
         'AI-assisted analysis, structured suggestions, streaming fixes и runtime healing',
         'VS Code server и extension-host bridge за по-богати инструменти',
       ],
-      metrics: '204k+ LOC - 2 289 commits - документиран HMR path 50-200 ms',
+      metrics: '3,2M LOC - 9 051 commits - документиран HMR path 50-200 ms',
       media: [
         { caption: 'IDE shell и workspace изглед' },
         { caption: 'Editor и collaboration surface' },
@@ -252,7 +252,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
         'KI-gestützte Analyse, strukturierte Vorschläge, Streaming-Fixes und Runtime Healing',
         'VS-Code-Server- und Extension-Host-Bridge für reichere Tooling',
       ],
-      metrics: '204k+ LOC - 2.289 Commits - dokumentierter HMR-Pfad 50-200 ms',
+      metrics: '3,2M LOC - 9.051 Commits - dokumentierter HMR-Pfad 50-200 ms',
       media: [
         { caption: 'IDE-Shell und Workspace-Ansicht' },
         { caption: 'Editor- und Kollaborations-Oberfläche' },
@@ -438,7 +438,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
         'AI-assisted analysis, structured suggestions, streaming fixes і runtime healing',
         'VS Code server і extension-host bridge для розширеного tooling',
       ],
-      metrics: '204k+ LOC - 2 289 commits - задокументований HMR path 50-200 ms',
+      metrics: '3,2M LOC - 9 051 commits - задокументований HMR path 50-200 ms',
       media: [
         { caption: 'IDE shell і workspace view' },
         { caption: 'Editor і collaboration surface' },
@@ -624,7 +624,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
         'AI-assisted analysis, structured suggestions, streaming fixes и runtime healing',
         'VS Code server и extension-host bridge для расширенного tooling',
       ],
-      metrics: '204k+ LOC - 2 289 commits - задокументированный HMR path 50-200 ms',
+      metrics: '3,2M LOC - 9 051 commits - задокументированный HMR path 50-200 ms',
       media: [
         { caption: 'IDE shell и workspace view' },
         { caption: 'Editor и collaboration surface' },
