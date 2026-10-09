@@ -1,3 +1,4 @@
+import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { blogApi } from '../../../api/blog';
@@ -18,6 +19,7 @@ export function ReactionUsersModal({
   kind: BlogReactionKind;
 }) {
   const theme = useBlogTheme();
+  const { t } = useBlogCopy();
   const [users, setUsers] = useState<BlogReactionUser[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -50,15 +52,15 @@ export function ReactionUsersModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
-          <h3 className={`text-sm font-semibold ${theme.heading}`}>{kind} reactions</h3>
+          <h3 className={`text-sm font-semibold ${theme.heading}`}>{t('{reaction} reactions', { reaction: t(kind) })}</h3>
           <button type="button" onClick={onClose} className={`rounded-lg p-1 ${theme.ghost}`}>
             <X className="h-4 w-4" />
           </button>
         </div>
         {loading ? (
-          <p className={`text-sm ${theme.muted}`}>Loading…</p>
+          <p className={`text-sm ${theme.muted}`}>{t("Loading…")}</p>
         ) : users.length === 0 ? (
-          <p className={`text-sm ${theme.muted}`}>No registered users yet.</p>
+          <p className={`text-sm ${theme.muted}`}>{t("No registered users yet.")}</p>
         ) : (
           <ul className="max-h-72 space-y-2 overflow-y-auto">
             {users.map((u) => (

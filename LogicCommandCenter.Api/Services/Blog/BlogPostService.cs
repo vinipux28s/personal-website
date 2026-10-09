@@ -17,6 +17,7 @@ public interface IBlogPostService
     Task<BlogPostDetailDto> UpdateAsync(Guid id, UpdateBlogPostRequest request, CancellationToken ct);
     Task DeleteAsync(Guid id, CancellationToken ct);
     Task<BlogPostDetailDto> SetStatusAsync(Guid id, BlogPostStatus status, CancellationToken ct);
+    Task<BlogPostDetailDto> SetPinnedAsync(Guid id, bool isPinned, CancellationToken ct);
 }
 
 public sealed class BlogPostService : IBlogPostService
@@ -68,7 +69,8 @@ public sealed class BlogPostService : IBlogPostService
         }
 
         var posts = await query
-            .OrderByDescending(p => p.PublishedAt ?? p.CreatedAt)
+            .OrderByDescending(p => p.IsPinned)
+            .ThenByDescending(p => p.PublishedAt ?? p.CreatedAt)
             .ToListAsync(ct);
 
         return posts.Select(MapListItem).ToList();
@@ -194,6 +196,16 @@ public sealed class BlogPostService : IBlogPostService
         return (await GetByIdAsync(id, null, ct))!;
     }
 
+    public async Task<BlogPostDetailDto> SetPinnedAsync(Guid id, bool isPinned, CancellationToken ct)
+    {
+        var post = await _db.BlogPosts.FirstOrDefaultAsync(p => p.Id == id, ct)
+            ?? throw new KeyNotFoundException($"Post {id} not found.");
+        post.IsPinned = isPinned;
+        post.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+        return (await GetByIdAsync(id, null, ct))!;
+    }
+
     private IQueryable<BlogPost> LoadDetailQuery() =>
         _db.BlogPosts
             .AsNoTracking()
@@ -277,7 +289,8 @@ public sealed class BlogPostService : IBlogPostService
             post.PublishedAt,
             post.Comments.Count(c => !c.IsDeleted && c.ParentId == null),
             post.Reactions.Count,
-            post.SocialMetrics.Select(MapMetric).ToList());
+            post.SocialMetrics.Select(MapMetric).ToList(),
+            post.IsPinned);
 
     private static BlogPostDetailDto MapDetail(BlogPost post, Guid? viewerId)
     {
@@ -306,7 +319,8 @@ public sealed class BlogPostService : IBlogPostService
             post.DevToUrl,
             SummarizeReactions(post.Reactions, viewerId),
             post.SocialMetrics.Select(MapMetric).ToList(),
-            topComments);
+            topComments,
+            post.IsPinned);
     }
 
     internal static BlogCommentDto MapComment(BlogComment comment, Guid? viewerId) =>

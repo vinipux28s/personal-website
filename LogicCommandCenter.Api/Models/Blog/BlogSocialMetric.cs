@@ -26,11 +26,11 @@ public class BlogSocialMetric
     [MaxLength(100)]
     public string? BufferUpdateId { get; set; }
 
-    public int ReactionCount { get; set; }
+    public int? ReactionCount { get; set; }
 
-    public int CommentCount { get; set; }
+    public int? CommentCount { get; set; }
 
-    public int RepostCount { get; set; }
+    public int? RepostCount { get; set; }
 
     public DateTime? LastSyncedAt { get; set; }
 }

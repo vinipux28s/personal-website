@@ -24,9 +24,9 @@ export interface BlogReactionUser {
 export interface BlogSocialMetric {
   platform: SocialPlatform;
   externalUrl?: string | null;
-  reactionCount: number;
-  commentCount: number;
-  repostCount: number;
+  reactionCount: number | null;
+  commentCount: number | null;
+  repostCount: number | null;
   lastSyncedAt?: string | null;
 }
 
@@ -49,6 +49,7 @@ export interface BlogPostListItem {
   excerpt: string;
   imageUrls: string[];
   status: BlogPostStatus;
+  isPinned: boolean;
   tags: string[];
   readingTimeMinutes: number;
   publishedAt?: string | null;

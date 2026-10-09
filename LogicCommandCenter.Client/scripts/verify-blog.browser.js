@@ -37,6 +37,7 @@ async (page) => {
   await page.route(routePattern, handler);
   await page.addInitScript(() => {
     localStorage.setItem('lcc-theme-mode', 'dark');
+    localStorage.setItem('lcc-locale', 'en');
     localStorage.removeItem('auth_token');
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
       writeText: async (text) => { window.__copiedArticleLink = text; },
@@ -93,7 +94,7 @@ async (page) => {
     await page.getByRole('heading', { level: 1, name: plainPost.title }).waitFor();
     assert(await page.locator('.blog-toc').count() === 0, 'Short posts should not show an empty contents panel.');
     await page.goto('http://localhost:5173/blog');
-    await page.getByRole('heading', { level: 2, name: post.title }).waitFor();
+    await page.locator('.blog-post-list').getByRole('heading', { level: 2, name: post.title }).waitFor();
     assert(await page.locator('.blog-post-entry').count() === 2, 'Index should render the article list.');
     await page.getByRole('textbox', { name: 'Search articles' }).fill('without sections');
     await page.waitForFunction(() => document.querySelectorAll('.blog-post-entry').length === 1);

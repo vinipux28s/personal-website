@@ -30,6 +30,8 @@ public class BlogPost
 
     public BlogPostStatus Status { get; set; } = BlogPostStatus.Draft;
 
+    public bool IsPinned { get; set; }
+
     /// <summary>Tech/topic tags stored as a JSON array in PostgreSQL.</summary>
     public List<string> Tags { get; set; } = [];
 

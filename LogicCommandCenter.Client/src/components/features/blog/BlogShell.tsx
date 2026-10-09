@@ -1,40 +1,16 @@
-import { Link } from 'react-router-dom';
-import { ArrowLeft, LogIn, LogOut, PenSquare } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Eye, LogIn, LogOut, PenSquare } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
-import {
-  applyResolvedThemeToDocument,
-  readSystemThemeMode,
-  readThemePreference,
-  resolveThemeMode,
-  type ResolvedThemeMode,
-} from '../../../lib/theme-preference';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useBlogAuth, useBlogView } from './BlogViewContext';
+import { useThemeMode } from '../../../hooks/useThemeMode';
+import { useBlogCopy } from '../../../i18n/blog-copy';
+import type { ReactNode } from 'react';
 import './blog-layout.css';
 
 const sectionContainerClass = 'mx-auto w-full max-w-[1080px] px-5 sm:px-8 lg:px-9';
 
 export function useBlogTheme() {
-  const [themeMode, setThemeMode] = useState<ResolvedThemeMode>(() =>
-    resolveThemeMode(readThemePreference(), readSystemThemeMode()),
-  );
-
-  useEffect(() => {
-    const preference = readThemePreference();
-    const resolved = resolveThemeMode(preference, readSystemThemeMode());
-    setThemeMode(resolved);
-    applyResolvedThemeToDocument(resolved, preference);
-
-    const onTheme = (event: Event) => {
-      const detail = (event as CustomEvent<{ themeMode: ResolvedThemeMode }>).detail;
-      if (detail?.themeMode) {
-        setThemeMode(detail.themeMode);
-      }
-    };
-    window.addEventListener('lcc:theme-change', onTheme);
-    return () => window.removeEventListener('lcc:theme-change', onTheme);
-  }, []);
-
-  const isLight = themeMode === 'light';
+  const { themeMode, isLightTheme: isLight } = useThemeMode();
   return {
     themeMode,
     isLight,
@@ -59,14 +35,21 @@ export function BlogShell({
   title,
   actions,
   wide = false,
+  className = '',
 }: {
   children: ReactNode;
   title?: string;
   actions?: ReactNode;
   wide?: boolean;
+  className?: string;
 }) {
   const theme = useBlogTheme();
-  const { user, openAuthModal, logout } = useAuth();
+  const { user, openAuthModal, logout } = useBlogAuth();
+  const { user: admin } = useAuth();
+  const { visitorView, setVisitorView } = useBlogView();
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { t } = useBlogCopy();
 
   return (
     <div
@@ -86,14 +69,28 @@ export function BlogShell({
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Portfolio
+              {t('Portfolio')}
             </Link>
-            <Link to="/blog" aria-label="Blog home" title={title} className={`blog-wordmark ${theme.heading}`}>
+            <Link to="/blog" aria-label={t('Blog home')} title={title} className={`blog-wordmark ${theme.heading}`}>
               <span>OV<span className="text-[#0070f3]">.</span></span>
-              <span className={`blog-wordmark-label ${theme.quiet}`}>Writing</span>
+              <span className={`blog-wordmark-label ${theme.quiet}`}>{t('Writing')}</span>
             </Link>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {admin?.isAdmin && (
+              <button
+                type="button"
+                aria-pressed={visitorView}
+                onClick={() => {
+                  setVisitorView(!visitorView);
+                  if (pathname.startsWith('/blog/admin')) navigate('/blog');
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
+              >
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                {t(visitorView ? 'Return to admin view' : 'View as visitor')}
+              </button>
+            )}
             {actions}
             {user?.isAdmin && (
               <Link
@@ -101,7 +98,7 @@ export function BlogShell({
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#0070f3] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0060d3]"
               >
                 <PenSquare className="h-3.5 w-3.5" />
-                Editor
+                {t('Editor')}
               </Link>
             )}
             {!user ? (
@@ -111,7 +108,7 @@ export function BlogShell({
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
               >
                 <LogIn className="h-3.5 w-3.5" />
-                Sign in
+                {t('Sign in')}
               </button>
             ) : (
               <button
@@ -120,13 +117,13 @@ export function BlogShell({
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
               >
                 <LogOut className="h-3.5 w-3.5" />
-                Sign out
+                {t('Sign out')}
               </button>
             )}
           </div>
         </div>
       </header>
-      <main className={wide ? 'blog-wide-container' : `${sectionContainerClass} py-8 sm:py-14`}>{children}</main>
+      <main className={`${wide ? 'blog-wide-container' : `${sectionContainerClass} py-8 sm:py-14`} ${className}`}>{children}</main>
     </div>
   );
 }

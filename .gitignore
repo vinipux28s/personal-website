@@ -49,3 +49,4 @@ x86/
 project.lock.json
 project.fragment.lock.json
 artifacts/
+LogicCommandCenter.Api/wwwroot/blog-images/

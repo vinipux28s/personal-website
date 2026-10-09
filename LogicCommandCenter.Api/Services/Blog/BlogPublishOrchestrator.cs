@@ -9,7 +9,7 @@ public interface IBlogPublishOrchestrator
 {
     Task<PublishBlogPostResultDto> PublishAsync(Guid postId, PublishBlogPostRequest request, string publicSiteBaseUrl, CancellationToken ct);
     Task<SocialRepurposeResultDto> RepurposeAsync(Guid postId, RepurposeSocialCopyRequest request, CancellationToken ct);
-    Task SyncMetricsForPublishedPostsAsync(CancellationToken ct);
+    Task SyncMetricsForPublishedPostsAsync(CancellationToken ct, Guid? postId = null);
 }
 
 /// <summary>
@@ -55,7 +55,10 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
             ? post.ContentMarkdown
             : request.SourceMarkdown!;
 
-        var result = await _repurpose.RepurposeAsync(post.Title, source, post.ImageUrls.FirstOrDefault(), ct);
+        var xCopyLimit = 180;
+        if (!string.IsNullOrWhiteSpace(_options.PublicSiteBaseUrl))
+            xCopyLimit = Math.Min(xCopyLimit, 280 - BlogPublishingUrls.ArticleUrl(_options.PublicSiteBaseUrl, post.Slug).Length - 2);
+        var result = await _repurpose.RepurposeAsync(post.Title, source, post.ImageUrls.FirstOrDefault(), ct, xCopyLimit);
 
         post.LinkedInCopy = result.LinkedInCopy;
         post.XCopy = result.XCopy;
@@ -82,6 +85,10 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
             .FirstOrDefaultAsync(p => p.Id == postId, ct)
             ?? throw new KeyNotFoundException($"Post {postId} not found.");
 
+        var articleUrl = BlogPublishingUrls.ArticleUrl(
+            string.IsNullOrWhiteSpace(_options.PublicSiteBaseUrl) ? publicSiteBaseUrl : _options.PublicSiteBaseUrl,
+            post.Slug);
+
         if (!string.IsNullOrWhiteSpace(request.LinkedInCopyOverride))
         {
             post.LinkedInCopy = request.LinkedInCopyOverride;
@@ -99,25 +106,23 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
 
         _logger.LogInformation("Published blog post {PostId} slug={Slug}", post.Id, post.Slug);
 
-        var articleUrl = $"{publicSiteBaseUrl.TrimEnd('/')}/blog/{post.Slug}";
         var bufferOk = false;
         var devToOk = false;
-        var messages = new List<string>();
+        var messages = new List<string> { "Article published." };
 
         if (request.DispatchToBuffer)
         {
-            var li = post.LinkedInCopy ?? $"{post.Title}\n\n{post.Excerpt}";
-            var x = post.XCopy ?? post.Title;
-            var media = BuildBufferMediaUrls(post);
-            if (post.ImageUrls.Count > 0 && media.Count == 0)
-            {
-                messages.Add("Buffer media skipped (image URLs must be public HTTPS).");
-            }
-
+            var li = string.IsNullOrWhiteSpace(post.LinkedInCopy) ? $"{post.Title}\n\n{post.Excerpt}" : post.LinkedInCopy;
+            var x = string.IsNullOrWhiteSpace(post.XCopy) ? post.Title : post.XCopy;
             try
             {
-                var dispatch = await _buffer.DispatchAsync(li, x, media, articleUrl, ct);
-                bufferOk = dispatch.Attempted && dispatch.Results.Any(r => r.Success);
+                var media = BlogPublishingUrls.MediaUrls(post.ImageUrls, _options.MediaPublicBaseUrl);
+                var existingPostIds = post.SocialMetrics
+                    .Where(metric => !string.IsNullOrWhiteSpace(metric.BufferUpdateId))
+                    .ToDictionary(metric => metric.Platform, metric => metric.BufferUpdateId!);
+                if (request.CreateNewSocialPosts) existingPostIds.Clear();
+                var dispatch = await _buffer.DispatchAsync(li, x, media, articleUrl, request.BufferPublishNow, existingPostIds, ct);
+                bufferOk = dispatch.Attempted && dispatch.Results.Count > 0 && dispatch.Results.All(r => r.Success);
 
                 foreach (var platformResult in dispatch.Results)
                 {
@@ -125,6 +130,12 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
                     if (!platformResult.Success)
                     {
                         messages.Add($"{platformResult.Platform}: {platformResult.Error}");
+                    }
+                    else
+                    {
+                        messages.Add(request.BufferPublishNow
+                            ? $"{platformResult.Platform}: submitted for immediate publishing."
+                            : $"{platformResult.Platform}: added to the next queue slot.");
                     }
                 }
 
@@ -173,15 +184,16 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
             detail,
             bufferOk,
             devToOk,
-            messages.Count == 0 ? "Published." : string.Join(" | ", messages));
+            string.Join(" ", messages));
     }
 
-    public async Task SyncMetricsForPublishedPostsAsync(CancellationToken ct)
+    public async Task SyncMetricsForPublishedPostsAsync(CancellationToken ct, Guid? postId = null)
     {
         var metrics = await _db.BlogSocialMetrics
             .Include(m => m.Post)
             .Where(m => m.Post != null && m.Post.Status == BlogPostStatus.Published)
             .Where(m => m.BufferUpdateId != null)
+            .Where(m => !postId.HasValue || m.PostId == postId.Value)
             .ToListAsync(ct);
 
         _logger.LogInformation("Social metric poll starting count={Count}", metrics.Count);
@@ -205,7 +217,9 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
                     metric.ExternalUrl = stats.ServiceUrl;
                 }
 
-                metric.LastSyncedAt = DateTime.UtcNow;
+                metric.LastSyncedAt = stats.Likes.HasValue || stats.Comments.HasValue || stats.Shares.HasValue
+                    ? stats.MetricsUpdatedAt ?? DateTime.UtcNow
+                    : null;
 
                 _logger.LogInformation(
                     "Synced social metrics post={PostId} platform={Platform} likes={Likes} comments={Comments} shares={Shares}",
@@ -258,6 +272,14 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
             post.SocialMetrics.Add(metric);
         }
 
+        if (!string.IsNullOrWhiteSpace(bufferUpdateId) && metric.BufferUpdateId != bufferUpdateId)
+        {
+            metric.ExternalUrl = null;
+            metric.LastSyncedAt = null;
+            metric.ReactionCount = null;
+            metric.CommentCount = null;
+            metric.RepostCount = null;
+        }
         if (!string.IsNullOrWhiteSpace(externalUrl))
         {
             metric.ExternalUrl = externalUrl;
@@ -268,16 +290,6 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
             metric.BufferUpdateId = bufferUpdateId;
         }
 
-        metric.LastSyncedAt ??= DateTime.UtcNow;
     }
 
-    private static IReadOnlyList<string> BuildBufferMediaUrls(BlogPost post) =>
-        post.ImageUrls
-            .Where(IsPublicHttpsUrl)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-    private static bool IsPublicHttpsUrl(string? url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
-        uri.Scheme == Uri.UriSchemeHttps;
 }

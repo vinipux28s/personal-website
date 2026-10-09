@@ -299,3 +299,17 @@ The compose build defaults `VITE_ASSISTANT_STREAM_MODE` to `api`, so the deploye
 - If retrieval has no useful context, the assistant returns: `I'm sorry, I only discuss Oleksandr's professional work. Let's talk about his tech stack!`
 - The endpoint has a dedicated fixed-window rate limit of 10 requests per minute per IP.
 - The request timeout defaults to 30 seconds and streams a `timeout` error if exceeded.
+
+## Blog publishing
+
+- Article links use `Blog__PublicSiteBaseUrl` when set, otherwise `FrontendUrl`. Localhost article links are allowed for development; deployment supplies the production domain.
+- Set `Blog__MediaPublicBaseUrl` to the public HTTPS API serving `/blog-images/`. Buffer cannot fetch files hosted only on localhost. An inaccessible image is reported by its position instead of being dropped.
+- GitLab deployment sets both URLs to the current site's domains and keeps uploads in the server's `blog-images` directory. Local Compose uses a persistent `blog_images` volume.
+- Open `/blog`, sign in as admin, and choose **Edit & publish draft**. Save keeps a draft private; **Publish now** submits the current saved copy and images. Queueing is a separate option.
+- Images on an already-sent social publication cannot be replaced through this flow. Select **Create new social publications** to explicitly share the updated article again. LinkedIn supports up to 20 images; X supports up to 4.
+- **Refresh publication links & engagement** retrieves Buffer's actual publication URLs and supported counts. The background worker also refreshes them periodically. Unavailable counts remain null; Buffer's network metrics may lag by a day.
+- Blog images open in a full-size viewer with thumbnail selection, previous/next controls, keyboard navigation, and touch swipes.
+- The blog shares the site's control dock, assistant, theme preference, and interface language. All five interface languages are available across the index, articles, and editor.
+- The landing section features the latest published article; social counters and publication links stay on article/editor pages. On desktop the editor's publishing panel sits in the right column, and on mobile it appears above the article fields.
+
+Verification: `dotnet run --project LogicCommandCenter.Api.Tests --configuration Release`, `npm run build` in the client, and the `scripts/verify-blog-images.browser.js` / `scripts/verify-blog-publishing.browser.js` files via Playwright's `browser_run_code_unsafe` filename argument against the existing port 5173 preview.

@@ -139,6 +139,9 @@ namespace LogicCommandCenter.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text[]");
 
+                    b.Property<bool>("IsPinned")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("LinkedInCopy")
                         .HasColumnType("text");
 
@@ -234,7 +237,7 @@ namespace LogicCommandCenter.Api.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<int>("CommentCount")
+                    b.Property<int?>("CommentCount")
                         .HasColumnType("integer");
 
                     b.Property<string>("ExternalUrl")
@@ -250,10 +253,10 @@ namespace LogicCommandCenter.Api.Migrations
                     b.Property<Guid>("PostId")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("ReactionCount")
+                    b.Property<int?>("ReactionCount")
                         .HasColumnType("integer");
 
-                    b.Property<int>("RepostCount")
+                    b.Property<int?>("RepostCount")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");

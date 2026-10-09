@@ -9,6 +9,7 @@ public class BlogOptions
     public DevToOptions DevTo { get; set; } = new();
     public SocialMetricsOptions SocialMetrics { get; set; } = new();
     public string MediaPublicBaseUrl { get; set; } = string.Empty;
+    public string PublicSiteBaseUrl { get; set; } = string.Empty;
 }
 
 public class BufferOptions

@@ -90,6 +90,14 @@ export const blogApi = {
     });
   },
 
+  setPinned(id: string, isPinned: boolean, token: string) {
+    return blogFetch<BlogPostDetail>(`/api/blog/posts/${id}/pin`, {
+      method: 'PUT',
+      headers: authHeaders(token),
+      body: JSON.stringify({ isPinned }),
+    });
+  },
+
   remove(id: string, token: string) {
     return blogFetch<void>(`/api/blog/posts/${id}`, {
       method: 'DELETE',
@@ -110,6 +118,8 @@ export const blogApi = {
     token: string,
     options: {
       dispatchToBuffer?: boolean;
+      bufferPublishNow?: boolean;
+      createNewSocialPosts?: boolean;
       dispatchToDevTo?: boolean;
       linkedInCopyOverride?: string;
       xCopyOverride?: string;
@@ -120,6 +130,8 @@ export const blogApi = {
       headers: authHeaders(token),
       body: JSON.stringify({
         dispatchToBuffer: options.dispatchToBuffer ?? true,
+        bufferPublishNow: options.bufferPublishNow ?? true,
+        createNewSocialPosts: options.createNewSocialPosts ?? false,
         dispatchToDevTo: options.dispatchToDevTo ?? false,
         linkedInCopyOverride: options.linkedInCopyOverride,
         xCopyOverride: options.xCopyOverride,
@@ -131,6 +143,12 @@ export const blogApi = {
     return blogFetch<BlogPostDetail>(`/api/blog/posts/${id}/unpublish`, {
       method: 'POST',
       headers: authHeaders(token),
+    });
+  },
+
+  refreshSocialMetrics(id: string, token: string) {
+    return blogFetch<BlogPostDetail>(`/api/blog/posts/${id}/social-metrics/refresh`, {
+      method: 'POST', headers: authHeaders(token),
     });
   },
 

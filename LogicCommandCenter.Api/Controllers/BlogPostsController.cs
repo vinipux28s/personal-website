@@ -111,6 +111,16 @@ public class BlogPostsController : ControllerBase
         return Ok(post);
     }
 
+    /// <summary>Pin or unpin a post in the blog list (admin).</summary>
+    [HttpPut("{id:guid}/pin")]
+    [Authorize]
+    [AdminOnly]
+    [ProducesResponseType(typeof(BlogPostDetailDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<BlogPostDetailDto>> SetPin(Guid id, [FromBody] SetBlogPostPinRequest request, CancellationToken ct)
+    {
+        return Ok(await _posts.SetPinnedAsync(id, request.IsPinned, ct));
+    }
+
     /// <summary>Upload post images and return direct URLs for ordered image assets.</summary>
     [HttpPost("media")]
     [Authorize]
@@ -200,12 +210,23 @@ public class BlogPostsController : ControllerBase
         [FromBody] PublishBlogPostRequest? request,
         CancellationToken ct)
     {
-        var siteUrl = _configuration["FrontendUrl"] ?? "http://localhost:5173";
+        var siteUrl = _configuration["FrontendUrl"] ?? string.Empty;
         var result = await _publish.PublishAsync(id, request ?? new PublishBlogPostRequest(), siteUrl, ct);
         _logger.LogInformation(
             "Publish endpoint completed post={PostId} buffer={Buffer} devto={DevTo}",
             id, result.BufferDispatched, result.DevToDispatched);
         return Ok(result);
+    }
+
+    /// <summary>Refresh publication links and engagement from Buffer (admin).</summary>
+    [HttpPost("{id:guid}/social-metrics/refresh")]
+    [Authorize]
+    [AdminOnly]
+    public async Task<ActionResult<BlogPostDetailDto>> RefreshSocialMetrics(Guid id, CancellationToken ct)
+    {
+        await _publish.SyncMetricsForPublishedPostsAsync(ct, id);
+        var post = await _posts.GetByIdAsync(id, TryGetUserId(), ct);
+        return post is null ? NotFound() : Ok(post);
     }
 
     /// <summary>Revert a post to draft (admin).</summary>

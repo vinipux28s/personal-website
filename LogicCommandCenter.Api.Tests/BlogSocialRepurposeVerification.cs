@@ -30,6 +30,17 @@ internal static class BlogSocialRepurposeVerification
         Assert(handler.UserPrompt.Contains("Final limitation: sync still takes two seconds.", StringComparison.Ordinal), "Long-source context must keep conclusions and limitations.");
         Assert(handler.UserPrompt.Length < 6500, "Long-source context must remain bounded.");
         Assert(handler.UserPrompt.Contains("[Middle of article omitted for length.]", StringComparison.Ordinal), "Truncated context must disclose the omitted portion.");
+        handler.LinkedInResponse = "## A clearer draft\n\n**Cache invalidation** keeps the dashboard fresh.";
+        var cleaned = await service.RepurposeAsync("Article", source, null, CancellationToken.None);
+        Assert(cleaned.LinkedInCopy == "A clearer draft\n\nCache invalidation keeps the dashboard fresh.", "Generated copy should remove Markdown headings and bold markers.");
+        Assert(cleaned.SuggestedImageUrl is null, "Repurposing must not invent or append a stock-image URL when the author supplied no image.");
+        handler.XResponse = new string('x', 100);
+        try
+        {
+            await service.RepurposeAsync("Article", source, null, CancellationToken.None, 80);
+            throw new Exception("Over-budget X copy should be rejected instead of truncated or saved.");
+        }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("80 characters", StringComparison.Ordinal)) { }
         Console.WriteLine("Blog social repurpose verification passed.");
     }
 
@@ -41,6 +52,8 @@ internal static class BlogSocialRepurposeVerification
     private sealed class RecordingHandler(string linkedInCopy) : HttpMessageHandler
     {
         public string UserPrompt { get; private set; } = "";
+        public string LinkedInResponse { get; set; } = linkedInCopy;
+        public string XResponse { get; set; } = "The sync worker now clears cached snapshots after a successful update.";
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -49,8 +62,8 @@ internal static class BlogSocialRepurposeVerification
             UserPrompt = payload.RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!;
             var generated = JsonSerializer.Serialize(new
             {
-                linkedInCopy,
-                xCopy = "The sync worker now clears cached snapshots after a successful update.",
+                linkedInCopy = LinkedInResponse,
+                xCopy = XResponse,
                 imageKeywords = "cache dashboard sync",
                 imageRationale = "A dashboard shows the affected workflow."
             });

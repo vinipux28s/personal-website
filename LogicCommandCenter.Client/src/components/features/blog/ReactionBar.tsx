@@ -1,3 +1,4 @@
+import { useBlogCopy } from '../../../i18n/blog-copy';
 import { Flame, Lightbulb, ThumbsUp } from 'lucide-react';
 import type { BlogReactionKind, BlogReactionSummary } from '../../../types/blog';
 import { useBlogTheme } from './BlogShell';
@@ -24,6 +25,7 @@ export function ReactionBar({
   disabled?: boolean;
 }) {
   const theme = useBlogTheme();
+  const { t } = useBlogCopy();
   const byKind = new Map(reactions.map((r) => [r.kind, r]));
 
   return (
@@ -52,8 +54,8 @@ export function ReactionBar({
                   ? 'border-[#0070f3]/50 bg-[#0070f3]/15 text-[#0070f3]'
                   : `${theme.ghost}`
               } disabled:opacity-50`}
-              title={meta.label}
-              aria-label={meta.label}
+              title={t(meta.label)}
+              aria-label={t(meta.label)}
             >
               <Icon className="h-4 w-4" />
             </button>
@@ -61,7 +63,7 @@ export function ReactionBar({
               type="button"
               onClick={() => onShowUsers(kind)}
               className={`min-w-[1.5rem] text-xs tabular-nums ${theme.quiet} hover:text-[#0070f3]`}
-              title={`See who reacted with ${meta.label}`}
+              title={t("See who reacted with {reaction}", { reaction: t(meta.label) })}
             >
               {count}
             </button>

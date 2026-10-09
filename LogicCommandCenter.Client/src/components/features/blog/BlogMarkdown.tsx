@@ -1,3 +1,4 @@
+import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -17,6 +18,7 @@ function nodeText(node: ReactNode): string {
 }
 
 function CodeBlock({ language, children }: { language?: string; children: ReactNode }) {
+  const { t } = useBlogCopy();
   const [copied, setCopied] = useState(false);
 
   const copy = async () => {
@@ -38,11 +40,11 @@ function CodeBlock({ language, children }: { language?: string; children: ReactN
         <button
           type="button"
           onClick={copy}
-          aria-label="Copy code"
+          aria-label={t("Copy code")}
           className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium text-gray-500 opacity-0 transition-all hover:bg-white/10 hover:text-white group-hover/code:opacity-100 focus-visible:opacity-100"
         >
           {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t("Copied") : t("Copy")}
         </button>
       </div>
       <pre className="overflow-x-auto p-4 text-[13px] leading-relaxed">{children}</pre>

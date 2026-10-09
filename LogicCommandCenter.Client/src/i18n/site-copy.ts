@@ -12,7 +12,7 @@ export const languageNames: Record<SiteLocale, string> = {
   ru: 'Russian',
 };
 
-type SiteCopy = {
+export type SiteCopy = {
   nav: {
     about: string;
     background: string;

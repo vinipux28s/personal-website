@@ -11,7 +11,7 @@ public interface IBufferPublishService
     bool IsConfigured { get; }
 
     /// <summary>
-    /// Creates Buffer updates for LinkedIn and/or X. Returns per-platform update ids / share urls when present.
+    /// Creates or updates Buffer posts for LinkedIn and/or X, publishing now or queueing as requested.
     /// Never throws for empty config — returns a skipped result so local publish still succeeds.
     /// </summary>
     Task<BufferDispatchResult> DispatchAsync(
@@ -19,6 +19,8 @@ public interface IBufferPublishService
         string xText,
         IReadOnlyList<string> mediaUrls,
         string? articleUrl,
+        bool publishNow,
+        IReadOnlyDictionary<SocialPlatform, string> existingPostIds,
         CancellationToken ct);
 
     Task<BufferUpdateStats?> GetUpdateStatsAsync(string updateId, CancellationToken ct);
@@ -28,7 +30,7 @@ public record BufferPlatformResult(SocialPlatform Platform, bool Success, string
 
 public record BufferDispatchResult(bool Attempted, IReadOnlyList<BufferPlatformResult> Results);
 
-public record BufferUpdateStats(int Likes, int Comments, int Shares, string? ServiceUrl);
+public record BufferUpdateStats(int? Likes, int? Comments, int? Shares, string? ServiceUrl, DateTime? MetricsUpdatedAt);
 
 public sealed class BufferPublishService : IBufferPublishService
 {
@@ -58,6 +60,8 @@ public sealed class BufferPublishService : IBufferPublishService
         string xText,
         IReadOnlyList<string> mediaUrls,
         string? articleUrl,
+        bool publishNow,
+        IReadOnlyDictionary<SocialPlatform, string> existingPostIds,
         CancellationToken ct)
     {
         if (!IsConfigured)
@@ -75,6 +79,8 @@ public sealed class BufferPublishService : IBufferPublishService
                 _options.Buffer.LinkedInChannelId,
                 AppendUrl(linkedInText, articleUrl),
                 mediaUrls,
+                publishNow,
+                existingPostIds.GetValueOrDefault(SocialPlatform.LinkedIn),
                 ct));
         }
 
@@ -85,6 +91,8 @@ public sealed class BufferPublishService : IBufferPublishService
                 _options.Buffer.XChannelId,
                 AppendUrl(xText, articleUrl),
                 mediaUrls,
+                publishNow,
+                existingPostIds.GetValueOrDefault(SocialPlatform.X),
                 ct));
         }
 
@@ -104,8 +112,10 @@ public sealed class BufferPublishService : IBufferPublishService
         }
 
         const string query = """
-            query GetPostMetrics($id: ID!) {
+            query GetPostMetrics($id: PostId!) {
               post(input: { id: $id }) {
+                externalLink
+                metricsUpdatedAt
                 metrics {
                   type
                   name
@@ -135,40 +145,43 @@ public sealed class BufferPublishService : IBufferPublishService
         }
 
         if (!doc.RootElement.TryGetProperty("data", out var data) ||
-            !data.TryGetProperty("post", out var post) ||
-            !post.TryGetProperty("metrics", out var metrics) ||
-            metrics.ValueKind != JsonValueKind.Array)
+            !data.TryGetProperty("post", out var post) || post.ValueKind != JsonValueKind.Object)
         {
             return null;
         }
 
-        static int ReadMetric(JsonElement metrics, params string[] names)
+        post.TryGetProperty("metrics", out var metrics);
+        static int? ReadMetric(JsonElement metrics, params string[] names)
         {
-            var total = 0;
-            foreach (var metric in metrics.EnumerateArray())
+            if (metrics.ValueKind != JsonValueKind.Array) return null;
+            // Prefer Buffer's normalized type; aliases must not double-count the same reactions.
+            foreach (var expected in names)
             {
+              foreach (var metric in metrics.EnumerateArray())
+              {
                 var name = metric.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : null;
                 var type = metric.TryGetProperty("type", out var typeProp) ? typeProp.GetString() : null;
-                if (!names.Contains(name, StringComparer.OrdinalIgnoreCase) &&
-                    !names.Contains(type, StringComparer.OrdinalIgnoreCase))
+                if (!string.Equals(expected, type, StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(expected, name, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
 
-                if (metric.TryGetProperty("value", out var value) && value.TryGetInt32(out var n))
+                if (metric.TryGetProperty("value", out var value) && value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var n) && double.IsFinite(n))
                 {
-                    total += n;
+                    return (int)Math.Clamp(Math.Round(n), 0, int.MaxValue);
                 }
+              }
             }
-
-            return total;
+            return null;
         }
 
         return new BufferUpdateStats(
-            Likes: ReadMetric(metrics, "likes", "favorites", "reactions"),
+            Likes: ReadMetric(metrics, "reactions", "likes", "favorites"),
             Comments: ReadMetric(metrics, "comments", "replies"),
-            Shares: ReadMetric(metrics, "retweets", "shares", "reposts"),
-            ServiceUrl: null);
+            Shares: ReadMetric(metrics, "reposts", "shares", "retweets"),
+            ServiceUrl: post.TryGetProperty("externalLink", out var link) ? link.GetString() : null,
+            MetricsUpdatedAt: post.TryGetProperty("metricsUpdatedAt", out var updated) && updated.ValueKind == JsonValueKind.String && updated.TryGetDateTimeOffset(out var timestamp) ? timestamp.UtcDateTime : null);
     }
 
     private async Task<BufferPlatformResult> CreateUpdateAsync(
@@ -176,16 +189,23 @@ public sealed class BufferPublishService : IBufferPublishService
         string channelId,
         string text,
         IReadOnlyList<string> mediaUrls,
+        bool publishNow,
+        string? existingPostId,
         CancellationToken ct)
     {
         try
         {
-            const string mutation = """
-                mutation CreatePost($input: CreatePostInput!) {
-                  createPost(input: $input) {
+            var imageLimit = platform == SocialPlatform.X ? 4 : 20;
+            if (mediaUrls.Count > imageLimit)
+                return new BufferPlatformResult(platform, false, null, null, $"{platform} supports up to {imageLimit} images per post. Select fewer images before sharing.");
+            var editing = !string.IsNullOrWhiteSpace(existingPostId);
+            var mutation = $$"""
+                mutation PublishPost($input: {{(editing ? "EditPostInput" : "CreatePostInput")}}!) {
+                  result: {{(editing ? "editPost" : "createPost")}}(input: $input) {
                     ... on PostActionSuccess {
                       post {
                         id
+                        externalLink
                       }
                     }
                     ... on MutationError {
@@ -198,10 +218,13 @@ public sealed class BufferPublishService : IBufferPublishService
             var input = new Dictionary<string, object>
             {
                 ["text"] = text,
-                ["channelId"] = channelId,
                 ["schedulingType"] = "automatic",
-                ["mode"] = "addToQueue"
+                ["mode"] = publishNow ? "shareNow" : "addToQueue",
+                ["saveToDraft"] = false
             };
+
+            if (editing) input["id"] = existingPostId!;
+            else input["channelId"] = channelId;
 
             var assets = mediaUrls
                 .Where(url => !string.IsNullOrWhiteSpace(url))
@@ -214,10 +237,7 @@ public sealed class BufferPublishService : IBufferPublishService
                 })
                 .ToArray();
 
-            if (assets.Length > 0)
-            {
-                input["assets"] = assets;
-            }
+            input["assets"] = assets;
 
             using var response = await SendGraphQlAsync(mutation, new { input }, ct);
             var body = await response.Content.ReadAsStringAsync(ct);
@@ -237,7 +257,7 @@ public sealed class BufferPublishService : IBufferPublishService
                 return new BufferPlatformResult(platform, false, null, null, body);
             }
 
-            var createPost = doc.RootElement.GetProperty("data").GetProperty("createPost");
+            var createPost = doc.RootElement.GetProperty("data").GetProperty("result");
             if (createPost.TryGetProperty("message", out var message))
             {
                 return new BufferPlatformResult(platform, false, null, null, message.GetString());
@@ -249,7 +269,8 @@ public sealed class BufferPublishService : IBufferPublishService
                 "Buffer update created platform={Platform} updateId={UpdateId}",
                 platform, updateId);
 
-            return new BufferPlatformResult(platform, true, updateId, null, null);
+            var shareUrl = createPost.GetProperty("post").TryGetProperty("externalLink", out var link) ? link.GetString() : null;
+            return new BufferPlatformResult(platform, true, updateId, shareUrl, null);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { Navigation } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
+import { AttributionControl, MapContainer, TileLayer, Marker, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useSiteLocale } from '../../../i18n/locale-context';
@@ -20,6 +20,8 @@ const LOCATION = {
   lat: 42.4621219,
   lng: 27.4100024,
 };
+
+const cartoBasemapKey = import.meta.env.VITE_CARTO_BASEMAP_KEY?.trim() ?? '';
 
 // Custom marker icon
 const customIcon = L.divIcon({
@@ -147,8 +149,14 @@ export function InteractiveMap() {
           background: rgba(0, 112, 243, ${isLightTheme ? '0.12' : '0.8'}) !important;
           color: ${isLightTheme ? '#0070f3' : '#fff'} !important;
         }
-        .leaflet-control-attribution {
-          display: none !important;
+        .leaflet-container .leaflet-control-attribution {
+          background: ${isLightTheme ? 'rgba(255, 255, 255, 0.85)' : 'rgba(13, 17, 23, 0.85)'};
+          color: ${isLightTheme ? '#475569' : '#cbd5e1'};
+          font-size: 9px;
+          border-radius: 4px;
+        }
+        .leaflet-container .leaflet-control-attribution a {
+          color: ${isLightTheme ? '#0064da' : '#66b3ff'};
         }
         .leaflet-tile {
           filter: ${isLightTheme ? 'none' : 'brightness(0.6) contrast(1.2) saturate(0.3) hue-rotate(180deg) invert(1)'};
@@ -161,15 +169,18 @@ export function InteractiveMap() {
         zoom={4}
         className="w-full h-full"
         zoomControl={true}
+        attributionControl={false}
         scrollWheelZoom={true}
         dragging={true}
         doubleClickZoom={true}
         whenReady={() => setIsMapReady(true)}
       >
         <TileLayer
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+          url={`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoBasemapKey)}`}
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, &copy; <a href="https://carto.com/attribution/">CARTO</a>'
+          maxZoom={20}
         />
+        <AttributionControl position="topright" prefix={false} />
         <Marker position={[LOCATION.lat, LOCATION.lng]} icon={customIcon} />
         <MapAnimator />
       </MapContainer>

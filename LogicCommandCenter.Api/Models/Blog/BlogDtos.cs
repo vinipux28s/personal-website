@@ -14,9 +14,9 @@ public record BlogReactionSummaryDto(
 public record BlogSocialMetricDto(
     SocialPlatform Platform,
     string? ExternalUrl,
-    int ReactionCount,
-    int CommentCount,
-    int RepostCount,
+    int? ReactionCount,
+    int? CommentCount,
+    int? RepostCount,
     DateTime? LastSyncedAt);
 
 public record BlogCommentDto(
@@ -42,7 +42,8 @@ public record BlogPostListItemDto(
     DateTime? PublishedAt,
     int CommentCount,
     int ReactionCount,
-    IReadOnlyList<BlogSocialMetricDto> SocialMetrics);
+    IReadOnlyList<BlogSocialMetricDto> SocialMetrics,
+    bool IsPinned = false);
 
 public record BlogPostDetailDto(
     Guid Id,
@@ -63,7 +64,10 @@ public record BlogPostDetailDto(
     string? DevToUrl,
     IReadOnlyList<BlogReactionSummaryDto> Reactions,
     IReadOnlyList<BlogSocialMetricDto> SocialMetrics,
-    IReadOnlyList<BlogCommentDto> Comments);
+    IReadOnlyList<BlogCommentDto> Comments,
+    bool IsPinned = false);
+
+public record SetBlogPostPinRequest(bool IsPinned);
 
 public class CreateBlogPostRequest
 {
@@ -132,6 +136,10 @@ public class PublishBlogPostRequest
 {
     /// <summary>When true, also dispatch LinkedIn/X via Buffer.</summary>
     public bool DispatchToBuffer { get; set; } = true;
+
+    /// <summary>Publish immediately; false uses the channel's next queue slot.</summary>
+    public bool BufferPublishNow { get; set; } = true;
+    public bool CreateNewSocialPosts { get; set; }
 
     /// <summary>When true, also cross-post to DEV.to.</summary>
     public bool DispatchToDevTo { get; set; }

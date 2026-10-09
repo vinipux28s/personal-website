@@ -1,10 +1,11 @@
+import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, Pencil } from 'lucide-react';
 import { motion, useScroll, useSpring } from 'motion/react';
 import { toast } from 'sonner';
 import { blogApi } from '../../../api/blog';
-import { useAuth } from '../../../context/AuthContext';
+import { useBlogAuth } from './BlogViewContext';
 import type { BlogPostDetail, BlogReactionKind } from '../../../types/blog';
 import { BlogMarkdown } from './BlogMarkdown';
 import { BlogShell, useBlogTheme } from './BlogShell';
@@ -14,6 +15,7 @@ import { ReactionUsersModal } from './ReactionUsersModal';
 import { SocialProofBadges } from './SocialProofBadges';
 import { BlogTableOfContents } from './BlogTableOfContents';
 import { BlogShare } from './BlogShare';
+import { BlogImageGallery } from './BlogImageGallery';
 
 function ReadingProgress() {
   const { scrollYProgress } = useScroll();
@@ -31,28 +33,37 @@ function ReadingProgress() {
 export function BlogPostPage() {
   const { slug = '' } = useParams();
   const theme = useBlogTheme();
-  const { user, token, openAuthModal } = useAuth();
+  const { t, intlLocale } = useBlogCopy();
+  const { user, token, openAuthModal } = useBlogAuth();
   const [post, setPost] = useState<BlogPostDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modalKind, setModalKind] = useState<BlogReactionKind | null>(null);
   const articleRef = useRef<HTMLDivElement>(null);
+  const loadVersion = useRef(0);
 
   const load = useCallback(() => {
     if (!slug) return;
+    const version = ++loadVersion.current;
     setLoading(true);
     blogApi
       .getBySlug(slug, token)
       .then((data) => {
+        if (version !== loadVersion.current) return;
         setPost(data);
         setError(null);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Post not found'))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (version === loadVersion.current) setError(err instanceof Error ? err.message : t("Post not found"));
+      })
+      .finally(() => {
+        if (version === loadVersion.current) setLoading(false);
+      });
   }, [slug, token]);
 
   useEffect(() => {
     load();
+    return () => { ++loadVersion.current; };
   }, [load]);
 
   const toggleReaction = async (kind: BlogReactionKind) => {
@@ -64,7 +75,7 @@ export function BlogPostPage() {
       const reactions = await blogApi.toggleReaction(token, kind, { postId: post.id });
       setPost({ ...post, reactions });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Reaction failed');
+      toast.error(err instanceof Error ? err.message : t("Reaction failed"));
     }
   };
 
@@ -84,9 +95,9 @@ export function BlogPostPage() {
     return (
       <BlogShell>
         <div className={`rounded-2xl border p-8 text-center ${theme.card}`}>
-          <p className="text-red-400">{error ?? 'Not found'}</p>
+          <p className="text-red-400">{error ?? t("Not found")}</p>
           <Link to="/blog" className="mt-3 inline-block text-sm text-[#0070f3]">
-            Back to blog
+            {t("Back to blog")}
           </Link>
         </div>
       </BlogShell>
@@ -104,7 +115,7 @@ export function BlogPostPage() {
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${theme.ghost}`}
           >
             <Pencil className="h-3.5 w-3.5" />
-            Edit
+            {t("Edit")}
           </Link>
         ) : null
       }
@@ -116,28 +127,22 @@ export function BlogPostPage() {
         <article className="blog-article">
           <header className="blog-article-header">
             <Link to="/blog" className="blog-back-link blog-eyebrow">
-              <ArrowLeft size={14} aria-hidden="true" /> All articles
+              <ArrowLeft size={14} aria-hidden="true" /> {t("All articles")}
             </Link>
             <div className="blog-article-date blog-eyebrow">
               {post.publishedAt ? (
                 <time dateTime={post.publishedAt}>
-                  {new Date(post.publishedAt).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+                  {new Date(post.publishedAt).toLocaleDateString(intlLocale, { year: 'numeric', month: 'short', day: 'numeric' })}
                 </time>
-              ) : <span>Draft</span>}
+              ) : <span>{t("Draft")}</span>}
               <span aria-hidden="true">/</span>
-              <span>{post.readingTimeMinutes} min read</span>
+              <span>{t('{minutes} min read', { minutes: post.readingTimeMinutes })}</span>
             </div>
             <h1 className="blog-article-title">{post.title}</h1>
             {post.excerpt && <p className="blog-article-deck">{post.excerpt}</p>}
             <div className="blog-mobile-meta">
               <span className="blog-author">
-                {post.author.avatarUrl ? (
-                  <img src={post.author.avatarUrl} alt="" />
-                ) : (
-                  <span className="blog-author-initial">
-                    {post.author.name.slice(0, 1).toUpperCase()}
-                  </span>
-                )}
+                <img src="/profile_pic.jpg" alt="" />
                 {post.author.name}
               </span>
               <BlogShare />
@@ -146,23 +151,10 @@ export function BlogPostPage() {
                   {post.tags.map((tag) => <Link key={tag} to={`/blog?tag=${encodeURIComponent(tag)}`}>{tag}</Link>)}
                 </div>
               )}
-            </div>
-          </header>
+          </div>
+        </header>
 
-          {post.imageUrls.length > 0 && (
-            <div className="blog-article-media">
-              {post.imageUrls.map((url, index) => (
-                <figure key={`${url}-${index}`}>
-                  <img
-                    src={url}
-                    alt=""
-                    loading={index === 0 ? 'eager' : 'lazy'}
-                    className="h-auto w-full"
-                  />
-                </figure>
-              ))}
-            </div>
-          )}
+          <BlogImageGallery images={post.imageUrls} title={post.title} />
 
           <div ref={articleRef}>
             <BlogMarkdown content={post.contentMarkdown} className="blog-article-prose" />
@@ -179,29 +171,27 @@ export function BlogPostPage() {
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${theme.ghost}`}
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              All articles
+              {t("All articles")}
             </Link>
+            <SocialProofBadges metrics={post.socialMetrics} />
           </div>
-          <div className="mt-5"><SocialProofBadges metrics={post.socialMetrics} /></div>
 
           <div className="mt-10">
             <CommentThread postId={post.id} comments={post.comments} onRefresh={load} />
           </div>
         </article>
-        <aside className="blog-article-meta" aria-label="Article information">
+        <aside className="blog-article-meta" aria-label={t("Article information")}>
           <div className="blog-meta-inner">
             <section>
-              <h2 className="blog-eyebrow">Author</h2>
+              <h2 className="blog-eyebrow">{t("Author")}</h2>
               <div className="blog-author">
-                {post.author.avatarUrl ? <img src={post.author.avatarUrl} alt="" /> : (
-                  <span className="blog-author-initial">{post.author.name.slice(0, 1).toUpperCase()}</span>
-                )}
+                <img src="/profile_pic.jpg" alt="" />
                 <span>{post.author.name}</span>
               </div>
             </section>
             {post.tags.length > 0 && (
               <section>
-                <h2 className="blog-eyebrow">Topics</h2>
+                <h2 className="blog-eyebrow">{t("Topics")}</h2>
                 <div className="blog-topic-links">
                   {post.tags.map((tag) => <Link key={tag} to={`/blog?tag=${encodeURIComponent(tag)}`}>{tag}</Link>)}
                 </div>
@@ -209,7 +199,7 @@ export function BlogPostPage() {
             )}
             {(post.devToUrl || post.socialMetrics.some((metric) => metric.externalUrl)) && (
               <section>
-                <h2 className="blog-eyebrow">Elsewhere</h2>
+                <h2 className="blog-eyebrow">{t("Elsewhere")}</h2>
                 <div className="blog-topic-links">
                   {post.socialMetrics.filter((metric) => metric.externalUrl).map((metric) => (
                     <a key={metric.platform} href={metric.externalUrl!} target="_blank" rel="noopener noreferrer">
@@ -223,7 +213,7 @@ export function BlogPostPage() {
               </section>
             )}
             <section>
-              <h2 className="blog-eyebrow">Share</h2>
+              <h2 className="blog-eyebrow">{t("Share")}</h2>
               <BlogShare />
             </section>
           </div>

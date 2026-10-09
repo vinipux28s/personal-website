@@ -90,7 +90,7 @@ export function SiteControlDock({
   };
 
   return (
-    <div className="pointer-events-none fixed bottom-4 right-4 z-40 flex items-end justify-end sm:bottom-5 sm:right-5">
+    <div data-site-controls role="toolbar" aria-label={labels.open} className="pointer-events-none fixed bottom-4 right-4 z-40 flex items-end justify-end sm:bottom-5 sm:right-5">
       <div className="pointer-events-auto flex h-11 items-center justify-end sm:h-12">
         <motion.div
           initial={false}

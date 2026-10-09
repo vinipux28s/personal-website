@@ -1,3 +1,4 @@
+import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useEffect, useState, type RefObject } from 'react';
 import { List } from 'lucide-react';
 
@@ -14,6 +15,7 @@ export function BlogTableOfContents({
   articleRef: RefObject<HTMLDivElement | null>;
   content: string;
 }) {
+  const { t } = useBlogCopy();
   const [headings, setHeadings] = useState<Heading[]>([]);
   const [activeId, setActiveId] = useState('');
 
@@ -64,8 +66,8 @@ export function BlogTableOfContents({
   return (
     <aside className="blog-toc">
       <details open className="blog-toc-inner">
-        <summary className="blog-eyebrow"><List size={15} aria-hidden="true" /> In this article</summary>
-        <nav aria-label="Table of contents">
+        <summary className="blog-eyebrow"><List size={15} aria-hidden="true" /> {t("In this article")}</summary>
+        <nav aria-label={t("Table of contents")}>
           <ol>
             {headings.map((heading) => (
               <li key={heading.id} className={heading.level === 3 ? 'blog-toc-subsection' : ''}>
