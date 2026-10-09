@@ -25,6 +25,7 @@ RUN groupadd --system --gid 1001 appgroup && \
 COPY --from=build /app/publish .
 
 # Set ownership
+RUN mkdir -p /app/wwwroot/blog-images
 RUN chown -R appuser:appgroup /app
 
 # Switch to non-root user

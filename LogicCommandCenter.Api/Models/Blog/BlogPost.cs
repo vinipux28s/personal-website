@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 
 namespace LogicCommandCenter.Api.Models.Blog;
 
@@ -26,10 +25,12 @@ public class BlogPost
     [Required]
     public string ContentMarkdown { get; set; } = string.Empty;
 
-    [MaxLength(1000)]
-    public string? CoverImageUrl { get; set; }
+    /// <summary>Ordered article/social image URLs stored separately from markdown.</summary>
+    public List<string> ImageUrls { get; set; } = [];
 
     public BlogPostStatus Status { get; set; } = BlogPostStatus.Draft;
+
+    public bool IsPinned { get; set; }
 
     /// <summary>Tech/topic tags stored as a JSON array in PostgreSQL.</summary>
     public List<string> Tags { get; set; } = [];
@@ -51,10 +52,6 @@ public class BlogPost
 
     /// <summary>Editable X/Twitter-specific copy used for Buffer dispatch.</summary>
     public string? XCopy { get; set; }
-
-    /// <summary>Optional social card / graphic URL chosen or suggested by AI.</summary>
-    [MaxLength(1000)]
-    public string? SocialImageUrl { get; set; }
 
     /// <summary>DEV.to article URL after successful cross-post (if any).</summary>
     [MaxLength(1000)]

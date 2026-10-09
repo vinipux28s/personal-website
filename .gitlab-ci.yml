@@ -166,8 +166,9 @@ package-client:
       VITE_VINI_JR_SPLINE_SCENE_URL="$(env_get VITE_VINI_JR_SPLINE_SCENE_URL)"
       VITE_ASSISTANT_STREAM_MODE="$(env_get VITE_ASSISTANT_STREAM_MODE)"
       VITE_ASSISTANT_STREAM_MODE="${VITE_ASSISTANT_STREAM_MODE:-api}"
+      VITE_CARTO_BASEMAP_KEY="$(env_get VITE_CARTO_BASEMAP_KEY)"
 
-      for key in VITE_EMAILJS_SERVICE_ID VITE_EMAILJS_TEMPLATE_ID VITE_EMAILJS_PUBLIC_KEY; do
+      for key in VITE_EMAILJS_SERVICE_ID VITE_EMAILJS_TEMPLATE_ID VITE_EMAILJS_PUBLIC_KEY VITE_CARTO_BASEMAP_KEY; do
         eval "val=\$$key"
         if [ -z "$val" ]; then
           echo "ERROR: $key missing in APP_ENV_FILE (and not set as a CI variable)"
@@ -183,6 +184,7 @@ package-client:
         --build-arg "VITE_EMAILJS_PUBLIC_KEY=$VITE_EMAILJS_PUBLIC_KEY" \
         --build-arg "VITE_VINI_JR_SPLINE_SCENE_URL=$VITE_VINI_JR_SPLINE_SCENE_URL" \
         --build-arg "VITE_ASSISTANT_STREAM_MODE=$VITE_ASSISTANT_STREAM_MODE" \
+        --build-arg "VITE_CARTO_BASEMAP_KEY=$VITE_CARTO_BASEMAP_KEY" \
         -t "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG" \
         ./LogicCommandCenter.Client
     - docker push "$CI_REGISTRY_IMAGE/client:$CI_COMMIT_REF_SLUG"
@@ -244,6 +246,8 @@ package-client:
         ASPNETCORE_ENVIRONMENT \
         ConnectionStrings__DefaultConnection \
         FrontendUrl \
+        Blog__PublicSiteBaseUrl \
+        Blog__MediaPublicBaseUrl \
         Cors__AllowedOrigins__0 \
         Cors__AllowedOrigins__1 \
         Assistant__Pinecone__Namespace \
@@ -272,6 +276,8 @@ package-client:
       ASPNETCORE_ENVIRONMENT=Production
       ConnectionStrings__DefaultConnection=Host=central-db;Database=${DB_NAME};Username=postgres;Password=${CENTRAL_DB_PASSWORD}
       FrontendUrl=https://${DOM_FRONT}
+      Blog__PublicSiteBaseUrl=https://${DOM_FRONT}
+      Blog__MediaPublicBaseUrl=https://${DOM_API}
       Cors__AllowedOrigins__0=https://${DOM_FRONT}
       Cors__AllowedOrigins__1=https://${DOM_API}
       Assistant__Pinecone__Namespace=${DB_NAME}
@@ -295,6 +301,8 @@ package-client:
           container_name: ${STACK_NAME}-api
           restart: always
           env_file: .env
+          volumes:
+            - ./blog-images:/app/wwwroot/blog-images
           networks:
             - shared-network
           logging:
@@ -397,6 +405,13 @@ package-client:
       fi
 
       echo "${CI_REGISTRY_PASSWORD}" | docker login "${CI_REGISTRY}" -u "${CI_REGISTRY_USER}" --password-stdin
+      # Preserve existing uploads before the first deployment with persistent media storage.
+      mkdir -p blog-images
+      MEDIA_MOUNT=\$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/app/wwwroot/blog-images"}}{{.Type}}{{end}}{{end}}' "${STACK_NAME}-api" 2>/dev/null || true)
+      if [ "\$MEDIA_MOUNT" != "bind" ] && docker exec "${STACK_NAME}-api" test -d /app/wwwroot/blog-images 2>/dev/null; then
+        docker cp "${STACK_NAME}-api:/app/wwwroot/blog-images/." ./blog-images/
+      fi
+      sudo chown -R 1001:1001 ./blog-images
       docker compose -p "${STACK_NAME}" pull
       docker compose -p "${STACK_NAME}" up -d --force-recreate --wait --wait-timeout 120
       docker compose -p "${STACK_NAME}" ps

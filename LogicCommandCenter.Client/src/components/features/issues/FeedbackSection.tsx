@@ -17,7 +17,7 @@ import {
 import {
   SearchIcon,
   XIcon,
-  MarkGithubIcon,
+  PersonIcon,
   CommentIcon,
   SmileyIcon,
   IssueOpenedIcon,
@@ -484,7 +484,7 @@ export function FeedbackSection() {
   const chrome = getFeedbackChrome(isLightTheme);
   const projectsData = getProjectsData(locale);
   const { isAdmin } = useAdmin();
-  const { user, login, logout, token } = useAuth();
+  const { user, openAuthModal, logout, token } = useAuth();
 
   // Initialize query string from URL
   const getInitialQuery = () => {
@@ -1716,8 +1716,8 @@ export function FeedbackSection() {
           {/* Login/Avatar - Inside Primer for proper button styling */}
           <div className="feedback-mobile-auth-row flex items-center justify-end mb-4">
             {!user ? (
-              <button type="button" onClick={() => login('github')} className="feedback-sign-in-btn" style={getSignInButtonStyle(isLightTheme)}>
-                <MarkGithubIcon size={16} />
+              <button type="button" onClick={() => openAuthModal('login')} className="feedback-sign-in-btn" style={getSignInButtonStyle(isLightTheme)}>
+                <PersonIcon size={16} />
                 {copy.feedback.signIn}
               </button>
             ) : (

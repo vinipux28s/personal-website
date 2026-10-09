@@ -87,7 +87,7 @@ export function IssueDetailModal({
   onDeleteComment,
   onTogglePin
 }: IssueDetailModalProps) {
-  const { user, login } = useAuth();
+  const { user, openAuthModal } = useAuth();
   const canManageIssueMetadata = canManageComment(user, issue);
   const canChangeIssueStatus = Boolean(user?.isAdmin);
   const canPinIssue = Boolean(user?.isAdmin);
@@ -283,7 +283,7 @@ export function IssueDetailModal({
       toast('Please log in to comment', {
         action: {
           label: 'Log in',
-          onClick: () => login('github'),
+          onClick: () => openAuthModal('login'),
         },
       });
       return;
@@ -1031,7 +1031,7 @@ interface CommentItemProps {
 }
 
 function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpdateComment, onDelete, onDeleteComment, currentUserId, showReplies = true, showAvatar = false, timelineDepth = 0 }: CommentItemProps) {
-  const { user, login } = useAuth();
+  const { user, openAuthModal } = useAuth();
   
   // OPTIMISTIC UI: Local state to represent the comment instantly
   const [localComment, setLocalComment] = useState<Comment>(comment);
@@ -1116,7 +1116,7 @@ function CommentItem({ comment, isOriginalPost, onReact, onReply, onEdit, onUpda
     toast(message, {
       action: {
         label: 'Log in',
-        onClick: () => login('github'),
+        onClick: () => openAuthModal('login'),
       },
     });
   };

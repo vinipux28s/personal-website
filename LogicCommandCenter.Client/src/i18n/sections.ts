@@ -1,6 +1,17 @@
 import type { SiteLocale } from './site-copy';
 
 export type ExtendedSiteCopy = {
+  auth: {
+    signInTitle: string;
+    signUpTitle: string;
+    signInSubtitle: string;
+    signUpSubtitle: string;
+    continueWithGitHub: string;
+    continueWithGoogle: string;
+    switchToSignUp: string;
+    switchToSignIn: string;
+    privacyNote: string;
+  };
   background: {
     badge: string;
     title: string;
@@ -229,6 +240,17 @@ export type ExtendedSiteCopy = {
 
 export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
   en: {
+    auth: {
+      signInTitle: 'Welcome back',
+      signUpTitle: 'Create your account',
+      signInSubtitle: 'Sign in to comment, react, and join the discussion.',
+      signUpSubtitle: 'One click and you are in — no passwords, no forms.',
+      continueWithGitHub: 'Continue with GitHub',
+      continueWithGoogle: 'Continue with Google',
+      switchToSignUp: 'New here? Create an account',
+      switchToSignIn: 'Already have an account? Sign in',
+      privacyNote: 'Only your name, email and avatar are stored.',
+    },
     background: {
       badge: 'Background',
       title: 'Experience & Education',
@@ -271,7 +293,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       title: 'Feedback',
       subtitle: 'Issues & Discussion',
       description: 'Found a bug? Have a suggestion? Open an issue and let me know.',
-      signIn: 'Sign in with GitHub',
+      signIn: 'Sign in',
       signedInAs: 'Signed in as',
       signOut: 'Sign out',
       newIssue: 'New issue',
@@ -445,6 +467,17 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
     },
   },
   bg: {
+    auth: {
+      signInTitle: 'Добре дошъл отново',
+      signUpTitle: 'Създай акаунт',
+      signInSubtitle: 'Влез, за да коментираш, реагираш и участваш в дискусията.',
+      signUpSubtitle: 'Едно кликване и си вътре — без пароли и формуляри.',
+      continueWithGitHub: 'Продължи с GitHub',
+      continueWithGoogle: 'Продължи с Google',
+      switchToSignUp: 'Нов си тук? Създай акаунт',
+      switchToSignIn: 'Вече имаш акаунт? Влез',
+      privacyNote: 'Съхраняваме само име, имейл и аватар.',
+    },
     background: {
       badge: 'Опит',
       title: 'Опит и образование',
@@ -487,7 +520,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       title: 'Обратна връзка',
       subtitle: 'Issues и дискусия',
       description: 'Намери бъг? Имаш предложение? Отвори issue и ми кажи.',
-      signIn: 'Вход с GitHub',
+      signIn: 'Вход',
       signedInAs: 'Влязъл като',
       signOut: 'Изход',
       newIssue: 'Нов issue',
@@ -661,6 +694,17 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
     },
   },
   de: {
+    auth: {
+      signInTitle: 'Willkommen zurück',
+      signUpTitle: 'Konto erstellen',
+      signInSubtitle: 'Melde dich an, um zu kommentieren, zu reagieren und mitzudiskutieren.',
+      signUpSubtitle: 'Ein Klick und du bist drin — keine Passwörter, keine Formulare.',
+      continueWithGitHub: 'Mit GitHub fortfahren',
+      continueWithGoogle: 'Mit Google fortfahren',
+      switchToSignUp: 'Neu hier? Konto erstellen',
+      switchToSignIn: 'Schon ein Konto? Anmelden',
+      privacyNote: 'Es werden nur Name, E-Mail und Avatar gespeichert.',
+    },
     background: {
       badge: 'Werdegang',
       title: 'Erfahrung & Ausbildung',
@@ -703,7 +747,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       title: 'Feedback',
       subtitle: 'Issues & Diskussion',
       description: 'Bug gefunden? Vorschlag? Erstelle ein Issue und sag Bescheid.',
-      signIn: 'Mit GitHub anmelden',
+      signIn: 'Anmelden',
       signedInAs: 'Angemeldet als',
       signOut: 'Abmelden',
       newIssue: 'Neues Issue',
@@ -877,6 +921,17 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
     },
   },
   uk: {
+    auth: {
+      signInTitle: 'З поверненням',
+      signUpTitle: 'Створи акаунт',
+      signInSubtitle: 'Увійди, щоб коментувати, реагувати та долучатися до обговорення.',
+      signUpSubtitle: 'Один клік — і ти всередині, без паролів і форм.',
+      continueWithGitHub: 'Продовжити з GitHub',
+      continueWithGoogle: 'Продовжити з Google',
+      switchToSignUp: 'Вперше тут? Створи акаунт',
+      switchToSignIn: 'Вже є акаунт? Увійти',
+      privacyNote: 'Зберігаються лише ім’я, email та аватар.',
+    },
     background: {
       badge: 'Досвід',
       title: 'Досвід і освіта',
@@ -919,7 +974,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       title: 'Зворотний звʼязок',
       subtitle: 'Issues і обговорення',
       description: 'Знайшов баг? Є пропозиція? Створи issue і повідом мене.',
-      signIn: 'Увійти через GitHub',
+      signIn: 'Увійти',
       signedInAs: 'Увійшли як',
       signOut: 'Вийти',
       newIssue: 'Новий issue',
@@ -1093,6 +1148,17 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
     },
   },
   ru: {
+    auth: {
+      signInTitle: 'С возвращением',
+      signUpTitle: 'Создай аккаунт',
+      signInSubtitle: 'Войди, чтобы комментировать, реагировать и участвовать в обсуждении.',
+      signUpSubtitle: 'Один клик — и ты внутри, без паролей и форм.',
+      continueWithGitHub: 'Продолжить с GitHub',
+      continueWithGoogle: 'Продолжить с Google',
+      switchToSignUp: 'Впервые здесь? Создай аккаунт',
+      switchToSignIn: 'Уже есть аккаунт? Войти',
+      privacyNote: 'Храним только имя, email и аватар.',
+    },
     background: {
       badge: 'Опыт',
       title: 'Опыт и образование',
@@ -1135,7 +1201,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       title: 'Обратная связь',
       subtitle: 'Issues и обсуждение',
       description: 'Нашёл баг? Есть предложение? Создай issue и сообщи мне.',
-      signIn: 'Войти через GitHub',
+      signIn: 'Войти',
       signedInAs: 'Вошли как',
       signOut: 'Выйти',
       newIssue: 'Новый issue',

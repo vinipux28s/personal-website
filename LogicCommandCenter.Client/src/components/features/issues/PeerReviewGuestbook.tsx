@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { MessageSquare, Send, ThumbsUp, Heart, Smile, Zap, Trophy, Star, LogIn, Github } from 'lucide-react';
+import { MessageSquare, Send, ThumbsUp, Heart, Smile, Zap, Trophy, Star, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 import { useGuestbookHub } from '../api/guestbookHub';
 import { apiConfig } from '../api/config';
@@ -18,7 +18,7 @@ const AVAILABLE_EMOJIS = [
 ];
 
 export function PeerReviewGuestbook() {
-  const { user, login, token } = useAuth();
+  const { user, openAuthModal, token } = useAuth();
   const [content, setContent] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -213,24 +213,14 @@ export function PeerReviewGuestbook() {
               {!user ? (
                 <div className="flex items-center justify-between rounded-lg border border-white/10 bg-white/5 p-3">
                   <span className="text-sm text-gray-400">Please login to post</span>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => login('github')}
-                      className="flex items-center gap-2 rounded-md bg-[#24292e] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2f363d]"
-                    >
-                      <Github className="h-3.5 w-3.5" />
-                      GitHub
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => login('google')}
-                      className="flex items-center gap-2 rounded-md bg-white px-3 py-1.5 text-xs font-medium text-gray-900 hover:bg-gray-100"
-                    >
-                      <LogIn className="h-3.5 w-3.5" />
-                      Google
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal('login')}
+                    className="flex items-center gap-2 rounded-md bg-[#0070f3] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0060d3]"
+                  >
+                    <LogIn className="h-3.5 w-3.5" />
+                    Sign in
+                  </button>
                 </div>
               ) : (
                 <div className="flex items-center gap-2 px-1">

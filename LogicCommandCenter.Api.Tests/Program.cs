@@ -4,8 +4,16 @@ using LogicCommandCenter.Api.Services.Blog;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
+if (args.Contains("--blog-pinning-postgres"))
+{
+    await BlogPinningVerification.RunAsync();
+    return;
+}
+
 await AssistantChatServiceVerification.RunAsync();
 BlogPostHelpersVerification.Run();
+await BlogSocialRepurposeVerification.RunAsync();
+await BufferPublishingVerification.RunAsync();
 
 internal static class BlogPostHelpersVerification
 {

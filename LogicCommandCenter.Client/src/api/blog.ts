@@ -6,6 +6,7 @@ import type {
   BlogReactionSummary,
   BlogReactionUser,
   BlogReactionKind,
+  BlogImageUploadResult,
   CreateBlogPostPayload,
   PublishBlogPostResult,
   SocialRepurposeResult,
@@ -15,6 +16,10 @@ function authHeaders(token?: string | null): HeadersInit {
   return token
     ? { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
     : { 'Content-Type': 'application/json' };
+}
+
+function authOnlyHeaders(token?: string | null): HeadersInit {
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 async function blogFetch<T>(path: string, init?: RequestInit): Promise<T> {
@@ -72,7 +77,25 @@ export const blogApi = {
       method: 'PUT',
       headers: authHeaders(token),
       body: JSON.stringify(payload),
-      });
+    });
+  },
+
+  uploadImages(files: File[], token: string) {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('files', file));
+    return blogFetch<BlogImageUploadResult>('/api/blog/posts/media', {
+      method: 'POST',
+      headers: authOnlyHeaders(token),
+      body: formData,
+    });
+  },
+
+  setPinned(id: string, isPinned: boolean, token: string) {
+    return blogFetch<BlogPostDetail>(`/api/blog/posts/${id}/pin`, {
+      method: 'PUT',
+      headers: authHeaders(token),
+      body: JSON.stringify({ isPinned }),
+    });
   },
 
   remove(id: string, token: string) {
@@ -95,6 +118,8 @@ export const blogApi = {
     token: string,
     options: {
       dispatchToBuffer?: boolean;
+      bufferPublishNow?: boolean;
+      createNewSocialPosts?: boolean;
       dispatchToDevTo?: boolean;
       linkedInCopyOverride?: string;
       xCopyOverride?: string;
@@ -105,6 +130,8 @@ export const blogApi = {
       headers: authHeaders(token),
       body: JSON.stringify({
         dispatchToBuffer: options.dispatchToBuffer ?? true,
+        bufferPublishNow: options.bufferPublishNow ?? true,
+        createNewSocialPosts: options.createNewSocialPosts ?? false,
         dispatchToDevTo: options.dispatchToDevTo ?? false,
         linkedInCopyOverride: options.linkedInCopyOverride,
         xCopyOverride: options.xCopyOverride,
@@ -116,6 +143,12 @@ export const blogApi = {
     return blogFetch<BlogPostDetail>(`/api/blog/posts/${id}/unpublish`, {
       method: 'POST',
       headers: authHeaders(token),
+    });
+  },
+
+  refreshSocialMetrics(id: string, token: string) {
+    return blogFetch<BlogPostDetail>(`/api/blog/posts/${id}/social-metrics/refresh`, {
+      method: 'POST', headers: authHeaders(token),
     });
   },
 
