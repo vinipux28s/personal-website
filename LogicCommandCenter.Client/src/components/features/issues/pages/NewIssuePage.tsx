@@ -35,7 +35,7 @@ import { IssueThemeShell } from '../IssueThemeShell';
 
 export function NewIssuePage() {
   const navigate = useNavigate();
-  const { user, login, token } = useAuth();
+  const { user, openAuthModal, token } = useAuth();
 
   // Form state
   const [title, setTitle] = useState('');
@@ -137,8 +137,8 @@ export function NewIssuePage() {
                 <span style={{ fontSize: '20px', color: 'var(--fgColor-default)', display: 'block', marginBottom: '16px' }}>
                   Sign in to create an issue
                 </span>
-                <Button variant="primary" onClick={() => login('github')} style={{ backgroundColor: '#238636' }}>
-                  Sign in with GitHub
+                <Button variant="primary" onClick={() => openAuthModal('login')} style={{ backgroundColor: '#238636' }}>
+                  Sign in
                 </Button>
               </div>
             ) : (

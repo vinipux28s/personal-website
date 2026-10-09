@@ -17,6 +17,7 @@ public interface IBlogPostService
     Task<BlogPostDetailDto> UpdateAsync(Guid id, UpdateBlogPostRequest request, CancellationToken ct);
     Task DeleteAsync(Guid id, CancellationToken ct);
     Task<BlogPostDetailDto> SetStatusAsync(Guid id, BlogPostStatus status, CancellationToken ct);
+    Task<BlogPostDetailDto> SetPinnedAsync(Guid id, bool isPinned, CancellationToken ct);
 }
 
 public sealed class BlogPostService : IBlogPostService
@@ -68,7 +69,8 @@ public sealed class BlogPostService : IBlogPostService
         }
 
         var posts = await query
-            .OrderByDescending(p => p.PublishedAt ?? p.CreatedAt)
+            .OrderByDescending(p => p.IsPinned)
+            .ThenByDescending(p => p.PublishedAt ?? p.CreatedAt)
             .ToListAsync(ct);
 
         return posts.Select(MapListItem).ToList();
@@ -122,13 +124,12 @@ public sealed class BlogPostService : IBlogPostService
                 ? BuildExcerpt(request.ContentMarkdown)
                 : request.Excerpt.Trim(),
             ContentMarkdown = request.ContentMarkdown,
-            CoverImageUrl = request.CoverImageUrl,
+            ImageUrls = NormalizeImageUrls(request.ImageUrls),
             Tags = NormalizeTags(request.Tags),
             ReadingTimeMinutes = EstimateReadingTime(request.ContentMarkdown),
             AuthorId = author.Id,
             LinkedInCopy = request.LinkedInCopy,
             XCopy = request.XCopy,
-            SocialImageUrl = request.SocialImageUrl,
             Status = BlogPostStatus.Draft,
             CreatedAt = now,
             UpdatedAt = now
@@ -154,12 +155,11 @@ public sealed class BlogPostService : IBlogPostService
             ? BuildExcerpt(request.ContentMarkdown)
             : request.Excerpt.Trim();
         post.ContentMarkdown = request.ContentMarkdown;
-        post.CoverImageUrl = request.CoverImageUrl;
+        post.ImageUrls = NormalizeImageUrls(request.ImageUrls);
         post.Tags = NormalizeTags(request.Tags);
         post.ReadingTimeMinutes = EstimateReadingTime(request.ContentMarkdown);
         post.LinkedInCopy = request.LinkedInCopy;
         post.XCopy = request.XCopy;
-        post.SocialImageUrl = request.SocialImageUrl;
         post.UpdatedAt = DateTime.UtcNow;
 
         if (request.Status.HasValue && request.Status.Value != post.Status)
@@ -193,6 +193,16 @@ public sealed class BlogPostService : IBlogPostService
         await _db.SaveChangesAsync(ct);
 
         _logger.LogInformation("Blog post {PostId} status -> {Status}", id, status);
+        return (await GetByIdAsync(id, null, ct))!;
+    }
+
+    public async Task<BlogPostDetailDto> SetPinnedAsync(Guid id, bool isPinned, CancellationToken ct)
+    {
+        var post = await _db.BlogPosts.FirstOrDefaultAsync(p => p.Id == id, ct)
+            ?? throw new KeyNotFoundException($"Post {id} not found.");
+        post.IsPinned = isPinned;
+        post.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
         return (await GetByIdAsync(id, null, ct))!;
     }
 
@@ -259,20 +269,28 @@ public sealed class BlogPostService : IBlogPostService
             .Take(12)
             .ToList();
 
+    private static List<string> NormalizeImageUrls(IEnumerable<string>? urls) =>
+        (urls ?? [])
+            .Select(u => u.Trim())
+            .Where(u => u.Length > 0 && u.Length <= 1000)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
     private static BlogPostListItemDto MapListItem(BlogPost post) =>
         new(
             post.Id,
             post.Slug,
             post.Title,
             post.Excerpt,
-            post.CoverImageUrl,
+            post.ImageUrls,
             post.Status,
             post.Tags,
             post.ReadingTimeMinutes,
             post.PublishedAt,
             post.Comments.Count(c => !c.IsDeleted && c.ParentId == null),
             post.Reactions.Count,
-            post.SocialMetrics.Select(MapMetric).ToList());
+            post.SocialMetrics.Select(MapMetric).ToList(),
+            post.IsPinned);
 
     private static BlogPostDetailDto MapDetail(BlogPost post, Guid? viewerId)
     {
@@ -288,7 +306,7 @@ public sealed class BlogPostService : IBlogPostService
             post.Title,
             post.Excerpt,
             post.ContentMarkdown,
-            post.CoverImageUrl,
+            post.ImageUrls,
             post.Status,
             post.Tags,
             post.ReadingTimeMinutes,
@@ -298,11 +316,11 @@ public sealed class BlogPostService : IBlogPostService
             new BlogAuthorDto(post.AuthorId, post.Author?.Name ?? "Author", post.Author?.AvatarUrl),
             post.LinkedInCopy,
             post.XCopy,
-            post.SocialImageUrl,
             post.DevToUrl,
             SummarizeReactions(post.Reactions, viewerId),
             post.SocialMetrics.Select(MapMetric).ToList(),
-            topComments);
+            topComments,
+            post.IsPinned);
     }
 
     internal static BlogCommentDto MapComment(BlogComment comment, Guid? viewerId) =>

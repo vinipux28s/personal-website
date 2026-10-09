@@ -24,9 +24,9 @@ export interface BlogReactionUser {
 export interface BlogSocialMetric {
   platform: SocialPlatform;
   externalUrl?: string | null;
-  reactionCount: number;
-  commentCount: number;
-  repostCount: number;
+  reactionCount: number | null;
+  commentCount: number | null;
+  repostCount: number | null;
   lastSyncedAt?: string | null;
 }
 
@@ -47,8 +47,9 @@ export interface BlogPostListItem {
   slug: string;
   title: string;
   excerpt: string;
-  coverImageUrl?: string | null;
+  imageUrls: string[];
   status: BlogPostStatus;
+  isPinned: boolean;
   tags: string[];
   readingTimeMinutes: number;
   publishedAt?: string | null;
@@ -64,7 +65,6 @@ export interface BlogPostDetail extends BlogPostListItem {
   author: BlogAuthor;
   linkedInCopy?: string | null;
   xCopy?: string | null;
-  socialImageUrl?: string | null;
   devToUrl?: string | null;
   reactions: BlogReactionSummary[];
   comments: BlogComment[];
@@ -75,19 +75,28 @@ export interface CreateBlogPostPayload {
   slug?: string;
   excerpt?: string;
   contentMarkdown: string;
-  coverImageUrl?: string;
+  imageUrls?: string[];
   tags?: string[];
   linkedInCopy?: string;
   xCopy?: string;
-  socialImageUrl?: string;
   status?: BlogPostStatus;
 }
 
 export interface SocialRepurposeResult {
   linkedInCopy: string;
   xCopy: string;
-  suggestedSocialImageUrl: string;
+  suggestedImageUrl?: string | null;
   imageRationale: string;
+}
+
+export interface BlogImageUpload {
+  url: string;
+  fileName: string;
+  size: number;
+}
+
+export interface BlogImageUploadResult {
+  images: BlogImageUpload[];
 }
 
 export interface PublishBlogPostResult {

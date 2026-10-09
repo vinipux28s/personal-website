@@ -1,0 +1,77 @@
+/* Syntax highlighting theme for blog code blocks (highlight.js token classes).
+   Palette follows the site's command-center look: near-black canvas, soft neon tokens. */
+
+.blog-markdown pre {
+  margin: 0;
+}
+
+.blog-markdown .hljs {
+  color: #e6edf3;
+  background: transparent;
+}
+
+.blog-markdown .hljs-comment,
+.blog-markdown .hljs-quote {
+  color: #697098;
+  font-style: italic;
+}
+
+.blog-markdown .hljs-keyword,
+.blog-markdown .hljs-selector-tag,
+.blog-markdown .hljs-literal,
+.blog-markdown .hljs-doctag,
+.blog-markdown .hljs-meta {
+  color: #c792ea;
+}
+
+.blog-markdown .hljs-string,
+.blog-markdown .hljs-regexp,
+.blog-markdown .hljs-addition {
+  color: #c3e88d;
+}
+
+.blog-markdown .hljs-number,
+.blog-markdown .hljs-symbol,
+.blog-markdown .hljs-bullet {
+  color: #f78c6c;
+}
+
+.blog-markdown .hljs-title,
+.blog-markdown .hljs-title.class_,
+.blog-markdown .hljs-title.function_,
+.blog-markdown .hljs-type,
+.blog-markdown .hljs-built_in,
+.blog-markdown .hljs-section {
+  color: #82aaff;
+}
+
+.blog-markdown .hljs-attr,
+.blog-markdown .hljs-attribute,
+.blog-markdown .hljs-variable,
+.blog-markdown .hljs-template-variable,
+.blog-markdown .hljs-params,
+.blog-markdown .hljs-property {
+  color: #ffcb6b;
+}
+
+.blog-markdown .hljs-name,
+.blog-markdown .hljs-selector-class,
+.blog-markdown .hljs-selector-id,
+.blog-markdown .hljs-tag {
+  color: #f07178;
+}
+
+.blog-markdown .hljs-deletion {
+  color: #fb7185;
+}
+
+.blog-markdown .hljs-emphasis {
+  font-style: italic;
+}
+
+.blog-markdown .hljs-strong {
+  font-weight: 700;
+}
+
+/* Light theme: keep the dark code canvas — it reads better and matches the
+   GitHub-style panels used elsewhere on the site. Only prose colors flip. */

@@ -1,6 +1,7 @@
+import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { useAuth } from '../../../context/AuthContext';
+import { useBlogAuth } from './BlogViewContext';
 import { blogApi } from '../../../api/blog';
 import type { BlogComment, BlogReactionKind } from '../../../types/blog';
 import { BlogMarkdown } from './BlogMarkdown';
@@ -20,7 +21,8 @@ function CommentItem({
   onRefresh: () => void;
 }) {
   const theme = useBlogTheme();
-  const { user, token, login } = useAuth();
+  const { t, intlLocale } = useBlogCopy();
+  const { user, token, openAuthModal } = useBlogAuth();
   const [replyOpen, setReplyOpen] = useState(false);
   const [replyText, setReplyText] = useState('');
   const [reactions, setReactions] = useState(comment.reactions);
@@ -29,14 +31,14 @@ function CommentItem({
 
   const toggle = async (kind: BlogReactionKind) => {
     if (!token) {
-      login('github');
+      openAuthModal('login');
       return;
     }
     try {
       const next = await blogApi.toggleReaction(token, kind, { commentId: comment.id });
       setReactions(next);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Reaction failed');
+      toast.error(err instanceof Error ? err.message : t("Reaction failed"));
     }
   };
 
@@ -49,7 +51,7 @@ function CommentItem({
       setReplyOpen(false);
       onRefresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Reply failed');
+      toast.error(err instanceof Error ? err.message : t("Reply failed"));
     } finally {
       setBusy(false);
     }
@@ -61,7 +63,7 @@ function CommentItem({
       await blogApi.deleteComment(comment.id, token);
       onRefresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Delete failed');
+      toast.error(err instanceof Error ? err.message : t("Delete failed"));
     }
   };
 
@@ -78,11 +80,11 @@ function CommentItem({
           )}
           <span className={`text-sm font-medium ${theme.heading}`}>{comment.author.name}</span>
           <span className={`text-[11px] ${theme.quiet}`}>
-            {new Date(comment.createdAt).toLocaleDateString()}
+            {new Date(comment.createdAt).toLocaleDateString(intlLocale)}
           </span>
         </div>
         {comment.isDeleted ? (
-          <p className={`text-sm italic ${theme.quiet}`}>Comment deleted</p>
+          <p className={`text-sm italic ${theme.quiet}`}>{t("Comment deleted")}</p>
         ) : (
           <BlogMarkdown content={comment.content} className="text-sm" />
         )}
@@ -95,14 +97,14 @@ function CommentItem({
             />
             <button
               type="button"
-              onClick={() => (token ? setReplyOpen((v) => !v) : login('github'))}
+              onClick={() => (token ? setReplyOpen((v) => !v) : openAuthModal('login'))}
               className={`text-xs font-medium ${theme.muted} hover:text-[#0070f3]`}
             >
-              Reply
+              {t("Reply")}
             </button>
             {(user?.isAdmin || user?.id === comment.author.id) && (
               <button type="button" onClick={remove} className="text-xs font-medium text-red-400/80 hover:text-red-400">
-                Delete
+                {t("Delete")}
               </button>
             )}
           </div>
@@ -114,7 +116,7 @@ function CommentItem({
               onChange={(e) => setReplyText(e.target.value)}
               rows={3}
               className={`w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none focus:border-[#0070f3]/50 ${theme.border}`}
-              placeholder="Write a reply…"
+              placeholder={t("Write a reply…")}
             />
             <button
               type="button"
@@ -122,7 +124,7 @@ function CommentItem({
               onClick={submitReply}
               className="rounded-full bg-[#0070f3] px-4 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
             >
-              Post reply
+              {t("Post reply")}
             </button>
           </div>
         )}
@@ -156,13 +158,14 @@ export function CommentThread({
   onRefresh: () => void;
 }) {
   const theme = useBlogTheme();
-  const { token, login } = useAuth();
+  const { t } = useBlogCopy();
+  const { token, openAuthModal } = useBlogAuth();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {
     if (!token) {
-      login('github');
+      openAuthModal('login');
       return;
     }
     if (!text.trim()) return;
@@ -172,7 +175,7 @@ export function CommentThread({
       setText('');
       onRefresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Comment failed');
+      toast.error(err instanceof Error ? err.message : t("Comment failed"));
     } finally {
       setBusy(false);
     }
@@ -180,14 +183,14 @@ export function CommentThread({
 
   return (
     <section className="space-y-4">
-      <h2 className={`text-lg font-semibold ${theme.heading}`}>Discussion</h2>
+      <h2 className={`text-lg font-semibold ${theme.heading}`}>{t("Discussion")}</h2>
       <div className={`rounded-2xl border p-4 ${theme.card}`}>
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={4}
           className={`w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none focus:border-[#0070f3]/50 ${theme.border}`}
-          placeholder={token ? 'Share a thought…' : 'Sign in to comment'}
+          placeholder={token ? t("Share a thought…") : t("Sign in to comment")}
           disabled={!token}
         />
         <div className="mt-3 flex justify-end">
@@ -197,13 +200,13 @@ export function CommentThread({
             onClick={submit}
             className="rounded-full bg-[#0070f3] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
           >
-            {token ? 'Comment' : 'Sign in to comment'}
+            {token ? t("Comment") : t("Sign in to comment")}
           </button>
         </div>
       </div>
       <div className="space-y-3">
         {comments.length === 0 ? (
-          <p className={`text-sm ${theme.muted}`}>No comments yet. Start the thread.</p>
+          <p className={`text-sm ${theme.muted}`}>{t("No comments yet. Start the thread.")}</p>
         ) : (
           comments.map((c) => <CommentItem key={c.id} comment={c} postId={postId} onRefresh={onRefresh} />)
         )}

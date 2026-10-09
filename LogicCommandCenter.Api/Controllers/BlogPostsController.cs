@@ -15,20 +15,40 @@ namespace LogicCommandCenter.Api.Controllers;
 [Produces("application/json")]
 public class BlogPostsController : ControllerBase
 {
+    private static readonly HashSet<string> AllowedImageContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "image/gif",
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    };
+
+    private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".gif",
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp"
+    };
+
     private readonly IBlogPostService _posts;
     private readonly IBlogPublishOrchestrator _publish;
     private readonly IConfiguration _configuration;
+    private readonly IWebHostEnvironment _environment;
     private readonly ILogger<BlogPostsController> _logger;
 
     public BlogPostsController(
         IBlogPostService posts,
         IBlogPublishOrchestrator publish,
         IConfiguration configuration,
+        IWebHostEnvironment environment,
         ILogger<BlogPostsController> logger)
     {
         _posts = posts;
         _publish = publish;
         _configuration = configuration;
+        _environment = environment;
         _logger = logger;
     }
 
@@ -91,6 +111,67 @@ public class BlogPostsController : ControllerBase
         return Ok(post);
     }
 
+    /// <summary>Pin or unpin a post in the blog list (admin).</summary>
+    [HttpPut("{id:guid}/pin")]
+    [Authorize]
+    [AdminOnly]
+    [ProducesResponseType(typeof(BlogPostDetailDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<BlogPostDetailDto>> SetPin(Guid id, [FromBody] SetBlogPostPinRequest request, CancellationToken ct)
+    {
+        return Ok(await _posts.SetPinnedAsync(id, request.IsPinned, ct));
+    }
+
+    /// <summary>Upload post images and return direct URLs for ordered image assets.</summary>
+    [HttpPost("media")]
+    [Authorize]
+    [AdminOnly]
+    [RequestSizeLimit(200_000_000)]
+    [ProducesResponseType(typeof(BlogImageUploadResultDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<BlogImageUploadResultDto>> UploadMedia(CancellationToken ct)
+    {
+        if (!Request.HasFormContentType)
+        {
+            return BadRequest(new { message = "Expected multipart/form-data." });
+        }
+
+        var form = await Request.ReadFormAsync(ct);
+        var files = form.Files;
+        if (files.Count == 0)
+        {
+            return BadRequest(new { message = "Select at least one image." });
+        }
+
+        var uploadRoot = Path.Combine(_environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot"), "blog-images");
+        Directory.CreateDirectory(uploadRoot);
+
+        var uploaded = new List<BlogImageUploadDto>();
+        foreach (var file in files)
+        {
+            ct.ThrowIfCancellationRequested();
+            var extension = Path.GetExtension(file.FileName);
+            if (file.Length == 0 ||
+                !AllowedImageContentTypes.Contains(file.ContentType) ||
+                !AllowedImageExtensions.Contains(extension))
+            {
+                return BadRequest(new { message = $"Unsupported image file: {file.FileName}" });
+            }
+
+            var storedName = $"{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+            var storedPath = Path.Combine(uploadRoot, storedName);
+            await using (var stream = System.IO.File.Create(storedPath))
+            {
+                await file.CopyToAsync(stream, ct);
+            }
+
+            uploaded.Add(new BlogImageUploadDto(
+                BuildPublicMediaUrl(storedName),
+                file.FileName,
+                file.Length));
+        }
+
+        return Ok(new BlogImageUploadResultDto(uploaded));
+    }
+
     /// <summary>Delete a post (admin).</summary>
     [HttpDelete("{id:guid}")]
     [Authorize]
@@ -129,12 +210,23 @@ public class BlogPostsController : ControllerBase
         [FromBody] PublishBlogPostRequest? request,
         CancellationToken ct)
     {
-        var siteUrl = _configuration["FrontendUrl"] ?? "http://localhost:5173";
+        var siteUrl = _configuration["FrontendUrl"] ?? string.Empty;
         var result = await _publish.PublishAsync(id, request ?? new PublishBlogPostRequest(), siteUrl, ct);
         _logger.LogInformation(
             "Publish endpoint completed post={PostId} buffer={Buffer} devto={DevTo}",
             id, result.BufferDispatched, result.DevToDispatched);
         return Ok(result);
+    }
+
+    /// <summary>Refresh publication links and engagement from Buffer (admin).</summary>
+    [HttpPost("{id:guid}/social-metrics/refresh")]
+    [Authorize]
+    [AdminOnly]
+    public async Task<ActionResult<BlogPostDetailDto>> RefreshSocialMetrics(Guid id, CancellationToken ct)
+    {
+        await _publish.SyncMetricsForPublishedPostsAsync(ct, id);
+        var post = await _posts.GetByIdAsync(id, TryGetUserId(), ct);
+        return post is null ? NotFound() : Ok(post);
     }
 
     /// <summary>Revert a post to draft (admin).</summary>
@@ -158,4 +250,14 @@ public class BlogPostsController : ControllerBase
         TryGetUserId() ?? throw new UnauthorizedAccessException("Authenticated user id missing.");
 
     private bool IsAdmin() => User.FindFirst("IsAdmin")?.Value == "True";
+
+    private string BuildPublicMediaUrl(string storedName)
+    {
+        var configuredBaseUrl = _configuration["Blog:MediaPublicBaseUrl"];
+        var baseUrl = string.IsNullOrWhiteSpace(configuredBaseUrl)
+            ? $"{Request.Scheme}://{Request.Host}"
+            : configuredBaseUrl.TrimEnd('/');
+
+        return $"{baseUrl}/blog-images/{Uri.EscapeDataString(storedName)}";
+    }
 }

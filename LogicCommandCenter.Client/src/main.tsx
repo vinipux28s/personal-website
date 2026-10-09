@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import './styles/index.css'
 import App from './App'
 import { AuthProvider } from './context/AuthContext'
@@ -11,8 +11,11 @@ import { NewIssuePage } from './components/features/issues/pages/NewIssuePage'
 import { BlogIndexPage } from './components/features/blog/BlogIndexPage'
 import { BlogPostPage } from './components/features/blog/BlogPostPage'
 import { BlogAdminPage } from './components/features/blog/BlogAdminPage'
+import { BlogViewProvider } from './components/features/blog/BlogViewContext'
 import { isProductionSite } from './site'
 import { Toaster } from 'sonner'
+import { SiteControls } from './components/features/controls/SiteControls'
+import { useThemeMode } from './hooks/useThemeMode'
 
 const UMAMI_WEBSITE_ID = '082843d2-56bc-49bf-b4fa-ada8b52241ca'
 
@@ -29,39 +32,21 @@ function loadUmami() {
 loadUmami()
 
 function RootShell() {
-  const hideBlog = isProductionSite()
-
+  const { themeMode } = useThemeMode()
   return (
     <>
-      <Toaster
-        position="bottom-left"
-        theme="system"
-        toastOptions={{
-          unstyled: true,
-          classNames: {
-            toast: 'toast-custom',
-            title: 'toast-title',
-            description: 'toast-description',
-            actionButton: 'toast-action',
-          },
-        }}
-      />
+      <Toaster position="bottom-left" theme={themeMode} />
+      <SiteControls />
       <Routes>
         <Route path="/" element={<App />} />
         <Route path="/auth/callback" element={<App />} />
         <Route path="/issues" element={<IssueListPage />} />
         <Route path="/issues/new" element={<NewIssuePage />} />
         <Route path="/issues/:id" element={<IssueDetailPage />} />
-        {hideBlog ? (
-          <Route path="/blog/*" element={<Navigate to="/" replace />} />
-        ) : (
-          <>
-            <Route path="/blog" element={<BlogIndexPage />} />
-            <Route path="/blog/admin" element={<BlogAdminPage />} />
-            <Route path="/blog/admin/:id" element={<BlogAdminPage />} />
-            <Route path="/blog/:slug" element={<BlogPostPage />} />
-          </>
-        )}
+        <Route path="/blog" element={<BlogIndexPage />} />
+        <Route path="/blog/admin" element={<BlogAdminPage />} />
+        <Route path="/blog/admin/:id" element={<BlogAdminPage />} />
+        <Route path="/blog/:slug" element={<BlogPostPage />} />
       </Routes>
     </>
   )
@@ -72,7 +57,9 @@ createRoot(document.getElementById('root')!).render(
     <SiteLocaleProvider>
       <AuthProvider>
         <BrowserRouter>
-          <RootShell />
+          <BlogViewProvider>
+            <RootShell />
+          </BlogViewProvider>
         </BrowserRouter>
       </AuthProvider>
     </SiteLocaleProvider>

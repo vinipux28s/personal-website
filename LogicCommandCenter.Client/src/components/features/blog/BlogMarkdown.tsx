@@ -1,77 +1,131 @@
+import { useBlogCopy } from '../../../i18n/blog-copy';
+import { useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import rehypeHighlight from 'rehype-highlight';
+import { Check, Copy } from 'lucide-react';
+import { useBlogTheme } from './BlogShell';
+import './blog-markdown.css';
 
-const LANG_COLORS: Record<string, string> = {
-  keyword: '#c792ea',
-  string: '#c3e88d',
-  comment: '#697098',
-  number: '#f78c6c',
-  type: '#82aaff',
-};
-
-/** Minimal highlighter — no highlight.js dependency. */
-function highlightCode(code: string, language?: string): string {
-  const escaped = code
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-
-  if (!language || language === 'text' || language === 'plain') {
-    return escaped;
+/** Extracts the raw text of a React node tree (for the copy button). */
+function nodeText(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(nodeText).join('');
+  if (node && typeof node === 'object' && 'props' in node) {
+    return nodeText((node as { props: { children?: ReactNode } }).props.children);
   }
+  return '';
+}
 
-  return escaped
-    .replace(/(\/\/.*$|\/\*[\s\S]*?\*\/|#.*$)/gm, `<span style="color:${LANG_COLORS.comment}">$1</span>`)
-    .replace(/(&quot;.*?&quot;|'.*?'|`.*?`)/g, `<span style="color:${LANG_COLORS.string}">$1</span>`)
-    .replace(/\b(const|let|var|function|return|async|await|class|interface|type|import|export|from|if|else|for|while|new|public|private|static|void|string|int|bool|true|false|null|undefined)\b/g,
-      `<span style="color:${LANG_COLORS.keyword}">$1</span>`)
-    .replace(/\b(\d+\.?\d*)\b/g, `<span style="color:${LANG_COLORS.number}">$1</span>`);
+function CodeBlock({ language, children }: { language?: string; children: ReactNode }) {
+  const { t } = useBlogCopy();
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(nodeText(children));
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      /* clipboard unavailable (http, permissions) — button simply does nothing */
+    }
+  };
+
+  return (
+    <div className="group/code my-5 overflow-hidden rounded-xl border border-white/10 bg-[#0d1117]">
+      <div className="flex items-center justify-between border-b border-white/5 bg-white/[0.03] px-4 py-1.5">
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-500">
+          {language ?? 'code'}
+        </span>
+        <button
+          type="button"
+          onClick={copy}
+          aria-label={t("Copy code")}
+          className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-medium text-gray-500 opacity-0 transition-all hover:bg-white/10 hover:text-white group-hover/code:opacity-100 focus-visible:opacity-100"
+        >
+          {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+          {copied ? t("Copied") : t("Copy")}
+        </button>
+      </div>
+      <pre className="overflow-x-auto p-4 text-[13px] leading-relaxed">{children}</pre>
+    </div>
+  );
 }
 
 export function BlogMarkdown({ content, className = '' }: { content: string; className?: string }) {
+  const theme = useBlogTheme();
   if (!content) return null;
 
+  const proseTheme = theme.isLight ? 'prose-slate' : 'prose-invert';
+
   return (
-    <div className={`blog-markdown prose prose-invert max-w-none ${className}`.trim()}>
+    <div className={`blog-markdown prose ${proseTheme} max-w-none prose-headings:scroll-mt-20 ${className}`.trim()}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeHighlight]}
         components={{
+          pre({ children }) {
+            const codeEl = Array.isArray(children) ? children[0] : children;
+            const codeClass =
+              codeEl && typeof codeEl === 'object' && 'props' in codeEl
+                ? String((codeEl as { props: { className?: string } }).props.className ?? '')
+                : '';
+            const language = /language-(\w+)/.exec(codeClass)?.[1];
+            return <CodeBlock language={language}>{children}</CodeBlock>;
+          },
           code({ className: codeClass, children, ...props }) {
-            const match = /language-(\w+)/.exec(codeClass || '');
-            const isBlock = Boolean(match) || String(children).includes('\n');
-            const text = String(children).replace(/\n$/, '');
-
-            if (!isBlock) {
+            const isBlock = /language-|hljs/.test(codeClass ?? '');
+            if (isBlock) {
               return (
-                <code className="rounded bg-white/10 px-1.5 py-0.5 text-[0.9em]" {...props}>
+                <code className={`${codeClass ?? ''} font-mono`} {...props}>
                   {children}
                 </code>
               );
             }
-
-            const lang = match?.[1];
             return (
-              <pre className="overflow-x-auto rounded-xl border border-white/10 bg-[#0d1117] p-4 text-sm leading-relaxed">
-                {lang && (
-                  <div className="mb-2 text-[10px] uppercase tracking-wider text-gray-500">{lang}</div>
-                )}
-                <code
-                  className="font-mono text-[13px] text-gray-100"
-                  dangerouslySetInnerHTML={{ __html: highlightCode(text, lang) }}
-                />
-              </pre>
+              <code
+                className={`rounded px-1.5 py-0.5 text-[0.9em] before:content-none after:content-none ${
+                  theme.isLight ? 'bg-slate-950/[0.06] text-slate-800' : 'bg-white/10 text-gray-100'
+                }`}
+                {...props}
+              >
+                {children}
+              </code>
             );
           },
           a: ({ href, children }) => (
-            <a href={href} target="_blank" rel="noopener noreferrer" className="text-[#0070f3] hover:underline">
+            <a
+              href={href}
+              target={href?.startsWith('#') ? undefined : '_blank'}
+              rel={href?.startsWith('#') ? undefined : 'noopener noreferrer'}
+              className="font-medium text-[#0070f3] no-underline transition-colors hover:text-[#66b3ff] hover:underline"
+            >
               {children}
             </a>
+          ),
+          blockquote: ({ children }) => (
+            <blockquote
+              className={`border-l-2 border-[#0070f3]/60 pl-4 not-italic ${
+                theme.isLight ? 'text-slate-600' : 'text-gray-400'
+              }`}
+            >
+              {children}
+            </blockquote>
+          ),
+          img: ({ src, alt }) => (
+            <img
+              src={typeof src === 'string' ? src : undefined}
+              alt={alt ?? ''}
+              loading="lazy"
+              className="rounded-xl border border-white/10"
+            />
           ),
           table: ({ children }) => (
             <div className="overflow-x-auto">
               <table>{children}</table>
             </div>
           ),
+          hr: () => <hr className={theme.isLight ? 'border-slate-200' : 'border-white/10'} />,
         }}
       >
         {content}

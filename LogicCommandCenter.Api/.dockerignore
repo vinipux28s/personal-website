@@ -1,4 +1,5 @@
 # Build outputs
+wwwroot/blog-images/
 bin/
 obj/
 out/

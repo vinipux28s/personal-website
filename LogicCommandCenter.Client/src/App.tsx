@@ -3,6 +3,7 @@ import useEmblaCarousel from 'embla-carousel-react';
 import { Github, Linkedin, Mail, Code2, Layers, Download, Calendar, Clock, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ParticleMesh } from './components/ui/ParticleMesh';
 import { SectionToc, tocSections } from './components/ui/SectionToc';
 import { AchievementVault } from './components/features/dashboard/AchievementVault';
@@ -14,25 +15,13 @@ import { PrecisionCarousel } from './components/features/projects/PrecisionCarou
 import { ContactModal } from './components/features/contact/ContactModal';
 import { QuickContactModal } from './components/features/contact/QuickContactModal';
 import { ExperienceEducation } from './components/features/background/ExperienceEducation';
-import { ViniJrWidget } from './components/features/assistant/ViniJrWidget';
-import { SiteControlDock } from './components/features/controls/SiteControlDock';
-import { languageNames, useSiteLocale } from './i18n/locale-context';
-import {
-  applyResolvedThemeToDocument,
-  getNextThemePreference,
-  readSystemThemeMode,
-  readThemePreference,
-  resolveThemeMode,
-  THEME_STORAGE_KEY,
-  type ResolvedThemeMode,
-  type ThemePreference,
-} from './lib/theme-preference';
+import { useSiteLocale } from './i18n/locale-context';
+import { useThemeMode } from './hooks/useThemeMode';
 import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContactGlow';
 import { useEmblaSectionScroll } from './hooks/useEmblaSectionScroll';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker, SiGooglecloud, SiCplusplus, SiPython, SiLinux } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
 import type { AssistantUiAction } from './types/assistant';
-import { isProductionSite } from './site';
 
 // Tech stack with real icons
 const techStack = [
@@ -52,14 +41,11 @@ const techStack = [
 const sectionContainerClass = 'mx-auto w-full max-w-[1240px] px-5 sm:px-8 lg:px-9 2xl:px-10';
 
 export default function App() {
-  const { locale, setLocale, copy, getCvHref } = useSiteLocale();
+  const { copy, getCvHref } = useSiteLocale();
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isQuickContactOpen, setIsQuickContactOpen] = useState(false);
-  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<(typeof tocSections)[number]['id']>('about');
-  const [themePreference, setThemePreference] = useState<ThemePreference>(() => readThemePreference());
-  const [systemTheme, setSystemTheme] = useState<ResolvedThemeMode>(() => readSystemThemeMode());
-  const themeMode = resolveThemeMode(themePreference, systemTheme);
+  const { themeMode, isLightTheme } = useThemeMode();
   const systemStatusRef = useRef<{ toggleSidebar: () => void; openMetricDrawer: () => void }>(null);
   const sectionScrollerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [emblaRef, emblaApi] = useEmblaCarousel({
@@ -70,7 +56,6 @@ export default function App() {
   });
 
   const { isGlowing, currentElementIndex, contactElementIds, particles, lightningBolts } = useContactGlow();
-  const isLightTheme = themeMode === 'light';
   const pageBorderClass = isLightTheme ? 'border-slate-200/80' : 'border-white/5';
   const cardClass = isLightTheme
     ? 'border-slate-200/80 bg-white/80 text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.08)]'
@@ -136,41 +121,6 @@ export default function App() {
   }, [scrollToSectionIndex]);
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: light)');
-    const syncSystemTheme = () => {
-      setSystemTheme(mediaQuery.matches ? 'light' : 'dark');
-    };
-
-    syncSystemTheme();
-    mediaQuery.addEventListener('change', syncSystemTheme);
-
-    return () => mediaQuery.removeEventListener('change', syncSystemTheme);
-  }, []);
-
-  useEffect(() => {
-    const resolved = resolveThemeMode(themePreference, systemTheme);
-    applyResolvedThemeToDocument(resolved, themePreference);
-    window.localStorage.setItem(THEME_STORAGE_KEY, themePreference);
-    window.dispatchEvent(
-      new CustomEvent('lcc:theme-change', {
-        detail: { themeMode: resolved, themePreference },
-      }),
-    );
-  }, [themePreference, systemTheme]);
-
-  const applyLocale = useCallback((nextLocale: Parameters<typeof setLocale>[0]) => {
-    setLocale(nextLocale);
-  }, [setLocale]);
-
-  const applyTheme = useCallback((nextPreference: ThemePreference) => {
-    setThemePreference(nextPreference);
-  }, []);
-
-  const cycleThemePreference = useCallback(() => {
-    setThemePreference((current) => getNextThemePreference(current));
-  }, []);
-
-  useEffect(() => {
     const handleAssistantAction = (event: Event) => {
       const action = (event as CustomEvent<AssistantUiAction>).detail;
       if (!action) {
@@ -182,20 +132,6 @@ export default function App() {
         toast(copy.toasts.metricsOpened, {
           description: copy.toasts.metricsDescription,
         });
-        return;
-      }
-
-      if (action.type === 'switch_language' && action.locale) {
-        applyLocale(action.locale);
-        toast(copy.toasts.languageUpdated, {
-          description: copy.toasts.languageDescription.replace('{language}', languageNames[action.locale]),
-        });
-        return;
-      }
-
-      if (action.type === 'set_theme' && action.mode) {
-        applyTheme(action.mode === 'light' ? 'light' : 'dark');
-        toast(action.mode === 'dark' ? copy.toasts.darkMode : copy.toasts.lightMode);
         return;
       }
 
@@ -240,7 +176,7 @@ export default function App() {
 
     window.addEventListener('lcc:assistant-action', handleAssistantAction);
     return () => window.removeEventListener('lcc:assistant-action', handleAssistantAction);
-  }, [applyLocale, applyTheme, copy.toasts, scrollToSection]);
+  }, [copy.toasts, scrollToSection]);
 
   return (
     <AdminProvider>
@@ -264,23 +200,6 @@ export default function App() {
 
         {/* System Status Sidebar */}
         <SystemStatus ref={systemStatusRef} />
-
-        <ViniJrWidget
-          isOpen={isAssistantOpen}
-          onOpenChange={setIsAssistantOpen}
-          showLauncher={false}
-          themeMode={themeMode}
-        />
-        <SiteControlDock
-          locale={locale}
-          themePreference={themePreference}
-          resolvedTheme={themeMode}
-          isAssistantOpen={isAssistantOpen}
-          onLocaleChange={applyLocale}
-          onThemeCycle={cycleThemePreference}
-          onAssistantToggle={() => setIsAssistantOpen((open) => !open)}
-          labels={copy.controls}
-        />
 
         <SectionToc
           activeSection={activeSection}
@@ -453,17 +372,13 @@ export default function App() {
                       {copy.hero.quickContact}
                     </motion.button>
 
-                    {!isProductionSite() && (
-                      <motion.a
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        href="/blog"
-                        className={`flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-[12px] font-semibold transition-all ${ghostButtonClass}`}
-                      >
-                        <Layers className="h-3.5 w-3.5" />
-                        Blog
-                      </motion.a>
-                    )}
+                    <Link
+                      to="/blog"
+                      className={`flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-[12px] font-semibold transition-all ${ghostButtonClass}`}
+                    >
+                      <Layers className="h-3.5 w-3.5" />
+                      Blog
+                    </Link>
 
                     <motion.a
                       whileHover={{ scale: 1.02 }}

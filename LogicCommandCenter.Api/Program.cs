@@ -16,6 +16,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OAuth;
+using Scalar.AspNetCore;
 
 // Root .env uses Assistant__Pinecone__* etc.; ASP.NET maps __ → : into appsettings
 LoadRootEnvFiles();
@@ -255,6 +256,8 @@ app.UseMiddleware<GlobalExceptionMiddleware>();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
+    // Interactive API reference over the OpenAPI document at /scalar/v1
+    app.MapScalarApiReference();
 }
 
 // Enable CORS - must be before UseRouting
@@ -267,6 +270,8 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.UseHttpsRedirection();
+
+app.UseStaticFiles();
 
 // Map controllers
 app.MapControllers();
@@ -292,6 +297,7 @@ app.MapGet("/", () => Results.Ok(new
         BlogPosts = "/api/blog/posts",
         BlogEngagement = "/api/blog/reactions",
         OpenApi = "/openapi/v1.json",
+        ApiReference = "/scalar/v1",
         GuestbookHub = "/hubs/guestbook",
         SystemHealthHub = "/hubs/systemhealth"
     }

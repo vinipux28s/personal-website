@@ -19,6 +19,7 @@ interface MarkdownEditorProps {
   autoResize?: boolean;
   showFooter?: boolean;
   showTabs?: boolean;
+  translate?: (text: string) => string;
 }
 
 export function MarkdownEditor({ 
@@ -32,6 +33,7 @@ export function MarkdownEditor({
   autoResize = true,
   showFooter = true,
   showTabs = true,
+  translate = text => text,
 }: MarkdownEditorProps) {
   const [showPreview, setShowPreview] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -148,7 +150,7 @@ export function MarkdownEditor({
                 : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
             }`}
           >
-            Write
+            {translate('Write')}
           </button>
           <button
             type="button"
@@ -159,7 +161,7 @@ export function MarkdownEditor({
                 : 'border-transparent text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)]'
             }`}
           >
-            Preview
+            {translate('Preview')}
           </button>
         </div>
       ) : null}
@@ -168,26 +170,26 @@ export function MarkdownEditor({
         <>
           {/* Formatting Toolbar */}
           <div className="feedback-toolbar flex items-center gap-0.5 p-2 flex-wrap">
-            <ToolbarButton onClick={handleHeading1} title="Heading 1"><span className="font-bold text-xs">H1</span></ToolbarButton>
-            <ToolbarButton onClick={handleHeading2} title="Heading 2"><span className="font-bold text-xs">H2</span></ToolbarButton>
-            <ToolbarButton onClick={handleHeading3} title="Heading 3"><span className="font-bold text-xs">H3</span></ToolbarButton>
+            <ToolbarButton onClick={handleHeading1} title={translate("Heading 1")}><span className="font-bold text-xs">H1</span></ToolbarButton>
+            <ToolbarButton onClick={handleHeading2} title={translate("Heading 2")}><span className="font-bold text-xs">H2</span></ToolbarButton>
+            <ToolbarButton onClick={handleHeading3} title={translate("Heading 3")}><span className="font-bold text-xs">H3</span></ToolbarButton>
             <ToolbarDivider />
-            <ToolbarButton onClick={handleBold} title="Bold (Ctrl+B)"><BoldIcon className="h-4 w-4" /></ToolbarButton>
-            <ToolbarButton onClick={handleItalic} title="Italic (Ctrl+I)"><ItalicIcon className="h-4 w-4" /></ToolbarButton>
-            <ToolbarButton onClick={handleStrikethrough} title="Strikethrough"><DiffIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleBold} title={translate("Bold (Ctrl+B)")}><BoldIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleItalic} title={translate("Italic (Ctrl+I)")}><ItalicIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleStrikethrough} title={translate("Strikethrough")}><DiffIcon className="h-4 w-4" /></ToolbarButton>
             <ToolbarDivider />
-            <ToolbarButton onClick={handleCode} title="Inline code (Ctrl+E)"><CodeIcon className="h-4 w-4" /></ToolbarButton>
-            <ToolbarButton onClick={handleCodeBlock} title="Code block"><TypographyIcon className="h-4 w-4" /></ToolbarButton>
-            <ToolbarButton onClick={handleLink} title="Link (Ctrl+K)"><LinkIcon className="h-4 w-4" /></ToolbarButton>
-            <ToolbarButton onClick={handleImage} title="Image"><ImageIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleCode} title={translate("Inline code (Ctrl+E)")}><CodeIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleCodeBlock} title={translate("Code block")}><TypographyIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleLink} title={translate("Link (Ctrl+K)")}><LinkIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleImage} title={translate("Image")}><ImageIcon className="h-4 w-4" /></ToolbarButton>
             <ToolbarDivider />
-            <ToolbarButton onClick={handleUnorderedList} title="Unordered list"><ListUnorderedIcon className="h-4 w-4" /></ToolbarButton>
-            <ToolbarButton onClick={handleOrderedList} title="Ordered list"><ListOrderedIcon className="h-4 w-4" /></ToolbarButton>
-            <ToolbarButton onClick={handleTaskList} title="Task list"><TasklistIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleUnorderedList} title={translate("Unordered list")}><ListUnorderedIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleOrderedList} title={translate("Ordered list")}><ListOrderedIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleTaskList} title={translate("Task list")}><TasklistIcon className="h-4 w-4" /></ToolbarButton>
             <ToolbarDivider />
-            <ToolbarButton onClick={handleQuote} title="Blockquote"><QuoteIcon className="h-4 w-4" /></ToolbarButton>
-            <ToolbarButton onClick={handleTable} title="Table"><TableIcon className="h-4 w-4" /></ToolbarButton>
-            <ToolbarButton onClick={handleHorizontalRule} title="Horizontal rule"><CrossReferenceIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleQuote} title={translate("Blockquote")}><QuoteIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleTable} title={translate("Table")}><TableIcon className="h-4 w-4" /></ToolbarButton>
+            <ToolbarButton onClick={handleHorizontalRule} title={translate("Horizontal rule")}><CrossReferenceIcon className="h-4 w-4" /></ToolbarButton>
           </div>
           <textarea
             ref={textareaRef}
@@ -203,7 +205,7 @@ export function MarkdownEditor({
         <IssueMarkdown
           content={value}
           className="p-5 max-w-none text-sm leading-relaxed"
-          emptyState={<span className="text-[var(--fgColor-muted)] italic">Nothing to preview</span>}
+          emptyState={<span className="text-[var(--fgColor-muted)] italic">{translate('Nothing to preview')}</span>}
         />
       )}
       <div className="feedback-toolbar flex items-center justify-between px-3 py-2">
@@ -211,15 +213,15 @@ export function MarkdownEditor({
            <kbd className="px-1 py-0.5 bg-[var(--bgColor-canvas-subtle)] border border-[var(--borderColor-default)] rounded text-[10px]">Ctrl</kbd>
            {' + '}
            <kbd className="px-1 py-0.5 bg-[var(--bgColor-canvas-subtle)] border border-[var(--borderColor-default)] rounded text-[10px]">B</kbd>
-           {' Bold  '}
+           {' ' + translate('Bold') + '  '}
            <kbd className="px-1 py-0.5 bg-[var(--bgColor-canvas-subtle)] border border-[var(--borderColor-default)] rounded text-[10px]">Ctrl</kbd>
            {' + '}
            <kbd className="px-1 py-0.5 bg-[var(--bgColor-canvas-subtle)] border border-[var(--borderColor-default)] rounded text-[10px]">I</kbd>
-           {' Italic'}
+           {' ' + translate('Italic')}
          </span>
          {showFooter && (
            <a href="https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax" target="_blank" rel="noopener noreferrer" className="text-xs text-[var(--fgColor-muted)] hover:text-[var(--fgColor-accent)]">
-              Markdown supported
+              {translate('Markdown supported')}
            </a>
          )}
       </div>
@@ -234,6 +236,7 @@ function ToolbarButton({ onClick, title, children }: { onClick: () => void; titl
       type="button"
       onClick={onClick}
       title={title}
+      aria-label={title}
       className="p-1.5 rounded hover:bg-[var(--bgColor-neutral-muted)] text-[var(--fgColor-muted)] hover:text-[var(--fgColor-default)] transition-colors"
     >
       {children}

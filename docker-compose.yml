@@ -32,6 +32,8 @@ services:
         condition: service_healthy
     env_file:
       - .env
+    volumes:
+      - blog_images:/app/wwwroot/blog-images
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: Host=db;Database=${POSTGRES_DB:-LogicCommandCenterDb};Username=${POSTGRES_USER:-lcc_user};Password=${POSTGRES_PASSWORD:-localpassword}
@@ -63,6 +65,7 @@ services:
         VITE_EMAILJS_PUBLIC_KEY: ${VITE_EMAILJS_PUBLIC_KEY}
         VITE_VINI_JR_SPLINE_SCENE_URL: ${VITE_VINI_JR_SPLINE_SCENE_URL}
         VITE_ASSISTANT_STREAM_MODE: ${VITE_ASSISTANT_STREAM_MODE:-api}
+        VITE_CARTO_BASEMAP_KEY: ${VITE_CARTO_BASEMAP_KEY}
     container_name: lcc-client-dev
     restart: unless-stopped
     depends_on:
@@ -85,6 +88,8 @@ services:
       - lcc-local-network
 
 volumes:
+  blog_images:
+    driver: local
   postgres_data:
     driver: local
 

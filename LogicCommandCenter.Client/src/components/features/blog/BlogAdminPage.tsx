@@ -1,51 +1,160 @@
-import { useEffect, useState } from 'react';
+import { useBlogCopy } from '../../../i18n/blog-copy';
+import { useRef, useEffect, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Loader2, Sparkles, Trash2 } from 'lucide-react';
+import { ArchiveRestore, Loader2, LogIn, RefreshCw, Rocket, Save, Sparkles, TestTube2, Trash2, UploadCloud, X } from 'lucide-react';
 import { blogApi } from '../../../api/blog';
 import { useAuth } from '../../../context/AuthContext';
-import type { BlogPostDetail, CreateBlogPostPayload } from '../../../types/blog';
+import type { BlogPostDetail, CreateBlogPostPayload, PublishBlogPostResult } from '../../../types/blog';
 import { MarkdownEditor } from '../issues/MarkdownEditor';
 import { BlogShell, useBlogTheme } from './BlogShell';
+import { SocialProofBadges } from './SocialProofBadges';
 
 const emptyForm: CreateBlogPostPayload = {
   title: '',
   slug: '',
   excerpt: '',
   contentMarkdown: '',
-  coverImageUrl: '',
+  imageUrls: [],
   tags: [],
   linkedInCopy: '',
   xCopy: '',
-  socialImageUrl: '',
 };
+
+const LINKEDIN_LIMIT = 3000;
+const X_LIMIT = 280;
+
+const mockTestPost: CreateBlogPostPayload = {
+  title: 'Test post: multiple images in one article',
+  slug: 'test-post-multiple-images',
+  excerpt: 'A local draft for checking ordered post images, previews, upload, and Buffer media dispatch.',
+  contentMarkdown: [
+    '## Why this draft exists',
+    'This mock post verifies the blog editor with several images attached to the article outside the markdown body.',
+    'The images should render in the article gallery and be available to Buffer as media assets when they use public HTTPS URLs.',
+    '## Checklist',
+    '- [ ] Add two or more image URLs',
+    '- [ ] Save the draft',
+    '- [ ] Reopen the draft and confirm every image is still listed',
+  ].join('\n\n'),
+  imageUrls: [
+    'https://images.unsplash.com/photo-1742850541164-8eb59ecb3282?q=80&w=1600&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1600&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?q=80&w=1600&auto=format&fit=crop',
+  ],
+  tags: ['dotnet', 'react', 'blog'],
+  linkedInCopy: 'An article image has two jobs: it needs to look right in the blog and survive the trip to a social post.\n\nI’m checking the flow from upload to ordered article images, Markdown preview, and publishing. Reopening the saved draft is part of that check: the image list should keep its order.\n\nThe social side needs a public image URL as well. A file that opens on my machine is not necessarily one LinkedIn or X can fetch.',
+  xCopy: 'An image that opens in a local blog preview may still be unreachable to social platforms. I’m checking upload, saved image order, and public URLs before publishing.',
+};
+
+function CharCounter({ value, limit }: { value: string; limit: number }) {
+  const count = value.length;
+  const over = count > limit;
+  return (
+    <span className={`text-[11px] tabular-nums ${over ? 'font-semibold text-red-400' : 'text-gray-500'}`}>
+      {count}/{limit}
+    </span>
+  );
+}
+
+function appendUniqueUrls(current: string[] | undefined, next: string[]) {
+  const seen = new Set(current ?? []);
+  return [
+    ...(current ?? []),
+    ...next.filter((url) => {
+      if (seen.has(url)) return false;
+      seen.add(url);
+      return true;
+    }),
+  ];
+}
+
+/** Minimal platform-flavored preview of the social copy + image. */
+function SocialPreview({
+  platform,
+  copy,
+  imageUrls,
+  authorName,
+}: {
+  platform: 'LinkedIn' | 'X';
+  copy: string;
+  imageUrls?: string[];
+  authorName: string;
+}) {
+  const theme = useBlogTheme();
+  const { t } = useBlogCopy();
+  if (!copy) return null;
+
+  const accent = platform === 'LinkedIn' ? '#0a66c2' : '#e6edf3';
+
+  return (
+    <div className={`overflow-hidden rounded-xl border ${theme.border} ${theme.isLight ? 'bg-white' : 'bg-white/[0.02]'}`}>
+      <div className="flex items-center gap-2 px-3 py-2">
+        <div
+          className="flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold text-white"
+          style={{ backgroundColor: platform === 'LinkedIn' ? accent : '#1d9bf0' }}
+        >
+          {authorName.slice(0, 1).toUpperCase()}
+        </div>
+        <div className="leading-tight">
+          <div className={`text-xs font-semibold ${theme.heading}`}>{authorName}</div>
+          <div className={`text-[10px] ${theme.quiet}`}>{platform === 'LinkedIn' ? t("Post preview") : t("Post preview · now")}</div>
+        </div>
+      </div>
+      <p className={`whitespace-pre-wrap px-3 pb-3 text-[13px] leading-relaxed ${theme.muted}`}>{copy}</p>
+      {imageUrls && imageUrls.length > 0 && (
+        <div className={`grid gap-1 border-t border-white/5 p-1 ${imageUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          {imageUrls.slice(0, 4).map((url, index) => (
+            <div key={url} className="relative">
+              <img src={url} alt="" className="h-32 w-full rounded-lg object-cover" />
+              {index === 3 && imageUrls.length > 4 && (
+                <span className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/55 text-sm font-semibold text-white">
+                  +{imageUrls.length - 4}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function BlogAdminPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const theme = useBlogTheme();
-  const { user, token, isLoading, login } = useAuth();
+  const { t } = useBlogCopy();
+  const { user, token, isLoading, openAuthModal } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<CreateBlogPostPayload>(emptyForm);
   const [tagInput, setTagInput] = useState('');
   const [post, setPost] = useState<BlogPostDetail | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [draggingImages, setDraggingImages] = useState(false);
   const [repurposing, setRepurposing] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [unpublishing, setUnpublishing] = useState(false);
   const [dispatchBuffer, setDispatchBuffer] = useState(true);
+  const [bufferPublishNow, setBufferPublishNow] = useState(true);
+  const [createNewSocialPosts, setCreateNewSocialPosts] = useState(false);
   const [dispatchDevTo, setDispatchDevTo] = useState(false);
   const [imageRationale, setImageRationale] = useState<string | null>(null);
+  const [publishResult, setPublishResult] = useState<PublishBlogPostResult | null>(null);
+  const [refreshingMetrics, setRefreshingMetrics] = useState(false);
 
   useEffect(() => {
     if (isLoading) return;
     if (!user) {
-      login('github');
+      openAuthModal('login');
       return;
     }
     if (!user.isAdmin) {
-      toast.error('Admin access required');
+      toast.error(t("Admin access required"));
       navigate('/blog');
     }
-  }, [user, isLoading, login, navigate]);
+  }, [user, isLoading, openAuthModal, navigate]);
 
   useEffect(() => {
     if (!id || !token || !user?.isAdmin) return;
@@ -58,15 +167,14 @@ export function BlogAdminPage() {
           slug: data.slug,
           excerpt: data.excerpt,
           contentMarkdown: data.contentMarkdown,
-          coverImageUrl: data.coverImageUrl ?? '',
+          imageUrls: data.imageUrls ?? [],
           tags: data.tags,
           linkedInCopy: data.linkedInCopy ?? '',
           xCopy: data.xCopy ?? '',
-          socialImageUrl: data.socialImageUrl ?? '',
         });
         setTagInput(data.tags.join(', '));
       })
-      .catch((err) => toast.error(err instanceof Error ? err.message : 'Failed to load post'));
+      .catch((err) => toast.error(err instanceof Error ? err.message : t("Failed to load post")));
   }, [id, token, user?.isAdmin]);
 
   const parseTags = () =>
@@ -75,25 +183,63 @@ export function BlogAdminPage() {
       .map((t) => t.trim())
       .filter(Boolean);
 
-  const save = async (): Promise<BlogPostDetail | null> => {
+  const loadMockPost = () => {
+    setForm(mockTestPost);
+    setTagInput(mockTestPost.tags?.join(', ') ?? '');
+    setImageRationale(null);
+    toast.success(t("Mock test post loaded"));
+  };
+
+  const uploadImages = async (files: File[]) => {
+    if (!token || files.length === 0) return;
+    setUploadingImages(true);
+    try {
+      const result = await blogApi.uploadImages(files, token);
+      const urls = result.images.map((image) => image.url);
+      setForm((prev) => ({ ...prev, imageUrls: appendUniqueUrls(prev.imageUrls, urls) }));
+      toast.success(t('Uploaded {count} images', { count: result.images.length }));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("Image upload failed"));
+    } finally {
+      setUploadingImages(false);
+    }
+  };
+
+  const handleFileInput = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    void uploadImages(files);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDraggingImages(false);
+    void uploadImages(Array.from(event.dataTransfer.files));
+  };
+
+  const removeImage = (url: string) => {
+    setForm((prev) => ({ ...prev, imageUrls: (prev.imageUrls ?? []).filter((imageUrl) => imageUrl !== url) }));
+  };
+
+  const save = async (navigateAfterSave = true): Promise<BlogPostDetail | null> => {
     if (!token) return null;
     setSaving(true);
     try {
       const payload: CreateBlogPostPayload = {
         ...form,
         tags: parseTags(),
-        coverImageUrl: form.coverImageUrl || undefined,
-        socialImageUrl: form.socialImageUrl || undefined,
+        imageUrls: form.imageUrls ?? [],
       };
-      const saved = id
-        ? await blogApi.update(id, payload, token)
+      const targetId = id ?? post?.id;
+      const saved = targetId
+        ? await blogApi.update(targetId, payload, token)
         : await blogApi.create(payload, token);
       setPost(saved);
-      toast.success(id ? 'Draft saved' : 'Draft created');
-      if (!id) navigate(`/blog/admin/${saved.id}`, { replace: true });
+      toast.success(saved.status === 'Published' ? t("Changes saved") : targetId ? t("Draft saved") : t("Draft created"));
+      if (!id && navigateAfterSave) navigate(`/blog/admin/${saved.id}`, { replace: true });
       return saved;
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Save failed');
+      toast.error(err instanceof Error ? err.message : t("Save failed"));
       return null;
     } finally {
       setSaving(false);
@@ -107,7 +253,7 @@ export function BlogAdminPage() {
       const saved = await save();
       targetId = saved?.id;
     } else {
-      await save();
+      if (!await save()) return;
     }
     if (!targetId) return;
 
@@ -118,12 +264,12 @@ export function BlogAdminPage() {
         ...prev,
         linkedInCopy: result.linkedInCopy,
         xCopy: result.xCopy,
-        socialImageUrl: result.suggestedSocialImageUrl,
+        imageUrls: result.suggestedImageUrl ? appendUniqueUrls(prev.imageUrls, [result.suggestedImageUrl]) : prev.imageUrls,
       }));
       setImageRationale(result.imageRationale);
-      toast.success('Groq generated social drafts');
+      toast.success(t("Social copy ready to review"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Repurpose failed');
+      toast.error(err instanceof Error ? err.message : t("Repurpose failed"));
     } finally {
       setRepurposing(false);
     }
@@ -131,189 +277,360 @@ export function BlogAdminPage() {
 
   const publish = async () => {
     if (!token) return;
-    const saved = await save();
-    const targetId = saved?.id ?? id;
-    if (!targetId) return;
-
     setPublishing(true);
+    setPublishResult(null);
     try {
-      const result = await blogApi.publish(targetId, token, {
+      const saved = await save(false);
+      if (!saved) return;
+      const result = await blogApi.publish(saved.id, token, {
         dispatchToBuffer: dispatchBuffer,
+        bufferPublishNow,
+        createNewSocialPosts,
         dispatchToDevTo: dispatchDevTo,
         linkedInCopyOverride: form.linkedInCopy,
         xCopyOverride: form.xCopy,
       });
       setPost(result.post);
-      toast.success(result.message || 'Published');
-      navigate(`/blog/${result.post.slug}`);
+      setPublishResult(result);
+      setCreateNewSocialPosts(false);
+      if ((dispatchBuffer && !result.bufferDispatched) || (dispatchDevTo && !result.devToDispatched)) {
+        toast.warning(result.message || t("Article published; some social posts could not be submitted."));
+      } else {
+        toast.success(result.message || t("Article published"));
+      }
+      if (!id) navigate(`/blog/admin/${result.post.id}`, { replace: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Publish failed');
+      toast.error(err instanceof Error ? err.message : t("Publish failed"));
     } finally {
       setPublishing(false);
     }
   };
 
-  const remove = async () => {
+  const unpublish = async () => {
     if (!token || !id) return;
-    if (!window.confirm('Delete this post permanently?')) return;
+    setUnpublishing(true);
     try {
-      await blogApi.remove(id, token);
-      toast.success('Post deleted');
-      navigate('/blog');
+      const updated = await blogApi.unpublish(id, token);
+      setPost(updated);
+      setPublishResult(null);
+      toast.success(t("Post moved back to draft"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Delete failed');
+      toast.error(err instanceof Error ? err.message : t("Unpublish failed"));
+    } finally {
+      setUnpublishing(false);
     }
   };
 
-  if (isLoading || !user?.isAdmin) {
+  const remove = async () => {
+    if (!token || !id) return;
+    if (!window.confirm(t("Delete this post permanently?"))) return;
+    try {
+      await blogApi.remove(id, token);
+      toast.success(t("Post deleted"));
+      navigate('/blog');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("Delete failed"));
+    }
+  };
+
+  if (isLoading) {
     return (
-      <BlogShell title="Admin Editor">
-        <p className={theme.muted}>Checking access…</p>
+      <BlogShell title={t("Admin Editor")}>
+        <p className={theme.muted}>{t("Checking access…")}</p>
       </BlogShell>
     );
   }
 
-  const fieldClass = `w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none focus:border-[#0070f3]/50 ${theme.border}`;
+  if (!user) {
+    return (
+      <BlogShell title={t("Admin Editor")}>
+        <div className={`max-w-md rounded-xl border p-6 ${theme.card}`}>
+          <h1 className={`text-xl font-semibold ${theme.heading}`}>{t("Sign in to write")}</h1>
+          <p className={`mt-2 text-sm ${theme.muted}`}>{t("The editor is only available to the site admin.")}</p>
+          <button
+            type="button"
+            onClick={() => openAuthModal('login')}
+            className={`mt-5 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium ${theme.ghost}`}
+          >
+            <LogIn className="h-4 w-4" />
+            {t("Sign in")}
+          </button>
+        </div>
+      </BlogShell>
+    );
+  }
+
+  if (!user.isAdmin) {
+    return (
+      <BlogShell title={t("Admin Editor")}>
+        <p className={theme.muted}>{t("Admin access required.")}</p>
+      </BlogShell>
+    );
+  }
+
+  const fieldClass = `w-full rounded-xl border bg-transparent px-3 py-2 text-sm outline-none transition-colors focus:border-[#0070f3]/50 ${theme.border}`;
+  const labelClass = `mb-1.5 block text-xs font-semibold uppercase tracking-wider ${theme.quiet}`;
+  const isPublished = post?.status === 'Published';
+  const refreshMetrics = async () => {
+    if (!token || !post) return;
+    setRefreshingMetrics(true);
+    try { setPost(await blogApi.refreshSocialMetrics(post.id, token)); }
+    catch (err) { toast.error(err instanceof Error ? err.message : t("Could not refresh publication links and engagement")); }
+    finally { setRefreshingMetrics(false); }
+  };
+  const busy = saving || publishing || repurposing || unpublishing || uploadingImages || refreshingMetrics;
+  const canPublish = !busy && Boolean(form.title.trim() && form.contentMarkdown.trim()) && (!id || post?.id === id);
 
   return (
-    <BlogShell title="Admin Editor">
+    <BlogShell title={t("Admin Editor")}>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className={`text-2xl font-bold ${theme.heading}`}>
-            {id ? 'Edit post' : 'New post'}
-          </h1>
-          <p className={`text-sm ${theme.muted}`}>
-            Draft locally, generate social copy with Groq, then publish + Buffer dispatch.
+          <div className="flex items-center gap-3">
+            <h1 className={`text-2xl font-bold ${theme.heading}`}>{id ? t("Edit post") : t("New post")}</h1>
+            {post && (
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                  isPublished
+                    ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-400'
+                    : 'border-amber-400/40 bg-amber-400/10 text-amber-400'
+                }`}
+              >
+                {t(post.status)}
+              </span>
+            )}
+          </div>
+          <p className={`mt-1 text-sm ${theme.muted}`}>
+            {t("Save a draft or publish the article and share it to your connected accounts.")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={loadMockPost}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${theme.ghost}`}
+          >
+            <TestTube2 className="h-3.5 w-3.5" />
+            {t("Load test post")}
+          </button>
           <Link to="/blog" className={`rounded-full border px-3 py-1.5 text-xs font-medium ${theme.ghost}`}>
-            View blog
+            {t("View blog")}
           </Link>
           {id && (
-            <button type="button" onClick={remove} className="inline-flex items-center gap-1 rounded-full border border-red-400/30 px-3 py-1.5 text-xs font-medium text-red-400">
+            <button
+              type="button"
+              onClick={remove}
+              className="inline-flex items-center gap-1 rounded-full border border-red-400/30 bg-red-500/5 px-3 py-1.5 text-xs font-medium text-red-400 transition-colors hover:border-red-400/50 hover:bg-red-500/10"
+            >
               <Trash2 className="h-3.5 w-3.5" />
-              Delete
+              {t("Delete")}
             </button>
           )}
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="blog-editor-layout grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-4">
-          <input
-            className={`${fieldClass} text-lg font-semibold`}
-            placeholder="Title"
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-          />
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className={labelClass}>{t("Title")}</label>
             <input
-              className={fieldClass}
-              placeholder="Slug (optional)"
-              value={form.slug}
-              onChange={(e) => setForm({ ...form, slug: e.target.value })}
-            />
-            <input
-              className={fieldClass}
-              placeholder="Tags (comma separated)"
-              value={tagInput}
-              onChange={(e) => setTagInput(e.target.value)}
+              className={`${fieldClass} text-lg font-semibold`}
+              placeholder={t("Post title")}
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
             />
           </div>
-          <textarea
-            className={fieldClass}
-            rows={2}
-            placeholder="Excerpt"
-            value={form.excerpt}
-            onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
-          />
-          <input
-            className={fieldClass}
-            placeholder="Cover image URL"
-            value={form.coverImageUrl}
-            onChange={(e) => setForm({ ...form, coverImageUrl: e.target.value })}
-          />
-          <div className={`overflow-hidden rounded-2xl border ${theme.border}`}>
-            <MarkdownEditor
-              value={form.contentMarkdown}
-              onChange={(value) => setForm({ ...form, contentMarkdown: value })}
-              placeholder="Write markdown…"
-              minHeight="360px"
-              maxHeight="720px"
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className={labelClass}>{t("Slug")}</label>
+              <input
+                className={fieldClass}
+                placeholder={t("auto-generated when empty")}
+                value={form.slug}
+                onChange={(e) => setForm({ ...form, slug: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className={labelClass}>{t("Tags")}</label>
+              <input
+                className={fieldClass}
+                placeholder="dotnet, react, devops"
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value)}
+              />
+            </div>
+          </div>
+          <div>
+            <label className={labelClass}>{t("Excerpt")}</label>
+            <textarea
+              className={fieldClass}
+              rows={2}
+              placeholder={t("One or two sentences shown on the index cards")}
+              value={form.excerpt}
+              onChange={(e) => setForm({ ...form, excerpt: e.target.value })}
             />
+          </div>
+          <div>
+            <label className={labelClass}>{t("Post images")}</label>
+            <div
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDraggingImages(true);
+              }}
+              onDragLeave={() => setDraggingImages(false)}
+              onDrop={handleDrop}
+              className={`flex min-h-32 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed p-4 text-center transition-colors ${
+                draggingImages ? 'border-[#0070f3] bg-[#0070f3]/10' : theme.border
+              }`}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                multiple
+                className="hidden"
+                onChange={handleFileInput}
+              />
+              {uploadingImages ? <Loader2 className="mb-2 h-6 w-6 animate-spin text-[#0070f3]" /> : <UploadCloud className={`mb-2 h-6 w-6 ${theme.quiet}`} />}
+              <p className={`text-sm font-medium ${theme.heading}`}>
+                {uploadingImages ? t("Uploading images…") : t("Drop images here or select from machine")}
+              </p>
+              <p className={`mt-1 text-xs ${theme.quiet}`}>{t("PNG, JPG, GIF, or WebP. Order is the order used in the post and Buffer.")}</p>
+            </div>
+            {(form.imageUrls?.length ?? 0) > 0 && (
+              <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                {form.imageUrls?.map((url, index) => (
+                  <div key={url} className={`group relative overflow-hidden rounded-xl border ${theme.border}`}>
+                    <img
+                      src={url}
+                      alt=""
+                      className="h-28 w-full object-cover"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                    />
+                    <div className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white">
+                      {index + 1}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        removeImage(url);
+                      }}
+                      className="absolute right-2 top-2 rounded-full bg-black/70 p-1 text-white opacity-0 transition-opacity hover:bg-red-500 group-hover:opacity-100"
+                      aria-label={t("Remove image {index}", { index: index + 1 })}
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                    <div className={`truncate px-2 py-1 text-[10px] ${theme.quiet}`}>{url}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+          <div>
+            <label className={labelClass}>{t("Content")}</label>
+            <div className={`overflow-hidden rounded-2xl border ${theme.border}`}>
+              <MarkdownEditor
+                translate={t}
+                value={form.contentMarkdown}
+                onChange={(value) => setForm({ ...form, contentMarkdown: value })}
+                placeholder={t("Write markdown…")}
+                minHeight="360px"
+                maxHeight="720px"
+              />
+            </div>
           </div>
         </div>
 
-        <div className="space-y-4">
-          <div className={`rounded-2xl border p-4 space-y-3 ${theme.card}`}>
-            <div className="flex items-center justify-between gap-2">
-              <h2 className={`text-sm font-semibold ${theme.heading}`}>Social drafts</h2>
-              <button
-                type="button"
-                disabled={repurposing || !form.title || !form.contentMarkdown}
-                onClick={repurpose}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#0070f3] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-              >
-                {repurposing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                Groq repurpose
-              </button>
-            </div>
-            <label className={`block text-xs ${theme.quiet}`}>LinkedIn</label>
-            <textarea
-              className={fieldClass}
-              rows={5}
-              value={form.linkedInCopy}
-              onChange={(e) => setForm({ ...form, linkedInCopy: e.target.value })}
-            />
-            <label className={`block text-xs ${theme.quiet}`}>X</label>
-            <textarea
-              className={fieldClass}
-              rows={3}
-              value={form.xCopy}
-              onChange={(e) => setForm({ ...form, xCopy: e.target.value })}
-            />
-            <label className={`block text-xs ${theme.quiet}`}>Social image URL</label>
-            <input
-              className={fieldClass}
-              value={form.socialImageUrl}
-              onChange={(e) => setForm({ ...form, socialImageUrl: e.target.value })}
-            />
-            {form.socialImageUrl && (
-              <img src={form.socialImageUrl} alt="Social preview" className="mt-2 max-h-40 w-full rounded-xl object-cover" />
+        <aside className="blog-editor-sidebar space-y-4">
+          <div className={`blog-publish-panel space-y-3 rounded-xl border p-5 ${theme.card}`}>
+            <h2 className={`text-sm font-semibold ${theme.heading}`}>{t("Publish")}</h2>
+            <label className={`flex cursor-pointer items-center gap-2 text-sm ${theme.muted}`}>
+              <input
+                type="checkbox"
+                checked={dispatchBuffer}
+                onChange={(e) => setDispatchBuffer(e.target.checked)}
+                className="h-4 w-4 cursor-pointer accent-[#0070f3]"
+              />
+              {t("Share to LinkedIn / X through Buffer")}
+            </label>
+            {dispatchBuffer && (
+              <label className={`block text-sm ${theme.muted}`}>
+                {t("Social publishing")}
+                <select
+                  aria-label={t("Social publishing")}
+                  value={bufferPublishNow ? 'now' : 'queue'}
+                  disabled={busy}
+                  onChange={(event) => setBufferPublishNow(event.target.value === 'now')}
+                  className={`ml-3 rounded-lg border px-3 py-1.5 ${theme.card}`}
+                >
+                  <option value="now">{t("Publish now")}</option>
+                  <option value="queue">{t("Next Buffer queue slot")}</option>
+                </select>
+              </label>
             )}
-            {imageRationale && <p className={`text-[11px] ${theme.quiet}`}>{imageRationale}</p>}
-          </div>
-
-          <div className={`rounded-2xl border p-4 space-y-3 ${theme.card}`}>
-            <h2 className={`text-sm font-semibold ${theme.heading}`}>Publish</h2>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={dispatchBuffer} onChange={(e) => setDispatchBuffer(e.target.checked)} />
-              Dispatch to Buffer (LinkedIn + X)
+            <label className={`flex cursor-pointer items-center gap-2 text-sm ${theme.muted}`}>
+              <input
+                type="checkbox"
+                checked={dispatchDevTo}
+                onChange={(e) => setDispatchDevTo(e.target.checked)}
+                className="h-4 w-4 cursor-pointer accent-[#0070f3]"
+              />
+              {t("Cross-post to DEV.to")}
             </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={dispatchDevTo} onChange={(e) => setDispatchDevTo(e.target.checked)} />
-              Cross-post to DEV.to
-            </label>
+            {dispatchBuffer && post?.socialMetrics.some(metric => metric.platform === 'LinkedIn' || metric.platform === 'X') && (
+              <label className={`flex items-start gap-2 text-xs ${theme.muted}`}>
+                <input type="checkbox" disabled={busy} checked={createNewSocialPosts} onChange={event => setCreateNewSocialPosts(event.target.checked)} className="mt-0.5 accent-[#0070f3]" />
+                <span>{t("Create new social publications. Already-sent posts keep their original text and images; this shares the current version again.")}</span>
+              </label>
+            )}
             <div className="flex flex-wrap gap-2 pt-1">
               <button
                 type="button"
-                disabled={saving}
+                disabled={busy || !form.title.trim() || !form.contentMarkdown.trim()}
                 onClick={() => void save()}
-                className={`rounded-full border px-4 py-2 text-xs font-semibold ${theme.ghost}`}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-50 ${theme.ghost}`}
               >
-                {saving ? 'Saving…' : 'Save draft'}
+                <Save className="h-3.5 w-3.5" />
+                {saving ? t("Saving…") : isPublished ? t("Save changes") : t("Save draft")}
               </button>
               <button
                 type="button"
-                disabled={publishing}
+                disabled={!canPublish}
                 onClick={() => void publish()}
-                className="rounded-full bg-emerald-500 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-4 py-2 text-xs font-semibold text-white transition-all hover:bg-emerald-600 disabled:opacity-50"
               >
-                {publishing ? 'Publishing…' : 'Publish & dispatch'}
+                <Rocket className="h-3.5 w-3.5" />
+                {publishing ? t("Publishing…") : dispatchBuffer && !bufferPublishNow ? t("Publish & queue") : t("Publish now")}
               </button>
+              {isPublished && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void unpublish()}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/5 px-4 py-2 text-xs font-semibold text-amber-400 transition-colors hover:border-amber-400/50 hover:bg-amber-400/10 disabled:opacity-50"
+                >
+                  <ArchiveRestore className="h-3.5 w-3.5" />
+                  {unpublishing ? t("Unpublishing…") : t("Unpublish")}
+                </button>
+              )}
             </div>
-            {post?.status === 'Published' && (
+            <p className={`text-xs ${theme.quiet}`}>
+              {isPublished ? t("This article is live. Unpublish returns it to a private draft.") : t("Saving keeps the article private. Publishing makes it visible on the blog.")}
+              {dispatchBuffer && (bufferPublishNow ? t(" Social posts are sent for publishing immediately.") : t(" Social posts wait for your next Buffer queue slot."))}
+            </p>
+            {publishResult && <p role="status" className={`rounded-lg border p-3 text-sm ${theme.card}`}>{publishResult.message || t("Article published.")}</p>}
+            {post && post.socialMetrics.length > 0 && (
+              <div className="space-y-3">
+                <SocialProofBadges metrics={post.socialMetrics} />
+                <button type="button" onClick={() => void refreshMetrics()} disabled={busy} className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs disabled:opacity-50 ${theme.ghost}`}>
+                  <RefreshCw size={13} aria-hidden="true" /> {refreshingMetrics ? t("Refreshing…") : t("Refresh publication links & engagement")}
+                </button>
+              </div>
+            )}
+            {isPublished && post && (
               <p className={`text-xs ${theme.quiet}`}>
                 Live at{' '}
                 <Link to={`/blog/${post.slug}`} className="text-[#0070f3]">
@@ -322,7 +639,69 @@ export function BlogAdminPage() {
               </p>
             )}
           </div>
-        </div>
+
+          <div className={`space-y-3 rounded-2xl border p-4 backdrop-blur-xl ${theme.card}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className={`text-sm font-semibold ${theme.heading}`}>{t("Social copy")}</h2>
+              <button
+                type="button"
+                disabled={busy || !form.title || !form.contentMarkdown}
+                onClick={repurpose}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#0070f3] px-3 py-1.5 text-xs font-semibold text-white transition-all hover:bg-[#0060d3] disabled:opacity-50"
+              >
+                {repurposing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
+                Suggest LinkedIn & X copy
+              </button>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <label className={`text-xs font-medium ${theme.quiet}`}>LinkedIn</label>
+                <CharCounter value={form.linkedInCopy ?? ''} limit={LINKEDIN_LIMIT} />
+              </div>
+              <textarea
+                className={`mt-1 ${fieldClass}`}
+                rows={5}
+                value={form.linkedInCopy}
+                onChange={(e) => setForm({ ...form, linkedInCopy: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between">
+                <label className={`text-xs font-medium ${theme.quiet}`}>X</label>
+                <CharCounter value={form.xCopy ?? ''} limit={X_LIMIT} />
+              </div>
+              <textarea
+                className={`mt-1 ${fieldClass}`}
+                rows={3}
+                value={form.xCopy}
+                onChange={(e) => setForm({ ...form, xCopy: e.target.value })}
+              />
+            </div>
+
+            {imageRationale && <p className={`text-[11px] ${theme.quiet}`}>{imageRationale}</p>}
+
+            {(form.linkedInCopy || form.xCopy) && (
+              <div className="space-y-3 border-t border-white/5 pt-3">
+                <h3 className={`text-xs font-semibold uppercase tracking-wider ${theme.quiet}`}>{t("Previews")}</h3>
+                <SocialPreview
+                  platform="LinkedIn"
+                  copy={form.linkedInCopy ?? ''}
+                  imageUrls={form.imageUrls}
+                  authorName={user?.name ?? t("You")}
+                />
+                <SocialPreview
+                  platform="X"
+                  copy={form.xCopy ?? ''}
+                  imageUrls={form.imageUrls}
+                  authorName={user?.name ?? t("You")}
+                />
+              </div>
+            )}
+          </div>
+
+        </aside>
       </div>
     </BlogShell>
   );
