@@ -45,13 +45,108 @@ public sealed class GroqChatCompletionService : IChatCompletionService
                 StatusCodes.Status500InternalServerError);
         }
 
-        using var request = new HttpRequestMessage(HttpMethod.Post, $"{groq.BaseUrl.TrimEnd('/')}/chat/completions");
+        var candidateModels = GroqModelSelection.BuildCandidateModels(groq);
+        HttpStatusCode? lastStatusCode = null;
+        string? lastErrorBody = null;
+
+        for (var index = 0; index < candidateModels.Length; index++)
+        {
+            var model = candidateModels[index];
+            using var request = CreateRequest(groq, model, messages);
+
+            var attempt = await _httpClient.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
+
+            if (!attempt.IsSuccessStatusCode)
+            {
+                var errorBody = await attempt.Content.ReadAsStringAsync(cancellationToken);
+                lastStatusCode = attempt.StatusCode;
+                lastErrorBody = errorBody;
+                var shouldRetry = index < candidateModels.Length - 1 &&
+                    GroqModelSelection.ShouldRetryWithNextModel(attempt.StatusCode, errorBody);
+
+                if (shouldRetry)
+                {
+                    _logger.LogWarning(
+                        "Groq model {Model} rejected completion with {StatusCode}. Trying fallback model.",
+                        model,
+                        attempt.StatusCode);
+                    attempt.Dispose();
+                    continue;
+                }
+
+                _logger.LogWarning("Groq completion failed with {StatusCode}: {Body}", attempt.StatusCode, errorBody);
+                attempt.Dispose();
+                throw CreateAssistantException(attempt.StatusCode);
+            }
+
+            if (!string.Equals(model, groq.Model, StringComparison.Ordinal))
+            {
+                _logger.LogInformation("Groq completion fell back from model {ConfiguredModel} to {Model}.", groq.Model, model);
+            }
+
+            await using var stream = await attempt.Content.ReadAsStreamAsync(cancellationToken);
+            using var reader = new StreamReader(stream);
+            var yieldedTokenFromAttempt = false;
+
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var line = await reader.ReadLineAsync(cancellationToken);
+                if (line is null)
+                {
+                    break;
+                }
+
+                if (string.IsNullOrWhiteSpace(line) || !line.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var data = line["data:".Length..].Trim();
+                if (data == "[DONE]")
+                {
+                    break;
+                }
+
+                var token = TryReadToken(data);
+                if (!string.IsNullOrEmpty(token))
+                {
+                    yieldedTokenFromAttempt = true;
+                    yield return token;
+                }
+            }
+
+            if (yieldedTokenFromAttempt)
+            {
+                yield break;
+            }
+
+            lastStatusCode = HttpStatusCode.OK;
+            lastErrorBody = "Groq returned a successful stream without any content tokens.";
+            _logger.LogWarning("Groq model {Model} completed without content tokens. Trying fallback model.", model);
+            attempt.Dispose();
+        }
+
+        _logger.LogWarning("Groq completion exhausted all fallback models. Last status: {StatusCode}; body: {Body}", lastStatusCode, lastErrorBody);
+        throw CreateAssistantException(lastStatusCode);
+    }
+
+    private HttpRequestMessage CreateRequest(
+        GroqOptions groq,
+        string model,
+        IReadOnlyList<AssistantChatMessage> messages)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, $"{groq.BaseUrl.TrimEnd('/')}/chat/completions");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", groq.ApiKey);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
 
         request.Content = JsonContent(new
         {
-            model = groq.Model,
+            model,
             messages = messages.Select(message => new
             {
                 role = message.Role,
@@ -62,59 +157,23 @@ public sealed class GroqChatCompletionService : IChatCompletionService
             stream = true
         });
 
-        using var response = await _httpClient.SendAsync(
-            request,
-            HttpCompletionOption.ResponseHeadersRead,
-            cancellationToken);
+        return request;
+    }
 
-        if (response.StatusCode == HttpStatusCode.TooManyRequests)
+    private static AssistantException CreateAssistantException(HttpStatusCode? statusCode)
+    {
+        if (statusCode == HttpStatusCode.TooManyRequests)
         {
-            throw new AssistantException(
+            return new AssistantException(
                 "rate_limited",
                 "Vini jr. is getting a lot of requests. Please try again in a minute.",
                 StatusCodes.Status429TooManyRequests);
         }
 
-        if (!response.IsSuccessStatusCode)
-        {
-            var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
-            _logger.LogWarning("Groq completion failed with {StatusCode}: {Body}", response.StatusCode, errorBody);
-            throw new AssistantException(
-                "server_error",
-                "Assistant generation is unavailable right now.",
-                StatusCodes.Status502BadGateway);
-        }
-
-        await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-        using var reader = new StreamReader(stream);
-
-        while (true)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var line = await reader.ReadLineAsync(cancellationToken);
-            if (line is null)
-            {
-                yield break;
-            }
-
-            if (string.IsNullOrWhiteSpace(line) || !line.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            var data = line["data:".Length..].Trim();
-            if (data == "[DONE]")
-            {
-                yield break;
-            }
-
-            var token = TryReadToken(data);
-            if (!string.IsNullOrEmpty(token))
-            {
-                yield return token;
-            }
-        }
+        return new AssistantException(
+            "server_error",
+            "Assistant generation is unavailable right now.",
+            StatusCodes.Status502BadGateway);
     }
 
     private static StringContent JsonContent<T>(T payload)

@@ -184,7 +184,9 @@ export function SectionToc({
         transition={{ duration: 0.5, delay: 0.35 }}
         aria-label={ariaLabel}
         aria-activedescendant={`section-toc-${tocSections[chosenIndex]?.id ?? 'about'}`}
-        className="pointer-events-auto w-[210px] outline-none focus:outline-none"
+        className={`pointer-events-auto outline-none transition-[width] duration-200 focus:outline-none ${
+          isOpen ? 'w-[210px]' : 'w-8'
+        }`}
       >
         <div className="flex flex-col items-start gap-2 py-1" role="list">
           {tocSections.map((section, index) => {

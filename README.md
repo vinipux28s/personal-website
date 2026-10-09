@@ -178,7 +178,7 @@ VITE_ASSISTANT_STREAM_MODE=api
 
 ```bash
 ASSISTANT_GROQ_API_KEY=gsk_...
-ASSISTANT_GROQ_MODEL=llama-3.1-8b-instant
+ASSISTANT_GROQ_MODEL=openai/gpt-oss-120b
 ```
 
 The API uses Groq's OpenAI-compatible chat completions endpoint:
