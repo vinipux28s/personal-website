@@ -183,7 +183,10 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
                         exit={{ height: 0, opacity: 0, clipPath: 'inset(0 0 100% 0 round 0 0 18px 18px)' }}
                         transition={{ ...spring, opacity: { duration: reducedMotion ? 0 : 0.16 } }}
                       >
-                        <span id={`section-toc-description-${section.id}`} className="portfolio-toc-description-content">{itemDescription(section)}</span>
+                        <span id={`section-toc-description-${section.id}`} className="portfolio-toc-description-content">
+                          <span className="portfolio-toc-description-heading">{itemLabel(section)}</span>
+                          {itemDescription(section)}
+                        </span>
                       </motion.div>}
                     </AnimatePresence>
                   </div>

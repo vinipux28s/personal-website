@@ -15,10 +15,13 @@ export function useNavigationScroll({ emblaApi, scrollerRefs }: Options) {
 
   useEffect(() => {
     if (!emblaApi) return;
-    let previousProgress = 0;
+    let previousIndex = emblaApi.selectedScrollSnap();
+    let previousOffset = scrollerRefs.current[previousIndex]?.scrollTop ?? 0;
     let downwardDistance = 0;
+    let upwardDistance = 0;
     let downwardSince = 0;
     let collapseTimer: number | undefined;
+    let collapseApplied = false;
 
     const cancelCollapse = () => {
       window.clearTimeout(collapseTimer);
@@ -28,26 +31,41 @@ export function useNavigationScroll({ emblaApi, scrollerRefs }: Options) {
     const readPosition = () => {
       const index = emblaApi.selectedScrollSnap();
       const offset = scrollerRefs.current[index]?.scrollTop ?? 0;
-      return { progress: index * window.innerHeight + offset, atTop: index === 0 && offset <= 8 };
+      return { index, offset, atTop: index === 0 && offset <= 8 };
     };
 
     const update = () => {
-      const { progress, atTop } = readPosition();
-      const delta = progress - previousProgress;
-      previousProgress = progress;
+      const { index, offset, atTop } = readPosition();
+      // A section can be taller than the viewport; changing slides still follows its index.
+      const delta = index === previousIndex ? offset - previousOffset : Math.sign(index - previousIndex) * window.innerHeight;
+      previousIndex = index;
+      previousOffset = offset;
       setIsAtTop(atTop);
 
-      if (atTop || delta < -3) {
+      if (atTop) {
+        cancelCollapse();
+        downwardDistance = 0;
+        upwardDistance = 0;
+        downwardSince = 0;
+        collapseApplied = false;
+        setCollapsed(false);
+      } else if (delta < 0) {
         cancelCollapse();
         downwardDistance = 0;
         downwardSince = 0;
-        setCollapsed(false);
-      } else if (delta > 1) {
+        upwardDistance -= delta;
+        if (upwardDistance >= 8) {
+          collapseApplied = false;
+          setCollapsed(false);
+        }
+      } else if (delta > 0) {
+        upwardDistance = 0;
         if (downwardDistance === 0) downwardSince = performance.now();
         downwardDistance += delta;
-        if (downwardDistance >= COLLAPSE_DISTANCE && collapseTimer === undefined) {
+        if (downwardDistance >= COLLAPSE_DISTANCE && collapseTimer === undefined && !collapseApplied) {
           collapseTimer = window.setTimeout(() => {
             collapseTimer = undefined;
+            collapseApplied = true;
             setCollapsed(true);
           }, Math.max(0, COLLAPSE_DELAY - (performance.now() - downwardSince)));
         }
@@ -59,7 +77,9 @@ export function useNavigationScroll({ emblaApi, scrollerRefs }: Options) {
     };
 
     const initial = readPosition();
-    previousProgress = initial.progress;
+    previousIndex = initial.index;
+    previousOffset = initial.offset;
+    collapseApplied = !initial.atTop;
     setIsAtTop(initial.atTop);
     setCollapsed(!initial.atTop);
     const scrollers = scrollerRefs.current.filter((scroller): scroller is HTMLDivElement => scroller !== null);

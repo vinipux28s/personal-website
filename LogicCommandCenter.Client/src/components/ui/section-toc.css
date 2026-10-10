@@ -71,6 +71,7 @@
 .portfolio-navigation-dock :is(button, a):focus-visible { outline: 2px solid var(--toc-accent); outline-offset: 4px; }
 .portfolio-toc-description { position: absolute; z-index: 1; top: calc(100% - 1px); left: 0; width: 220px; max-width: calc(100vw - 32px); overflow: hidden; border-radius: 0 18px 18px 18px; color: var(--toc-accent-ink); background: var(--toc-accent); box-shadow: 0 14px 24px rgba(2, 8, 20, 0.1); font-size: 12px; line-height: 1.55; transform-origin: top left; }
 .portfolio-toc-description-content { display: block; padding: 16px 18px; white-space: normal; }
+.portfolio-toc-description-heading { display: none; font-weight: 650; margin-bottom: 5px; }
 .portfolio-toc-entry:nth-child(n+4) .portfolio-toc-description { left: auto; right: 0; border-radius: 18px 0 18px 18px; transform-origin: top right; }
 .portfolio-live-status { display: flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; height: 36px; padding: 0 16px; border: 1px solid rgba(62, 163, 129, 0.16); border-radius: 999px; background: var(--toc-status); color: var(--toc-status-ink); font-size: 12px; font-weight: 650; cursor: pointer; }
 .portfolio-live-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--toc-status-ink); box-shadow: 0 0 0 3px rgba(62, 163, 129, 0.12); animation: portfolio-status-pulse 2.8s ease-in-out infinite; }
@@ -90,8 +91,8 @@
 
 @media (max-width: 1023px) {
   .portfolio-navigation-dock { top: 16px; right: 16px; max-width: calc(100% - 32px); gap: 8px; }
-  .portfolio-toc-item { padding-inline: 10px; }
   .portfolio-wordmark-name > span { font-size: 10px; }
+  .portfolio-toc-description-heading { display: block; }
   .portfolio-toc-label { display: none; }
   .portfolio-toc-icon { display: block; }
   .portfolio-toc-item { width: 34px; padding: 0; }
