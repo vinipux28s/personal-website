@@ -19,6 +19,7 @@ import { useSiteLocale } from './i18n/locale-context';
 import { useThemeMode } from './hooks/useThemeMode';
 import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContactGlow';
 import { useEmblaSectionScroll } from './hooks/useEmblaSectionScroll';
+import { useNavigationScroll } from './hooks/useNavigationScroll';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker, SiGooglecloud, SiCplusplus, SiPython, SiLinux } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
 import type { AssistantUiAction } from './types/assistant';
@@ -54,6 +55,7 @@ export default function App() {
     containScroll: 'keepSnaps',
     skipSnaps: false,
   });
+  const { collapsed: navigationCollapsed } = useNavigationScroll({ emblaApi, scrollerRefs: sectionScrollerRefs });
 
   const { isGlowing, currentElementIndex, contactElementIds, particles, lightningBolts } = useContactGlow();
   const pageBorderClass = isLightTheme ? 'border-slate-200/80' : 'border-white/5';
@@ -209,6 +211,7 @@ export default function App() {
           ariaLabel={copy.aria.sectionNavigation}
           liveStatusLabel={copy.systemStatus.liveStatus}
           onLiveStatusOpen={() => systemStatusRef.current?.openMetricDrawer()}
+          collapsed={navigationCollapsed}
         />
 
         <div ref={emblaRef} className="section-embla h-full overflow-hidden">

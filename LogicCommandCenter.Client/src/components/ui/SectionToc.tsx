@@ -25,9 +25,10 @@ type SectionTocProps = {
   ariaLabel: string;
   liveStatusLabel: string;
   onLiveStatusOpen: () => void;
+  collapsed?: boolean;
 };
 
-export function SectionToc({ activeSection, onSectionSelect, isLightTheme, labels, ariaLabel, liveStatusLabel, onLiveStatusOpen }: SectionTocProps) {
+export function SectionToc({ activeSection, onSectionSelect, isLightTheme, labels, ariaLabel, liveStatusLabel, onLiveStatusOpen, collapsed = false }: SectionTocProps) {
   const navigate = useNavigate();
   const { t } = useBlogCopy();
   const itemLabel = (item: TocItem) => item.id === 'blog' ? t('Blog') : labels[item.id];
@@ -43,6 +44,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
   const layoutGroupId = useId();
   const spring = reducedMotion ? { duration: 0 } : { type: 'spring' as const, stiffness: 420, damping: 34, mass: 0.75 };
   const highlightedIndex = isOpen ? chosenIndex : activeIndex;
+  const compact = collapsed && !isOpen;
   const chosenSection = tocItems[chosenIndex] ?? tocItems[0];
 
   useEffect(() => {
@@ -119,6 +121,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
       <motion.header
         className="portfolio-navigation-dock"
         data-theme={isLightTheme ? 'light' : 'dark'}
+        data-collapsed={compact}
         initial={reducedMotion ? false : { opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={spring}
@@ -156,6 +159,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
                   {highlightedIndex === index && <motion.span layoutId="section-toc-highlight" className="portfolio-toc-highlight" transition={spring} />}
                   <section.Icon className="portfolio-toc-icon" size={16} aria-hidden="true" />
                   <span className="portfolio-toc-label">{itemLabel(section)}</span>
+                  <span className="portfolio-toc-dash" aria-hidden="true" />
                 </>;
                 return (
                   <div key={section.id} className="portfolio-toc-entry" data-expanded={expanded}>
