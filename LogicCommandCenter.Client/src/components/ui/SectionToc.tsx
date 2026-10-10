@@ -1,6 +1,6 @@
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { Activity, BookOpen, BriefcaseBusiness, Code2, Mail, Trophy, UserRound } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBlogCopy } from '../../i18n/blog-copy';
 import './section-toc.css';
@@ -35,6 +35,8 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
   const itemDescription = (item: TocItem) => item.id === 'blog' ? t('Recent articles and engineering notes.') : labels.descriptions[item.id];
   const navRef = useRef<HTMLDivElement>(null);
   const openedByPointerRef = useRef(false);
+  const inputModeRef = useRef<'pointer' | 'keyboard'>('pointer');
+  const pointerPositionRef = useRef<{ x: number; y: number } | null>(null);
   const activeIndex = tocSections.findIndex(section => section.id === activeSection);
   const [chosenIndex, setChosenIndex] = useState(activeIndex);
   const [isOpen, setIsOpen] = useState(false);
@@ -42,6 +44,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
   const [logoOpen, setLogoOpen] = useState(false);
   const reducedMotion = useReducedMotion();
   const layoutGroupId = useId();
+  const glassId = `toc-glass-${layoutGroupId.replaceAll(':', '')}`;
   const spring = reducedMotion ? { duration: 0 } : { type: 'spring' as const, stiffness: 420, damping: 34, mass: 0.75 };
   const highlightedIndex = isOpen ? chosenIndex : activeIndex;
   const wordmarkExpanded = isAtTop || logoOpen;
@@ -55,6 +58,8 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
     setIsOpen(false);
     setKeyboardPinned(false);
     openedByPointerRef.current = false;
+    inputModeRef.current = 'pointer';
+    pointerPositionRef.current = null;
     setChosenIndex(activeIndex);
   }, [activeIndex]);
 
@@ -70,6 +75,10 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
   }, [onSectionSelect, navigate]);
 
   const handleNavKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'Home', 'End'].includes(event.key)) {
+      inputModeRef.current = 'keyboard';
+      setKeyboardPinned(true);
+    }
     if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
       event.preventDefault();
       setIsOpen(true);
@@ -91,10 +100,23 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
     }
   };
 
-  const handlePointerEnter = () => {
+  const handlePointerEnter = (event: PointerEvent<HTMLElement>) => {
+    if (inputModeRef.current === 'pointer') pointerPositionRef.current = { x: event.clientX, y: event.clientY };
     if (!keyboardPinned) openedByPointerRef.current = true;
     setIsOpen(true);
     navRef.current?.focus({ preventScroll: true });
+  };
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const previous = pointerPositionRef.current;
+    const current = { x: event.clientX, y: event.clientY };
+    // Layout animations can emit pointer events without the mouse actually moving.
+    if (!previous) { pointerPositionRef.current = current; return; }
+    if (Math.abs(current.x - previous.x) + Math.abs(current.y - previous.y) < 2) return;
+    pointerPositionRef.current = current;
+    inputModeRef.current = 'pointer';
+    const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-toc-index]') : null;
+    if (target && navRef.current?.contains(target)) setChosenIndex(Number(target.dataset.tocIndex));
   };
 
   const handlePointerLeave = () => {
@@ -122,10 +144,39 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
         className="portfolio-navigation-dock"
         data-theme={isLightTheme ? 'light' : 'dark'}
         data-wordmark-expanded={wordmarkExpanded}
+        data-glass-refraction={/\b(?:Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent)}
+        style={{ '--toc-glass-filter': `url("#${glassId}")` } as CSSProperties}
         initial={reducedMotion ? false : { opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={spring}
       >
+        <svg className="portfolio-glass-definitions" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id={glassId} x="-10%" y="-30%" width="120%" height="160%" colorInterpolationFilters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency="0.018 0.04" numOctaves="1" seed="7" result="noise" />
+              <feGaussianBlur in="noise" stdDeviation="2" result="softNoise" />
+              <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="12" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+          </defs>
+        </svg>
+        <motion.button
+          layout="position"
+          transition={spring}
+          type="button"
+          className="portfolio-wordmark"
+          aria-label={`Oleksandr Vinichenko - ${labels.about}`}
+          onClick={() => onSectionSelect('about')}
+          onHoverStart={() => setLogoOpen(true)}
+          onHoverEnd={() => setLogoOpen(false)}
+          onFocus={() => setLogoOpen(true)}
+          onBlur={() => setLogoOpen(false)}
+          whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+        >
+          <span className="portfolio-monogram">OV<span>.</span></span>
+          <motion.span className="portfolio-wordmark-name" initial={false} animate={{ width: wordmarkExpanded ? 'auto' : 0, opacity: wordmarkExpanded ? 1 : 0 }} transition={spring}>
+            <span>Oleksandr Vinichenko</span>
+          </motion.span>
+        </motion.button>
         <motion.div layout="position" transition={spring} className="portfolio-navigation-pill">
           <nav className="portfolio-section-nav" aria-label={ariaLabel} onPointerEnter={handlePointerEnter} onPointerLeave={handlePointerLeave}>
             <div
@@ -138,6 +189,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
               tabIndex={0}
               className="portfolio-toc-toolbar"
               onKeyDown={handleNavKeyDown}
+              onPointerMove={handlePointerMove}
               onFocus={handleFocus}
               onBlur={handleBlur}
             >
@@ -148,11 +200,12 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
                   id: `section-toc-${section.id}`,
                   tabIndex: -1,
                   className: 'portfolio-toc-item',
+                  'data-toc-index': index,
                   'aria-current': isActive ? 'location' as const : undefined,
                   'aria-label': itemLabel(section),
                   'aria-describedby': expanded ? 'section-toc-description' : undefined,
                   onMouseDown: (event: MouseEvent<HTMLElement>) => { if (event.button === 0) event.preventDefault(); },
-                  onPointerEnter: () => setChosenIndex(index),
+                  onPointerEnter: () => { if (inputModeRef.current === 'pointer') setChosenIndex(index); },
                   whileTap: reducedMotion ? undefined : { scale: 0.96 },
                 };
                 const content = <>
@@ -205,24 +258,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
             <Activity size={16} aria-hidden="true" />
           </motion.button>
         </motion.div>
-        <motion.button
-          layout="position"
-          transition={spring}
-          type="button"
-          className="portfolio-wordmark"
-          aria-label={`Oleksandr Vinichenko - ${labels.about}`}
-          onClick={() => onSectionSelect('about')}
-          onHoverStart={() => setLogoOpen(true)}
-          onHoverEnd={() => setLogoOpen(false)}
-          onFocus={() => setLogoOpen(true)}
-          onBlur={() => setLogoOpen(false)}
-          whileTap={reducedMotion ? undefined : { scale: 0.97 }}
-        >
-          <span className="portfolio-monogram">OV<span>.</span></span>
-          <motion.span className="portfolio-wordmark-name" initial={false} animate={{ width: wordmarkExpanded ? 'auto' : 0, opacity: wordmarkExpanded ? 1 : 0 }} transition={spring}>
-            <span>Oleksandr Vinichenko</span>
-          </motion.span>
-        </motion.button>
+
       </motion.header>
     </LayoutGroup>
   );
