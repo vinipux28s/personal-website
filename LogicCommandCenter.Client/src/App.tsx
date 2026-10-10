@@ -15,6 +15,7 @@ import { PrecisionCarousel } from './components/features/projects/PrecisionCarou
 import { ContactModal } from './components/features/contact/ContactModal';
 import { QuickContactModal } from './components/features/contact/QuickContactModal';
 import { ExperienceEducation } from './components/features/background/ExperienceEducation';
+import { LatestBlogActivity } from './components/features/blog/LatestBlogActivity';
 import { useSiteLocale } from './i18n/locale-context';
 import { useThemeMode } from './hooks/useThemeMode';
 import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContactGlow';
@@ -181,7 +182,7 @@ export default function App() {
   return (
     <AdminProvider>
       <div
-        className="h-screen overflow-hidden transition-colors duration-300"
+        className="portfolio-page h-screen overflow-hidden transition-colors duration-300"
         data-theme={themeMode}
         style={{
           height: '100svh',
@@ -199,7 +200,7 @@ export default function App() {
         <QuickContactModal isOpen={isQuickContactOpen} onClose={() => setIsQuickContactOpen(false)} />
 
         {/* System Status Sidebar */}
-        <SystemStatus ref={systemStatusRef} />
+        <SystemStatus ref={systemStatusRef} showLauncher={false} />
 
         <SectionToc
           activeSection={activeSection}
@@ -207,6 +208,8 @@ export default function App() {
           isLightTheme={isLightTheme}
           labels={copy.nav}
           ariaLabel={copy.aria.sectionNavigation}
+          liveStatusLabel={copy.systemStatus.liveStatus}
+          onLiveStatusOpen={() => systemStatusRef.current?.openMetricDrawer()}
         />
 
         <div ref={emblaRef} className="section-embla h-full overflow-hidden">
@@ -347,6 +350,8 @@ export default function App() {
                       ))}
                     </div>
                   </div>
+
+                  <LatestBlogActivity isLightTheme={isLightTheme} />
 
                   {/* Vertically Stacked Action Buttons */}
                   <div className="flex flex-col gap-2 mt-auto">

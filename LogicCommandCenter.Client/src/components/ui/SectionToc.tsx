@@ -1,12 +1,14 @@
-import { motion } from 'motion/react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import { Activity, BriefcaseBusiness, Code2, Mail, Trophy, UserRound } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import './section-toc.css';
 
 export const tocSections = [
-  { id: 'about', label: 'About' },
-  { id: 'background', label: 'Background' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'achievements', label: 'Vault' },
-  { id: 'contact', label: 'Contact' },
+  { id: 'about', label: 'About', Icon: UserRound },
+  { id: 'background', label: 'Background', Icon: BriefcaseBusiness },
+  { id: 'projects', label: 'Projects', Icon: Code2 },
+  { id: 'achievements', label: 'Vault', Icon: Trophy },
+  { id: 'contact', label: 'Contact', Icon: Mail },
 ] as const;
 
 export type TocSectionId = (typeof tocSections)[number]['id'];
@@ -15,56 +17,29 @@ type SectionTocProps = {
   activeSection: TocSectionId;
   onSectionSelect: (sectionId: TocSectionId) => void;
   isLightTheme: boolean;
-  labels: {
-    about: string;
-    background: string;
-    projects: string;
-    achievements: string;
-    contact: string;
-    descriptions: {
-      about: string;
-      background: string;
-      projects: string;
-      achievements: string;
-      contact: string;
-    };
-  };
+  labels: Record<TocSectionId, string> & { descriptions: Record<TocSectionId, string> };
   ariaLabel: string;
+  liveStatusLabel: string;
+  onLiveStatusOpen: () => void;
 };
 
-export function SectionToc({
-  activeSection,
-  onSectionSelect,
-  isLightTheme,
-  labels,
-  ariaLabel,
-}: SectionTocProps) {
-  const navRef = useRef<HTMLElement>(null);
+export function SectionToc({ activeSection, onSectionSelect, isLightTheme, labels, ariaLabel, liveStatusLabel, onLiveStatusOpen }: SectionTocProps) {
+  const navRef = useRef<HTMLDivElement>(null);
   const openedByPointerRef = useRef(false);
-  const activeIndex = tocSections.findIndex((section) => section.id === activeSection);
+  const activeIndex = tocSections.findIndex(section => section.id === activeSection);
   const [chosenIndex, setChosenIndex] = useState(activeIndex);
   const [isOpen, setIsOpen] = useState(false);
-  // Only true when the nav itself received Tab focus (not a mouse click on a child).
   const [keyboardPinned, setKeyboardPinned] = useState(false);
-
-  const headingTextClass = isLightTheme ? 'text-slate-950' : 'text-white';
-  const mutedTextClass = isLightTheme ? 'text-slate-500' : 'text-white/45';
-  const cardSurfaceClass = isLightTheme
-    ? 'bg-white/80 shadow-[0_12px_32px_rgba(15,23,42,0.08)] border-slate-200/80'
-    : 'bg-white/[0.06] shadow-[0_12px_32px_rgba(0,0,0,0.35)] border-white/10';
+  const [logoOpen, setLogoOpen] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const layoutGroupId = useId();
+  const spring = reducedMotion ? { duration: 0 } : { type: 'spring' as const, stiffness: 420, damping: 34, mass: 0.75 };
+  const highlightedIndex = isOpen ? chosenIndex : activeIndex;
+  const chosenSection = tocSections[chosenIndex] ?? tocSections[0];
 
   useEffect(() => {
-    if (!isOpen) {
-      setChosenIndex(activeIndex);
-    }
+    if (!isOpen) setChosenIndex(activeIndex);
   }, [activeIndex, isOpen]);
-
-  const blurNavTree = useCallback(() => {
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && navRef.current?.contains(active)) {
-      active.blur();
-    }
-  }, []);
 
   const close = useCallback(() => {
     setIsOpen(false);
@@ -73,185 +48,160 @@ export function SectionToc({
     setChosenIndex(activeIndex);
   }, [activeIndex]);
 
-  const confirmSelection = useCallback(
-    (index: number) => {
-      const section = tocSections[index];
-      if (!section) {
-        return;
-      }
-
-      setChosenIndex(index);
-      onSectionSelect(section.id);
-    },
-    [onSectionSelect],
-  );
-
-  const handleNavKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLElement>) => {
-      if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        setChosenIndex((current) => Math.min(current + 1, tocSections.length - 1));
-        return;
-      }
-
-      if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        setChosenIndex((current) => Math.max(current - 1, 0));
-        return;
-      }
-
-      if (event.key === 'Home') {
-        event.preventDefault();
-        setChosenIndex(0);
-        return;
-      }
-
-      if (event.key === 'End') {
-        event.preventDefault();
-        setChosenIndex(tocSections.length - 1);
-        return;
-      }
-
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        confirmSelection(chosenIndex);
-      }
-    },
-    [chosenIndex, confirmSelection],
-  );
-
-  const handlePointerEnter = useCallback(() => {
-    // Don't demote a Tab-opened session; mouse leave should still keep it open.
-    if (!keyboardPinned) {
-      openedByPointerRef.current = true;
-    }
-    setIsOpen(true);
-    // Keep key focus on the nav so arrows work while hovering.
-    navRef.current?.focus({ preventScroll: true });
-  }, [keyboardPinned]);
-
-  const handlePointerLeave = useCallback(() => {
-    if (keyboardPinned) {
-      return;
-    }
-
-    close();
-    blurNavTree();
-  }, [blurNavTree, close, keyboardPinned]);
-
-  const handleFocus = useCallback((event: React.FocusEvent<HTMLElement>) => {
-    // Ignore bubbled focus from child clicks — only Tab onto the nav pins it open.
-    if (event.target !== event.currentTarget) {
-      return;
-    }
-
-    if (openedByPointerRef.current) {
-      return;
-    }
-
-    setKeyboardPinned(true);
-    setIsOpen(true);
+  const blurNavTree = useCallback(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && navRef.current?.contains(active)) active.blur();
   }, []);
 
-  const handleBlur = useCallback(
-    (event: React.FocusEvent<HTMLElement>) => {
-      const nextTarget = event.relatedTarget;
-      if (nextTarget instanceof Node && navRef.current?.contains(nextTarget)) {
-        return;
-      }
+  const confirmSelection = useCallback((index: number) => {
+    const section = tocSections[index];
+    if (section) onSectionSelect(section.id);
+  }, [onSectionSelect]);
 
-      // Pointer-opened sessions are closed by pointerleave; only keyboard pin uses blur.
-      if (keyboardPinned) {
-        close();
-      }
-    },
-    [close, keyboardPinned],
-  );
+  const handleNavKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      setIsOpen(true);
+      setChosenIndex(current => Math.min(current + 1, tocSections.length - 1));
+    } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+      event.preventDefault();
+      setIsOpen(true);
+      setChosenIndex(current => Math.max(current - 1, 0));
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      setChosenIndex(event.key === 'Home' ? 0 : tocSections.length - 1);
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      confirmSelection(chosenIndex);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      close();
+      blurNavTree();
+    }
+  };
+
+  const handlePointerEnter = () => {
+    if (!keyboardPinned) openedByPointerRef.current = true;
+    setIsOpen(true);
+    navRef.current?.focus({ preventScroll: true });
+  };
+
+  const handlePointerLeave = () => {
+    if (!keyboardPinned) {
+      close();
+      blurNavTree();
+    }
+  };
+
+  const handleFocus = (event: FocusEvent<HTMLDivElement>) => {
+    if (event.target === event.currentTarget && !openedByPointerRef.current) {
+      setKeyboardPinned(true);
+      setIsOpen(true);
+    }
+  };
+
+  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (event.relatedTarget instanceof Node && navRef.current?.contains(event.relatedTarget)) return;
+    close();
+  };
 
   return (
-    <div className="pointer-events-none fixed left-4 top-1/2 z-40 hidden -translate-y-1/2 xl:block 2xl:left-6">
-      <motion.nav
-        ref={navRef}
-        data-section-toc
-        tabIndex={0}
-        onKeyDown={handleNavKeyDown}
-        onPointerEnter={handlePointerEnter}
-        onPointerLeave={handlePointerLeave}
-        onFocus={handleFocus}
-        onBlur={handleBlur}
-        initial={{ opacity: 0, x: -24 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.5, delay: 0.35 }}
-        aria-label={ariaLabel}
-        aria-activedescendant={`section-toc-${tocSections[chosenIndex]?.id ?? 'about'}`}
-        className={`pointer-events-auto outline-none transition-[width] duration-200 focus:outline-none ${
-          isOpen ? 'w-[210px]' : 'w-8'
-        }`}
+    <LayoutGroup id={layoutGroupId}>
+      <motion.header
+        className="portfolio-navigation-dock"
+        data-theme={isLightTheme ? 'light' : 'dark'}
+        initial={reducedMotion ? false : { opacity: 0, y: -12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={spring}
       >
-        <div className="flex flex-col items-start gap-2 py-1" role="list">
-          {tocSections.map((section, index) => {
-            const isActive = activeSection === section.id;
-            const isChosen = chosenIndex === index;
-            const showExpanded = isOpen && (isActive || isChosen);
-            const label = labels[section.id];
-            const description = labels.descriptions[section.id];
-
-            return (
-              <button
-                key={section.id}
-                id={`section-toc-${section.id}`}
-                type="button"
-                role="listitem"
-                tabIndex={-1}
-                // Keep focus on the nav — child focus was leaving the empty outline pill.
-                onMouseDown={(event) => event.preventDefault()}
-                onPointerEnter={() => setChosenIndex(index)}
-                onClick={() => confirmSelection(index)}
-                aria-current={isActive ? 'true' : undefined}
-                aria-selected={isChosen ? true : undefined}
-                aria-label={label}
-                className={`w-full rounded-xl border px-2.5 py-1.5 text-left outline-none transition-colors duration-300 focus:outline-none focus-visible:outline-none ${
-                  showExpanded ? cardSurfaceClass : 'border-transparent bg-transparent shadow-none'
-                }`}
-              >
-                <span
-                  className={`flex min-h-[14px] items-center gap-2.5 transition-transform duration-300 ${
-                    showExpanded ? '-translate-y-0.5' : ''
-                  }`}
-                >
-                  <span
-                    className={`block shrink-0 rounded-full transition-all duration-300 ${
-                      isActive
-                        ? 'h-2.5 w-2.5 bg-[#66b3ff] shadow-[0_0_0_4px_rgba(102,179,255,0.16)]'
-                        : isLightTheme
-                          ? 'h-2 w-2 bg-slate-300'
-                          : 'h-2 w-2 bg-white/35'
-                    }`}
-                  />
-                  <span
-                    aria-hidden={!isOpen}
-                    className={`whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.28em] transition-opacity duration-200 ${
-                      isActive
-                        ? headingTextClass
-                        : isLightTheme
-                          ? 'text-slate-500'
-                          : 'text-white/50'
-                    } ${isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
+        <motion.div layout="position" transition={spring} className="portfolio-navigation-pill">
+          <nav className="portfolio-section-nav" aria-label={ariaLabel} onPointerEnter={handlePointerEnter} onPointerLeave={handlePointerLeave}>
+            <div
+              ref={navRef}
+              data-section-toc
+              role="toolbar"
+              aria-label={ariaLabel}
+              aria-orientation="horizontal"
+              aria-activedescendant={`section-toc-${chosenSection.id}`}
+              tabIndex={0}
+              className="portfolio-toc-toolbar"
+              onKeyDown={handleNavKeyDown}
+              onFocus={handleFocus}
+              onBlur={handleBlur}
+            >
+              {tocSections.map((section, index) => {
+                const isActive = section.id === activeSection;
+                return (
+                  <motion.button
+                    key={section.id}
+                    id={`section-toc-${section.id}`}
+                    type="button"
+                    tabIndex={-1}
+                    className="portfolio-toc-item"
+                    aria-current={isActive ? 'location' : undefined}
+                    aria-label={labels[section.id]}
+                    aria-describedby={isOpen && chosenIndex === index ? 'section-toc-description' : undefined}
+                    onMouseDown={event => event.preventDefault()}
+                    onPointerEnter={() => setChosenIndex(index)}
+                    onClick={() => confirmSelection(index)}
+                    whileTap={reducedMotion ? undefined : { scale: 0.96 }}
                   >
-                    {label}
-                  </span>
-                </span>
-
-                {showExpanded ? (
-                  <span className={`mt-0 block pl-[18px] text-[10px] leading-none ${mutedTextClass}`}>
-                    {description}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-      </motion.nav>
-    </div>
+                    {highlightedIndex === index && <motion.span layoutId="section-toc-highlight" className="portfolio-toc-highlight" transition={spring} />}
+                    <section.Icon className="portfolio-toc-icon" size={16} aria-hidden="true" />
+                    <span className="portfolio-toc-label">{labels[section.id]}</span>
+                  </motion.button>
+                );
+              })}
+            </div>
+            <AnimatePresence initial={false} mode="wait">
+              {isOpen && (
+                <motion.div
+                  key={chosenSection.id}
+                  className="portfolio-toc-description"
+                  initial={{ opacity: 0, y: reducedMotion ? 0 : -6, scale: reducedMotion ? 1 : 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: reducedMotion ? 0 : -4, scale: reducedMotion ? 1 : 0.98 }}
+                  transition={{ duration: reducedMotion ? 0 : 0.15 }}
+                >
+                  <span className="portfolio-toc-description-title">{labels[chosenSection.id]}</span>
+                  <span id="section-toc-description">{labels.descriptions[chosenSection.id]}</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </nav>
+          <motion.button
+            type="button"
+            className="portfolio-live-status"
+            onClick={onLiveStatusOpen}
+            aria-label={liveStatusLabel}
+            whileHover={reducedMotion ? undefined : { scale: 1.03 }}
+            whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+            transition={spring}
+          >
+            <span className="portfolio-live-dot" aria-hidden="true" />
+            <span className="portfolio-live-label">{liveStatusLabel}</span>
+            <Activity size={16} aria-hidden="true" />
+          </motion.button>
+        </motion.div>
+        <motion.button
+          layout="position"
+          transition={spring}
+          type="button"
+          className="portfolio-wordmark"
+          aria-label={`Oleksandr Vinichenko - ${labels.about}`}
+          onClick={() => onSectionSelect('about')}
+          onHoverStart={() => setLogoOpen(true)}
+          onHoverEnd={() => setLogoOpen(false)}
+          onFocus={() => setLogoOpen(true)}
+          onBlur={() => setLogoOpen(false)}
+          whileTap={reducedMotion ? undefined : { scale: 0.97 }}
+        >
+          <span className="portfolio-monogram">OV<span>.</span></span>
+          <motion.span className="portfolio-wordmark-name" initial={false} animate={{ width: logoOpen ? 'auto' : 0, opacity: logoOpen ? 1 : 0 }} transition={spring}>
+            <span>Oleksandr Vinichenko</span>
+          </motion.span>
+        </motion.button>
+      </motion.header>
+    </LayoutGroup>
   );
 }

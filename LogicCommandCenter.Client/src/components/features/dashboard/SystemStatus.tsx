@@ -284,7 +284,7 @@ function ActivityItem({ activity }: { activity: RecentActivity }) {
   );
 }
 
-export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDrawer: () => void }>((_props, ref) => {
+export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDrawer: () => void }, { showLauncher?: boolean }>(({ showLauncher = true }, ref) => {
   const { locale, copy } = useSiteLocale();
   const { isLightTheme } = useThemeMode();
   const s = copy.systemStatus;
@@ -415,7 +415,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
   return (
     <>
       {/* Floating Toggle Button */}
-      <motion.button
+      {showLauncher && <motion.button
         initial={{ opacity: 0, scale: 0 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ delay: 1.5 }}
@@ -431,7 +431,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
         />
         <span className="text-sm font-semibold text-slate-900 dark:text-white">{s.liveStatus}</span>
         <Activity className="h-4 w-4 text-[#0070f3]" />
-      </motion.button>
+      </motion.button>}
 
       {/* Sidebar Panel */}
       <AnimatePresence>
