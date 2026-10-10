@@ -55,7 +55,7 @@ export default function App() {
     containScroll: 'keepSnaps',
     skipSnaps: false,
   });
-  const { collapsed: navigationCollapsed, isAtTop: navigationAtTop } = useNavigationScroll({ emblaApi, scrollerRefs: sectionScrollerRefs });
+  const { isAtTop: navigationAtTop } = useNavigationScroll({ emblaApi, scrollerRefs: sectionScrollerRefs });
 
   const { isGlowing, currentElementIndex, contactElementIds, particles, lightningBolts } = useContactGlow();
   const pageBorderClass = isLightTheme ? 'border-slate-200/80' : 'border-white/5';
@@ -211,7 +211,6 @@ export default function App() {
           ariaLabel={copy.aria.sectionNavigation}
           liveStatusLabel={copy.systemStatus.liveStatus}
           onLiveStatusOpen={() => systemStatusRef.current?.openMetricDrawer()}
-          collapsed={navigationCollapsed}
           isAtTop={navigationAtTop}
         />
 
