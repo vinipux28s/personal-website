@@ -5,6 +5,7 @@
   --toc-muted: #98abc4;
   --toc-accent: #89bfff;
   --toc-accent-ink: #112a47;
+  --toc-brand-accent: #89bfff;
   --toc-selected: rgba(85, 157, 255, 0.13);
   --toc-status: #132f30;
   --toc-status-ink: #a6ecd3;
@@ -27,6 +28,7 @@
   --toc-muted: #5c7089;
   --toc-accent: #d7e9ff;
   --toc-accent-ink: #164b89;
+  --toc-brand-accent: #0070f3;
   --toc-selected: rgba(0, 112, 243, 0.07);
   --toc-status: #e1f4ed;
   --toc-status-ink: #19604c;
@@ -76,7 +78,7 @@
 .portfolio-navigation-dock[data-collapsed='true'] .portfolio-live-label { max-width: 0; opacity: 0; }
 .portfolio-wordmark { display: flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 50px; height: 50px; padding: 0 12px; cursor: pointer; }
 .portfolio-monogram { font-size: 18px; font-weight: 750; line-height: 1; letter-spacing: -0.06em; }
-.portfolio-monogram > span { color: var(--toc-accent-ink); }
+.portfolio-monogram > span { color: var(--toc-brand-accent); }
 .portfolio-wordmark-name { display: block; overflow: hidden; white-space: nowrap; }
 .portfolio-wordmark-name > span { display: block; padding-left: 10px; font-size: 11px; font-weight: 650; letter-spacing: 0.02em; }
 .portfolio-page .section-scroll-root > :is(section, footer) { padding-top: 100px; }
@@ -89,7 +91,10 @@
 @media (max-width: 1023px) {
   .portfolio-navigation-dock { top: 16px; right: 16px; max-width: calc(100% - 32px); gap: 8px; }
   .portfolio-toc-item { padding-inline: 10px; }
-  .portfolio-wordmark-name { display: none; }
+  .portfolio-wordmark-name > span { font-size: 10px; }
+  .portfolio-toc-label { display: none; }
+  .portfolio-toc-icon { display: block; }
+  .portfolio-toc-item { width: 34px; padding: 0; }
 }
 
 @media (max-width: 767px) {
@@ -109,4 +114,12 @@
 @media (prefers-reduced-motion: reduce) {
   .portfolio-live-dot { animation: none; }
   .portfolio-navigation-dock * { transition: none; }
+}
+
+@media (max-width: 540px) {
+  .portfolio-navigation-dock { flex-wrap: wrap; justify-content: flex-end; }
+  .portfolio-navigation-dock[data-wordmark-expanded='true'] { display: grid; grid-template-columns: max-content; justify-items: end; }
+  .portfolio-navigation-dock[data-wordmark-expanded='true'] .portfolio-wordmark { grid-row: 1; }
+  .portfolio-navigation-dock[data-wordmark-expanded='true'] .portfolio-navigation-pill { grid-row: 2; }
+  .portfolio-page .section-scroll-root > :is(section, footer) { padding-top: 124px; }
 }

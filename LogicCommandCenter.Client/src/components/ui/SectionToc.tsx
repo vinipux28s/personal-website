@@ -26,9 +26,10 @@ type SectionTocProps = {
   liveStatusLabel: string;
   onLiveStatusOpen: () => void;
   collapsed?: boolean;
+  isAtTop?: boolean;
 };
 
-export function SectionToc({ activeSection, onSectionSelect, isLightTheme, labels, ariaLabel, liveStatusLabel, onLiveStatusOpen, collapsed = false }: SectionTocProps) {
+export function SectionToc({ activeSection, onSectionSelect, isLightTheme, labels, ariaLabel, liveStatusLabel, onLiveStatusOpen, collapsed = false, isAtTop = true }: SectionTocProps) {
   const navigate = useNavigate();
   const { t } = useBlogCopy();
   const itemLabel = (item: TocItem) => item.id === 'blog' ? t('Blog') : labels[item.id];
@@ -45,6 +46,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
   const spring = reducedMotion ? { duration: 0 } : { type: 'spring' as const, stiffness: 420, damping: 34, mass: 0.75 };
   const highlightedIndex = isOpen ? chosenIndex : activeIndex;
   const compact = collapsed && !isOpen;
+  const wordmarkExpanded = isAtTop || logoOpen;
   const chosenSection = tocItems[chosenIndex] ?? tocItems[0];
 
   useEffect(() => {
@@ -122,6 +124,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
         className="portfolio-navigation-dock"
         data-theme={isLightTheme ? 'light' : 'dark'}
         data-collapsed={compact}
+        data-wordmark-expanded={wordmarkExpanded}
         initial={reducedMotion ? false : { opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={spring}
@@ -216,7 +219,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
           whileTap={reducedMotion ? undefined : { scale: 0.97 }}
         >
           <span className="portfolio-monogram">OV<span>.</span></span>
-          <motion.span className="portfolio-wordmark-name" initial={false} animate={{ width: logoOpen ? 'auto' : 0, opacity: logoOpen ? 1 : 0 }} transition={spring}>
+          <motion.span className="portfolio-wordmark-name" initial={false} animate={{ width: wordmarkExpanded ? 'auto' : 0, opacity: wordmarkExpanded ? 1 : 0 }} transition={spring}>
             <span>Oleksandr Vinichenko</span>
           </motion.span>
         </motion.button>

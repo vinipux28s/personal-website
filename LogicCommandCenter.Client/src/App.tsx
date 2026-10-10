@@ -55,7 +55,7 @@ export default function App() {
     containScroll: 'keepSnaps',
     skipSnaps: false,
   });
-  const { collapsed: navigationCollapsed } = useNavigationScroll({ emblaApi, scrollerRefs: sectionScrollerRefs });
+  const { collapsed: navigationCollapsed, isAtTop: navigationAtTop } = useNavigationScroll({ emblaApi, scrollerRefs: sectionScrollerRefs });
 
   const { isGlowing, currentElementIndex, contactElementIds, particles, lightningBolts } = useContactGlow();
   const pageBorderClass = isLightTheme ? 'border-slate-200/80' : 'border-white/5';
@@ -212,6 +212,7 @@ export default function App() {
           liveStatusLabel={copy.systemStatus.liveStatus}
           onLiveStatusOpen={() => systemStatusRef.current?.openMetricDrawer()}
           collapsed={navigationCollapsed}
+          isAtTop={navigationAtTop}
         />
 
         <div ref={emblaRef} className="section-embla h-full overflow-hidden">
