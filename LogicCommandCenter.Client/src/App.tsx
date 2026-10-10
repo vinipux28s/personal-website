@@ -1,9 +1,8 @@
 import { motion } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
-import { Github, Linkedin, Mail, Code2, Layers, Download, Calendar, Clock, Zap } from 'lucide-react';
+import { Github, Linkedin, Mail, Code2, Download, Calendar, Clock, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { ParticleMesh } from './components/ui/ParticleMesh';
 import { SectionToc, tocSections } from './components/ui/SectionToc';
 import { AchievementVault } from './components/features/dashboard/AchievementVault';
@@ -376,14 +375,6 @@ export default function App() {
                       <Mail className="h-3.5 w-3.5" />
                       {copy.hero.quickContact}
                     </motion.button>
-
-                    <Link
-                      to="/blog"
-                      className={`flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-[12px] font-semibold transition-all ${ghostButtonClass}`}
-                    >
-                      <Layers className="h-3.5 w-3.5" />
-                      Blog
-                    </Link>
 
                     <motion.a
                       whileHover={{ scale: 1.02 }}

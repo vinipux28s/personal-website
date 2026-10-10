@@ -1,6 +1,8 @@
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import { Activity, BriefcaseBusiness, Code2, Mail, Trophy, UserRound } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { Activity, BookOpen, BriefcaseBusiness, Code2, Mail, Trophy, UserRound } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useBlogCopy } from '../../i18n/blog-copy';
 import './section-toc.css';
 
 export const tocSections = [
@@ -12,6 +14,8 @@ export const tocSections = [
 ] as const;
 
 export type TocSectionId = (typeof tocSections)[number]['id'];
+const tocItems = [...tocSections, { id: 'blog', label: 'Blog', Icon: BookOpen }] as const;
+type TocItem = (typeof tocItems)[number];
 
 type SectionTocProps = {
   activeSection: TocSectionId;
@@ -24,6 +28,10 @@ type SectionTocProps = {
 };
 
 export function SectionToc({ activeSection, onSectionSelect, isLightTheme, labels, ariaLabel, liveStatusLabel, onLiveStatusOpen }: SectionTocProps) {
+  const navigate = useNavigate();
+  const { t } = useBlogCopy();
+  const itemLabel = (item: TocItem) => item.id === 'blog' ? t('Blog') : labels[item.id];
+  const itemDescription = (item: TocItem) => item.id === 'blog' ? t('Recent articles and engineering notes.') : labels.descriptions[item.id];
   const navRef = useRef<HTMLDivElement>(null);
   const openedByPointerRef = useRef(false);
   const activeIndex = tocSections.findIndex(section => section.id === activeSection);
@@ -35,7 +43,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
   const layoutGroupId = useId();
   const spring = reducedMotion ? { duration: 0 } : { type: 'spring' as const, stiffness: 420, damping: 34, mass: 0.75 };
   const highlightedIndex = isOpen ? chosenIndex : activeIndex;
-  const chosenSection = tocSections[chosenIndex] ?? tocSections[0];
+  const chosenSection = tocItems[chosenIndex] ?? tocItems[0];
 
   useEffect(() => {
     if (!isOpen) setChosenIndex(activeIndex);
@@ -54,22 +62,23 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
   }, []);
 
   const confirmSelection = useCallback((index: number) => {
-    const section = tocSections[index];
-    if (section) onSectionSelect(section.id);
-  }, [onSectionSelect]);
+    const section = tocItems[index];
+    if (section?.id === 'blog') navigate('/blog');
+    else if (section) onSectionSelect(section.id);
+  }, [onSectionSelect, navigate]);
 
   const handleNavKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
       event.preventDefault();
       setIsOpen(true);
-      setChosenIndex(current => Math.min(current + 1, tocSections.length - 1));
+      setChosenIndex(current => Math.min(current + 1, tocItems.length - 1));
     } else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
       event.preventDefault();
       setIsOpen(true);
       setChosenIndex(current => Math.max(current - 1, 0));
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
-      setChosenIndex(event.key === 'Home' ? 0 : tocSections.length - 1);
+      setChosenIndex(event.key === 'Home' ? 0 : tocItems.length - 1);
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       confirmSelection(chosenIndex);
@@ -129,27 +138,33 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
               onFocus={handleFocus}
               onBlur={handleBlur}
             >
-              {tocSections.map((section, index) => {
+              {tocItems.map((section, index) => {
                 const isActive = section.id === activeSection;
+                const Item = section.id === 'blog' ? motion.a : motion.button;
                 return (
-                  <motion.button
+                  <Item
                     key={section.id}
                     id={`section-toc-${section.id}`}
                     type="button"
+                    href={section.id === 'blog' ? '/blog' : undefined}
                     tabIndex={-1}
                     className="portfolio-toc-item"
                     aria-current={isActive ? 'location' : undefined}
-                    aria-label={labels[section.id]}
+                    aria-label={itemLabel(section)}
                     aria-describedby={isOpen && chosenIndex === index ? 'section-toc-description' : undefined}
-                    onMouseDown={event => event.preventDefault()}
+                    onMouseDown={(event: MouseEvent<HTMLElement>) => event.preventDefault()}
                     onPointerEnter={() => setChosenIndex(index)}
-                    onClick={() => confirmSelection(index)}
+                    onClick={(event: MouseEvent<HTMLElement>) => {
+                      if (section.id === 'blog' && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
+                      event.preventDefault();
+                      confirmSelection(index);
+                    }}
                     whileTap={reducedMotion ? undefined : { scale: 0.96 }}
                   >
                     {highlightedIndex === index && <motion.span layoutId="section-toc-highlight" className="portfolio-toc-highlight" transition={spring} />}
                     <section.Icon className="portfolio-toc-icon" size={16} aria-hidden="true" />
-                    <span className="portfolio-toc-label">{labels[section.id]}</span>
-                  </motion.button>
+                    <span className="portfolio-toc-label">{itemLabel(section)}</span>
+                  </Item>
                 );
               })}
             </div>
@@ -163,8 +178,8 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
                   exit={{ opacity: 0, y: reducedMotion ? 0 : -4, scale: reducedMotion ? 1 : 0.98 }}
                   transition={{ duration: reducedMotion ? 0 : 0.15 }}
                 >
-                  <span className="portfolio-toc-description-title">{labels[chosenSection.id]}</span>
-                  <span id="section-toc-description">{labels.descriptions[chosenSection.id]}</span>
+                  <span className="portfolio-toc-description-title">{itemLabel(chosenSection)}</span>
+                  <span id="section-toc-description">{itemDescription(chosenSection)}</span>
                 </motion.div>
               )}
             </AnimatePresence>
