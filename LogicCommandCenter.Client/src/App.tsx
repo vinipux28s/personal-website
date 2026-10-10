@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
-import { Github, Linkedin, Mail, Code2, Download, Calendar, Clock, Zap } from 'lucide-react';
+import { Github, Linkedin, Mail, Code2, Layers, Download, Calendar, Clock, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ParticleMesh } from './components/ui/ParticleMesh';

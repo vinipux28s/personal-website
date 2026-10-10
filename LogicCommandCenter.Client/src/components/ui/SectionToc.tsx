@@ -140,49 +140,49 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
             >
               {tocItems.map((section, index) => {
                 const isActive = section.id === activeSection;
-                const Item = section.id === 'blog' ? motion.a : motion.button;
+                const expanded = isOpen && chosenIndex === index;
+                const itemProps = {
+                  id: `section-toc-${section.id}`,
+                  tabIndex: -1,
+                  className: 'portfolio-toc-item',
+                  'aria-current': isActive ? 'location' as const : undefined,
+                  'aria-label': itemLabel(section),
+                  'aria-describedby': expanded ? `section-toc-description-${section.id}` : undefined,
+                  onMouseDown: (event: MouseEvent<HTMLElement>) => { if (event.button === 0) event.preventDefault(); },
+                  onPointerEnter: () => setChosenIndex(index),
+                  whileTap: reducedMotion ? undefined : { scale: 0.96 },
+                };
+                const content = <>
+                  {highlightedIndex === index && <motion.span layoutId="section-toc-highlight" className="portfolio-toc-highlight" transition={spring} />}
+                  <section.Icon className="portfolio-toc-icon" size={16} aria-hidden="true" />
+                  <span className="portfolio-toc-label">{itemLabel(section)}</span>
+                </>;
                 return (
-                  <Item
-                    key={section.id}
-                    id={`section-toc-${section.id}`}
-                    type="button"
-                    href={section.id === 'blog' ? '/blog' : undefined}
-                    tabIndex={-1}
-                    className="portfolio-toc-item"
-                    aria-current={isActive ? 'location' : undefined}
-                    aria-label={itemLabel(section)}
-                    aria-describedby={isOpen && chosenIndex === index ? 'section-toc-description' : undefined}
-                    onMouseDown={(event: MouseEvent<HTMLElement>) => event.preventDefault()}
-                    onPointerEnter={() => setChosenIndex(index)}
-                    onClick={(event: MouseEvent<HTMLElement>) => {
-                      if (section.id === 'blog' && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
-                      event.preventDefault();
-                      confirmSelection(index);
-                    }}
-                    whileTap={reducedMotion ? undefined : { scale: 0.96 }}
-                  >
-                    {highlightedIndex === index && <motion.span layoutId="section-toc-highlight" className="portfolio-toc-highlight" transition={spring} />}
-                    <section.Icon className="portfolio-toc-icon" size={16} aria-hidden="true" />
-                    <span className="portfolio-toc-label">{itemLabel(section)}</span>
-                  </Item>
+                  <div key={section.id} className="portfolio-toc-entry" data-expanded={expanded}>
+                    {section.id === 'blog' ? (
+                      <motion.a {...itemProps} href="/blog" onClick={event => {
+                        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                        event.preventDefault();
+                        confirmSelection(index);
+                      }}>{content}</motion.a>
+                    ) : (
+                      <motion.button {...itemProps} type="button" onClick={() => confirmSelection(index)}>{content}</motion.button>
+                    )}
+                    <AnimatePresence initial={false}>
+                      {expanded && <motion.div
+                        className="portfolio-toc-description"
+                        initial={{ height: 0, opacity: 0, clipPath: 'inset(0 0 100% 0 round 0 0 18px 18px)' }}
+                        animate={{ height: 'auto', opacity: 1, clipPath: 'inset(0 0 0% 0 round 0 0 18px 18px)' }}
+                        exit={{ height: 0, opacity: 0, clipPath: 'inset(0 0 100% 0 round 0 0 18px 18px)' }}
+                        transition={{ ...spring, opacity: { duration: reducedMotion ? 0 : 0.16 } }}
+                      >
+                        <span id={`section-toc-description-${section.id}`} className="portfolio-toc-description-content">{itemDescription(section)}</span>
+                      </motion.div>}
+                    </AnimatePresence>
+                  </div>
                 );
               })}
             </div>
-            <AnimatePresence initial={false} mode="wait">
-              {isOpen && (
-                <motion.div
-                  key={chosenSection.id}
-                  className="portfolio-toc-description"
-                  initial={{ opacity: 0, y: reducedMotion ? 0 : -6, scale: reducedMotion ? 1 : 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: reducedMotion ? 0 : -4, scale: reducedMotion ? 1 : 0.98 }}
-                  transition={{ duration: reducedMotion ? 0 : 0.15 }}
-                >
-                  <span className="portfolio-toc-description-title">{itemLabel(chosenSection)}</span>
-                  <span id="section-toc-description">{itemDescription(chosenSection)}</span>
-                </motion.div>
-              )}
-            </AnimatePresence>
           </nav>
           <motion.button
             type="button"
