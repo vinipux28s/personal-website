@@ -1,5 +1,6 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { usePageVisibility } from '../../../hooks/usePageVisibility';
 import useEmblaCarousel from 'embla-carousel-react';
 import {
   ArrowUpRight,
@@ -127,7 +128,7 @@ function useProjectQueryParam() {
     }
   }, []);
 
-  const updateQueryParam = (id: string | null) => {
+  const updateQueryParam = useCallback((id: string | null) => {
     const url = new URL(window.location.href);
     if (id) {
       url.searchParams.set('project', id);
@@ -136,7 +137,7 @@ function useProjectQueryParam() {
     }
     window.history.pushState({}, '', url.toString());
     setProjectId(id);
-  };
+  }, []);
 
   return { projectId, setProjectId: updateQueryParam };
 }
@@ -244,10 +245,13 @@ function ProjectCardEnhanced({
   );
 }
 
-export function ProjectsSection() {
+export function ProjectsSection({ active = true, requestedProject }: { active?: boolean; requestedProject?: { target: string } } = {}) {
   const { locale, copy } = useSiteLocale();
   const { isLightTheme } = useThemeMode();
-  const projectsData = getProjectsData(locale);
+  const projectsData = useMemo(() => getProjectsData(locale), [locale]);
+  const visible = usePageVisibility();
+  const reducedMotion = useReducedMotion();
+  const handledRequest = useRef<typeof requestedProject>(undefined);
   const { projectId, setProjectId } = useProjectQueryParam();
   const selectedProject = projectsData.find((project) => project.id === projectId);
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -295,7 +299,7 @@ export function ProjectsSection() {
       autoplayTimerRef.current = null;
     }
 
-    if (!isAutoscrollEnabled) {
+    if (!isAutoscrollEnabled || !active || !visible || reducedMotion) {
       return;
     }
 
@@ -323,7 +327,7 @@ export function ProjectsSection() {
         emblaApi.scrollNext();
       }
     }, 5000);
-  }, [emblaApi, isAutoscrollEnabled]);
+  }, [emblaApi, isAutoscrollEnabled, active, visible, reducedMotion]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -383,8 +387,12 @@ export function ProjectsSection() {
     };
 
     window.addEventListener('lcc:open-project', openProjectFromAssistant);
+    if (emblaApi && requestedProject && handledRequest.current !== requestedProject) {
+      handledRequest.current = requestedProject;
+      openProjectFromAssistant(new CustomEvent('lcc:open-project', { detail: requestedProject }));
+    }
     return () => window.removeEventListener('lcc:open-project', openProjectFromAssistant);
-  }, [emblaApi, projectsData, resetAutoplay, setProjectId]);
+  }, [emblaApi, projectsData, resetAutoplay, setProjectId, requestedProject]);
 
   useEffect(() => {
     if (!emblaApi) {

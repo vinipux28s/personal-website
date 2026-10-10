@@ -1,18 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { SiteControlDock } from './SiteControlDock';
-import { ViniJrWidget } from '../assistant/ViniJrWidget';
 import { languageNames, useSiteLocale } from '../../../i18n/locale-context';
 import { useThemeMode, useThemePreferenceWriter } from '../../../hooks/useThemeMode';
 import { getNextThemePreference, readThemePreference } from '../../../lib/theme-preference';
 import type { AssistantUiAction } from '../../../types/assistant';
+
+const ViniJrWidget = lazy(() => import('../assistant/ViniJrWidget').then(module => ({ default: module.ViniJrWidget })));
 
 export function SiteControls() {
   const { locale, setLocale, copy } = useSiteLocale();
   const { themePreference, themeMode } = useThemeMode();
   const { applyThemePreference } = useThemePreferenceWriter();
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantLoaded, setAssistantLoaded] = useState(false);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const pendingAction = useRef<AssistantUiAction | null>(null);
@@ -26,12 +28,15 @@ export function SiteControls() {
   }, []);
 
   useEffect(() => {
-    let timer: number | undefined;
-    if (pathname === '/' && pendingAction.current) {
+    let cancelled = false;
+    const flushPendingAction = () => {
+      if (cancelled || pathname !== '/' || !pendingAction.current || !document.querySelector('.portfolio-page')) return;
       const action = pendingAction.current;
       pendingAction.current = null;
-      timer = window.setTimeout(() => window.dispatchEvent(new CustomEvent('lcc:assistant-action', { detail: action })), 150);
-    }
+      window.dispatchEvent(new CustomEvent('lcc:assistant-action', { detail: action }));
+    };
+    window.addEventListener('lcc:portfolio-ready', flushPendingAction);
+    queueMicrotask(flushPendingAction);
     const onAction = (event: Event) => {
       const action = (event as CustomEvent<AssistantUiAction>).detail;
       if (!action) return;
@@ -47,13 +52,17 @@ export function SiteControls() {
       }
     };
     window.addEventListener('lcc:assistant-action', onAction);
-    return () => { window.removeEventListener('lcc:assistant-action', onAction); window.clearTimeout(timer); };
+    return () => {
+      cancelled = true;
+      window.removeEventListener('lcc:assistant-action', onAction);
+      window.removeEventListener('lcc:portfolio-ready', flushPendingAction);
+    };
   }, [pathname, navigate, setLocale, copy.toasts]);
 
   return <>
-    <ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantOpen} showLauncher={false} themeMode={themeMode} />
+    {assistantLoaded && <Suspense fallback={null}><ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantOpen} showLauncher={false} themeMode={themeMode} /></Suspense>}
     <SiteControlDock locale={locale} themePreference={themePreference} resolvedTheme={themeMode} isAssistantOpen={assistantOpen}
       onLocaleChange={setLocale} onThemeCycle={() => applyThemePreference(getNextThemePreference(themePreference))}
-      onAssistantToggle={() => setAssistantOpen(open => !open)} labels={copy.controls} />
+      onAssistantToggle={() => { setAssistantLoaded(true); setAssistantOpen(open => !open); }} labels={copy.controls} />
   </>;
 }

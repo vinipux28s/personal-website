@@ -6,6 +6,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { useThemeMode } from '../../../hooks/useThemeMode';
+import { usePageVisibility } from '../../../hooks/usePageVisibility';
 
 const localeToIntl: Record<string, string> = {
   en: 'en-US',
@@ -60,19 +61,22 @@ function MapAnimator() {
   return null;
 }
 
-export function InteractiveMap() {
+export function InteractiveMap({ active = true }: { active?: boolean }) {
   const { locale, copy } = useSiteLocale();
   const { isLightTheme } = useThemeMode();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [isMapReady, setIsMapReady] = useState(false);
+  const visible = usePageVisibility();
 
   // Update time every second
   useEffect(() => {
+    if (!active || !visible) return;
+    setCurrentTime(new Date());
     const timer = setInterval(() => {
       setCurrentTime(new Date());
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [active, visible]);
 
   const formattedTime = currentTime.toLocaleTimeString(localeToIntl[locale] ?? 'en-US', {
     hour: '2-digit',
@@ -114,6 +118,7 @@ export function InteractiveMap() {
           background: rgba(0, 112, 243, 0.4);
           border-radius: 50%;
           animation: pulse 2s ease-out infinite;
+          animation-play-state: ${active && visible ? 'running' : 'paused'};
         }
         .marker-pulse.delay-1 {
           animation-delay: 0.5s;
@@ -179,6 +184,9 @@ export function InteractiveMap() {
           url={`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoBasemapKey)}`}
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, &copy; <a href="https://carto.com/attribution/">CARTO</a>'
           maxZoom={20}
+          keepBuffer={1}
+          updateWhenIdle={true}
+          updateWhenZooming={false}
         />
         <AttributionControl position="topright" prefix={false} />
         <Marker position={[LOCATION.lat, LOCATION.lng]} icon={customIcon} />

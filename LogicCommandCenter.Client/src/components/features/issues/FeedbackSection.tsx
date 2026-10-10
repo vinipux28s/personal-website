@@ -31,7 +31,7 @@ import '@primer/css/dist/markdown.css';
 import './github-dark-theme.css';
 import { IssueThemeShell } from './IssueThemeShell';
 
-import { useState, useRef, useEffect, useCallback, createContext, useContext } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
@@ -39,6 +39,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { MessageSquare, Pin, CircleDot, CheckCircle2 } from 'lucide-react';
 import { apiConfig } from '../../../api';
 import { useAuth } from '../../../context/AuthContext';
+import { useAdmin } from '../../../context/AdminContext';
+export { AdminProvider, useAdmin } from '../../../context/AdminContext';
 
 import { IssueDetailModal } from './IssueDetailModal';
 import { MarkdownEditor } from './MarkdownEditor';
@@ -366,27 +368,6 @@ const activeFilterBtnStyles = `
   cursor-pointer whitespace-nowrap
 `;
 
-
-// Admin context
-interface AdminContextType {
-  isAdmin: boolean;
-  setIsAdmin: (value: boolean) => void;
-}
-
-const AdminContext = createContext<AdminContextType>({ isAdmin: false, setIsAdmin: () => { } });
-
-export const useAdmin = () => useContext(AdminContext);
-
-// Admin mode provider
-export function AdminProvider({ children }: { children: React.ReactNode }) {
-  const [isAdmin, setIsAdmin] = useState(false);
-
-  return (
-    <AdminContext.Provider value={{ isAdmin, setIsAdmin }}>
-      {children}
-    </AdminContext.Provider>
-  );
-}
 
 // Helper to parse search query
 interface ParsedQuery {

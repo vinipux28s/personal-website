@@ -2,27 +2,31 @@ import { motion } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { Github, Linkedin, Mail, Code2, Layers, Download, Calendar, Clock, Zap } from 'lucide-react';
 import { toast } from 'sonner';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ParticleMesh } from './components/ui/ParticleMesh';
-import { SectionToc, tocSections } from './components/ui/SectionToc';
-import { AchievementVault } from './components/features/dashboard/AchievementVault';
-import { ProjectsSection } from './components/features/projects/ProjectSlider';
+import { SectionToc, tocSections, type TocSectionId } from './components/ui/SectionToc';
 import { SystemStatus } from './components/features/dashboard/SystemStatus';
-import { InteractiveMap } from './components/features/dashboard/InteractiveMap';
-import { FeedbackSection, AdminProvider } from './components/features/issues/FeedbackSection';
+import { AdminProvider } from './context/AdminContext';
 import { PrecisionCarousel } from './components/features/projects/PrecisionCarousel';
 import { ContactModal } from './components/features/contact/ContactModal';
 import { QuickContactModal } from './components/features/contact/QuickContactModal';
-import { ExperienceEducation } from './components/features/background/ExperienceEducation';
 import { LatestBlogActivity } from './components/features/blog/LatestBlogActivity';
 import { useSiteLocale } from './i18n/locale-context';
 import { useThemeMode } from './hooks/useThemeMode';
 import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContactGlow';
 import { useEmblaSectionScroll } from './hooks/useEmblaSectionScroll';
 import { useNavigationScroll } from './hooks/useNavigationScroll';
+import { usePageVisibility } from './hooks/usePageVisibility';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker, SiGooglecloud, SiCplusplus, SiPython, SiLinux } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
 import type { AssistantUiAction } from './types/assistant';
+
+const AchievementVault = lazy(() => import('./components/features/dashboard/AchievementVault').then(module => ({ default: module.AchievementVault })));
+const ProjectsSection = lazy(() => import('./components/features/projects/ProjectSlider').then(module => ({ default: module.ProjectsSection })));
+const InteractiveMap = lazy(() => import('./components/features/dashboard/InteractiveMap').then(module => ({ default: module.InteractiveMap })));
+const FeedbackSection = lazy(() => import('./components/features/issues/FeedbackSection').then(module => ({ default: module.FeedbackSection })));
+const ExperienceEducation = lazy(() => import('./components/features/background/ExperienceEducation').then(module => ({ default: module.ExperienceEducation })));
+const sectionLoading = <div className="h-40 w-full animate-pulse rounded-xl bg-slate-400/10" aria-busy="true" />;
 
 // Tech stack with real icons
 const techStack = [
@@ -46,7 +50,15 @@ export default function App() {
   const [isContactModalOpen, setIsContactModalOpen] = useState(false);
   const [isQuickContactOpen, setIsQuickContactOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<(typeof tocSections)[number]['id']>('about');
+  const [mountedSections, setMountedSections] = useState<Set<TocSectionId>>(() => new Set(
+    new URLSearchParams(window.location.search).has('project') ? ['about', 'projects'] : ['about'],
+  ));
+  const [requestedProject, setRequestedProject] = useState<{ target: string }>();
+  useEffect(() => {
+    setMountedSections(current => current.has(activeSection) ? current : new Set([...current, activeSection]));
+  }, [activeSection]);
   const { themeMode, isLightTheme } = useThemeMode();
+  const pageVisible = usePageVisibility();
   const systemStatusRef = useRef<{ toggleSidebar: () => void; openMetricDrawer: () => void }>(null);
   const sectionScrollerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [emblaRef, emblaApi] = useEmblaCarousel({
@@ -170,15 +182,18 @@ export default function App() {
 
       if (action.type === 'scroll_to_project') {
         scrollToSection('projects');
-        window.setTimeout(() => {
-          window.dispatchEvent(new CustomEvent('lcc:open-project', { detail: { target: action.target ?? action.parameter } }));
-        }, 350);
+        const target = action.target ?? action.parameter;
+        if (target) setRequestedProject({ target });
       }
     };
 
     window.addEventListener('lcc:assistant-action', handleAssistantAction);
     return () => window.removeEventListener('lcc:assistant-action', handleAssistantAction);
   }, [copy.toasts, scrollToSection]);
+
+  useEffect(() => {
+    window.dispatchEvent(new Event('lcc:portfolio-ready'));
+  }, []);
 
   return (
     <AdminProvider>
@@ -225,7 +240,7 @@ export default function App() {
               >
         {/* Hero Section - Compact Bento Grid */}
         <section id="about" className={`relative min-h-screen flex items-center justify-center overflow-hidden border-b py-16 sm:py-20 md:py-12 ${pageBorderClass}`}>
-          <ParticleMesh />
+          <ParticleMesh active={activeSection === 'about'} />
 
           <div className={`relative z-10 ${sectionContainerClass}`}>
             {/* Main Bento Grid - More Compact */}
@@ -271,8 +286,8 @@ export default function App() {
                         {copy.hero.title}{' '}
                       </span>
                       <motion.span
-                        animate={{ rotate: [0, 14, -8, 14, -4, 10, 0] }}
-                        transition={{ duration: 2.5, repeat: Infinity, repeatDelay: 1, ease: "easeInOut" }}
+                        animate={activeSection === 'about' && pageVisible ? { rotate: [0, 14, -8, 14, -4, 10, 0] } : { rotate: 0 }}
+                        transition={{ duration: 2.5, repeat: activeSection === 'about' && pageVisible ? Infinity : 0, repeatDelay: 1, ease: "easeInOut" }}
                         className="inline-block"
                         style={{ transformOrigin: '70% 70%' }}
                       >
@@ -311,8 +326,8 @@ export default function App() {
                       {/* Badge */}
                       <div className="flex items-center gap-1.5 mb-2">
                         <motion.div
-                          animate={{ scale: [1, 1.3, 1], opacity: [1, 0.7, 1] }}
-                          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                          animate={activeSection === 'about' && pageVisible ? { scale: [1, 1.3, 1], opacity: [1, 0.7, 1] } : { scale: 1, opacity: 1 }}
+                          transition={{ duration: 2, repeat: activeSection === 'about' && pageVisible ? Infinity : 0, ease: "easeInOut" }}
                           className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
                         />
                         <span className="text-emerald-400 text-[10px] font-semibold uppercase tracking-widest">{copy.hero.available}</span>
@@ -401,7 +416,7 @@ export default function App() {
                 transition={{ duration: 0.6, delay: 0.2 }}
                 className={`lg:col-span-4 min-h-[220px] rounded-2xl border backdrop-blur-xl overflow-hidden ${subtleCardClass}`}
               >
-                <InteractiveMap />
+                <Suspense fallback={sectionLoading}><InteractiveMap active={activeSection === 'about'} /></Suspense>
               </motion.div>
 
               {/* Tech Stack + Highlights Combined - 4 columns */}
@@ -482,7 +497,7 @@ export default function App() {
           className={`relative min-h-screen flex items-center justify-center border-b overflow-hidden py-16 sm:py-20 md:py-12 ${pageBorderClass}`}
         >
           <div className={sectionContainerClass}>
-            <ExperienceEducation />
+            {(mountedSections.has('background') || activeSection === 'background') && <Suspense fallback={sectionLoading}><ExperienceEducation /></Suspense>}
           </div>
         </section>
               </div>
@@ -519,7 +534,7 @@ export default function App() {
               </p>
             </motion.div>
 
-            <ProjectsSection />
+            {(mountedSections.has('projects') || activeSection === 'projects') && <Suspense fallback={sectionLoading}><ProjectsSection active={activeSection === 'projects'} requestedProject={requestedProject} /></Suspense>}
           </div>
         </section>
               </div>
@@ -536,7 +551,7 @@ export default function App() {
         {/* Achievement Vault Section */}
         <section id="achievements" className={`relative min-h-screen flex items-center border-b py-16 sm:py-20 md:py-12 ${pageBorderClass}`}>
           <div className={sectionContainerClass}>
-            <AchievementVault />
+            {(mountedSections.has('achievements') || activeSection === 'achievements') && <Suspense fallback={sectionLoading}><AchievementVault /></Suspense>}
           </div>
         </section>
               </div>
@@ -556,7 +571,7 @@ export default function App() {
 
             {/* Feedback Section */}
             <div id="feedback" className="w-full mb-12 scroll-mt-8">
-              <FeedbackSection />
+              {(mountedSections.has('contact') || activeSection === 'contact') && <Suspense fallback={sectionLoading}><FeedbackSection /></Suspense>}
             </div>
 
             {/* Contact Grid */}
@@ -569,15 +584,15 @@ export default function App() {
                   </div>
                   <div>
                     <span className={`${headingTextClass} font-semibold text-base`}>Oleksandr Vinichenko</span>
-                    <p className={`text-xs ${quietTextClass}`}><PrecisionCarousel /></p>
+                    <p className={`text-xs ${quietTextClass}`}><PrecisionCarousel active={activeSection === 'contact'} /></p>
                   </div>
                 </div>
 
                 {/* Availability Badge */}
                 <div className="inline-flex items-center gap-2.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2">
                   <motion.div
-                    animate={{ scale: [1, 1.2, 1] }}
-                    transition={{ duration: 2, repeat: Infinity }}
+                    animate={activeSection === 'contact' && pageVisible ? { scale: [1, 1.2, 1] } : { scale: 1 }}
+                    transition={{ duration: 2, repeat: activeSection === 'contact' && pageVisible ? Infinity : 0 }}
                     className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
                   />
                   <span className="text-emerald-400 text-xs font-medium">{copy.footer.availability}</span>
