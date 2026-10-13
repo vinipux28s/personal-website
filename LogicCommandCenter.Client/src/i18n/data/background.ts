@@ -10,14 +10,27 @@ export type BackgroundItem = {
 export type BackgroundCategory = 'work' | 'education';
 
 const backgroundEntries = [
-  { id: 'technologica-2026', category: 'work' },
-  { id: 'vectant', category: 'work' },
-  { id: 'technologica-2025', category: 'work' },
-  { id: 'vscpi', category: 'education' },
-  { id: 'kharkiv-lyceum', category: 'education' },
+  { id: 'technologica-2026', category: 'work', sortDate: '2026-06' },
+  { id: 'vectant', category: 'work', sortDate: '2026-04' },
+  { id: 'technologica-2025', category: 'work', sortDate: '2025-07' },
+  { id: 'vscpi', category: 'education', sortDate: '2027' },
+  { id: 'kharkiv-lyceum', category: 'education', sortDate: '2026-05' },
 ] as const;
 
 type BackgroundEntryId = (typeof backgroundEntries)[number]['id'];
+
+export type BackgroundTimelineItem = BackgroundItem & {
+  id: BackgroundEntryId;
+  category: BackgroundCategory;
+  sortDate: string;
+};
+
+// YYYY or YYYY-MM keys use the stated end/completion date, not translated labels.
+export function getBackgroundTimelineItems(locale: SiteLocale): BackgroundTimelineItem[] {
+  return backgroundEntries
+    .map((entry) => ({ ...entry, ...backgroundData[locale][entry.id] }))
+    .sort((a, b) => b.sortDate.localeCompare(a.sortDate) || a.id.localeCompare(b.id));
+}
 
 // Shared identities keep translations aligned and presentation independent.
 export function getBackgroundItems(locale: SiteLocale): {

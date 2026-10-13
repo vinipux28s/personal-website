@@ -77,4 +77,4 @@ export function getAchievementScopeLabel(locale: SiteLocale, scope: AchievementR
   return getScopeLabel(locale, scope);
 }
 
-export { getBackgroundItems };
+export { getBackgroundItems, getBackgroundTimelineItems } from './data/background';
