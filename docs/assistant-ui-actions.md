@@ -14,6 +14,8 @@ Vini jr. can append machine-readable UI action tokens after normal markdown text
 
 The backend owns emission. The frontend owns parsing, hiding raw tokens, rendering controls, and dispatching page actions.
 
+The backend holds the protocol suffix until generation finishes, including tokens split across streamed chunks. Blog-post actions must name a retrieved article supplied to the prompt, and the backend rechecks its current publication status and content revision before emitting a canonical slug and title. At most two unique article actions are allowed. The widget supplies localized reading labels; source article titles keep their published language. General blog actions require blog intent in the request.
+
 ## Multiplicity And Deduplication
 
 The backend may append more than one `UI_ACTION` token to the same response when the user request triggers multiple distinct actions.
@@ -30,6 +32,8 @@ When multiple unique tokens are appended, cluster them together at the absolute 
 | `open_contact_modal` | none | Opens the quick contact modal. |
 | `download_cv` | none | Renders a `/cv.pdf` download link. |
 | `open_scheduler` | none | Renders a Cal.com booking link. |
+| `open_blog` | none | Renders an ordinary same-tab link to `/blog`. |
+| `open_blog_post` | `target` (canonical slug) | Renders an ordinary same-tab link to `/blog/{slug}`. |
 | `scroll_to_feedback` | none | Scrolls to the feedback section in the footer. |
 | `open_metric_drawer` | `category` | Opens the live metrics drawer for GitHub, Notion/GTD, and Hevy-backed activity streams. |
 | `switch_language` | `locale` | Updates the document/layout locale to `bg`, `de`, `uk`, `ru`, or `en`. |
