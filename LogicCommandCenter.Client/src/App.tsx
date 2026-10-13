@@ -2,26 +2,32 @@ import { motion } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { Github, Linkedin, Mail, Code2, Layers, Download, Calendar, Clock, Zap } from 'lucide-react';
 import { toast } from 'sonner';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { lazy, Suspense, startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { ParticleMesh } from './components/ui/ParticleMesh';
 import { SectionToc, tocSections } from './components/ui/SectionToc';
-import { AchievementVault } from './components/features/dashboard/AchievementVault';
-import { ProjectsSection } from './components/features/projects/ProjectSlider';
-import { SystemStatus } from './components/features/dashboard/SystemStatus';
-import { InteractiveMap } from './components/features/dashboard/InteractiveMap';
-import { FeedbackSection, AdminProvider } from './components/features/issues/FeedbackSection';
+import { MapCard } from './components/features/dashboard/MapCard';
+import { AdminProvider } from './context/AdminContext';
 import { PrecisionCarousel } from './components/features/projects/PrecisionCarousel';
-import { ContactModal } from './components/features/contact/ContactModal';
-import { QuickContactModal } from './components/features/contact/QuickContactModal';
-import { ExperienceEducation } from './components/features/background/ExperienceEducation';
+import { LatestBlogActivity } from './components/features/blog/LatestBlogActivity';
 import { useSiteLocale } from './i18n/locale-context';
-import { useThemeMode } from './hooks/useThemeMode';
+import { portfolioTheme } from './lib/portfolio-theme';
 import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContactGlow';
 import { useEmblaSectionScroll } from './hooks/useEmblaSectionScroll';
+import { useNavigationScroll } from './hooks/useNavigationScroll';
+import { usePageVisibility } from './hooks/usePageVisibility';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker, SiGooglecloud, SiCplusplus, SiPython, SiLinux } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
 import type { AssistantUiAction } from './types/assistant';
+import { useInterfaceCopy } from './i18n/interface-copy';
+import { pendingPortfolioAction, useRenderState } from './lib/render-state';
+import { usePortfolioSections } from './lib/portfolio-sections';
+import { PortfolioIsland } from './lib/portfolio-island';
+import profile144 from './assets/profile-144.webp';
+import profile288 from './assets/profile-288.webp';
+import profile432 from './assets/profile-432.webp';
+
+const SystemStatus = lazy(() => import('./components/features/dashboard/SystemStatus').then(module => ({ default: module.SystemStatus })));
+const QuickContactModal = lazy(() => import('./components/features/contact/QuickContactModal').then(module => ({ default: module.QuickContactModal })));
 
 // Tech stack with real icons
 const techStack = [
@@ -41,12 +47,35 @@ const techStack = [
 const sectionContainerClass = 'mx-auto w-full max-w-[1240px] px-5 sm:px-8 lg:px-9 2xl:px-10';
 
 export default function App() {
+  const { AchievementVault, ProjectsSection, FeedbackSection, ExperienceEducation } = usePortfolioSections();
+  const renderState = useRenderState();
   const { copy, getCvHref } = useSiteLocale();
-  const [isContactModalOpen, setIsContactModalOpen] = useState(false);
+  const { t } = useInterfaceCopy();
+  const panelLoading = <div role="status" className="fixed right-6 top-24 z-50 rounded-xl border border-slate-400/30 bg-slate-900 px-5 py-4 text-white">{t('Loading…')}</div>;
   const [isQuickContactOpen, setIsQuickContactOpen] = useState(false);
+  const [quickContactLoaded, setQuickContactLoaded] = useState(false);
+  const [systemStatusLoaded, setSystemStatusLoaded] = useState(false);
   const [activeSection, setActiveSection] = useState<(typeof tocSections)[number]['id']>('about');
-  const { themeMode, isLightTheme } = useThemeMode();
+  const selectActiveSection = useCallback((id: (typeof tocSections)[number]['id']) => {
+    const root = document.querySelector<HTMLElement>('.portfolio-page');
+    if (root && root.dataset.activeSection !== id) {
+      root.dataset.previousSection = root.dataset.activeSection;
+      root.dataset.activeSection = id;
+    }
+    startTransition(() => setActiveSection(id));
+  }, []);
+  const [requestedProject, setRequestedProject] = useState<{ target: string }>();
+  const { themeMode, isLightTheme } = portfolioTheme;
+  const pageVisible = usePageVisibility();
   const systemStatusRef = useRef<{ toggleSidebar: () => void; openMetricDrawer: () => void }>(null);
+  const openSystemStatus = useCallback(() => {
+    setSystemStatusLoaded(true);
+    systemStatusRef.current?.openMetricDrawer();
+  }, []);
+  const openQuickContact = useCallback(() => {
+    setQuickContactLoaded(true);
+    setIsQuickContactOpen(true);
+  }, []);
   const sectionScrollerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [emblaRef, emblaApi] = useEmblaCarousel({
     axis: 'y',
@@ -54,24 +83,17 @@ export default function App() {
     containScroll: 'keepSnaps',
     skipSnaps: false,
   });
+  const { isAtTop: navigationAtTop } = useNavigationScroll({ emblaApi, scrollerRefs: sectionScrollerRefs });
 
   const { isGlowing, currentElementIndex, contactElementIds, particles, lightningBolts } = useContactGlow();
-  const pageBorderClass = isLightTheme ? 'border-slate-200/80' : 'border-white/5';
-  const cardClass = isLightTheme
-    ? 'border-slate-200/80 bg-white/80 text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.08)]'
-    : 'border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] text-white';
-  const subtleCardClass = isLightTheme
-    ? 'border-slate-200/80 bg-white/72 text-slate-950 shadow-[0_18px_54px_rgba(15,23,42,0.07)]'
-    : 'border-white/10 bg-gradient-to-br from-white/[0.05] to-transparent text-white';
-  const headingTextClass = isLightTheme ? 'text-slate-950' : 'text-white';
-  const mutedTextClass = isLightTheme ? 'text-slate-600' : 'text-gray-400';
-  const quietTextClass = isLightTheme ? 'text-slate-500' : 'text-gray-500';
-  const chipClass = isLightTheme
-    ? 'border-slate-200 bg-white/75 text-slate-700'
-    : 'border-white/10 bg-white/5 text-gray-400';
-  const ghostButtonClass = isLightTheme
-    ? 'border-slate-200 bg-slate-950/[0.03] text-slate-800 hover:border-slate-300 hover:bg-slate-950/[0.06]'
-    : 'border-white/10 bg-white/5 text-white hover:border-white/20 hover:bg-white/10';
+  const pageBorderClass = "pf-theme-0-1";
+  const cardClass = "pf-theme-0-2";
+  const subtleCardClass = "pf-theme-0-3";
+  const headingTextClass = "pf-theme-0-4";
+  const mutedTextClass = "pf-theme-0-5";
+  const quietTextClass = "pf-theme-0-6";
+  const chipClass = "pf-theme-0-7";
+  const ghostButtonClass = "pf-theme-0-8";
 
   const scrollToSectionIndex = useCallback((sectionIndex: number) => {
     const section = tocSections[sectionIndex];
@@ -80,7 +102,7 @@ export default function App() {
     }
 
     sectionScrollerRefs.current[sectionIndex]?.scrollTo({ top: 0, behavior: 'smooth' });
-    setActiveSection(section.id);
+    selectActiveSection(section.id);
     emblaApi?.scrollTo(sectionIndex);
   }, [emblaApi]);
 
@@ -97,18 +119,35 @@ export default function App() {
     const updateActiveSection = () => {
       const currentSection = tocSections[emblaApi.selectedScrollSnap()];
       if (currentSection) {
-        setActiveSection(currentSection.id);
+        selectActiveSection(currentSection.id);
       }
     };
 
     updateActiveSection();
+    const settle = () => document.querySelector<HTMLElement>('.portfolio-page')?.removeAttribute('data-previous-section');
+    emblaApi.on('settle', settle);
     emblaApi.on('select', updateActiveSection);
     emblaApi.on('reInit', updateActiveSection);
 
     return () => {
+      emblaApi.off('settle', settle);
       emblaApi.off('select', updateActiveSection);
       emblaApi.off('reInit', updateActiveSection);
     };
+  }, [emblaApi]);
+
+  useEffect(() => {
+    if (!emblaApi) return;
+    const target = window.location.hash.slice(1);
+    const index = tocSections.findIndex(section => section.id === target);
+    if (index >= 0) {
+      // Native anchors can scroll the clipped viewport before hydration.
+      // Hand the same destination to Embla without flashing back to About.
+      const viewport = document.querySelector<HTMLElement>('.section-embla');
+      if (viewport) viewport.scrollTop = 0;
+      emblaApi.scrollTo(index, true);
+      selectActiveSection(tocSections[index].id);
+    }
   }, [emblaApi]);
 
   const scrollToSection = useCallback((sectionId: (typeof tocSections)[number]['id']) => {
@@ -128,7 +167,7 @@ export default function App() {
       }
 
       if (action.type === 'open_metric_drawer') {
-        systemStatusRef.current?.openMetricDrawer();
+        openSystemStatus();
         toast(copy.toasts.metricsOpened, {
           description: copy.toasts.metricsDescription,
         });
@@ -136,7 +175,7 @@ export default function App() {
       }
 
       if (action.type === 'open_contact_modal') {
-        setIsQuickContactOpen(true);
+        openQuickContact();
         return;
       }
 
@@ -168,38 +207,47 @@ export default function App() {
 
       if (action.type === 'scroll_to_project') {
         scrollToSection('projects');
-        window.setTimeout(() => {
-          window.dispatchEvent(new CustomEvent('lcc:open-project', { detail: { target: action.target ?? action.parameter } }));
-        }, 350);
+        const target = action.target ?? action.parameter;
+        if (target) setRequestedProject({ target });
       }
     };
 
     window.addEventListener('lcc:assistant-action', handleAssistantAction);
     return () => window.removeEventListener('lcc:assistant-action', handleAssistantAction);
-  }, [copy.toasts, scrollToSection]);
+  }, [copy.toasts, scrollToSection, openSystemStatus, openQuickContact]);
+
+  useEffect(() => {
+    const boot = (window as any).__portfolioBoot;
+    if (boot) {
+      boot.ready = true;
+      document.documentElement.dataset.hydrated = 'true';
+      if (boot.action === 'contact') openQuickContact();
+      if (boot.action === 'status') openSystemStatus();
+      boot.action = null;
+      document.querySelectorAll('[data-portfolio-action]').forEach(element => element.removeAttribute('aria-busy'));
+    }
+    window.dispatchEvent(new Event('lcc:portfolio-ready'));
+  }, []);
 
   return (
     <AdminProvider>
       <div
-        className="h-screen overflow-hidden transition-colors duration-300"
-        data-theme={themeMode}
+        className="portfolio-page h-screen overflow-hidden transition-colors duration-300"
+        data-theme={themeMode} data-active-section={activeSection} data-page-visible={pageVisible}
         style={{
           height: '100svh',
           fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif',
-          backgroundColor: themeMode === 'light' ? '#f7fafc' : '#0a0a0f',
-          color: themeMode === 'light' ? '#0f172a' : '#ffffff',
+          backgroundColor: 'var(--portfolio-page-bg)',
+          color: 'var(--portfolio-ink)',
         }}
       >
             {/* Glowing particles for contact animation */}
             <GlowingParticles particles={particles} lightningBolts={lightningBolts} />
-        {/* Contact Modal */}
-        <ContactModal isOpen={isContactModalOpen} onClose={() => setIsContactModalOpen(false)} />
-
         {/* Quick Contact Modal */}
-        <QuickContactModal isOpen={isQuickContactOpen} onClose={() => setIsQuickContactOpen(false)} />
+        {quickContactLoaded && <Suspense fallback={panelLoading}><QuickContactModal isOpen={isQuickContactOpen} onClose={() => setIsQuickContactOpen(false)} /></Suspense>}
 
         {/* System Status Sidebar */}
-        <SystemStatus ref={systemStatusRef} />
+        {systemStatusLoaded && <Suspense fallback={panelLoading}><SystemStatus ref={systemStatusRef} showLauncher={false} initiallyOpen /></Suspense>}
 
         <SectionToc
           activeSection={activeSection}
@@ -207,6 +255,9 @@ export default function App() {
           isLightTheme={isLightTheme}
           labels={copy.nav}
           ariaLabel={copy.aria.sectionNavigation}
+          liveStatusLabel={copy.systemStatus.liveStatus}
+          onLiveStatusOpen={openSystemStatus}
+          isAtTop={navigationAtTop}
         />
 
         <div ref={emblaRef} className="section-embla h-full overflow-hidden">
@@ -216,21 +267,19 @@ export default function App() {
                 ref={(node) => {
                   sectionScrollerRefs.current[0] = node;
                 }}
+                data-section-id="about"
                 className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
               >
         {/* Hero Section - Compact Bento Grid */}
         <section id="about" className={`relative min-h-screen flex items-center justify-center overflow-hidden border-b py-16 sm:py-20 md:py-12 ${pageBorderClass}`}>
-          <ParticleMesh />
+          <ParticleMesh active={activeSection === 'about'} />
 
           <div className={`relative z-10 ${sectionContainerClass}`}>
             {/* Main Bento Grid - More Compact */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 md:gap-4">
 
               {/* Main Hero Card with Profile - Spans 8 columns */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6 }}
+              <div
                 className={`lg:col-span-8 rounded-2xl border p-6 md:p-8 backdrop-blur-xl relative overflow-hidden ${cardClass}`}
               >
                 <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#0070f3]/20 rounded-full blur-3xl" />
@@ -240,7 +289,13 @@ export default function App() {
                   <div className="shrink-0">
                     <div className="relative w-28 h-28 md:w-36 md:h-36 rounded-2xl overflow-hidden bg-gradient-to-br from-[#0070f3] to-purple-500 border-2 border-white/10 shadow-xl">
                       <img
-                        src="/profile_pic.jpg"
+                        src={profile288}
+                        srcSet={`${profile144} 144w, ${profile288} 288w, ${profile432} 432w`}
+                        sizes="(min-width: 768px) 144px, 112px"
+                        width={144}
+                        height={144}
+                        fetchPriority="high"
+                        decoding="async"
                         alt="Oleksandr Vinichenko"
                         className="w-full h-full object-cover scale-100 relative z-10"
                         onError={(e) => {
@@ -256,45 +311,33 @@ export default function App() {
 
                   <div className="flex-1">
                     {/* Greeting */}
-                    <motion.h1
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.2 }}
+                    <h1
                       className="text-3xl md:text-4xl lg:text-5xl font-bold mb-3 leading-tight"
                     >
-                      <span className={isLightTheme ? 'bg-gradient-to-r from-slate-950 to-slate-600 bg-clip-text text-transparent' : 'bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent'}>
+                      <span className={"pf-theme-0-9"}>
                         {copy.hero.title}{' '}
                       </span>
-                      <motion.span
-                        animate={{ rotate: [0, 14, -8, 14, -4, 10, 0] }}
-                        transition={{ duration: 2.5, repeat: Infinity, repeatDelay: 1, ease: "easeInOut" }}
-                        className="inline-block"
+                      <span className="hero-wave inline-block"
                         style={{ transformOrigin: '70% 70%' }}
                       >
                         👋
-                      </motion.span>
-                    </motion.h1>
+                      </span>
+                    </h1>
 
-                    <motion.p
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.3 }}
+                    <p
                       className={`text-base md:text-lg mb-4 leading-relaxed ${mutedTextClass}`}
                     >
                       {copy.hero.specializationPrefix}{' '}
                       <span className="text-[#0070f3] font-semibold">.NET</span> &{' '}
                       <span className="text-[#61DAFB] font-semibold">React</span>,
                       {' '}{copy.hero.specializationSuffix}
-                    </motion.p>
+                    </p>
                   </div>
                 </div>
-              </motion.div>
+              </div>
 
               {/* Available for Work - Expanded Card - 4 columns */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.1 }}
+              <div
                 className="lg:col-span-4 lg:row-span-2 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent p-5 backdrop-blur-xl relative overflow-hidden flex flex-col min-h-[300px]"
               >
                 {/* Ambient glow */}
@@ -305,10 +348,8 @@ export default function App() {
                     <div className="flex flex-col gap-1">
                       {/* Badge */}
                       <div className="flex items-center gap-1.5 mb-2">
-                        <motion.div
-                          animate={{ scale: [1, 1.3, 1], opacity: [1, 0.7, 1] }}
-                          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                          className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
+                        <div
+                          className="hero-availability-dot h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
                         />
                         <span className="text-emerald-400 text-[10px] font-semibold uppercase tracking-widest">{copy.hero.available}</span>
                       </div>
@@ -338,7 +379,7 @@ export default function App() {
                           target="_blank"
                           rel="noopener noreferrer"
                           className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all hover:border-emerald-400/50 hover:bg-emerald-400/10 hover:text-emerald-400 shadow-sm ${
-                            isLightTheme ? 'border-slate-200 bg-white/65 text-slate-500' : 'border-white/10 bg-white/5 text-gray-400'
+                            "pf-theme-0-10"
                           }`}
                           title={social.label}
                         >
@@ -347,6 +388,8 @@ export default function App() {
                       ))}
                     </div>
                   </div>
+
+                  <PortfolioIsland name="activity" Component={LatestBlogActivity} props={{ isLightTheme }} />
 
                   {/* Vertically Stacked Action Buttons */}
                   <div className="flex flex-col gap-2 mt-auto">
@@ -365,20 +408,14 @@ export default function App() {
                     <motion.button
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
-                      onClick={() => setIsQuickContactOpen(true)}
+                      data-portfolio-action="contact"
+                      aria-busy={pendingPortfolioAction() === 'contact' || undefined}
+                      onClick={openQuickContact}
                       className={`flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-[12px] font-semibold transition-all ${ghostButtonClass}`}
                     >
                       <Mail className="h-3.5 w-3.5" />
                       {copy.hero.quickContact}
                     </motion.button>
-
-                    <Link
-                      to="/blog"
-                      className={`flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-[12px] font-semibold transition-all ${ghostButtonClass}`}
-                    >
-                      <Layers className="h-3.5 w-3.5" />
-                      Blog
-                    </Link>
 
                     <motion.a
                       whileHover={{ scale: 1.02 }}
@@ -393,23 +430,17 @@ export default function App() {
                     </motion.a>
                   </div>
                 </div>
-              </motion.div>
+              </div>
 
               {/* Interactive Map Card - 4 columns */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.2 }}
+              <div
                 className={`lg:col-span-4 min-h-[220px] rounded-2xl border backdrop-blur-xl overflow-hidden ${subtleCardClass}`}
               >
-                <InteractiveMap />
-              </motion.div>
+                <PortfolioIsland name="map" Component={MapCard} props={{ active: activeSection === 'about' }} />
+              </div>
 
               {/* Tech Stack + Highlights Combined - 4 columns */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.25 }}
+              <div
                 className={`lg:col-span-4 min-h-[220px] rounded-2xl border p-4 backdrop-blur-xl ${subtleCardClass}`}
               >
                 {/* Tech Stack */}
@@ -421,7 +452,7 @@ export default function App() {
                   {techStack.map((tech, index) => (
                     <motion.div
                       key={tech.name}
-                      initial={{ opacity: 0, scale: 0.8 }}
+                      initial={false}
                       animate={{ opacity: 1, scale: 1 }}
                       whileHover={{ y: -4, scale: 1.05 }}
                       transition={{
@@ -461,7 +492,7 @@ export default function App() {
                   </div>
                 </div>
                 )}
-              </motion.div>
+              </div>
 
             </div>
           </div>
@@ -474,6 +505,8 @@ export default function App() {
                 ref={(node) => {
                   sectionScrollerRefs.current[1] = node;
                 }}
+                data-section-id="background"
+                data-palette={renderState ? 'dark' : undefined}
                 className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
               >
 
@@ -483,7 +516,7 @@ export default function App() {
           className={`relative min-h-screen flex items-center justify-center border-b overflow-hidden py-16 sm:py-20 md:py-12 ${pageBorderClass}`}
         >
           <div className={sectionContainerClass}>
-            <ExperienceEducation />
+            <Suspense fallback={null}><ExperienceEducation /></Suspense>
           </div>
         </section>
               </div>
@@ -494,6 +527,8 @@ export default function App() {
                 ref={(node) => {
                   sectionScrollerRefs.current[2] = node;
                 }}
+                data-section-id="projects"
+                data-palette={renderState ? 'dark' : undefined}
                 className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
               >
 
@@ -501,7 +536,7 @@ export default function App() {
         <section id="projects" className={`relative min-h-screen flex items-center justify-center border-b overflow-hidden py-12 sm:py-16 md:py-10 ${pageBorderClass}`}>
           <div className={sectionContainerClass}>
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={false}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               className="mb-4"
@@ -520,7 +555,7 @@ export default function App() {
               </p>
             </motion.div>
 
-            <ProjectsSection />
+            <Suspense fallback={null}><ProjectsSection active={activeSection === 'projects'} requestedProject={requestedProject} /></Suspense>
           </div>
         </section>
               </div>
@@ -531,13 +566,15 @@ export default function App() {
                 ref={(node) => {
                   sectionScrollerRefs.current[3] = node;
                 }}
+                data-section-id="achievements"
+                data-palette={renderState ? 'dark' : undefined}
                 className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
               >
 
         {/* Achievement Vault Section */}
         <section id="achievements" className={`relative min-h-screen flex items-center border-b py-16 sm:py-20 md:py-12 ${pageBorderClass}`}>
           <div className={sectionContainerClass}>
-            <AchievementVault />
+            <Suspense fallback={null}><AchievementVault /></Suspense>
           </div>
         </section>
               </div>
@@ -548,6 +585,8 @@ export default function App() {
                 ref={(node) => {
                   sectionScrollerRefs.current[4] = node;
                 }}
+                data-section-id="contact"
+                data-palette={renderState ? 'dark' : undefined}
                 className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
               >
 
@@ -557,7 +596,7 @@ export default function App() {
 
             {/* Feedback Section */}
             <div id="feedback" className="w-full mb-12 scroll-mt-8">
-              <FeedbackSection />
+              <Suspense fallback={null}><FeedbackSection /></Suspense>
             </div>
 
             {/* Contact Grid */}
@@ -570,15 +609,15 @@ export default function App() {
                   </div>
                   <div>
                     <span className={`${headingTextClass} font-semibold text-base`}>Oleksandr Vinichenko</span>
-                    <p className={`text-xs ${quietTextClass}`}><PrecisionCarousel /></p>
+                    <p className={`text-xs ${quietTextClass}`}><PortfolioIsland name="precision" Component={PrecisionCarousel} props={{ active: activeSection === 'contact' }} /></p>
                   </div>
                 </div>
 
                 {/* Availability Badge */}
                 <div className="inline-flex items-center gap-2.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2">
                   <motion.div
-                    animate={{ scale: [1, 1.2, 1] }}
-                    transition={{ duration: 2, repeat: Infinity }}
+                    animate={activeSection === 'contact' && pageVisible ? { scale: [1, 1.2, 1] } : { scale: 1 }}
+                    transition={{ duration: 2, repeat: activeSection === 'contact' && pageVisible ? Infinity : 0 }}
                     className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
                   />
                   <span className="text-emerald-400 text-xs font-medium">{copy.footer.availability}</span>
@@ -609,7 +648,9 @@ export default function App() {
                   <motion.button
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
-                    onClick={() => setIsQuickContactOpen(true)}
+                    data-portfolio-action="contact"
+                      aria-busy={pendingPortfolioAction() === 'contact' || undefined}
+                      onClick={openQuickContact}
                     className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#0070f3] px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-[#0060d3] hover:shadow-[0_0_30px_rgba(0,112,243,0.4)] shadow-lg"
                   >
                     <Mail className="h-4 w-4" />
@@ -687,7 +728,7 @@ export default function App() {
                         target="_blank"
                         rel="noopener noreferrer"
                         className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all hover:border-[#0070f3]/50 hover:bg-[#0070f3]/10 hover:text-[#0070f3] ${
-                          isLightTheme ? 'border-slate-200 bg-white/75 text-slate-500' : 'border-white/10 bg-white/5 text-gray-500'
+                          "pf-theme-0-11"
                         }`}
                         title={label}
                       >
@@ -707,7 +748,7 @@ export default function App() {
             {/* Bottom Copyright */}
             <div className={`mt-10 pt-5 border-t ${pageBorderClass}`}>
               <p className={`text-center text-xs ${quietTextClass}`}>
-                © {new Date().getFullYear()} Oleksandr Vinichenko. {copy.footer.rights}
+                © {renderState?.year ?? new Date().getFullYear()} Oleksandr Vinichenko. {copy.footer.rights}
               </p>
             </div>
           </div>

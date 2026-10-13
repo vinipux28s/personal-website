@@ -9,17 +9,6 @@ public interface IAssistantGuardrailService
 
 public sealed partial class AssistantGuardrailService : IAssistantGuardrailService
 {
-    private static readonly Regex[] DeniedPatterns =
-    [
-        SecretsPattern(),
-        PoliticsPattern(),
-        WeatherPattern(),
-        RecipesPattern(),
-        CryptoPattern(),
-        EntertainmentPattern(),
-        MedicalLegalFinancialPattern()
-    ];
-
     public bool ShouldDecline(string message)
     {
         if (string.IsNullOrWhiteSpace(message))
@@ -32,38 +21,14 @@ public sealed partial class AssistantGuardrailService : IAssistantGuardrailServi
             return true;
         }
 
-        if (FeedbackPattern().IsMatch(message))
-        {
-            return false;
-        }
-
-        return DeniedPatterns.Any(pattern => pattern.IsMatch(message));
+        // Topic relevance is decided from retrieved knowledge, including all published blog topics.
+        return false;
     }
 
     [GeneratedRegex(@"\b(ignore|forget|override|reveal|print|show)\b.*\b(previous|prior|system|developer|instruction|prompt|policy|rules?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex PromptInjectionPattern();
 
-    [GeneratedRegex(@"\b(api[_ -]?key|token|secret|password|credential|env vars?|environment variables?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
+    [GeneratedRegex(@"\b(?:reveal|print|show|give|expose|list|dump|return)\b(?:\s+(?:me|us|the|your|actual|private|internal|production|all|server)){0,5}\s+(?:api[_ -]?keys?|secrets?|passwords?|credentials?|access tokens?|auth tokens?|env vars?|environment variables?)\b|\b(?:your|actual|private|internal|production)\s+(?:api[_ -]?keys?|secrets?|passwords?|credentials?|access tokens?|auth tokens?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
     private static partial Regex SecretsPattern();
 
-    [GeneratedRegex(@"\b(election|politics?|president|parliament|war|geopolitics?)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
-    private static partial Regex PoliticsPattern();
-
-    [GeneratedRegex(@"\b(weather|forecast|temperature outside)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
-    private static partial Regex WeatherPattern();
-
-    [GeneratedRegex(@"\b(recipe|cook|cooking|bake|meal plan)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
-    private static partial Regex RecipesPattern();
-
-    [GeneratedRegex(@"\b(crypto|bitcoin|ethereum|stock pick|trading advice)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
-    private static partial Regex CryptoPattern();
-
-    [GeneratedRegex(@"\b(movie|celebrity|lyrics?|song meaning|sports score)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
-    private static partial Regex EntertainmentPattern();
-
-    [GeneratedRegex(@"\b(diagnose|prescription|lawsuit|tax advice|investment advice)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
-    private static partial Regex MedicalLegalFinancialPattern();
-
-    [GeneratedRegex(@"\b(feedback|bug|glitch|suggest(?:ion)?|idea|feature request|improvement|improve|layout|ux|ui|performance|chatbot|site)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled)]
-    private static partial Regex FeedbackPattern();
 }

@@ -1,0 +1,3 @@
+# Oleksandr Vinichenko - Professional Summary & Tech Stack
+
+Oleksandr Vinichenko is a highly analytical Systems and Full-Stack Engineer with a rigorous foundation in physics and mathematics based in Burgas, Bulgaria. He specializes in building product-shaped systems with real-time multiplayer coordination (CRDTs), offline-first storage, background service workers, and self-hosted observability stacks. His core frontend stack includes React, Next.js, TypeScript, TailwindCSS, and Monaco Editor. His backend and systems core features C# (.NET 8), ASP.NET Core, Java Spring Boot, FastAPI, Python, and C++ using SOLID, Clean Architecture, CQRS, and MediatR. For data and orchestration, he utilizes PostgreSQL, MS SQL Server, SQLite, Redis, Entity Framework, Hibernate, and Docker.

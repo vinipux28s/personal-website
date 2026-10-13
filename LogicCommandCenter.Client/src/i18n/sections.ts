@@ -158,6 +158,8 @@ export type ExtendedSiteCopy = {
     ready: string;
     unavailable: string;
     emptyResponse: string;
+    browseBlog: string;
+    readArticle: string;
     placeholder: string;
     open: string;
     close: string;
@@ -386,7 +388,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       values: ['precision', 'passion', 'creativity', 'excellence', 'innovation', 'dedication', 'vision', 'purpose'],
     },
     assistant: {
-      welcome: "Hi, I'm Vini jr. Ask me about Oleksandr's skills, projects, or work history.",
+      welcome: "Hi, I'm Vini jr. Ask me about Oleksandr's skills, projects, work history, or blog articles.",
       thinking: 'Thinking',
       streaming: 'Streaming',
       error: 'Issue detected',
@@ -397,6 +399,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Open Vini jr. assistant',
       close: 'Close Vini jr. assistant',
       send: 'Send message to Vini jr.',
+      browseBlog: 'Browse blog',
+      readArticle: 'Read {title}',
     },
     showcase: {
       about: 'About',
@@ -613,7 +617,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       values: ['прецизност', 'страст', 'творчество', 'отличие', 'иновация', 'отдаденост', 'визия', 'цел'],
     },
     assistant: {
-      welcome: 'Здравей, аз съм Vini jr. Питай ме за уменията, проектите или опита на Олександр.',
+      welcome: 'Здравей, аз съм Vini jr. Питай ме за уменията, проектите, опита или статиите на Олександр.',
       thinking: 'Мисля',
       streaming: 'Пиша',
       error: 'Открит проблем',
@@ -624,6 +628,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Отвори асистента Vini jr.',
       close: 'Затвори асистента Vini jr.',
       send: 'Изпрати съобщение до Vini jr.',
+      browseBlog: 'Разгледай блога',
+      readArticle: 'Прочети {title}',
     },
     showcase: {
       about: 'За проекта',
@@ -840,7 +846,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       values: ['Präzision', 'Leidenschaft', 'Kreativität', 'Exzellenz', 'Innovation', 'Hingabe', 'Vision', 'Ziel'],
     },
     assistant: {
-      welcome: 'Hallo, ich bin Vini jr. Frag mich nach Oleksandrs Skills, Projekten oder Werdegang.',
+      welcome: 'Hallo, ich bin Vini jr. Frag mich nach Oleksandrs Skills, Projekten, Werdegang oder Blogartikeln.',
       thinking: 'Denkt nach',
       streaming: 'Schreibt',
       error: 'Problem erkannt',
@@ -851,6 +857,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Vini jr. Assistent öffnen',
       close: 'Vini jr. Assistent schließen',
       send: 'Nachricht an Vini jr. senden',
+      browseBlog: 'Blog ansehen',
+      readArticle: '{title} lesen',
     },
     showcase: {
       about: 'Über',
@@ -1067,7 +1075,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       values: ['точністю', 'пристрастю', 'творчістю', 'до досконалості', 'інноваціями', 'відданістю', 'баченням', 'метою'],
     },
     assistant: {
-      welcome: 'Привіт, я Vini jr. Запитай мене про навички, проєкти чи досвід Олександра.',
+      welcome: 'Привіт, я Vini jr. Запитай мене про навички, проєкти, досвід чи статті Олександра.',
       thinking: 'Думаю',
       streaming: 'Пишу',
       error: 'Виявлено проблему',
@@ -1078,6 +1086,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Відкрити асистента Vini jr.',
       close: 'Закрити асистента Vini jr.',
       send: 'Надіслати повідомлення Vini jr.',
+      browseBlog: 'Переглянути блог',
+      readArticle: 'Прочитати {title}',
     },
     showcase: {
       about: 'Про проєкт',
@@ -1294,7 +1304,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       values: ['точностью', 'страстью', 'творчеством', 'совершенством', 'инновациями', 'преданностью', 'видением', 'целью'],
     },
     assistant: {
-      welcome: 'Привет, я Vini jr. Спроси меня о навыках, проектах или опыте Oleksandr.',
+      welcome: 'Привет, я Vini jr. Спроси меня о навыках, проектах, опыте или статьях Oleksandr.',
       thinking: 'Думаю',
       streaming: 'Пишу',
       error: 'Обнаружена проблема',
@@ -1305,6 +1315,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Открыть ассистента Vini jr.',
       close: 'Закрыть ассистента Vini jr.',
       send: 'Отправить сообщение Vini jr.',
+      browseBlog: 'Открыть блог',
+      readArticle: 'Прочитать {title}',
     },
     showcase: {
       about: 'О проекте',

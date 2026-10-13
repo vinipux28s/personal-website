@@ -1,21 +1,57 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { SiteControlDock } from './SiteControlDock';
-import { ViniJrWidget } from '../assistant/ViniJrWidget';
 import { languageNames, useSiteLocale } from '../../../i18n/locale-context';
 import { useThemeMode, useThemePreferenceWriter } from '../../../hooks/useThemeMode';
 import { getNextThemePreference, readThemePreference } from '../../../lib/theme-preference';
 import type { AssistantUiAction } from '../../../types/assistant';
+import { isPortfolioPath, portfolioHref, portfolioLocale } from '../../../lib/portfolio-routing';
+import { preparePortfolioSections } from '../../../lib/portfolio-sections';
+import { readSiteControlState, writeSiteControlState } from '../../../lib/site-control-state';
+
+const ViniJrWidget = lazy(() => import('../assistant/ViniJrWidget').then(module => ({ default: module.ViniJrWidget })));
 
 export function SiteControls() {
   const { locale, setLocale, copy } = useSiteLocale();
   const { themePreference, themeMode } = useThemeMode();
   const { applyThemePreference } = useThemePreferenceWriter();
-  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(() => readSiteControlState().assistantOpen);
+  const [assistantLoaded, setAssistantLoaded] = useState(() => readSiteControlState().assistantOpen);
+  const setAssistantVisibility = useCallback((open: boolean) => {
+    writeSiteControlState({ assistantOpen: open });
+    setAssistantOpen(open);
+    if (open) setAssistantLoaded(true);
+  }, []);
+  useEffect(() => {
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) setAssistantVisibility(readSiteControlState().assistantOpen);
+    };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, [setAssistantVisibility]);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const pendingAction = useRef<AssistantUiAction | null>(null);
+  useEffect(() => {
+    document.querySelectorAll('[data-portfolio-seo]').forEach(element => element.remove());
+    if (!isPortfolioPath(pathname)) return;
+    const add = (rel: string, path: string, language?: string) => {
+      const link = document.createElement('link');
+      link.dataset.portfolioSeo = '';
+      link.rel = rel;
+      link.href = `https://oleksandr-vinichenko.xyz${path}`;
+      if (language) link.hreflang = language;
+      document.head.appendChild(link);
+    };
+    add('canonical', portfolioHref(locale));
+    for (const language of ['en', 'bg', 'de', 'uk', 'ru'] as const) add('alternate', portfolioHref(language), language);
+    add('alternate', '/en/', 'x-default');
+  }, [pathname, locale]);
+  useEffect(() => {
+    const explicit = portfolioLocale(pathname);
+    if (explicit && explicit !== locale) setLocale(explicit);
+  }, [pathname, locale, setLocale]);
 
   useEffect(() => {
     const sync = () => applyThemePreference(readThemePreference());
@@ -26,34 +62,48 @@ export function SiteControls() {
   }, []);
 
   useEffect(() => {
-    let timer: number | undefined;
-    if (pathname === '/' && pendingAction.current) {
+    let cancelled = false;
+    const flushPendingAction = () => {
+      if (cancelled || !isPortfolioPath(pathname) || !pendingAction.current || !document.querySelector('.portfolio-page')) return;
       const action = pendingAction.current;
       pendingAction.current = null;
-      timer = window.setTimeout(() => window.dispatchEvent(new CustomEvent('lcc:assistant-action', { detail: action })), 150);
-    }
+      window.dispatchEvent(new CustomEvent('lcc:assistant-action', { detail: action }));
+    };
+    window.addEventListener('lcc:portfolio-ready', flushPendingAction);
+    queueMicrotask(flushPendingAction);
     const onAction = (event: Event) => {
       const action = (event as CustomEvent<AssistantUiAction>).detail;
       if (!action) return;
       if (action.type === 'switch_language' && action.locale) {
         setLocale(action.locale);
+        if (isPortfolioPath(pathname)) window.location.assign(portfolioHref(action.locale) + window.location.search + window.location.hash);
         toast(copy.toasts.languageUpdated, { description: copy.toasts.languageDescription.replace('{language}', languageNames[action.locale]) });
       } else if (action.type === 'set_theme' && action.mode) {
         applyThemePreference(action.mode);
         toast(action.mode === 'dark' ? copy.toasts.darkMode : copy.toasts.lightMode);
-      } else if (pathname !== '/') {
+      } else if (!isPortfolioPath(pathname)) {
         pendingAction.current = action;
-        navigate('/');
+        preparePortfolioSections().then(() => navigate(portfolioHref(locale)));
       }
     };
     window.addEventListener('lcc:assistant-action', onAction);
-    return () => { window.removeEventListener('lcc:assistant-action', onAction); window.clearTimeout(timer); };
+    return () => {
+      cancelled = true;
+      window.removeEventListener('lcc:assistant-action', onAction);
+      window.removeEventListener('lcc:portfolio-ready', flushPendingAction);
+    };
   }, [pathname, navigate, setLocale, copy.toasts]);
 
   return <>
-    <ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantOpen} showLauncher={false} themeMode={themeMode} />
+    {assistantLoaded && <Suspense fallback={null}><ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantVisibility} showLauncher={false} themeMode={themeMode} /></Suspense>}
     <SiteControlDock locale={locale} themePreference={themePreference} resolvedTheme={themeMode} isAssistantOpen={assistantOpen}
-      onLocaleChange={setLocale} onThemeCycle={() => applyThemePreference(getNextThemePreference(themePreference))}
-      onAssistantToggle={() => setAssistantOpen(open => !open)} labels={copy.controls} />
+      onLocaleChange={next => {
+        setLocale(next);
+        if (isPortfolioPath(pathname)) {
+          const active = document.querySelector<HTMLElement>('.portfolio-page')?.dataset.activeSection;
+          window.location.assign(portfolioHref(next) + window.location.search + (window.location.hash || (active && active !== 'about' ? '#' + active : '')));
+        }
+      }} onThemeCycle={() => applyThemePreference(getNextThemePreference(readThemePreference()))}
+      onAssistantToggle={() => setAssistantVisibility(!assistantOpen)} labels={copy.controls} />
   </>;
 }
