@@ -1,4 +1,4 @@
-import type { AssistantUiAction, AssistantUiActionType } from '../../../types/assistant';
+import type { AssistantMessage, AssistantUiAction, AssistantUiActionType } from '../../../types/assistant';
 
 const UI_ACTION_PATTERN =
   /\[UI_ACTION:\s*([a-z_]+)((?:,\s*[a-z_]+="(?:\\.|[^"\\])*")*)\s*,\s*label="((?:\\.|[^"\\])*)"\]/g;
@@ -99,6 +99,42 @@ export function assistantBlogHref(action: AssistantUiAction): string | undefined
   if (action.type === 'open_blog_post' && action.target && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(action.target))
     return '/blog/' + encodeURIComponent(action.target);
   return undefined;
+}
+
+const ASSISTANT_NAVIGATION_KEY = 'lcc-assistant-navigation';
+
+export interface AssistantNavigationState {
+  messages: AssistantMessage[];
+  inputValue: string;
+  conversationId?: string;
+}
+
+// A one-time handoff from the static portfolio document to the React application.
+export function readAssistantNavigation(): AssistantNavigationState | undefined {
+  if (typeof window === 'undefined') return undefined;
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(ASSISTANT_NAVIGATION_KEY) ?? 'null');
+    if (saved?.version !== 1 || !Array.isArray(saved.messages) || typeof saved.inputValue !== 'string' ||
+      (saved.conversationId !== undefined && typeof saved.conversationId !== 'string') ||
+      !saved.messages.every((message: AssistantMessage) => message && typeof message.id === 'string' &&
+        typeof message.content === 'string' && typeof message.createdAt === 'number' &&
+        ['assistant', 'user'].includes(message.role) && ['complete', 'streaming', 'error'].includes(message.status))) return undefined;
+    return {
+      messages: saved.messages.map((message: AssistantMessage) => ({ ...message, status: message.status === 'streaming' ? 'complete' : message.status })),
+      inputValue: saved.inputValue,
+      conversationId: saved.conversationId,
+    };
+  } catch { return undefined; }
+}
+
+export function saveAssistantNavigation(state: AssistantNavigationState): void {
+  try { window.sessionStorage.setItem(ASSISTANT_NAVIGATION_KEY, JSON.stringify({ version: 1, ...state })); }
+  catch { /* Navigation remains usable if storage is unavailable. */ }
+}
+
+export function clearAssistantNavigation(): void {
+  try { window.sessionStorage.removeItem(ASSISTANT_NAVIGATION_KEY); }
+  catch { /* Storage can be blocked. */ }
 }
 
 function isAssistantUiActionType(type: string): type is AssistantUiActionType {

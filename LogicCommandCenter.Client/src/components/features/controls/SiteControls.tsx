@@ -8,6 +8,7 @@ import { getNextThemePreference, readThemePreference } from '../../../lib/theme-
 import type { AssistantUiAction } from '../../../types/assistant';
 import { isPortfolioPath, portfolioHref, portfolioLocale } from '../../../lib/portfolio-routing';
 import { preparePortfolioSections } from '../../../lib/portfolio-sections';
+import { readAssistantNavigation } from '../assistant/assistant-actions';
 
 const ViniJrWidget = lazy(() => import('../assistant/ViniJrWidget').then(module => ({ default: module.ViniJrWidget })));
 
@@ -15,8 +16,8 @@ export function SiteControls() {
   const { locale, setLocale, copy } = useSiteLocale();
   const { themePreference, themeMode } = useThemeMode();
   const { applyThemePreference } = useThemePreferenceWriter();
-  const [assistantOpen, setAssistantOpen] = useState(false);
-  const [assistantLoaded, setAssistantLoaded] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(() => Boolean(readAssistantNavigation()));
+  const [assistantLoaded, setAssistantLoaded] = useState(() => Boolean(readAssistantNavigation()));
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const pendingAction = useRef<AssistantUiAction | null>(null);

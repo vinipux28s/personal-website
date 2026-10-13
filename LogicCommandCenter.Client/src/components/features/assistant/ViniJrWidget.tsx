@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Activity, Award, Calendar, Download, Hourglass, Languages, Layers, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Send, Sun, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
 import type { AssistantMessage, AssistantPhase, AssistantUiAction } from '../../../types/assistant';
-import { assistantBlogHref, parseAssistantContent } from './assistant-actions';
+import { assistantBlogHref, clearAssistantNavigation, parseAssistantContent, readAssistantNavigation, saveAssistantNavigation } from './assistant-actions';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import type { ResolvedThemeMode } from '../../../lib/theme-preference';
 
@@ -80,11 +81,13 @@ export function ViniJrWidget({
   themeMode = 'dark',
 }: ViniJrWidgetProps) {
   const { copy, getCvHref, locale } = useSiteLocale();
+  const navigate = useNavigate();
+  const [restoredNavigation] = useState(readAssistantNavigation);
   const [uncontrolledIsOpen, setUncontrolledIsOpen] = useState(false);
-  const [messages, setMessages] = useState<AssistantMessage[]>(() => [createInitialMessage(copy.assistant.welcome)]);
-  const [inputValue, setInputValue] = useState('');
+  const [messages, setMessages] = useState<AssistantMessage[]>(() => restoredNavigation?.messages ?? [createInitialMessage(copy.assistant.welcome)]);
+  const [inputValue, setInputValue] = useState(restoredNavigation?.inputValue ?? '');
   const [phase, setPhase] = useState<AssistantPhase>('idle');
-  const [conversationId, setConversationId] = useState<string | undefined>();
+  const [conversationId, setConversationId] = useState<string | undefined>(restoredNavigation?.conversationId);
   const [isStreaming, setIsStreaming] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -94,6 +97,10 @@ export function ViniJrWidget({
   const isControlled = controlledIsOpen !== undefined;
   const isOpen = controlledIsOpen ?? uncontrolledIsOpen;
   const isLightTheme = themeMode === 'light';
+
+  useEffect(() => {
+    if (restoredNavigation) clearAssistantNavigation();
+  }, [restoredNavigation]);
 
   const panelClass = isLightTheme
     ? 'border-slate-200/80 bg-white/95 text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.14)]'
@@ -413,6 +420,14 @@ export function ViniJrWidget({
                             const blogHref = assistantBlogHref(action);
                             if (blogHref) return (
                               <a key={`${message.id}-${action.type}-${action.target ?? ''}`} href={blogHref}
+                                onClick={event => {
+                                  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                                  event.preventDefault();
+                                  if (document.documentElement.dataset.portfolioNative === 'true') {
+                                    saveAssistantNavigation({ messages, inputValue, conversationId });
+                                    window.location.assign(blogHref);
+                                  } else navigate(blogHref);
+                                }}
                                 className={`${baseClass} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0070f3]`}>
                                 <Icon className="h-3.5 w-3.5 shrink-0" />
                                 <span className="min-w-0 break-words">{displayLabel}</span>
