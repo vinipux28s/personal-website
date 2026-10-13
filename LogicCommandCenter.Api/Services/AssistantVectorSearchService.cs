@@ -19,15 +19,18 @@ public sealed class AssistantVectorSearchService : IAssistantVectorSearchService
     private readonly HttpClient _httpClient;
     private readonly AssistantOptions _options;
     private readonly ILogger<AssistantVectorSearchService> _logger;
+    private readonly AssistantSourceCatalog _catalog;
 
     public AssistantVectorSearchService(
         HttpClient httpClient,
         IOptions<AssistantOptions> options,
-        ILogger<AssistantVectorSearchService> logger)
+        ILogger<AssistantVectorSearchService> logger,
+        AssistantSourceCatalog catalog)
     {
         _httpClient = httpClient;
         _options = options.Value;
         _logger = logger;
+        _catalog = catalog;
     }
 
     public Task<IReadOnlyList<AssistantContextDocument>> SearchAsync(string query, CancellationToken cancellationToken)
@@ -57,9 +60,11 @@ public sealed class AssistantVectorSearchService : IAssistantVectorSearchService
         }
 
         var host = pinecone.Host.TrimEnd('/');
-        var path = string.IsNullOrWhiteSpace(pinecone.Namespace)
+        var managed = _options.Knowledge.UseManagedIndex;
+        var ns = managed ? _options.Knowledge.ManagedNamespace(pinecone.Namespace) : pinecone.Namespace;
+        var path = string.IsNullOrWhiteSpace(ns)
             ? "/records/search"
-            : $"/records/namespaces/{Uri.EscapeDataString(pinecone.Namespace)}/search";
+            : $"/records/namespaces/{Uri.EscapeDataString(ns)}/search";
 
         using var request = new HttpRequestMessage(HttpMethod.Post, $"{host}{path}");
         request.Headers.Add("Api-Key", pinecone.ApiKey);
@@ -70,13 +75,15 @@ public sealed class AssistantVectorSearchService : IAssistantVectorSearchService
             query = new
             {
                 inputs = new { text = query },
-                top_k = pinecone.TopK
+                top_k = managed ? Math.Min(50, pinecone.TopK * 3) : pinecone.TopK
             },
             fields = new[]
             {
                 pinecone.TextField,
                 pinecone.TitleField,
-                pinecone.SourceField
+                pinecone.SourceField,
+                "source_id",
+                "content_hash"
             }
         };
 
@@ -95,7 +102,7 @@ public sealed class AssistantVectorSearchService : IAssistantVectorSearchService
 
         if (!response.IsSuccessStatusCode)
         {
-            _logger.LogWarning("Pinecone search failed with {StatusCode}: {Body}", response.StatusCode, body);
+            _logger.LogWarning("Pinecone search failed with {StatusCode}", response.StatusCode);
             throw new AssistantException(
                 "server_error",
                 "Assistant retrieval is unavailable right now.",
@@ -134,10 +141,14 @@ public sealed class AssistantVectorSearchService : IAssistantVectorSearchService
                 content,
                 TryGetString(fields, pinecone.TitleField),
                 TryGetString(fields, pinecone.SourceField),
-                score));
+                score,
+                TryGetString(fields, "source_id"),
+                TryGetString(fields, "content_hash")));
         }
 
-        return matches;
+        return managed
+            ? (await _catalog.ValidateAsync(matches, cancellationToken)).Take(pinecone.TopK).ToList()
+            : matches;
     }
 
     private async Task<IReadOnlyList<AssistantContextDocument>> SearchSupabaseAsync(
