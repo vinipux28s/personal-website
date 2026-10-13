@@ -13,6 +13,15 @@ export type ExtendedSiteCopy = {
     privacyNote: string;
   };
   background: {
+    educationShort: string;
+    trajectory: string;
+    skillsLabel: string;
+    showDetails: string;
+    hideDetails: string;
+    allFilter: string;
+    filtersLabel: string;
+    timelineSubtitle: string;
+    empty: string;
     badge: string;
     title: string;
     experienceTitle: string;
@@ -254,6 +263,15 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Only your name, email and avatar are stored.',
     },
     background: {
+      educationShort: 'Edu',
+      trajectory: 'Trajectory',
+      skillsLabel: 'Skills and technologies',
+      showDetails: 'Show details',
+      hideDetails: 'Hide details',
+      allFilter: 'All',
+      filtersLabel: 'Filter background entries',
+      timelineSubtitle: 'Work and education, most recent first.',
+      empty: 'No entries in this category yet.',
       badge: 'Background',
       title: 'Experience & Education',
       experienceTitle: 'Experience',
@@ -483,6 +501,15 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Съхраняваме само име, имейл и аватар.',
     },
     background: {
+      educationShort: 'Образ.',
+      trajectory: 'Път',
+      skillsLabel: 'Умения и технологии',
+      showDetails: 'Показване на подробности',
+      hideDetails: 'Скриване на подробности',
+      allFilter: 'Всички',
+      filtersLabel: 'Филтриране на опита и образованието',
+      timelineSubtitle: 'Работа и образование, от най-новите към най-старите.',
+      empty: 'Все още няма записи в тази категория.',
       badge: 'Опит',
       title: 'Опит и образование',
       experienceTitle: 'Опит',
@@ -712,6 +739,15 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Es werden nur Name, E-Mail und Avatar gespeichert.',
     },
     background: {
+      educationShort: 'Ausb.',
+      trajectory: 'Werdegang',
+      skillsLabel: 'Kenntnisse und Technologien',
+      showDetails: 'Details anzeigen',
+      hideDetails: 'Details ausblenden',
+      allFilter: 'Alle',
+      filtersLabel: 'Werdegang filtern',
+      timelineSubtitle: 'Arbeit und Ausbildung, das Neueste zuerst.',
+      empty: 'Noch keine Einträge in dieser Kategorie.',
       badge: 'Werdegang',
       title: 'Erfahrung & Ausbildung',
       experienceTitle: 'Erfahrung',
@@ -941,6 +977,15 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Зберігаються лише ім’я, email та аватар.',
     },
     background: {
+      educationShort: 'Освіта',
+      trajectory: 'Шлях',
+      skillsLabel: 'Навички та технології',
+      showDetails: 'Показати подробиці',
+      hideDetails: 'Приховати подробиці',
+      allFilter: 'Усі',
+      filtersLabel: 'Фільтрувати досвід та освіту',
+      timelineSubtitle: 'Робота й освіта, від найновіших до найдавніших.',
+      empty: 'У цій категорії ще немає записів.',
       badge: 'Досвід',
       title: 'Досвід і освіта',
       experienceTitle: 'Досвід',
@@ -1170,6 +1215,15 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Храним только имя, email и аватар.',
     },
     background: {
+      educationShort: 'Образ.',
+      trajectory: 'Путь',
+      skillsLabel: 'Навыки и технологии',
+      showDetails: 'Показать подробности',
+      hideDetails: 'Скрыть подробности',
+      allFilter: 'Все',
+      filtersLabel: 'Фильтровать опыт и образование',
+      timelineSubtitle: 'Работа и образование, от новых к более ранним.',
+      empty: 'В этой категории пока нет записей.',
       badge: 'Опыт',
       title: 'Опыт и образование',
       experienceTitle: 'Опыт',
