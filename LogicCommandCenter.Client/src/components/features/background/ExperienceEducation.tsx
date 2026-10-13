@@ -1,93 +1,44 @@
 import { useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
-import { ChevronDown } from 'lucide-react';
-import type { BackgroundCategory } from '../../../i18n/data/background';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { getBackgroundTimelineItems } from '../../../i18n/localized-data';
 import { useThemeMode } from '../../../hooks/useThemeMode';
+import { TimelineEntry } from './TimelineEntry';
+import { TimelineFilter, type TimelineFilterValue } from './TimelineFilter';
 import './background.css';
 
 export function ExperienceEducation() {
   const { locale, copy } = useSiteLocale();
   const { isLightTheme } = useThemeMode();
-  const reduceMotion = useReducedMotion();
   const items = getBackgroundTimelineItems(locale);
-  const [filter, setFilter] = useState<'all' | BackgroundCategory>('all');
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
-  const toggleEntry = (id: string) => setExpandedIds((current) => {
-    const next = new Set(current);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next;
-  });
-  const visibleItems = items.filter((item) => filter === 'all' || item.category === filter);
-  const filters = [
-    { value: 'all', label: copy.background.allFilter },
-    { value: 'work', label: copy.background.experienceBadge },
-    { value: 'education', label: copy.background.educationTitle },
-  ] as const;
+  const [filter, setFilter] = useState<TimelineFilterValue>('all');
+  const [openId, setOpenId] = useState<string | null>(items[0]?.id ?? null);
+  const workCount = items.filter((entry) => entry.category === 'work').length;
+  const educationCount = items.length - workCount;
+  const visible = filter === 'all' ? items : items.filter((entry) => entry.category === filter);
 
   return (
-    <motion.div
-      className="background-panel"
-      data-theme={isLightTheme ? 'light' : 'dark'}
-      aria-labelledby="background-heading"
-      initial={reduceMotion ? false : { y: 8 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.25 }}
-    >
+    <section className="background-panel" data-theme={isLightTheme ? 'light' : 'dark'} aria-labelledby="background-heading">
       <header className="background-header">
         <div>
-          <h2 id="background-heading">{copy.background.title}</h2>
-          <p className="background-subtitle">{copy.background.timelineSubtitle}</p>
+          <p className="background-eyebrow"><span>02</span><span aria-hidden="true" className="background-eyebrow-rule" />{copy.background.trajectory}</p>
+          <h2 id="background-heading">{copy.background.title.split(/(&)/).map((part, index) => part === '&' ? <span key={index}>{part}</span> : part)}</h2>
+          <dl className="background-counts">
+            <div><span className="background-count-work" aria-hidden="true" /><dt>{copy.background.experienceBadge}</dt><dd>{workCount}</dd></div>
+            <div><span className="background-count-education" aria-hidden="true" /><dt>{copy.background.educationTitle}</dt><dd>{educationCount}</dd></div>
+          </dl>
         </div>
-        <div className="background-filters" role="group" aria-label={copy.background.filtersLabel}>
-          {filters.map(({ value, label }) => (
-            <button key={value} type="button" aria-pressed={filter === value} aria-controls="background-timeline" onClick={() => setFilter(value)}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <TimelineFilter value={filter} onChange={setFilter} label={copy.background.filtersLabel} options={[
+          { value: 'all', label: copy.background.allFilter, count: items.length },
+          { value: 'work', label: copy.background.experienceBadge, count: workCount },
+          { value: 'education', label: copy.background.educationTitle, count: educationCount },
+        ]} />
       </header>
-      <ol id="background-timeline" className="background-timeline" role="list" aria-label={copy.background.title}>
-        {visibleItems.map((item) => (
-          <li className="background-entry" data-category={item.category} data-entry-id={item.id} data-expanded={expandedIds.has(item.id)} key={item.id}>
-            <button
-              className="background-disclosure"
-              type="button"
-              aria-expanded={expandedIds.has(item.id)}
-              aria-controls={`background-description-${item.id}`}
-              aria-label={`${expandedIds.has(item.id) ? copy.background.hideDetails : copy.background.showDetails}: ${item.title}`}
-              aria-describedby={`background-date-${item.id} background-metadata-${item.id} background-skills-${item.id}`}
-              onClick={() => toggleEntry(item.id)}
-            >
-              <span className="background-date" id={`background-date-${item.id}`}>{item.date}</span>
-              <span className="background-rail" aria-hidden="true">
-                <span className="background-branch" />
-                <span className="background-marker" />
-              </span>
-              <span className="background-content">
-                <span className="background-summary">
-                  <span className="background-entry-title">{item.title}</span>
-                  <span className="background-metadata" id={`background-metadata-${item.id}`}>
-                    <span className="background-organization">{item.organization}</span>
-                    <span className="background-category">{item.category === 'work' ? copy.background.experienceBadge : copy.background.educationTitle}</span>
-                    {item.focus && <span className="background-focus">{item.focus}</span>}
-                  </span>
-                </span>
-                <span className="background-skills" id={`background-skills-${item.id}`}>
-                  {item.skills.map((skill) => <span className="background-skill" key={skill}>{skill}</span>)}
-                </span>
-                <ChevronDown className="background-chevron" size={18} aria-hidden="true" />
-              </span>
-            </button>
-            <div className="background-details" id={`background-description-${item.id}`} data-open={expandedIds.has(item.id)} aria-hidden={!expandedIds.has(item.id)} inert={!expandedIds.has(item.id)}>
-              <div><p className="background-description">{item.description}</p></div>
-            </div>
-          </li>
-        ))}
+      <ol key={filter} id="background-timeline" className="background-timeline" role="list" aria-live="polite" aria-label={copy.background.title}>
+        {visible.map((entry, index) => <li className="background-list-item" key={entry.id} style={{ animationDelay: `${index * 60}ms` }}>
+          <TimelineEntry entry={entry} open={openId === entry.id} onToggle={() => setOpenId((id) => id === entry.id ? null : entry.id)} isLast={index === visible.length - 1} locale={locale} copy={copy.background} />
+        </li>)}
       </ol>
-      {visibleItems.length === 0 && <p className="background-empty" role="status">{copy.background.empty}</p>}
-    </motion.div>
+      {visible.length === 0 && <p className="background-empty" role="status">{copy.background.empty}</p>}
+    </section>
   );
 }

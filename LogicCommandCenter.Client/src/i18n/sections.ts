@@ -13,6 +13,7 @@ export type ExtendedSiteCopy = {
     privacyNote: string;
   };
   background: {
+    educationShort: string;
     trajectory: string;
     skillsLabel: string;
     showDetails: string;
@@ -260,6 +261,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Only your name, email and avatar are stored.',
     },
     background: {
+      educationShort: 'Edu',
       trajectory: 'Trajectory',
       skillsLabel: 'Skills and technologies',
       showDetails: 'Show details',
@@ -495,6 +497,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Съхраняваме само име, имейл и аватар.',
     },
     background: {
+      educationShort: 'Образ.',
       trajectory: 'Път',
       skillsLabel: 'Умения и технологии',
       showDetails: 'Показване на подробности',
@@ -730,6 +733,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Es werden nur Name, E-Mail und Avatar gespeichert.',
     },
     background: {
+      educationShort: 'Ausb.',
       trajectory: 'Werdegang',
       skillsLabel: 'Kenntnisse und Technologien',
       showDetails: 'Details anzeigen',
@@ -965,6 +969,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Зберігаються лише ім’я, email та аватар.',
     },
     background: {
+      educationShort: 'Освіта',
       trajectory: 'Шлях',
       skillsLabel: 'Навички та технології',
       showDetails: 'Показати подробиці',
@@ -1200,6 +1205,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Храним только имя, email и аватар.',
     },
     background: {
+      educationShort: 'Образ.',
       trajectory: 'Путь',
       skillsLabel: 'Навыки и технологии',
       showDetails: 'Показать подробности',
