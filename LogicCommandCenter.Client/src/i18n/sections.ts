@@ -13,6 +13,8 @@ export type ExtendedSiteCopy = {
     privacyNote: string;
   };
   background: {
+    trajectory: string;
+    skillsLabel: string;
     showDetails: string;
     hideDetails: string;
     allFilter: string;
@@ -258,6 +260,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Only your name, email and avatar are stored.',
     },
     background: {
+      trajectory: 'Trajectory',
+      skillsLabel: 'Skills and technologies',
       showDetails: 'Show details',
       hideDetails: 'Hide details',
       allFilter: 'All',
@@ -491,6 +495,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Съхраняваме само име, имейл и аватар.',
     },
     background: {
+      trajectory: 'Път',
+      skillsLabel: 'Умения и технологии',
       showDetails: 'Показване на подробности',
       hideDetails: 'Скриване на подробности',
       allFilter: 'Всички',
@@ -724,6 +730,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Es werden nur Name, E-Mail und Avatar gespeichert.',
     },
     background: {
+      trajectory: 'Werdegang',
+      skillsLabel: 'Kenntnisse und Technologien',
       showDetails: 'Details anzeigen',
       hideDetails: 'Details ausblenden',
       allFilter: 'Alle',
@@ -957,6 +965,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Зберігаються лише ім’я, email та аватар.',
     },
     background: {
+      trajectory: 'Шлях',
+      skillsLabel: 'Навички та технології',
       showDetails: 'Показати подробиці',
       hideDetails: 'Приховати подробиці',
       allFilter: 'Усі',
@@ -1190,6 +1200,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Храним только имя, email и аватар.',
     },
     background: {
+      trajectory: 'Путь',
+      skillsLabel: 'Навыки и технологии',
       showDetails: 'Показать подробности',
       hideDetails: 'Скрыть подробности',
       allFilter: 'Все',
