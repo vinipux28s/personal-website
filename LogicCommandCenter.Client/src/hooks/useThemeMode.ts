@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import {
   applyResolvedThemeToDocument,
   readSystemThemeMode,
@@ -8,13 +8,15 @@ import {
   type ResolvedThemeMode,
   type ThemePreference,
 } from '../lib/theme-preference';
+import { useHydrated } from '../lib/render-state';
 
 export type { ResolvedThemeMode, ThemePreference };
 
 export function useThemeMode() {
-  const [themePreference, setThemePreference] = useState<ThemePreference>(readThemePreference);
+  const hydrated = useHydrated();
+  const [themePreference, setThemePreference] = useState<ThemePreference>(() => hydrated ? readThemePreference() : 'system');
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedThemeMode>(() =>
-    resolveThemeMode(readThemePreference(), readSystemThemeMode()),
+    hydrated ? resolveThemeMode(readThemePreference(), readSystemThemeMode()) : 'dark',
   );
 
   useEffect(() => {
@@ -22,23 +24,22 @@ export function useThemeMode() {
       const nextPreference = document.documentElement.dataset.themePreference;
       const nextTheme = document.documentElement.dataset.theme;
 
-      if (nextPreference === 'system' || nextPreference === 'light' || nextPreference === 'dark') {
-        setThemePreference(nextPreference);
-      }
-
-      if (nextTheme === 'light' || nextTheme === 'dark') {
-        setResolvedTheme(nextTheme);
-      }
+      startTransition(() => {
+        if (nextPreference === 'system' || nextPreference === 'light' || nextPreference === 'dark') {
+          setThemePreference(nextPreference);
+        }
+        if (nextTheme === 'light' || nextTheme === 'dark') {
+          setResolvedTheme(nextTheme);
+        }
+      });
     };
 
     const handleThemeChange = (event: Event) => {
       const detail = (event as CustomEvent<{ themeMode?: ResolvedThemeMode; themePreference?: ThemePreference }>).detail;
-      if (detail?.themePreference) {
-        setThemePreference(detail.themePreference);
-      }
-      if (detail?.themeMode) {
-        setResolvedTheme(detail.themeMode);
-      }
+      startTransition(() => {
+        if (detail?.themePreference) setThemePreference(detail.themePreference);
+        if (detail?.themeMode) setResolvedTheme(detail.themeMode);
+      });
     };
 
     syncTheme();
@@ -68,7 +69,7 @@ export function useThemePreferenceWriter() {
   return {
     applyThemePreference: (preference: ThemePreference) => {
       const resolved = resolveThemeMode(preference, readSystemThemeMode());
-      window.localStorage.setItem(THEME_STORAGE_KEY, preference);
+      try { window.localStorage.setItem(THEME_STORAGE_KEY, preference); } catch {}
       applyResolvedThemeToDocument(resolved, preference);
       window.dispatchEvent(
         new CustomEvent('lcc:theme-change', {

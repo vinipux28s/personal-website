@@ -8,10 +8,13 @@ export function readThemePreference(): ThemePreference {
     return 'system';
   }
 
-  const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+  let stored: string | null = null;
+  try { stored = window.localStorage.getItem(THEME_STORAGE_KEY); } catch {}
   if (stored === 'light' || stored === 'dark' || stored === 'system') {
     return stored;
   }
+  const current = document.documentElement.dataset.themePreference;
+  if (current === 'light' || current === 'dark' || current === 'system') return current;
 
   return 'system';
 }
