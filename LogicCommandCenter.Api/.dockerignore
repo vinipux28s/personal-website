@@ -29,6 +29,4 @@ docker-compose*
 
 # Misc
 *.md
-!Knowledge/**/*.md
-!Knowledge/*.md
 *.txt

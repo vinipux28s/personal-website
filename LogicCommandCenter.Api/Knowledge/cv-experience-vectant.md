@@ -1,3 +1,0 @@
-# Professional Experience - Vectant (formerly Synthi)
-
-From October 2025 to April 2026, Oleksandr operated as the Co-founder and Full-Stack Architect at Vectant (formerly Synthi), a remote startup. During this tenure, he designed and architected real-time multiplayer document editing with shared cursor presence utilizing WebRTC and Yjs (CRDTs). He designed a browser-based AI IDE integrating Monaco Editor with a custom Rust-powered hot module reloading (HMR) system. Furthermore, he managed multi-service runtime environments and isolated execution compilation loops running over WebSockets using Next.js, Node.js, Rust, and FastAPI.

@@ -1,6 +1,5 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { usePageVisibility } from '../../../hooks/usePageVisibility';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import useEmblaCarousel from 'embla-carousel-react';
 import {
   ArrowUpRight,
@@ -40,7 +39,7 @@ import { PiBracketsCurlyBold, PiBrainBold } from 'react-icons/pi';
 import { ShowcaseDetailModal } from '../showcase/ShowcaseDetailModal';
 import { type ProjectData } from './projects-data';
 import { useSiteLocale } from '../../../i18n/locale-context';
-import { portfolioTheme } from '../../../lib/portfolio-theme';
+import { useThemeMode } from '../../../hooks/useThemeMode';
 import { getProjectsData } from '../../../i18n/localized-data';
 
 export { projectsData } from './projects-data';
@@ -128,7 +127,7 @@ function useProjectQueryParam() {
     }
   }, []);
 
-  const updateQueryParam = useCallback((id: string | null) => {
+  const updateQueryParam = (id: string | null) => {
     const url = new URL(window.location.href);
     if (id) {
       url.searchParams.set('project', id);
@@ -137,7 +136,7 @@ function useProjectQueryParam() {
     }
     window.history.pushState({}, '', url.toString());
     setProjectId(id);
-  }, []);
+  };
 
   return { projectId, setProjectId: updateQueryParam };
 }
@@ -155,20 +154,24 @@ function ProjectCardEnhanced({
   moreFeaturesLabel: string;
   isLightTheme: boolean;
 }) {
-  // Keep the existing card prop contract; root CSS now resolves its palette.
-  void isLightTheme;
   const Icon = iconMap[project.icon];
-  const cardShellClass = "pf-theme-3-1";
-  const titleClass = "pf-theme-3-2";
-  const bodyClass = "pf-theme-3-3";
-  const featureClass = "pf-theme-3-4";
-  const moreClass = "pf-theme-3-5";
-  const tagClass = "pf-theme-3-6";
-  const arrowShellClass = "pf-theme-3-7";
+  const cardShellClass = isLightTheme
+    ? 'border-slate-200/90 bg-gradient-to-br from-white via-slate-50/95 to-white shadow-[0_18px_54px_rgba(15,23,42,0.08)] hover:border-[#0070f3]/40'
+    : 'border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] hover:border-[#0070f3]/50';
+  const titleClass = isLightTheme ? 'text-slate-950' : 'text-white';
+  const bodyClass = isLightTheme ? 'text-slate-600' : 'text-gray-400';
+  const featureClass = isLightTheme ? 'text-slate-500' : 'text-gray-500';
+  const moreClass = isLightTheme ? 'text-slate-400' : 'text-gray-600';
+  const tagClass = isLightTheme
+    ? 'border-slate-200 bg-slate-50 text-slate-700'
+    : 'border-white/10 bg-white/[0.04] text-gray-300';
+  const arrowShellClass = isLightTheme
+    ? 'bg-slate-100 group-hover:bg-[#0070f3]/15'
+    : 'bg-white/5 group-hover:bg-[#0070f3]/20';
 
   return (
     <motion.div
-      initial={false}
+      initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       animate={{
@@ -184,7 +187,7 @@ function ProjectCardEnhanced({
       <div className={`relative overflow-hidden rounded-xl border p-6 backdrop-blur-xl transition-all hover:shadow-[0_0_30px_rgba(0,112,243,0.15)] ${cardShellClass}`}>
         
 
-        <div className={`absolute inset-0 bg-gradient-to-br opacity-0 transition-opacity group-hover:opacity-100 ${"pf-theme-3-8"}`} />
+        <div className={`absolute inset-0 bg-gradient-to-br opacity-0 transition-opacity group-hover:opacity-100 ${isLightTheme ? 'from-[#0070f3]/5 to-transparent' : 'from-white/[0.03] to-transparent'}`} />
 
         <div className="relative z-10">
           <div className="mb-4 flex items-start justify-between">
@@ -195,7 +198,7 @@ function ProjectCardEnhanced({
               whileHover={{ scale: 1.1, rotate: 45 }}
               className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${arrowShellClass}`}
             >
-              <ArrowUpRight className={`h-4 w-4 ${"pf-theme-3-9"}`} />
+              <ArrowUpRight className={`h-4 w-4 ${isLightTheme ? 'text-slate-500 group-hover:text-[#0070f3]' : 'text-gray-400 group-hover:text-[#0070f3]'}`} />
             </motion.div>
           </div>
 
@@ -241,24 +244,23 @@ function ProjectCardEnhanced({
   );
 }
 
-export function ProjectsSection({ active = true, requestedProject }: { active?: boolean; requestedProject?: { target: string } } = {}) {
+export function ProjectsSection() {
   const { locale, copy } = useSiteLocale();
-  const { isLightTheme } = portfolioTheme;
-  const projectsData = useMemo(() => getProjectsData(locale), [locale]);
-  const visible = usePageVisibility();
-  const reducedMotion = useReducedMotion();
-  const handledRequest = useRef<typeof requestedProject>(undefined);
+  const { isLightTheme } = useThemeMode();
+  const projectsData = getProjectsData(locale);
   const { projectId, setProjectId } = useProjectQueryParam();
   const selectedProject = projectsData.find((project) => project.id === projectId);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
   const [canScrollNext, setCanScrollNext] = useState(false);
-  const [isAutoscrollEnabled, setIsAutoscrollEnabled] = useState(true);
-  const [autoscrollRestored, setAutoscrollRestored] = useState(false);
-  useEffect(() => {
-    try { setIsAutoscrollEnabled(localStorage.getItem(PROJECT_AUTOSCROLL_STORAGE_KEY) !== 'false'); } catch {}
-    setAutoscrollRestored(true);
-  }, []);
+  const [isAutoscrollEnabled, setIsAutoscrollEnabled] = useState<boolean>(() => {
+    if (typeof window === 'undefined') {
+      return true;
+    }
+
+    const stored = window.localStorage.getItem(PROJECT_AUTOSCROLL_STORAGE_KEY);
+    return stored !== 'false';
+  });
   const autoplayTimerRef = useRef<NodeJS.Timeout | null>(null);
   const autoplayDirectionRef = useRef<'forward' | 'backward'>('forward');
 
@@ -293,7 +295,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
       autoplayTimerRef.current = null;
     }
 
-    if (!isAutoscrollEnabled || !active || !visible || reducedMotion) {
+    if (!isAutoscrollEnabled) {
       return;
     }
 
@@ -321,12 +323,13 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
         emblaApi.scrollNext();
       }
     }, 5000);
-  }, [emblaApi, isAutoscrollEnabled, active, visible, reducedMotion]);
+  }, [emblaApi, isAutoscrollEnabled]);
 
   useEffect(() => {
-    if (!autoscrollRestored) return;
-    try { localStorage.setItem(PROJECT_AUTOSCROLL_STORAGE_KEY, String(isAutoscrollEnabled)); } catch {}
-  }, [isAutoscrollEnabled, autoscrollRestored]);
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(PROJECT_AUTOSCROLL_STORAGE_KEY, String(isAutoscrollEnabled));
+    }
+  }, [isAutoscrollEnabled]);
 
   const scrollPrev = useCallback(() => {
     if (!emblaApi) {
@@ -380,12 +383,8 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
     };
 
     window.addEventListener('lcc:open-project', openProjectFromAssistant);
-    if (emblaApi && requestedProject && handledRequest.current !== requestedProject) {
-      handledRequest.current = requestedProject;
-      openProjectFromAssistant(new CustomEvent('lcc:open-project', { detail: requestedProject }));
-    }
     return () => window.removeEventListener('lcc:open-project', openProjectFromAssistant);
-  }, [emblaApi, projectsData, resetAutoplay, setProjectId, requestedProject]);
+  }, [emblaApi, projectsData, resetAutoplay, setProjectId]);
 
   useEffect(() => {
     if (!emblaApi) {
@@ -415,8 +414,10 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
     };
   }, [emblaApi, resetAutoplay]);
 
-  const controlButtonClass = "pf-theme-3-10";
-  const dotInactiveClass = "pf-theme-3-11";
+  const controlButtonClass = isLightTheme
+    ? 'border-slate-200/80 bg-white/85 text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900'
+    : 'border-white/10 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white';
+  const dotInactiveClass = isLightTheme ? 'bg-slate-300' : 'bg-white/20';
 
   return (
     <>

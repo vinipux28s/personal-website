@@ -29,11 +29,7 @@ public sealed record AssistantContextDocument(
     string Content,
     string? Title,
     string? Source,
-    double? Score,
-    string? SourceId = null,
-    string? ContentHash = null,
-    Guid? BlogPostId = null,
-    string? Slug = null);
+    double? Score);
 
 public sealed class AssistantOptions
 {
@@ -50,28 +46,6 @@ public sealed class AssistantOptions
     public GroqOptions Groq { get; set; } = new();
     public PineconeOptions Pinecone { get; set; } = new();
     public SupabaseOptions Supabase { get; set; } = new();
-    public AssistantKnowledgeOptions Knowledge { get; set; } = new();
-}
-
-public sealed class AssistantKnowledgeOptions
-{
-    public bool Enabled { get; set; } = true;
-    // Disable only during initial backfill or an explicit rollback.
-    public bool UseManagedIndex { get; set; } = false;
-    public string ManagedNamespace(string legacyNamespace) => legacyNamespace + "-managed";
-}
-
-public sealed class AssistantKnowledgeState
-{
-    public string Namespace { get; set; } = string.Empty;
-    public string SourceId { get; set; } = string.Empty;
-    public string? DesiredHash { get; set; }
-    public string? SyncedHash { get; set; }
-    public string[] RecordIds { get; set; } = [];
-    public int FailureCount { get; set; }
-    public DateTime? NextAttemptAt { get; set; }
-    public DateTime? LastSyncedAt { get; set; }
-    public string? LastError { get; set; }
 }
 
 public sealed class GroqOptions

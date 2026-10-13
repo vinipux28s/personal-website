@@ -16,20 +16,12 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OAuth;
-using Microsoft.AspNetCore.HttpOverrides;
 using Scalar.AspNetCore;
 
 // Root .env uses Assistant__Pinecone__* etc.; ASP.NET maps __ → : into appsettings
 LoadRootEnvFiles();
 
 var builder = WebApplication.CreateBuilder(args);
-
-if (args.Contains("--validate-assistant-knowledge"))
-{
-    var sources = AssistantSourceCatalog.ReadMarkdown(Path.Combine(builder.Environment.ContentRootPath, "Knowledge"));
-    Console.WriteLine($"Validated {sources.Count} assistant knowledge files.");
-    return;
-}
 
 // Add services to the container
 builder.Services.AddControllers()
@@ -103,16 +95,6 @@ builder.Services.AddAuthentication(options =>
 });
 
 builder.Services.AddAuthorization();
-
-// Caddy terminates TLS and forwards the original public host/scheme.
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
-        | ForwardedHeaders.XForwardedProto
-        | ForwardedHeaders.XForwardedHost;
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
-});
 
 // Configure Rate Limiting for manual sync endpoint
 builder.Services.AddRateLimiter(options =>
@@ -212,9 +194,6 @@ builder.Services.AddHttpClient<IAssistantVectorSearchService, AssistantVectorSea
 {
     client.Timeout = TimeSpan.FromSeconds(15);
 });
-builder.Services.AddHttpClient<IAssistantKnowledgeIndex, AssistantKnowledgeIndex>(client => client.Timeout = TimeSpan.FromSeconds(30));
-builder.Services.AddScoped<AssistantSourceCatalog>();
-builder.Services.AddScoped<AssistantKnowledgeSync>();
 
 builder.Services.AddHttpClient<IChatCompletionService, GroqChatCompletionService>(client =>
 {
@@ -262,32 +241,13 @@ builder.Services.AddHostedService<HevyBackgroundService>();
 builder.Services.AddHostedService<GitHubBackgroundService>();
 builder.Services.AddHostedService<NotionSyncStartupService>();
 builder.Services.AddHostedService<BlogSocialMetricsBackgroundService>();
-builder.Services.AddHostedService<AssistantKnowledgeBackgroundService>();
 
 var app = builder.Build();
-
-app.UseForwardedHeaders();
 
 using (var scope = app.Services.CreateScope())
 {
     var migrationRecoveryService = scope.ServiceProvider.GetRequiredService<IDatabaseMigrationRecoveryService>();
     await migrationRecoveryService.EnsureDatabaseReadyAsync();
-}
-
-if (args.Contains("--assistant-sync-once"))
-{
-    using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<AssistantKnowledgeSync>().ReconcileAsync(CancellationToken.None);
-    var options = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<AssistantOptions>>().Value;
-    var catalog = await scope.ServiceProvider.GetRequiredService<AssistantSourceCatalog>().ReadAsync(CancellationToken.None);
-    var ns = options.Knowledge.ManagedNamespace(options.Pinecone.Namespace);
-    var db = scope.ServiceProvider.GetRequiredService<LogicCommandCenterContext>();
-    var states = await db.AssistantKnowledgeStates.AsNoTracking().Where(s => s.Namespace == ns).ToListAsync();
-    if (catalog.Values.Any(source => !states.Any(s => s.SourceId == source.SourceId && s.SyncedHash == source.ContentHash)) ||
-        states.Any(s => s.LastError is not null || (!catalog.ContainsKey(s.SourceId) && s.RecordIds.Length > 0)))
-        throw new InvalidOperationException("Assistant backfill is pending or failed; keep the legacy index active and retry.");
-    Console.WriteLine($"Assistant backfill completed for {catalog.Count} sources in {ns}. Verify retrieval before cutover.");
-    return;
 }
 
 // Configure the HTTP request pipeline

@@ -147,8 +147,6 @@ npm run dev
 
 ## AI Assistant Backend Setup
 
-For editable Markdown knowledge, automatic published-blog indexing, sync status, and the initial managed-index rollout, see [Assistant knowledge](docs/assistant-knowledge.md).
-
 The Vini jr. chat backend is exposed at `POST /api/assistant/chat/stream` and streams server-sent events that the React client already understands:
 
 ```text

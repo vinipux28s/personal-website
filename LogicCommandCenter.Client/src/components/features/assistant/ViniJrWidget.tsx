@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Activity, Award, Calendar, Download, Hourglass, Languages, Layers, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Send, Sun, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
 import type { AssistantMessage, AssistantPhase, AssistantUiAction } from '../../../types/assistant';
-import { assistantBlogHref, parseAssistantContent, readAssistantNavigation, saveAssistantNavigation } from './assistant-actions';
-import { readSiteControlState } from '../../../lib/site-control-state';
+import { parseAssistantContent } from './assistant-actions';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import type { ResolvedThemeMode } from '../../../lib/theme-preference';
 
@@ -44,9 +42,6 @@ const getActionIcon = (action: AssistantUiAction) => {
       return Download;
     case 'open_scheduler':
       return Calendar;
-    case 'open_blog':
-    case 'open_blog_post':
-      return MessageSquare;
     case 'scroll_to_feedback':
       return MessageSquare;
     case 'open_metric_drawer':
@@ -82,53 +77,20 @@ export function ViniJrWidget({
   themeMode = 'dark',
 }: ViniJrWidgetProps) {
   const { copy, getCvHref, locale } = useSiteLocale();
-  const navigate = useNavigate();
-  const [restoredNavigation] = useState(readAssistantNavigation);
   const [uncontrolledIsOpen, setUncontrolledIsOpen] = useState(false);
-  const [messages, setMessages] = useState<AssistantMessage[]>(() => restoredNavigation?.messages ?? [createInitialMessage(copy.assistant.welcome)]);
-  const [inputValue, setInputValue] = useState(restoredNavigation?.inputValue ?? '');
+  const [messages, setMessages] = useState<AssistantMessage[]>(() => [createInitialMessage(copy.assistant.welcome)]);
+  const [inputValue, setInputValue] = useState('');
   const [phase, setPhase] = useState<AssistantPhase>('idle');
-  const [conversationId, setConversationId] = useState<string | undefined>(restoredNavigation?.conversationId);
+  const [conversationId, setConversationId] = useState<string | undefined>();
   const [isStreaming, setIsStreaming] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const idleTimeoutRef = useRef<number | null>(null);
-  const navigationStateRef = useRef({ messages, inputValue, conversationId });
-  navigationStateRef.current = { messages, inputValue, conversationId };
 
   const canSend = inputValue.trim().length > 0 && !isStreaming;
   const isControlled = controlledIsOpen !== undefined;
   const isOpen = controlledIsOpen ?? uncontrolledIsOpen;
   const isLightTheme = themeMode === 'light';
-
-  useEffect(() => {
-    saveAssistantNavigation(navigationStateRef.current);
-  }, [messages, inputValue, conversationId]);
-
-  useEffect(() => {
-    const persist = () => {
-      saveAssistantNavigation(navigationStateRef.current);
-      abortControllerRef.current?.abort();
-    };
-    window.addEventListener('pagehide', persist);
-    return () => window.removeEventListener('pagehide', persist);
-  }, []);
-
-  useEffect(() => {
-    const restore = (event: PageTransitionEvent) => {
-      if (!event.persisted) return;
-      const saved = readAssistantNavigation();
-      if (saved) {
-        navigationStateRef.current = { ...saved, conversationId: saved.conversationId };
-        setMessages(saved.messages);
-        setInputValue(saved.inputValue);
-        setConversationId(saved.conversationId);
-      }
-      if (!isControlled) setUncontrolledIsOpen(readSiteControlState().assistantOpen);
-    };
-    window.addEventListener('pageshow', restore);
-    return () => window.removeEventListener('pageshow', restore);
-  }, [isControlled]);
 
   const panelClass = isLightTheme
     ? 'border-slate-200/80 bg-white/95 text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.14)]'
@@ -440,27 +402,8 @@ export function ViniJrWidget({
                         <div className="mt-3 flex flex-col gap-2">
                           {visibleActions.map((action) => {
                             const Icon = getActionIcon(action);
-                            const displayLabel = action.type === 'open_blog' ? copy.assistant.browseBlog
-                              : action.type === 'open_blog_post' ? copy.assistant.readArticle.replace('{title}', action.label)
-                              : formatActionLabel(action.label);
+                            const displayLabel = formatActionLabel(action.label);
                             const baseClass = `inline-flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition ${actionButtonClass}`;
-
-                            const blogHref = assistantBlogHref(action);
-                            if (blogHref) return (
-                              <a key={`${message.id}-${action.type}-${action.target ?? ''}`} href={blogHref}
-                                onClick={event => {
-                                  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-                                  event.preventDefault();
-                                  if (document.documentElement.dataset.portfolioNative === 'true') {
-                                    saveAssistantNavigation({ messages, inputValue, conversationId });
-                                    window.location.assign(blogHref);
-                                  } else navigate(blogHref);
-                                }}
-                                className={`${baseClass} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0070f3]`}>
-                                <Icon className="h-3.5 w-3.5 shrink-0" />
-                                <span className="min-w-0 break-words">{displayLabel}</span>
-                              </a>
-                            );
 
                             if (action.type === 'download_cv') {
                               return (

@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { Activity, TrendingUp, Info } from 'lucide-react';
+import { RadarChart, PolarGrid, PolarAngleAxis, Radar, ResponsiveContainer } from 'recharts';
 
 export function CircularProgress({ value, label }: { value: number; label: string }) {
   const circumference = 2 * Math.PI * 45;
@@ -64,6 +65,38 @@ export function StatusBar({ label, status, percentage }: { label: string; status
         <span className="text-gray-500">Progress</span>
         <span className="text-[#0070f3]">{percentage}%</span>
       </div>
+    </div>
+  );
+}
+
+// Tech expertise data - can be moved to config/API later
+const defaultTechData = [
+  { technology: '.NET', expertise: 95 },
+  { technology: 'React', expertise: 90 },
+  { technology: 'Azure', expertise: 85 },
+  { technology: 'Python', expertise: 75 },
+  { technology: 'AI/ML', expertise: 80 },
+];
+
+export function TechRadar({ data = defaultTechData }: { data?: { technology: string; expertise: number }[] }) {
+  return (
+    <div className="relative">
+      <ResponsiveContainer width="100%" height={280}>
+        <RadarChart data={data}>
+          <PolarGrid stroke="rgba(255,255,255,0.1)" />
+          <PolarAngleAxis 
+            dataKey="technology" 
+            tick={{ fill: '#9ca3af', fontSize: 12 }}
+          />
+          <Radar
+            name="Expertise"
+            dataKey="expertise"
+            stroke="#0070f3"
+            fill="#0070f3"
+            fillOpacity={0.3}
+          />
+        </RadarChart>
+      </ResponsiveContainer>
     </div>
   );
 }

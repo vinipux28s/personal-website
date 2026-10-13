@@ -1,4 +1,4 @@
-import type { AssistantMessage, AssistantUiAction, AssistantUiActionType } from '../../../types/assistant';
+import type { AssistantUiAction, AssistantUiActionType } from '../../../types/assistant';
 
 const UI_ACTION_PATTERN =
   /\[UI_ACTION:\s*([a-z_]+)((?:,\s*[a-z_]+="(?:\\.|[^"\\])*")*)\s*,\s*label="((?:\\.|[^"\\])*)"\]/g;
@@ -45,8 +45,6 @@ const VALID_ACTION_TYPES = new Set<AssistantUiActionType>([
   'open_contact_modal',
   'download_cv',
   'open_scheduler',
-  'open_blog',
-  'open_blog_post',
   'scroll_to_feedback',
   'open_metric_drawer',
   'switch_language',
@@ -60,7 +58,6 @@ export interface ParsedAssistantContent {
 
 export function parseAssistantContent(rawContent: string): ParsedAssistantContent {
   const actions: AssistantUiAction[] = [];
-  const seen = new Set<string>();
   const content = rawContent
     .replace(UI_ACTION_PATTERN, (_match, type: string, fields: string, label: string) => {
       if (!isAssistantUiActionType(type)) {
@@ -75,10 +72,6 @@ export function parseAssistantContent(rawContent: string): ParsedAssistantConten
       if (type === 'scroll_to_project' && !isKnownProjectTarget(parsedFields.target)) {
         return '';
       }
-      if (type === 'open_blog_post' && (!parsedFields.target || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(parsedFields.target))) return '';
-      const identity = JSON.stringify([type, parsedFields]);
-      if (seen.has(identity)) return '';
-      seen.add(identity);
 
       actions.push({
         type,
@@ -88,53 +81,9 @@ export function parseAssistantContent(rawContent: string): ParsedAssistantConten
 
       return '';
     })
-    .replace(/\[UI_ACTION:[\s\S]*$/, '')
     .trim();
 
   return { content, actions };
-}
-
-export function assistantBlogHref(action: AssistantUiAction): string | undefined {
-  if (action.type === 'open_blog') return '/blog';
-  if (action.type === 'open_blog_post' && action.target && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(action.target))
-    return '/blog/' + encodeURIComponent(action.target);
-  return undefined;
-}
-
-const ASSISTANT_NAVIGATION_KEY = 'lcc-assistant-navigation';
-
-export interface AssistantNavigationState {
-  messages: AssistantMessage[];
-  inputValue: string;
-  conversationId?: string;
-}
-
-// Tab-scoped conversation state shared by the static portfolio and React application.
-export function readAssistantNavigation(): AssistantNavigationState | undefined {
-  if (typeof window === 'undefined') return undefined;
-  try {
-    const saved = JSON.parse(window.sessionStorage.getItem(ASSISTANT_NAVIGATION_KEY) ?? 'null');
-    if (saved?.version !== 1 || !Array.isArray(saved.messages) || typeof saved.inputValue !== 'string' ||
-      (saved.conversationId !== undefined && typeof saved.conversationId !== 'string') ||
-      !saved.messages.every((message: AssistantMessage) => message && typeof message.id === 'string' &&
-        typeof message.content === 'string' && typeof message.createdAt === 'number' &&
-        ['assistant', 'user'].includes(message.role) && ['complete', 'streaming', 'error'].includes(message.status))) return undefined;
-    return {
-      messages: saved.messages.map((message: AssistantMessage) => ({ ...message, status: message.status === 'streaming' ? 'complete' : message.status })),
-      inputValue: saved.inputValue,
-      conversationId: saved.conversationId,
-    };
-  } catch { return undefined; }
-}
-
-export function saveAssistantNavigation(state: AssistantNavigationState): void {
-  try { window.sessionStorage.setItem(ASSISTANT_NAVIGATION_KEY, JSON.stringify({ version: 1, ...state })); }
-  catch { /* Navigation remains usable if storage is unavailable. */ }
-}
-
-export function clearAssistantNavigation(): void {
-  try { window.sessionStorage.removeItem(ASSISTANT_NAVIGATION_KEY); }
-  catch { /* Storage can be blocked. */ }
 }
 
 function isAssistantUiActionType(type: string): type is AssistantUiActionType {
@@ -142,7 +91,7 @@ function isAssistantUiActionType(type: string): type is AssistantUiActionType {
 }
 
 function unescapeTokenValue(value: string): string {
-  return value.replace(/\\(["\\])/g, '$1');
+  return value.replace(/\\"/g, '"');
 }
 
 function parseActionFields(fields: string): Partial<AssistantUiAction> {

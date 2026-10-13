@@ -70,43 +70,6 @@ namespace LogicCommandCenter.Api.Migrations
                     b.ToTable("Tasks");
                 });
 
-            modelBuilder.Entity("LogicCommandCenter.Api.Models.AssistantKnowledgeState", b =>
-                {
-                    b.Property<string>("Namespace")
-                        .HasMaxLength(255)
-                        .HasColumnType("character varying(255)");
-
-                    b.Property<string>("SourceId")
-                        .HasMaxLength(512)
-                        .HasColumnType("character varying(512)");
-
-                    b.Property<string>("DesiredHash")
-                        .HasColumnType("text");
-
-                    b.Property<int>("FailureCount")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("LastError")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime?>("LastSyncedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime?>("NextAttemptAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.PrimitiveCollection<string[]>("RecordIds")
-                        .IsRequired()
-                        .HasColumnType("text[]");
-
-                    b.Property<string>("SyncedHash")
-                        .HasColumnType("text");
-
-                    b.HasKey("Namespace", "SourceId");
-
-                    b.ToTable("AssistantKnowledgeStates");
-                });
-
             modelBuilder.Entity("LogicCommandCenter.Api.Models.Blog.BlogComment", b =>
                 {
                     b.Property<Guid>("Id")

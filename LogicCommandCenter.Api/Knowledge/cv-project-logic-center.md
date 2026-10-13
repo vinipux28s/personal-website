@@ -1,3 +1,0 @@
-# Technical Projects - Logic Command Center
-
-The Logic Command Center is Oleksandr's personal website portfolio, representing a massive 21.5k lines of code (LOC) system. Built with React, ASP.NET Core, PostgreSQL, SignalR/Server-Sent Events (SSE), and Docker, it functions as a live data hub. The system runs continuous background service workers pulling and aggregating personal metrics from external APIs including Notion, GitHub, and Hevy. Oleksandr self-hosts his entire production observability stack inside this Docker environment, utilizing Umami, Beszel, and GoAccess for real-time infrastructure, traffic, and container tracking.

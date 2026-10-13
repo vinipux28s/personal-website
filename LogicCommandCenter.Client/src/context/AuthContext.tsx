@@ -1,10 +1,6 @@
-import React, { createContext, lazy, Suspense, startTransition, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { apiConfig } from '../api/config';
-import type { AuthMode } from '../components/features/auth/AuthModal';
-import { useSiteLocale } from '../i18n/locale-context';
-import { portfolioHref } from '../lib/portfolio-routing';
-
-const AuthModal = lazy(() => import('../components/features/auth/AuthModal').then(module => ({ default: module.AuthModal })));
+import { AuthModal, type AuthMode } from '../components/features/auth/AuthModal';
 
 interface User {
   id: string;
@@ -36,38 +32,30 @@ const AuthContext = createContext<AuthContextType>({
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { locale } = useSiteLocale();
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(localStorage.getItem('auth_token'));
   const [isLoading, setIsLoading] = useState(true);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authModalLoaded, setAuthModalLoaded] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<AuthMode>('login');
 
   useEffect(() => {
     // Check for token in URL (callback)
     const urlParams = new URLSearchParams(window.location.search);
     const urlToken = urlParams.get('token');
-    if (!urlToken) {
-      try { const saved = localStorage.getItem('auth_token'); startTransition(() => setToken(saved)); } catch {}
-    }
 
     if (urlToken) {
-      startTransition(() => setToken(urlToken));
-      try { localStorage.setItem('auth_token', urlToken); } catch {}
-      const targetPath = window.location.pathname.startsWith('/auth/callback') ? portfolioHref(locale) : window.location.pathname;
-      const cleaned = new URL(window.location.href);
-      cleaned.searchParams.delete('token');
-      window.history.replaceState(window.history.state, document.title, targetPath + cleaned.search + cleaned.hash);
-      // Keep BrowserRouter and its homepage controls in sync after OAuth cleanup.
-      window.dispatchEvent(new PopStateEvent('popstate'));
+      setToken(urlToken);
+      localStorage.setItem('auth_token', urlToken);
+      const targetPath = window.location.pathname.startsWith('/auth/callback') ? '/' : window.location.pathname;
+      window.history.replaceState({}, document.title, targetPath);
     }
   }, []);
 
   useEffect(() => {
     const fetchUser = async () => {
       if (!token) {
-        startTransition(() => { setUser(null); setIsLoading(false); });
+        setUser(null);
+        setIsLoading(false);
         return;
       }
 
@@ -80,13 +68,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (response.ok) {
           const userData = await response.json();
-          startTransition(() => setUser({
+          setUser({
             id: userData.id,
             name: userData.name,
             email: userData.email,
             avatarUrl: userData.avatarUrl ?? userData.AvatarUrl ?? '',
             isAdmin: Boolean(userData.isAdmin ?? userData.IsAdmin),
-          }));
+          });
         } else {
           // Token invalid
           logout();
@@ -95,7 +83,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.error('Failed to fetch user', error);
         logout();
       } finally {
-        startTransition(() => setIsLoading(false));
+        setIsLoading(false);
       }
     };
 
@@ -108,7 +96,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const openAuthModal = useCallback((mode: AuthMode = 'login') => {
-    setAuthModalLoaded(true);
     setAuthModalMode(mode);
     setAuthModalOpen(true);
   }, []);
@@ -116,21 +103,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = useCallback(() => {
     setToken(null);
     setUser(null);
-    try { localStorage.removeItem('auth_token'); } catch {}
+    localStorage.removeItem('auth_token');
   }, []);
 
-  const value = useMemo(() => ({ user, isLoading, login, openAuthModal, logout, token }),
-    [user, isLoading, login, openAuthModal, logout, token]);
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider value={{ user, isLoading, login, openAuthModal, logout, token }}>
       {children}
-      {authModalLoaded && <Suspense fallback={null}><AuthModal
+      <AuthModal
         open={authModalOpen}
         mode={authModalMode}
         onModeChange={setAuthModalMode}
         onClose={() => setAuthModalOpen(false)}
         onProvider={login}
-      /></Suspense>}
+      />
     </AuthContext.Provider>
   );
 };

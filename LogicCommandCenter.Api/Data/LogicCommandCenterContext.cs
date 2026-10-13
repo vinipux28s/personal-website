@@ -20,17 +20,9 @@ public class LogicCommandCenterContext : DbContext
     public DbSet<BlogComment> BlogComments { get; set; }
     public DbSet<BlogReaction> BlogReactions { get; set; }
     public DbSet<BlogSocialMetric> BlogSocialMetrics { get; set; }
-    public DbSet<AssistantKnowledgeState> AssistantKnowledgeStates { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<AssistantKnowledgeState>(entity =>
-        {
-            entity.HasKey(s => new { s.Namespace, s.SourceId });
-            entity.Property(s => s.Namespace).HasMaxLength(255);
-            entity.Property(s => s.SourceId).HasMaxLength(512);
-            entity.Property(s => s.RecordIds).HasColumnType("text[]");
-        });
         modelBuilder.Entity<TodoTask>()
             .HasIndex(t => t.NotionId)
             .IsUnique();

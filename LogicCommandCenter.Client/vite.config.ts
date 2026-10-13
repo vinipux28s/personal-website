@@ -2,9 +2,6 @@ import { defineConfig } from 'vite'
 import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import fs from 'node:fs/promises'
-import { gzipSync } from 'node:zlib'
-import { preferenceBootstrap } from './src/lib/preference-bootstrap'
 
 export default defineConfig({
   // Monorepo root .env (VITE_*); Docker build still injects via ARG/ENV
@@ -14,32 +11,7 @@ export default defineConfig({
     // Tailwind is not being actively used – do not remove them
     react(),
     tailwindcss(),
-    {
-      name: 'portfolio-documents',
-      transformIndexHtml(html) {
-        return html.replace('</head>', `<script>${preferenceBootstrap}</script></head>`)
-      },
-      configurePreviewServer(server) {
-        server.middlewares.use(async (request, response, next) => {
-          const pathname = new URL(request.url || '/', 'http://localhost').pathname
-          if (pathname.startsWith('/assets/') || /\.[a-z0-9]+$/i.test(pathname)) return next()
-          const match = /^\/(en|bg|de|uk|ru)\/?$/.exec(pathname)
-          const file = pathname === '/' ? 'index.html' : match ? `${match[1]}/index.html` : 'spa.html'
-          try {
-            const body = await fs.readFile(path.resolve(__dirname, 'dist', file))
-            response.setHeader('Content-Type', 'text/html; charset=utf-8')
-            response.setHeader('Cache-Control', 'no-cache')
-            response.setHeader('Vary', 'Accept-Encoding')
-            if (request.headers['accept-encoding']?.includes('gzip')) {
-              response.setHeader('Content-Encoding', 'gzip')
-              response.end(gzipSync(body, { level: 6 }))
-            } else response.end(body)
-          } catch { next() }
-        })
-      },
-    },
   ],
-  build: { cssCodeSplit: false, assetsInlineLimit: 0 },
   css: {
     preprocessorOptions: {
       scss: {
