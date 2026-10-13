@@ -1,0 +1,47 @@
+.background-panel {
+  --background-ink: #f4f4f5;
+  --background-muted: #a1a1aa;
+  --background-rule: rgba(255, 255, 255, 0.12);
+  --background-surface: #101017;
+  --background-work: #38bdf8;
+  --background-education: #a78bfa;
+  color: var(--background-ink);
+  background: var(--background-surface);
+  border: 1px solid var(--background-rule);
+  border-radius: 28px;
+  padding: 32px;
+}
+
+.background-panel[data-theme='light'] {
+  --background-ink: #0f172a;
+  --background-muted: #596577;
+  --background-rule: #dce2e8;
+  --background-surface: #ffffff;
+  --background-work: #0369a1;
+  --background-education: #6d28d9;
+}
+
+.background-header { padding-bottom: 24px; border-bottom: 1px solid var(--background-rule); }
+.background-header h2 { margin: 0; font-size: clamp(26px, 3vw, 36px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; }
+.background-timeline { list-style: none; margin: 0; padding: 0; }
+.background-entry { --entry-accent: var(--background-work); display: grid; grid-template-columns: 170px 64px minmax(0, 1fr); }
+.background-entry[data-category='education'] { --entry-accent: var(--background-education); }
+.background-date { color: var(--background-muted); padding-top: 31px; margin: 0; font-size: 13px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.background-rail { position: relative; }
+.background-rail::before { content: ''; position: absolute; left: 15px; top: 0; bottom: 0; width: 1px; background: var(--background-rule); }
+.background-marker { position: absolute; left: 10px; top: 36px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--entry-accent); background: var(--background-surface); }
+.background-entry[data-category='education'] .background-marker { border-radius: 2px; transform: rotate(45deg); }
+.background-content { padding: 28px 0; border-bottom: 1px solid var(--background-rule); min-width: 0; }
+.background-entry:last-child .background-content { border-bottom: 0; padding-bottom: 0; }
+.background-category { color: var(--entry-accent); font-size: 12px; font-weight: 600; }
+.background-entry-title { margin: 7px 0; font-size: 19px; line-height: 1.4; font-weight: 550; letter-spacing: -0.02em; }
+.background-organization { margin: 0; color: var(--background-muted); font-size: 14px; line-height: 1.6; }
+.background-description { margin: 16px 0 0; max-width: 70ch; color: var(--background-muted); font-size: 15px; line-height: 1.7; }
+
+@media (max-width: 639px) {
+  .background-panel { padding: 20px; }
+  .background-entry { grid-template-columns: 32px minmax(0, 1fr); }
+  .background-date { grid-column: 2; padding-top: 24px; }
+  .background-rail { grid-column: 1; grid-row: span 2; }
+  .background-content { grid-column: 2; padding-top: 8px; }
+}
