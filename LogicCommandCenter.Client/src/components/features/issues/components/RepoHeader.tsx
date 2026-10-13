@@ -19,8 +19,6 @@ import {
   SignOutIcon,
 } from '@primer/octicons-react';
 import { useAuth } from '../../../../context/AuthContext';
-import { useSiteLocale } from '../../../../i18n/locale-context';
-import { portfolioHref } from '../../../../lib/portfolio-routing';
 
 interface RepoHeaderProps {
   activeTab?: 'code' | 'issues' | 'pull-requests' | 'actions' | 'projects' | 'wiki' | 'security' | 'insights' | 'settings';
@@ -30,10 +28,9 @@ interface RepoHeaderProps {
 export function RepoHeader({ activeTab = 'issues', issueCount = 0 }: RepoHeaderProps) {
   const navigate = useNavigate();
   const { user, openAuthModal, logout } = useAuth();
-  const { locale } = useSiteLocale();
 
   const tabs = [
-    { id: 'code', label: 'Code', icon: CodeIcon, path: portfolioHref(locale) },
+    { id: 'code', label: 'Code', icon: CodeIcon, path: '/' },
     { id: 'issues', label: 'Issues', icon: IssueOpenedIcon, path: '/issues', count: issueCount },
     { id: 'pull-requests', label: 'Pull requests', icon: GitPullRequestIcon, path: '#' },
     { id: 'actions', label: 'Actions', icon: PlayIcon, path: '#' },
@@ -50,7 +47,7 @@ export function RepoHeader({ activeTab = 'issues', issueCount = 0 }: RepoHeaderP
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4">
             <button
-              onClick={() => window.location.assign(portfolioHref(locale))}
+              onClick={() => navigate('/')}
               className="flex items-center rounded-lg border border-white/10 bg-white/5 p-2 text-white/80 transition-colors hover:border-[#0070f3]/40 hover:bg-[#0070f3]/10 hover:text-white"
             >
               <MarkGithubIcon size={20} />
@@ -104,14 +101,14 @@ export function RepoHeader({ activeTab = 'issues', issueCount = 0 }: RepoHeaderP
             </div>
             <span className="text-xl">
               <button
-                onClick={() => window.location.assign(portfolioHref(locale))}
+                onClick={() => navigate('/')}
                 className="bg-transparent p-0 font-normal text-[#66c7ff] transition-colors hover:text-white"
               >
                 vinipux28
               </button>
               <span className="mx-1 text-white/30">/</span>
               <button
-                onClick={() => window.location.assign(portfolioHref(locale))}
+                onClick={() => navigate('/')}
                 className="bg-transparent p-0 font-semibold text-white transition-colors hover:text-[#66c7ff]"
               >
                 personal-website

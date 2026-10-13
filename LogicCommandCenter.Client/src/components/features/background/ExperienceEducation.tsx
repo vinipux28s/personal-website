@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { BriefcaseBusiness, GraduationCap } from 'lucide-react';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { getBackgroundItems } from '../../../i18n/localized-data';
-import { portfolioTheme } from '../../../lib/portfolio-theme';
+import { useThemeMode } from '../../../hooks/useThemeMode';
 
 type BackgroundItem = {
   date: string;
@@ -35,6 +35,7 @@ function BackgroundColumn({
   items,
   badge,
   accentGlowClass,
+  isLightTheme,
 }: {
   title: string;
   subtitle: string;
@@ -43,16 +44,20 @@ function BackgroundColumn({
   accentGlowClass: string;
   isLightTheme: boolean;
 }) {
-  const shellClass = "pf-theme-1-1";
-  const headerBorderClass = "pf-theme-1-2";
-  const titleClass = "pf-theme-1-3";
-  const subtitleClass = "pf-theme-1-4";
-  const itemShellClass = "pf-theme-1-5";
-  const dateClass = "pf-theme-1-6";
-  const orgClass = "pf-theme-1-7";
-  const itemTitleClass = "pf-theme-1-8";
-  const itemTitleMutedClass = "pf-theme-1-9";
-  const descriptionClass = "pf-theme-1-10";
+  const shellClass = isLightTheme
+    ? 'border-slate-200/80 bg-white/80 shadow-[0_18px_54px_rgba(15,23,42,0.06)]'
+    : 'border-white/10 bg-white/[0.04]';
+  const headerBorderClass = isLightTheme ? 'border-slate-200/70' : 'border-white/8';
+  const titleClass = isLightTheme ? 'text-slate-950' : 'text-white';
+  const subtitleClass = isLightTheme ? 'text-slate-600' : 'text-gray-500';
+  const itemShellClass = isLightTheme
+    ? 'border-slate-200/80 bg-slate-50/80 hover:border-slate-300 hover:bg-white'
+    : 'border-white/8 bg-black/20 hover:border-white/15 hover:bg-white/[0.045]';
+  const dateClass = isLightTheme ? 'text-slate-500' : 'text-white/45';
+  const orgClass = isLightTheme ? 'text-slate-500' : 'text-gray-500';
+  const itemTitleClass = isLightTheme ? 'text-slate-900' : 'text-white';
+  const itemTitleMutedClass = isLightTheme ? 'text-slate-500' : 'text-white/55';
+  const descriptionClass = isLightTheme ? 'text-slate-600' : 'text-gray-400';
 
   return (
     <div className={`relative overflow-hidden rounded-[22px] border p-3.5 backdrop-blur-sm md:p-4 ${shellClass}`}>
@@ -70,7 +75,7 @@ function BackgroundColumn({
         {items.map((item, index) => (
           <motion.article
             key={`${item.date}-${item.title}`}
-            initial={false}
+            initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
             transition={{ duration: 0.35, delay: index * 0.04 }}
@@ -101,20 +106,28 @@ function BackgroundColumn({
 
 export function ExperienceEducation() {
   const { locale, copy } = useSiteLocale();
-  const { isLightTheme } = portfolioTheme;
+  const { isLightTheme } = useThemeMode();
   const { experience, education } = getBackgroundItems(locale);
 
-  const shellClass = "pf-theme-1-11";
-  const headerBorderClass = "pf-theme-1-12";
-  const badgeShellClass = "pf-theme-1-13";
-  const badgeTextClass = "pf-theme-1-14";
-  const titleClass = "pf-theme-1-15";
-  const experienceBadgeClass = "pf-theme-1-16";
-  const educationBadgeClass = "pf-theme-1-17";
+  const shellClass = isLightTheme
+    ? 'border-slate-200/80 bg-gradient-to-br from-white/95 via-slate-50/80 to-white/70 shadow-[0_24px_70px_rgba(15,23,42,0.08)]'
+    : 'border-white/10 bg-gradient-to-br from-white/[0.07] via-white/[0.035] to-transparent';
+  const headerBorderClass = isLightTheme ? 'border-slate-200/70' : 'border-white/8';
+  const badgeShellClass = isLightTheme
+    ? 'border-slate-200/80 bg-white/80'
+    : 'border-white/10 bg-white/5';
+  const badgeTextClass = isLightTheme ? 'text-slate-600' : 'text-white/60';
+  const titleClass = isLightTheme ? 'text-slate-950' : 'text-white';
+  const experienceBadgeClass = isLightTheme
+    ? 'border-sky-400/40 bg-sky-400/15 text-sky-700'
+    : 'border-sky-400/25 bg-sky-400/10 text-sky-200';
+  const educationBadgeClass = isLightTheme
+    ? 'border-violet-400/40 bg-violet-400/15 text-violet-700'
+    : 'border-violet-400/25 bg-violet-400/10 text-violet-200';
 
   return (
     <motion.div
-      initial={false}
+      initial={{ opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.5 }}

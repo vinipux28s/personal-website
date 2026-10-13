@@ -16,7 +16,6 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OAuth;
-using Microsoft.AspNetCore.HttpOverrides;
 using Scalar.AspNetCore;
 
 // Root .env uses Assistant__Pinecone__* etc.; ASP.NET maps __ → : into appsettings
@@ -96,16 +95,6 @@ builder.Services.AddAuthentication(options =>
 });
 
 builder.Services.AddAuthorization();
-
-// Caddy terminates TLS and forwards the original public host/scheme.
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
-        | ForwardedHeaders.XForwardedProto
-        | ForwardedHeaders.XForwardedHost;
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
-});
 
 // Configure Rate Limiting for manual sync endpoint
 builder.Services.AddRateLimiter(options =>
@@ -254,8 +243,6 @@ builder.Services.AddHostedService<NotionSyncStartupService>();
 builder.Services.AddHostedService<BlogSocialMetricsBackgroundService>();
 
 var app = builder.Build();
-
-app.UseForwardedHeaders();
 
 using (var scope = app.Services.CreateScope())
 {

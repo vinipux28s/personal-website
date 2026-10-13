@@ -286,7 +286,7 @@ package-client:
       DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=${DOTNET_SYSTEM_GLOBALIZATION_INVARIANT}
       OVERRIDES
 
-      for key in Hevy__AuthToken Notion__ApiToken Notion__TaskDatabaseId Authentication__GitHub__ClientId Authentication__GitHub__ClientSecret Authentication__Google__ClientId Authentication__Google__ClientSecret Jwt__Key; do
+      for key in Hevy__AuthToken Notion__ApiToken Notion__TaskDatabaseId Authentication__GitHub__ClientId Authentication__GitHub__ClientSecret Jwt__Key; do
         val=$(grep -E "^${key}=" deploy-out/.env | head -1 | cut -d= -f2- || true)
         if [ -z "$val" ]; then
           echo "ERROR: ${key} missing/empty in APP_ENV_FILE"

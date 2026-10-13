@@ -2,8 +2,6 @@
 
 @import './tailwind.css';
 @import './theme.css';
-@import './portfolio-theme.css';
-@import './portfolio-critical.css';
 
 html {
   scroll-behavior: smooth;

@@ -114,6 +114,21 @@ public sealed class GroqSocialRepurposeService : ISocialRepurposeService
             {source}
             """;
 
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{groq.BaseUrl.TrimEnd('/')}/chat/completions");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", groq.ApiKey);
+        request.Content = new StringContent(JsonSerializer.Serialize(new
+        {
+            model = groq.Model,
+            temperature = 0.4,
+            max_tokens = 1200,
+            stream = false,
+            messages = new[]
+            {
+                new { role = "system", content = systemPrompt },
+                new { role = "user", content = userPrompt }
+            }
+        }, JsonOptions), Encoding.UTF8, "application/json");
+
         _logger.LogInformation("Invoking Groq social repurpose for title length={TitleLen}", title.Length);
 
         var candidateModels = GroqModelSelection.BuildCandidateModels(groq);

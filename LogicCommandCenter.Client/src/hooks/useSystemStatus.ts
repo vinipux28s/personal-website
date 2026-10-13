@@ -144,6 +144,8 @@ export function useSystemStatus(): UseSystemStatusResult {
           apiFetch<SystemStatusResponse>(apiConfig.endpoints.systemStatus),
           apiFetch<GitHubDashboard>(`${apiConfig.endpoints.systemStatus}/github`).catch(() => null)
         ]);
+        console.log('Fetched initial system status:', statusData);
+        console.log('Fetched GitHub dashboard:', githubData);
         
         setStatus(statusData);
         setGithubDashboard(githubData);
@@ -184,12 +186,14 @@ export function useSystemStatus(): UseSystemStatusResult {
       .build();
 
     connection.on('ReceiveSystemStatus', (newStatus: SystemStatusResponse) => {
+      console.log('Received full system status update:', newStatus);
       setStatus(newStatus);
       setLoading(false);
     });
 
     // Gym update with REAL change detection
     connection.on('ReceiveGymStatus', (gymStatus: GymStatus) => {
+      console.log('Received gym status update:', gymStatus);
       
       const prev = prevGymRef.current;
       
@@ -224,6 +228,7 @@ export function useSystemStatus(): UseSystemStatusResult {
 
     // GitHub update with REAL change detection
     connection.on('ReceiveGitHubDashboard', (data: any) => {
+      console.log('Received GitHub dashboard update (raw):', data);
       
       // Handle both camelCase and PascalCase from backend
       const dashboard: GitHubDashboard = data.commitStats 
@@ -242,6 +247,7 @@ export function useSystemStatus(): UseSystemStatusResult {
             recentActivities: data.recentActivities ?? data.RecentActivities ?? []
           };
       
+      console.log('Parsed GitHub dashboard:', dashboard);
       
       const prev = prevGitHubRef.current;
       
@@ -277,6 +283,7 @@ export function useSystemStatus(): UseSystemStatusResult {
 
     // Full GTD metrics update (includes completed, total, velocity)
     connection.on('ReceiveGtdMetrics', (metrics: GtdMetrics) => {
+      console.log('Received GTD metrics update:', metrics);
       
       const prevVelocity = prevGtdVelocityRef.current;
       const prevCompleted = prevGtdCompletedRef.current;
@@ -315,12 +322,14 @@ export function useSystemStatus(): UseSystemStatusResult {
 
     // GTD velocity only (legacy - no toast, just update state)
     connection.on('ReceiveGtdVelocity', (velocity: number) => {
+      console.log('Received GTD velocity update (legacy):', velocity);
       prevGtdVelocityRef.current = velocity;
       setGtdVelocity(velocity);
     });
 
     // Project metrics update
     connection.on('ReceiveProjectMetrics', (metrics: { activeProjects: number }) => {
+      console.log('Received Project metrics update:', metrics);
       
       const prevProjects = prevActiveProjectsRef.current;
       const newProjects = metrics.activeProjects;
@@ -346,6 +355,7 @@ export function useSystemStatus(): UseSystemStatusResult {
 
     // Task event (created, completed, etc.)
     connection.on('ReceiveTaskEvent', (event: { taskTitle: string; action: number; projectName?: string }) => {
+      console.log('Received task event:', event);
       
       if (!isInitialLoadRef.current) {
         // action: 0 = Created, 1 = Updated, 2 = Completed, 3 = Deleted
@@ -361,6 +371,7 @@ export function useSystemStatus(): UseSystemStatusResult {
       try {
         await connection.start();
         setIsConnected(true);
+        console.log('Connected to SystemHealthHub');
       } catch (err) {
         console.error('Error connecting to SystemHealthHub:', err);
         setIsConnected(false);
