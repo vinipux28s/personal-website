@@ -1,0 +1,3 @@
+# Education, Credentials, Awards and Languages
+
+Oleksandr is completing his advanced systems architecture studies at VSCPI Burgas (Expected 2027) and graduated from the rigorous Kharkiv Physics & Math Lyceum No. 27 in 2026. He holds a III Prize from the Autumn National Physics Competition in Bulgaria (2024), 1st Place in the Rotary Club Bourgas Math Competition (2024), and ranked 4th nationally in the Microsoft Office Specialist Excel Championship (2026). His certifications include Microsoft Applied Skills in C# & OOP, Certiport IT Specialist in JavaScript, and Cisco Network Defense. He is fluently multilingual: English (C1-Certified Advanced), Bulgarian (C1-Advanced), Ukrainian and Russian (Native), and German (B1-Certified).
