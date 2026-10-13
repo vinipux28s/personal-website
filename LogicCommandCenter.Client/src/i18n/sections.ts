@@ -13,6 +13,8 @@ export type ExtendedSiteCopy = {
     privacyNote: string;
   };
   background: {
+    showDetails: string;
+    hideDetails: string;
     allFilter: string;
     filtersLabel: string;
     timelineSubtitle: string;
@@ -256,6 +258,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Only your name, email and avatar are stored.',
     },
     background: {
+      showDetails: 'Show details',
+      hideDetails: 'Hide details',
       allFilter: 'All',
       filtersLabel: 'Filter background entries',
       timelineSubtitle: 'Work and education, most recent first.',
@@ -487,6 +491,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Съхраняваме само име, имейл и аватар.',
     },
     background: {
+      showDetails: 'Показване на подробности',
+      hideDetails: 'Скриване на подробности',
       allFilter: 'Всички',
       filtersLabel: 'Филтриране на опита и образованието',
       timelineSubtitle: 'Работа и образование, от най-новите към най-старите.',
@@ -718,6 +724,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Es werden nur Name, E-Mail und Avatar gespeichert.',
     },
     background: {
+      showDetails: 'Details anzeigen',
+      hideDetails: 'Details ausblenden',
       allFilter: 'Alle',
       filtersLabel: 'Werdegang filtern',
       timelineSubtitle: 'Arbeit und Ausbildung, das Neueste zuerst.',
@@ -949,6 +957,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Зберігаються лише ім’я, email та аватар.',
     },
     background: {
+      showDetails: 'Показати подробиці',
+      hideDetails: 'Приховати подробиці',
       allFilter: 'Усі',
       filtersLabel: 'Фільтрувати досвід та освіту',
       timelineSubtitle: 'Робота й освіта, від найновіших до найдавніших.',
@@ -1180,6 +1190,8 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       privacyNote: 'Храним только имя, email и аватар.',
     },
     background: {
+      showDetails: 'Показать подробности',
+      hideDetails: 'Скрыть подробности',
       allFilter: 'Все',
       filtersLabel: 'Фильтровать опыт и образование',
       timelineSubtitle: 'Работа и образование, от новых к более ранним.',

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import { ChevronDown } from 'lucide-react';
 import type { BackgroundCategory } from '../../../i18n/data/background';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { getBackgroundTimelineItems } from '../../../i18n/localized-data';
@@ -12,6 +13,13 @@ export function ExperienceEducation() {
   const reduceMotion = useReducedMotion();
   const items = getBackgroundTimelineItems(locale);
   const [filter, setFilter] = useState<'all' | BackgroundCategory>('all');
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const toggleEntry = (id: string) => setExpandedIds((current) => {
+    const next = new Set(current);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  });
   const visibleItems = items.filter((item) => filter === 'all' || item.category === filter);
   const filters = [
     { value: 'all', label: copy.background.allFilter },
@@ -52,9 +60,23 @@ export function ExperienceEducation() {
               <span className="background-category">
                 {item.category === 'work' ? copy.background.experienceBadge : copy.background.educationTitle}
               </span>
-              <h3 className="background-entry-title">{item.title}</h3>
+              <h3 className="background-entry-title">
+                <button
+                  className="background-disclosure"
+                  type="button"
+                  aria-expanded={expandedIds.has(item.id)}
+                  aria-controls={`background-description-${item.id}`}
+                  aria-label={`${expandedIds.has(item.id) ? copy.background.hideDetails : copy.background.showDetails}: ${item.title}`}
+                  onClick={() => toggleEntry(item.id)}
+                >
+                  <span>{item.title}</span>
+                  <ChevronDown className="background-chevron" size={18} aria-hidden="true" />
+                </button>
+              </h3>
               <p className="background-organization">{item.organization}</p>
-              <p className="background-description">{item.description}</p>
+              <div className="background-details" id={`background-description-${item.id}`} data-open={expandedIds.has(item.id)} aria-hidden={!expandedIds.has(item.id)} inert={!expandedIds.has(item.id)}>
+                <div><p className="background-description">{item.description}</p></div>
+              </div>
             </article>
           </li>
         ))}

@@ -45,6 +45,19 @@
 .background-entry-title { margin: 7px 0; font-size: 19px; line-height: 1.4; font-weight: 550; letter-spacing: -0.02em; }
 .background-organization { margin: 0; color: var(--background-muted); font-size: 14px; line-height: 1.6; }
 .background-description { margin: 16px 0 0; max-width: 70ch; color: var(--background-muted); font-size: 15px; line-height: 1.7; }
+.background-disclosure { display: flex; align-items: start; justify-content: space-between; gap: 20px; width: 100%; min-height: 44px; text-align: left; color: inherit; background: transparent; border: 0; padding: 4px 0; cursor: pointer; font: inherit; }
+.background-disclosure:hover { color: var(--entry-accent); }
+.background-disclosure:active { opacity: 0.8; }
+.background-disclosure:focus-visible { outline: 2px solid var(--entry-accent); outline-offset: 5px; border-radius: 4px; }
+.background-chevron { flex: 0 0 auto; margin-top: 5px; color: var(--background-muted); transition: transform 180ms; }
+.background-disclosure[aria-expanded='true'] .background-chevron { transform: rotate(180deg); }
+.background-details { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows 180ms ease-out, opacity 180ms, visibility 180ms; }
+.background-details[data-open='true'] { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
+.background-details > div { min-height: 0; overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  .background-panel *, .background-panel { transition: none !important; animation: none !important; }
+}
 
 @media (max-width: 639px) {
   .background-panel { padding: 20px; }
