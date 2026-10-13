@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
+import type { BackgroundCategory } from '../../../i18n/data/background';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { getBackgroundTimelineItems } from '../../../i18n/localized-data';
 import { useThemeMode } from '../../../hooks/useThemeMode';
@@ -9,6 +11,13 @@ export function ExperienceEducation() {
   const { isLightTheme } = useThemeMode();
   const reduceMotion = useReducedMotion();
   const items = getBackgroundTimelineItems(locale);
+  const [filter, setFilter] = useState<'all' | BackgroundCategory>('all');
+  const visibleItems = items.filter((item) => filter === 'all' || item.category === filter);
+  const filters = [
+    { value: 'all', label: copy.background.allFilter },
+    { value: 'work', label: copy.background.experienceBadge },
+    { value: 'education', label: copy.background.educationTitle },
+  ] as const;
 
   return (
     <motion.div
@@ -20,10 +29,20 @@ export function ExperienceEducation() {
       transition={{ duration: 0.25 }}
     >
       <header className="background-header">
-        <h2 id="background-heading">{copy.background.title}</h2>
+        <div>
+          <h2 id="background-heading">{copy.background.title}</h2>
+          <p className="background-subtitle">{copy.background.timelineSubtitle}</p>
+        </div>
+        <div className="background-filters" role="group" aria-label={copy.background.filtersLabel}>
+          {filters.map(({ value, label }) => (
+            <button key={value} type="button" aria-pressed={filter === value} aria-controls="background-timeline" onClick={() => setFilter(value)}>
+              {label}
+            </button>
+          ))}
+        </div>
       </header>
-      <ol className="background-timeline" aria-label={copy.background.title}>
-        {items.map((item) => (
+      <ol id="background-timeline" className="background-timeline" aria-label={copy.background.title}>
+        {visibleItems.map((item) => (
           <li className="background-entry" data-category={item.category} data-entry-id={item.id} key={item.id}>
             <p className="background-date">{item.date}</p>
             <div className="background-rail" aria-hidden="true">
@@ -40,6 +59,7 @@ export function ExperienceEducation() {
           </li>
         ))}
       </ol>
+      {visibleItems.length === 0 && <p className="background-empty" role="status">{copy.background.empty}</p>}
     </motion.div>
   );
 }

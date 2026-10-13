@@ -1,5 +1,4 @@
 import type { SiteLocale } from './site-copy';
-import { getBackgroundItems } from './data/background';
 import { getAchievementTranslations, getCategoryLabel, getScopeLabel } from './data/achievements';
 import { getProjectTranslations } from './data/projects';
 import { achievementsData, type AchievementRecord, type AchievementCategory } from '../components/features/dashboard/achievement-data';
