@@ -1,7 +1,7 @@
 // Run with Playwright browser_run_code_unsafe(filename) against the client dev server.
 async (page) => {
   const assert = (value, message) => { if (!value) throw new Error(message); };
-  const baseUrl = 'http://127.0.0.1:5173';
+  const baseUrl = 'http://localhost:5173';
   const fixturePattern = '**/src/i18n/data/background.ts*';
   const results = [];
   await page.unrouteAll();
@@ -100,15 +100,18 @@ async (page) => {
   results.push('Standard-motion expansion/collapse and state retained through section navigation');
 
   for (const locale of ['en', 'bg', 'de', 'uk', 'ru']) {
-    await action({ type: 'switch_language', locale });
-    await page.waitForFunction((locale) => document.documentElement.lang === locale, locale);
+    if (await page.locator('html').getAttribute('lang') !== locale) {
+      await action({ type: 'switch_language', locale });
+      await page.waitForURL(url => url.pathname === `/${locale}/`);
+      await openBackground();
+    }
     assert(await control('vscpi').getAttribute('aria-expanded') === 'true', `${locale}: expansion retained`);
     const text = await page.locator('.background-panel').innerText();
     assert(!text.includes('undefined') && !text.includes('�'), `${locale}: complete copy`);
     if (locale !== 'en') assert(!(await control('vscpi').getAttribute('aria-label')).startsWith('Hide details'), `${locale}: translated disclosure label`);
     for (const mode of ['light', 'dark']) {
       await action({ type: 'set_theme', mode });
-      await page.waitForFunction((mode) => document.querySelector('.background-panel').dataset.theme === mode, mode);
+      await page.waitForFunction((mode) => document.documentElement.dataset.theme === mode, mode);
       for (const width of [1440, 768, 390, 320]) {
         await page.setViewportSize({ width, height: 1000 });
         const layout = await geometry();

@@ -1,19 +1,23 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { usePageVisibility } from '../../../hooks/usePageVisibility';
 import { useSiteLocale } from '../../../i18n/locale-context';
 
-export function PrecisionCarousel() {
+export function PrecisionCarousel({ active = true }: { active?: boolean }) {
   const { copy } = useSiteLocale();
   const values = copy.carousel.values;
   const [currentIndex, setCurrentIndex] = useState(0);
+  const visible = usePageVisibility();
+  const reducedMotion = useReducedMotion();
 
   useEffect(() => {
+    if (!active || !visible || reducedMotion) return;
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % values.length);
     }, 2500);
 
     return () => clearInterval(interval);
-  }, [values.length]);
+  }, [values.length, active, visible, reducedMotion]);
 
   return (
     <span className="inline-flex items-baseline gap-1">
@@ -22,7 +26,7 @@ export function PrecisionCarousel() {
         <AnimatePresence mode="wait">
           <motion.span
             key={currentIndex}
-            initial={{ y: 20, opacity: 0 }}
+            initial={false}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -20, opacity: 0 }}
             transition={{

@@ -10,7 +10,8 @@
   color: var(--background-ink);
   font-family: inherit;
 }
-.background-panel[data-theme='light'] {
+html[data-theme='light'] [data-section-id='background']:not([data-palette='dark']) .background-panel,
+[data-palette='light'] .background-panel {
   --background-ground: #f7fafc;
   --background-ink: #0f172a;
   --background-surface: #ffffff;
@@ -39,8 +40,6 @@
 .background-filters button > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .background-filters button[aria-pressed='true'] .background-filter-count { color: var(--background-ice); }
 .background-timeline { position: relative; list-style: none; margin: 0; padding: 0; }
-.background-list-item { animation: background-enter 500ms both; }
-@keyframes background-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 .background-entry { position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: 8px; }
 .background-date { display: none; padding-top: 18.4px; text-align: right; color: var(--background-muted); font: 12px/1.6 var(--background-mono); font-variant-numeric: tabular-nums; }
 .background-date > span { display: block; }
