@@ -49,38 +49,41 @@ export function ExperienceEducation() {
           ))}
         </div>
       </header>
-      <ol id="background-timeline" className="background-timeline" aria-label={copy.background.title}>
+      <ol id="background-timeline" className="background-timeline" role="list" aria-label={copy.background.title}>
         {visibleItems.map((item) => (
-          <li className="background-entry" data-category={item.category} data-entry-id={item.id} key={item.id}>
-            <p className="background-date">{item.date}</p>
-            <div className="background-rail" aria-hidden="true">
-              <svg className="background-branch" viewBox="0 0 64 64" preserveAspectRatio="none" fill="none">
-                <path d={item.category === 'work' ? 'M0 0V12C0 32 48 16 48 40' : 'M0 0V16C0 32 28 22 28 40'} />
-              </svg>
-              <span className="background-marker" />
-            </div>
-            <article className="background-content">
-              <span className="background-category">
-                {item.category === 'work' ? copy.background.experienceBadge : copy.background.educationTitle}
+          <li className="background-entry" data-category={item.category} data-entry-id={item.id} data-expanded={expandedIds.has(item.id)} key={item.id}>
+            <button
+              className="background-disclosure"
+              type="button"
+              aria-expanded={expandedIds.has(item.id)}
+              aria-controls={`background-description-${item.id}`}
+              aria-label={`${expandedIds.has(item.id) ? copy.background.hideDetails : copy.background.showDetails}: ${item.title}`}
+              aria-describedby={`background-date-${item.id} background-metadata-${item.id} background-skills-${item.id}`}
+              onClick={() => toggleEntry(item.id)}
+            >
+              <span className="background-date" id={`background-date-${item.id}`}>{item.date}</span>
+              <span className="background-rail" aria-hidden="true">
+                <span className="background-branch" />
+                <span className="background-marker" />
               </span>
-              <h3 className="background-entry-title">
-                <button
-                  className="background-disclosure"
-                  type="button"
-                  aria-expanded={expandedIds.has(item.id)}
-                  aria-controls={`background-description-${item.id}`}
-                  aria-label={`${expandedIds.has(item.id) ? copy.background.hideDetails : copy.background.showDetails}: ${item.title}`}
-                  onClick={() => toggleEntry(item.id)}
-                >
-                  <span>{item.title}</span>
-                  <ChevronDown className="background-chevron" size={18} aria-hidden="true" />
-                </button>
-              </h3>
-              <p className="background-organization">{item.organization}</p>
-              <div className="background-details" id={`background-description-${item.id}`} data-open={expandedIds.has(item.id)} aria-hidden={!expandedIds.has(item.id)} inert={!expandedIds.has(item.id)}>
-                <div><p className="background-description">{item.description}</p></div>
-              </div>
-            </article>
+              <span className="background-content">
+                <span className="background-summary">
+                  <span className="background-entry-title">{item.title}</span>
+                  <span className="background-metadata" id={`background-metadata-${item.id}`}>
+                    <span className="background-organization">{item.organization}</span>
+                    <span className="background-category">{item.category === 'work' ? copy.background.experienceBadge : copy.background.educationTitle}</span>
+                    {item.focus && <span className="background-focus">{item.focus}</span>}
+                  </span>
+                </span>
+                <span className="background-skills" id={`background-skills-${item.id}`}>
+                  {item.skills.map((skill) => <span className="background-skill" key={skill}>{skill}</span>)}
+                </span>
+                <ChevronDown className="background-chevron" size={18} aria-hidden="true" />
+              </span>
+            </button>
+            <div className="background-details" id={`background-description-${item.id}`} data-open={expandedIds.has(item.id)} aria-hidden={!expandedIds.has(item.id)} inert={!expandedIds.has(item.id)}>
+              <div><p className="background-description">{item.description}</p></div>
+            </div>
           </li>
         ))}
       </ol>
