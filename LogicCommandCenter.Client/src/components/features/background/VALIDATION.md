@@ -23,3 +23,9 @@ Validated on 2026-10-13 from branch point `6d7509c` on `feat/background-timeline
 Browser checks mocked API endpoints; they do not establish backend or production integration behavior. The 200% check used a corresponding reduced CSS viewport and doubled pixel density. Native browser zoom shortcuts did not change zoom in this automated Chromium session, so native browser-chrome zoom remains unverified.
 
 No backend files, dependencies, credentials, or deployment configuration changed. New positions remain a future content update.
+
+## Editorial refinement
+
+The supplied résumé reference informed lighter titles, dotted dividers, quiet inline categories, and a desktop skill column while retaining the site themes. Desktop dates now align right to a continuous list-length spine with short lateral node offsets. Two or three skill labels per entry and localized internship focus come from existing descriptions; no technologies or departments were invented. Each collapsed row is one disclosure button, and expanded rows share a subtle background tint.
+
+The production build and five-locale data checks passed again. The browser suite covers clicking the date, organization, and a skill badge to toggle the same disclosure, right-aligned dates, one button per row, visible skills, and a spine whose height equals the expanded list. It also retains the 40 language/theme/width combinations and long/empty-history cases. The full TypeScript check still reports the same 88 diagnostics with none in the changed sources. A fresh review found no visual fixes; its documentation finding was corrected and scored resolved.

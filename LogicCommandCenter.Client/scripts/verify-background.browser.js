@@ -37,6 +37,23 @@ async (page) => {
   await openBackground();
   assert(await page.locator('.background-entry').count() === 5, 'Initial history contains five entries');
   assert(await page.locator('.background-disclosure[aria-expanded="true"]').count() === 0, 'Descriptions start collapsed');
+  const internship = page.locator('[data-entry-id="technologica-2026"]');
+  await internship.locator('.background-date').click();
+  assert(await control('technologica-2026').getAttribute('aria-expanded') === 'true', 'Date is part of full-row click target');
+  assert(await internship.getAttribute('data-expanded') === 'true', 'Expanded row is visually grouped');
+  await internship.locator('.background-organization').click();
+  assert(await control('technologica-2026').getAttribute('aria-expanded') === 'false', 'Company toggles the same disclosure');
+  await internship.locator('.background-skill').first().click();
+  assert(await control('technologica-2026').getAttribute('aria-expanded') === 'true', 'Skill toggles the same disclosure');
+  const rail = await page.locator('.background-timeline').evaluate((list) => ({
+    continuous: Math.abs(parseFloat(getComputedStyle(list, '::before').height) - list.getBoundingClientRect().height) < 1,
+    dateAlignment: getComputedStyle(list.querySelector('.background-date')).textAlign,
+    singleButton: [...list.children].every((entry) => entry.querySelectorAll('button').length === 1),
+    skills: [...list.children].every((entry) => entry.querySelectorAll('.background-skill').length >= 2 && entry.querySelectorAll('.background-skill').length <= 3),
+  }));
+  assert(rail.continuous && rail.dateAlignment === 'right' && rail.singleButton && rail.skills, 'Continuous spine, right-aligned dates, one disclosure and visible skills');
+  await control('technologica-2026').click();
+  results.push('Full-row click targets, expanded grouping, continuous spine and collapsed skill badges');
   assert(JSON.stringify(await page.locator('.background-entry').evaluateAll((entries) => entries.map((entry) => entry.dataset.entryId))) === JSON.stringify(['vscpi', 'technologica-2026', 'kharkiv-lyceum', 'vectant', 'technologica-2025']), 'Newest-first chronology');
   await control('technologica-2026').focus();
   await page.keyboard.press('Enter');
