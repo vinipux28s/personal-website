@@ -46,187 +46,187 @@ export function getBackgroundItems(locale: SiteLocale): {
 const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundItem>> = {
   en: {
     'technologica-2026': {
-        date: 'Dec 2025 - June 2026',
-        title: 'Software Engineering Intern',
-        organization: 'Technologica',
+      date: 'Dec 2025 - June 2026',
+      title: 'Software Engineering Intern',
+      organization: 'Technologica',
         description:
-          'Part of the VSCPI educational course. Built backend services utilizing ASP.NET and Java Spring Boot.',
+        'Built backend services with ASP.NET and Java Spring Boot through the VSCPI training course.',
     },
     'vectant': {
-        date: 'Oct 2025 - Apr 2026',
-        title: 'Co-founder',
-        organization: 'Vectant (formerly Synthi)',
+      date: 'Oct 2025 - Apr 2026',
+      title: 'Co-founder',
+      organization: 'Vectant (formerly Synthi)',
         description:
-          'Spearheaded the development of scalable AI-native infrastructure and collaborative IDE environments.',
+        'Led development of scalable AI infrastructure and collaborative IDE environments.',
     },
     'technologica-2025': {
-        date: 'Dec 2024 - July 2025',
-        title: 'Software Engineering Intern',
-        organization: 'Technologica',
+      date: 'Dec 2024 - July 2025',
+      title: 'Software Engineering Intern',
+      organization: 'Technologica',
         description:
-          'Part of the VSCPI educational course. Gained foundational low-level programming experience working with C++.',
+        'Learned low-level programming with C++ through the VSCPI training course.',
     },
     'vscpi': {
-        date: 'Expected 2027',
-        title: 'Vocational School of Computer Programming and Innovation (VSCPI)',
-        organization: 'Burgas',
+      date: 'Expected 2027',
+      title: 'Vocational School of Computer Programming and Innovation (VSCPI)',
+      organization: 'Burgas',
         description:
-          'Honing advanced software development, modern architectures, and full-stack engineering.',
+        'Studying advanced software development, modern architectures, and full-stack engineering.',
     },
     'kharkiv-lyceum': {
-        date: 'Graduated May 2026',
-        title: 'Kharkiv Physics and Mathematics Lyceum No. 27',
-        organization: 'Kharkiv',
+      date: 'Graduated May 2026',
+      title: 'Kharkiv Physics and Mathematics Lyceum No. 27',
+      organization: 'Kharkiv',
         description:
-          'Developed a rigorous foundation in advanced mathematics and physics, building the analytical and complex problem-solving skills required for high-level software architecture.',
+        'Studied advanced mathematics and physics, developing analytical and complex problem-solving skills.',
     },
   },
   bg: {
     'technologica-2026': {
-        date: 'Дек 2025 - Юни 2026',
-        title: 'Стажант софтуерен инженер',
-        organization: 'Technologica',
+      date: 'Дек 2025 - Юни 2026',
+      title: 'Стажант софтуерен инженер',
+      organization: 'Technologica',
         description:
-          'Част от образователния курс на VSCPI. Разработвах backend услуги с ASP.NET и Java Spring Boot.',
+        'Разработвах backend услуги с ASP.NET и Java Spring Boot в рамките на обучението във VSCPI.',
     },
     'vectant': {
-        date: 'Окт 2025 - Апр 2026',
-        title: 'Съосновател',
-        organization: 'Vectant (преди Synthi)',
+      date: 'Окт 2025 - Апр 2026',
+      title: 'Съосновател',
+      organization: 'Vectant (преди Synthi)',
         description:
-          'Ръководих разработката на мащабируема AI-native инфраструктура и среда за съвместна IDE разработка.',
+        'Ръководих разработката на мащабируема AI инфраструктура и IDE среди за съвместна работа.',
     },
     'technologica-2025': {
-        date: 'Дек 2024 - Юли 2025',
-        title: 'Стажант софтуерен инженер',
-        organization: 'Technologica',
+      date: 'Дек 2024 - Юли 2025',
+      title: 'Стажант софтуерен инженер',
+      organization: 'Technologica',
         description:
-          'Част от образователния курс на VSCPI. Придобих фундаментален опит в ниско ниво програмиране с C++.',
+        'Изучавах програмиране на ниско ниво с C++ в рамките на обучението във VSCPI.',
     },
     'vscpi': {
-        date: 'Очаквано 2027',
-        title: 'Професионална гимназия по компютърно програмиране и иновации (VSCPI)',
-        organization: 'Burgas',
+      date: 'Очаквано 2027',
+      title: 'Професионална гимназия по компютърно програмиране и иновации (VSCPI)',
+      organization: 'Бургас',
         description:
-          'Задълбочавам напреднала софтуерна разработка, съвременни архитектури и full-stack инженерство.',
+        'Изучавам напреднала софтуерна разработка, съвременни архитектури и full-stack инженерство.',
     },
     'kharkiv-lyceum': {
-        date: 'Завършил май 2026',
-        title: 'ХФМНЛ №27 (Харковска физико-математическа научна гимназия №27)',
-        organization: 'Kharkiv',
+      date: 'Завършил май 2026',
+      title: 'ХФМНЛ №27 (Харковска физико-математическа научна гимназия №27)',
+      organization: 'Харков',
         description:
-          'Изградих солидна основа в напреднала математика и физика, развивайки аналитични умения и способност за решаване на сложни задачи, необходими за високо ниво софтуерна архитектура.',
+        'Изучавах напреднала математика и физика, развивайки аналитични умения и умения за решаване на сложни задачи.',
     },
   },
   de: {
     'technologica-2026': {
-        date: 'Dez 2025 - Juni 2026',
-        title: 'Praktikant Softwareentwicklung',
-        organization: 'Technologica',
+      date: 'Dez 2025 - Juni 2026',
+      title: 'Praktikant Softwareentwicklung',
+      organization: 'Technologica',
         description:
-          'Teil des VSCPI-Ausbildungskurses. Entwicklung von Backend-Diensten mit ASP.NET und Java Spring Boot.',
+        'Backend-Dienste mit ASP.NET und Java Spring Boot im Rahmen der VSCPI-Ausbildung entwickelt.',
     },
     'vectant': {
-        date: 'Okt 2025 - Apr 2026',
-        title: 'Mitgründer',
-        organization: 'Vectant (ehemals Synthi)',
+      date: 'Okt 2025 - Apr 2026',
+      title: 'Mitgründer',
+      organization: 'Vectant (ehemals Synthi)',
         description:
-          'Leitung der Entwicklung skalierbarer KI-nativer Infrastruktur und kollaborativer IDE-Umgebungen.',
+        'Entwicklung skalierbarer KI-Infrastruktur und kollaborativer IDE-Umgebungen geleitet.',
     },
     'technologica-2025': {
-        date: 'Dez 2024 - Juli 2025',
-        title: 'Praktikant Softwareentwicklung',
-        organization: 'Technologica',
+      date: 'Dez 2024 - Juli 2025',
+      title: 'Praktikant Softwareentwicklung',
+      organization: 'Technologica',
         description:
-          'Teil des VSCPI-Ausbildungskurses. Grundlagen der Low-Level-Programmierung mit C++ erworben.',
+        'Low-Level-Programmierung mit C++ im Rahmen der VSCPI-Ausbildung erlernt.',
     },
     'vscpi': {
-        date: 'Voraussichtlich 2027',
-        title: 'Berufsschule für Computerprogrammierung und Innovation (VSCPI)',
-        organization: 'Burgas',
+      date: 'Voraussichtlich 2027',
+      title: 'Berufsschule für Computerprogrammierung und Innovation (VSCPI)',
+      organization: 'Burgas',
         description:
-          'Vertiefung in fortgeschrittene Softwareentwicklung, moderne Architekturen und Full-Stack-Engineering.',
+        'Vertiefe Softwareentwicklung, moderne Architekturen und Full-Stack-Engineering.',
     },
     'kharkiv-lyceum': {
-        date: 'Abschluss Mai 2026',
-        title: 'Physik-Mathematik-Lyzeum Nr. 27 Charkiw',
-        organization: 'Kharkiv',
+      date: 'Abschluss Mai 2026',
+      title: 'Physik-Mathematik-Lyzeum Nr. 27 Charkiw',
+      organization: 'Charkiw',
         description:
-          'Fundament in höherer Mathematik und Physik aufgebaut sowie analytische und komplexe Problemlösungsfähigkeiten für Softwarearchitektur auf hohem Niveau entwickelt.',
+        'Vertiefte Mathematik und Physik studiert und analytische Fähigkeiten zur Lösung komplexer Probleme entwickelt.',
     },
   },
   uk: {
     'technologica-2026': {
-        date: 'Гру 2025 - Черв 2026',
-        title: 'Стажер з розробки програмного забезпечення',
-        organization: 'Technologica',
+      date: 'Гру 2025 - Черв 2026',
+      title: 'Стажер з розробки програмного забезпечення',
+      organization: 'Technologica',
         description:
-          'Участь у навчальному курсі VSCPI. Розробляв backend-сервіси з використанням ASP.NET та Java Spring Boot.',
+        'Розробляв backend-сервіси з ASP.NET і Java Spring Boot у межах навчання у VSCPI.',
     },
     'vectant': {
-        date: 'Жов 2025 - Кві 2026',
-        title: 'Співзасновник',
-        organization: 'Vectant (раніше Synthi)',
+      date: 'Жов 2025 - Кві 2026',
+      title: 'Співзасновник',
+      organization: 'Vectant (раніше Synthi)',
         description:
-          'Керував розробкою масштабованої AI-native інфраструктури та середовищ для спільної IDE-розробки.',
+        'Керував розробкою масштабованої AI-інфраструктури та IDE-середовищ для спільної роботи.',
     },
     'technologica-2025': {
-        date: 'Гру 2024 - Лип 2025',
-        title: 'Стажер з розробки програмного забезпечення',
-        organization: 'Technologica',
+      date: 'Гру 2024 - Лип 2025',
+      title: 'Стажер з розробки програмного забезпечення',
+      organization: 'Technologica',
         description:
-          'Участь у навчальному курсі VSCPI. Отримав фундаментальний досвід низькорівневого програмування на C++.',
+        'Вивчав низькорівневе програмування з C++ у межах навчання у VSCPI.',
     },
     'vscpi': {
-        date: 'Очікується 2027',
-        title: 'Професійна гімназія з комп\'ютерного програмування та інновацій (VSCPI)',
-        organization: 'Burgas',
+      date: 'Очікується 2027',
+      title: 'Професійна гімназія з комп\'ютерного програмування та інновацій (VSCPI)',
+      organization: 'Бургас',
         description:
-          'Поглиблюю знання з просунутої розробки ПЗ, сучасних архітектур і full-stack інженерії.',
+        'Вивчаю поглиблену розробку ПЗ, сучасні архітектури та full-stack інженерію.',
     },
     'kharkiv-lyceum': {
-        date: 'Випуск травень 2026',
-        title: 'ХФМНЛ №27 (Харківський фізико-математичний науковий ліцей №27)',
-        organization: 'Kharkiv',
+      date: 'Випуск травень 2026',
+      title: 'ХФМНЛ №27 (Харківський фізико-математичний науковий ліцей №27)',
+      organization: 'Харків',
         description:
-          'Сформував міцну основу з просунутої математики та фізики, розвиваючи аналітичні навички та вміння вирішувати складні задачі, необхідні для високорівневої програмної архітектури.',
+        'Вивчав поглиблену математику та фізику, розвиваючи аналітичні навички й уміння розв’язувати складні задачі.',
     },
   },
   ru: {
     'technologica-2026': {
-        date: 'Дек 2025 - Июн 2026',
-        title: 'Стажёр по разработке ПО',
-        organization: 'Technologica',
+      date: 'Дек 2025 - Июн 2026',
+      title: 'Стажёр по разработке ПО',
+      organization: 'Technologica',
         description:
-          'Участие в образовательном курсе VSCPI. Разрабатывал backend-сервисы с использованием ASP.NET и Java Spring Boot.',
+        'Разрабатывал backend-сервисы с ASP.NET и Java Spring Boot в рамках обучения в VSCPI.',
     },
     'vectant': {
-        date: 'Окт 2025 - Апр 2026',
-        title: 'Сооснователь',
-        organization: 'Vectant (ранее Synthi)',
+      date: 'Окт 2025 - Апр 2026',
+      title: 'Сооснователь',
+      organization: 'Vectant (ранее Synthi)',
         description:
-          'Руководил разработкой масштабируемой AI-native инфраструктуры и сред для совместной IDE-разработки.',
+        'Руководил разработкой масштабируемой AI-инфраструктуры и IDE-сред для совместной работы.',
     },
     'technologica-2025': {
-        date: 'Дек 2024 - Июл 2025',
-        title: 'Стажёр по разработке ПО',
-        organization: 'Technologica',
+      date: 'Дек 2024 - Июл 2025',
+      title: 'Стажёр по разработке ПО',
+      organization: 'Technologica',
         description:
-          'Участие в образовательном курсе VSCPI. Получил фундаментальный опыт низкоуровневого программирования на C++.',
+        'Изучал низкоуровневое программирование с C++ в рамках обучения в VSCPI.',
     },
     'vscpi': {
-        date: 'Ожидается 2027',
-        title: 'Профессиональная гимназия компьютерного программирования и инноваций (VSCPI)',
-        organization: 'Burgas',
+      date: 'Ожидается 2027',
+      title: 'Профессиональная гимназия компьютерного программирования и инноваций (VSCPI)',
+      organization: 'Бургас',
         description:
-          'Углубляю знания в продвинутой разработке ПО, современных архитектурах и full-stack инженерии.',
+        'Изучаю углублённую разработку ПО, современные архитектуры и full-stack инженерию.',
     },
     'kharkiv-lyceum': {
-        date: 'Выпуск май 2026',
-        title: 'ХФМНЛ №27 (Харьковский физико-математический научный лицей №27)',
-        organization: 'Kharkiv',
+      date: 'Выпуск май 2026',
+      title: 'ХФМНЛ №27 (Харьковский физико-математический научный лицей №27)',
+      organization: 'Харьков',
         description:
-          'Сформировал прочную основу в продвинутой математике и физике, развивая аналитические навыки и умение решать сложные задачи, необходимые для высокоуровневой программной архитектуры.',
+        'Изучал углублённую математику и физику, развивая аналитические навыки и умение решать сложные задачи.',
     },
   },
 };
