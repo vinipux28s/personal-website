@@ -56,7 +56,7 @@ Preserve the supplied Trajectory heading with ordinal 02, work/education counter
 
 ## Colors
 
-Background's scoped stylesheet owns the frontmatter palette through --background-ground, --background-ink, --background-surface, --background-muted, --background-rule, and --background-ice. data-theme='light' supplies the light adaptation. These are local variables, not replacements for the global theme.css palette.
+Background's scoped stylesheet owns the frontmatter palette through --background-ground, --background-ink, --background-surface, --background-muted, --background-rule, and --background-ice. The root html[data-theme='light'] preference supplies the light adaptation immediately, before hydration. Inactive portfolio panes retain their data-palette until selected. These are local variables, not replacements for the global theme.css palette; React does not own the panel's theme attribute.
 
 The header uses the supplied subtle radial ice wash. Active cards blend the card surface at 70%, with a thin ice highlight. Selected filters use an ice tint and border. Small text retains readable contrast in both themes.
 
@@ -79,6 +79,9 @@ There is no outer panel border or nested surrounding card. Each entry has the su
 Work is a filled diamond and education an outlined circle, matching the supplied code. Active nodes and plus controls use the ice accent. The filter has an inset sliding rectangle; active plus controls rotate 45 degrees into a close glyph.
 
 ## Components
+
+Timeline rows appear fully visible as soon as their pane opens. Hover, filter,
+and disclosure transitions remain; entering the section does not fade in its text.
 
 The first chronologically sorted entry starts open. A single open ID implements one-open-at-a-time accordion behavior; it can be collapsed to leave none open. Filters and locale/theme changes preserve that ID. Reloading resets it to the first entry. This expressly replaces the prior independent-disclosure behavior.
 
