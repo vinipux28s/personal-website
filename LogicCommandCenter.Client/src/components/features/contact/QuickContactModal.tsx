@@ -1,4 +1,4 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { X, Mail, User, FileText, MessageSquare, Send, AlertCircle } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import emailjs from '@emailjs/browser';
@@ -48,6 +48,20 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
       emailjs.init(publicKey);
     }
   }, []);
+
+  const prepareCaptcha = () => {
+    if (document.querySelector('script[data-contact-captcha]')) return;
+    // Only actual form interaction requests the third-party script. Give the
+    // focus/input feedback a paint opportunity before starting evaluation.
+    requestAnimationFrame(() => setTimeout(() => {
+      if (document.querySelector('script[data-contact-captcha]')) return;
+      const script = document.createElement('script');
+      script.src = 'https://www.google.com/recaptcha/api.js?render=explicit';
+      script.async = true;
+      script.dataset.contactCaptcha = 'true';
+      document.head.appendChild(script);
+    }, 0));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,7 +176,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                 </button>
               </div>
 
-              <form onSubmit={handleSubmit} className="space-y-4 p-6">
+              <form onSubmit={handleSubmit} onFocusCapture={prepareCaptcha} onPointerDownCapture={prepareCaptcha} className="space-y-4 p-6">
                 {submitStatus === 'error' ? (
                   <motion.div
                     initial={{ opacity: 0, y: 10 }}

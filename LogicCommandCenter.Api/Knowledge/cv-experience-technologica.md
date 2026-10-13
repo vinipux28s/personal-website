@@ -1,0 +1,3 @@
+# Professional Experience - Technologica Internships
+
+Oleksandr completed a comprehensive dual-education engineering track at Technologica in Burgas, Bulgaria. As a Backend Services Intern (Dec 2025 - Jun 2026), he engineered and optimized reliable REST APIs via ASP.NET Core and Java Spring Boot as part of the formal VSCPI program. He optimized Postgres relational schemas, queries, and index lookups, reducing server response latency using Hibernate and the Repository / Unit of Work design patterns. Previously, as a Low-Level Systems Intern (Dec 2024 - Jul 2025), he engineered core memory-efficient data parsers and localized algorithms using raw object-oriented C++, conducting software diagnostics and algorithmic performance assessments.

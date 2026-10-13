@@ -469,8 +469,7 @@ export function FeedbackSection() {
 
   // Initialize query string from URL
   const getInitialQuery = () => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('q') || 'is:open';
+    return 'is:open';
   };
 
   // Form state
@@ -513,7 +512,7 @@ export function FeedbackSection() {
   const [visibleCount, setVisibleCount] = useState(20);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement>(null);
-  const [isMobileViewport, setIsMobileViewport] = useState(() => window.innerWidth <= 767);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
 
   const sectionRef = useRef<HTMLDivElement>(null);
 
@@ -692,6 +691,7 @@ export function FeedbackSection() {
   // Close dropdowns when clicking outside
   useEffect(() => {
     const handleResize = () => setIsMobileViewport(window.innerWidth <= 767);
+    handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
@@ -1432,7 +1432,7 @@ export function FeedbackSection() {
     <>
       {/* Feedback Section Header - Outside Primer to avoid style overrides */}
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={false}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
         className="mb-4"
@@ -1483,7 +1483,7 @@ export function FeedbackSection() {
             {showForm && (
               <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.95 }}
+                  initial={false}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.95 }}
                   className="w-full max-w-5xl"
@@ -1851,7 +1851,7 @@ export function FeedbackSection() {
                 <AnimatePresence>
                   {showSearchSuggestions && searchSuggestions.length > 0 && (
                   <motion.div
-                    initial={{ opacity: 0, y: -10 }}
+                    initial={false}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
                     className="absolute top-full mt-1 left-0 right-0 z-50 bg-[var(--bgColor-canvas-overlay)] border border-[var(--borderColor-muted)] rounded-lg shadow-xl"
@@ -2484,7 +2484,7 @@ function CreateIssueModal({
         />
         <div className="relative flex h-full items-center justify-center p-4">
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
+            initial={false}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             className="feedback-modal-card flex max-h-[95vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px]"
