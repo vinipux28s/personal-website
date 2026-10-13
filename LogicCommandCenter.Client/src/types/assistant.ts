@@ -20,6 +20,8 @@ export type AssistantUiActionType =
   | 'open_contact_modal'
   | 'download_cv'
   | 'open_scheduler'
+  | 'open_blog'
+  | 'open_blog_post'
   | 'scroll_to_feedback'
   | 'open_metric_drawer'
   | 'switch_language'
