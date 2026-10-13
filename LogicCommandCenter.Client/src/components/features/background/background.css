@@ -1,21 +1,15 @@
 .background-panel {
-  --background-ground: oklch(0.145 0.008 255);
+  --background-ground: #0a0a0f;
   --background-ink: oklch(0.965 0.004 240);
   --background-surface: oklch(0.172 0.01 255);
   --background-muted: oklch(0.66 0.016 248);
   --background-rule: oklch(0.9 0.02 240 / 9%);
   --background-ice: oklch(0.84 0.075 222);
   --background-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  position: relative;
-  isolation: isolate;
   width: 100%;
-  max-width: 1024px;
-  margin-inline: auto;
-  padding: 80px 20px;
   color: var(--background-ink);
-  font-family: Geist, Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: inherit;
 }
-.background-panel::before { content: ''; position: absolute; pointer-events: none; inset: 0 0 auto; z-index: -1; height: 320px; background: radial-gradient(ellipse 60% 100% at 50% 0%, color-mix(in oklch, var(--background-ice) 7%, transparent), transparent); }
 .background-panel[data-theme='light'] {
   --background-ground: #f7fafc;
   --background-ink: #0f172a;
@@ -99,7 +93,6 @@
 .background-empty { margin: 28px 0; color: var(--background-muted); font-size: 14px; }
 .background-panel ::selection { color: var(--background-ground); background: var(--background-ice); }
 @media (min-width: 640px) {
-  .background-panel { padding-inline: 32px; }
   .background-entry { column-gap: 16px; }
   .background-entry-title { font-size: 18px; }
   .background-disclosure { padding-inline: 20px; }
@@ -110,7 +103,6 @@
   .background-filters button { padding-inline: 16px; }
 }
 @media (min-width: 768px) {
-  .background-panel { padding-block: 112px; }
   .background-header { flex-direction: row; align-items: end; justify-content: space-between; gap: 32px; margin-bottom: 64px; }
   .background-entry { grid-template-columns: 160px 24px minmax(0, 1fr); column-gap: 24px; }
   .background-date { display: block; }

@@ -2,7 +2,7 @@
 name: "Oleksandr Vinichenko portfolio"
 description: "Supplied ice-accent timeline adapted to the multilingual portfolio"
 colors:
-  trajectory-ground: "oklch(0.145 0.008 255)"
+  trajectory-ground: "#0a0a0f"
   trajectory-ink: "oklch(0.965 0.004 240)"
   trajectory-card: "oklch(0.172 0.01 255)"
   trajectory-muted: "oklch(0.66 0.016 248)"
@@ -16,12 +16,12 @@ colors:
   light-ice: "#006b85"
 typography:
   headline:
-    fontFamily: "Geist, Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif"
     fontSize: "clamp(30px, 3vw, 36px)"
     fontWeight: 500
     lineHeight: 1.2
   title:
-    fontFamily: "Geist, Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontFamily: "Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif"
     fontSize: "18px"
     fontWeight: 500
     lineHeight: 1.4
@@ -36,9 +36,9 @@ rounded:
   filter: "6px"
   tag: "2px"
 spacing:
-  page-max: "1024px"
+  page-max: "1240px"
   vertical-mobile: "80px"
-  vertical-desktop: "112px"
+  vertical-desktop: "96px"
   header-gap-mobile: "48px"
   header-gap-desktop: "64px"
 omitted:
@@ -58,21 +58,21 @@ Preserve the supplied Trajectory heading with ordinal 02, work/education counter
 
 Background's scoped stylesheet owns the frontmatter palette through --background-ground, --background-ink, --background-surface, --background-muted, --background-rule, and --background-ice. data-theme='light' supplies the light adaptation. These are local variables, not replacements for the global theme.css palette.
 
-The header uses the supplied subtle radial ice wash. Active cards blend the card surface at 70%, with a thin ice highlight. Selected filters use an ice tint and border. Small text retains readable contrast in both themes.
+The section has no standalone background wash or outer surface; the page canvas shows through. Active cards blend the card surface at 70%, with a thin ice highlight. Selected filters use an ice tint and border. Small text retains readable contrast in both themes.
 
 ## Typography
 
-Use Geist with existing Inter/system fallbacks. Utility dates, counts, categories, detail numbering, and tags use the supplied mono role with installed fallbacks; no new font dependency is required. Entry titles are 16px mobile and 18px from 640px, weight 500. Body/summary copy uses 14px. Categories are compact uppercase labels; Edu is localized independently from the full Education filter label.
+Inherit the public page font stack so the timeline shares the surrounding typography. Utility dates, counts, categories, detail numbering, and tags use the supplied mono role with installed fallbacks; no new font dependency is required. Entry titles are 16px mobile and 18px from 640px, weight 500. Body/summary copy uses 14px. Categories are compact uppercase labels; Edu is localized independently from the full Education filter label.
 
 ## Layout
 
-Use the supplied standalone section: maximum 1024px, 20px mobile/32px larger horizontal padding, and 80px mobile/112px desktop vertical padding. The App wrapper contributes no duplicate padding. The header stacks below 768px and becomes a row above it; the filter fills the available mobile width.
+Use the same App section container as the neighboring page sections: maximum 1240px with shared responsive horizontal padding. App owns vertical spacing (80px mobile, 96px from 640px); the component adds no width constraint or outer padding. The header stacks below 768px and becomes a row above it; the filter fills the available mobile width.
 
-Entries use rail/content columns on mobile and 160px date / 24px rail / remaining content from 768px, with 24px gaps. Desktop dates align right and split known start/end months into two lines. Mobile shows the original localized date label above the title. Rail segments join through row heights and the last ends at its node. The existing section scroller owns the growing history.
+Entries use rail/content columns on mobile and 160px date / 24px rail / remaining content from 768px, with 24px gaps. Desktop dates align right and split known start/end months into two lines. Mobile shows the original localized date label above the title. Rail segments join through row heights and the last ends at its node. The existing section scroller owns the growing history. Node cutout colors match the actual page canvas in both themes.
 
 ## Elevation & Depth
 
-There is no outer panel border or nested surrounding card. Each entry has the supplied subtle active/hover card treatment, ringed node, thin highlight, and tag outlines. Keep the rest of the site's depth treatments unchanged.
+There is no outer panel border, ambient wash, or nested surrounding card. Each entry has the supplied subtle active/hover card treatment, ringed node, thin highlight, and tag outlines. Keep the rest of the site's depth treatments unchanged.
 
 ## Shapes
 

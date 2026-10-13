@@ -37,3 +37,7 @@ The latest supplied ExperienceSection, TimelineEntry, TimelineFilter, and styles
 The updated browser suite passed first-open/single-open behavior, selected counts, keyboard, filtering and state preservation, standard/reduced motion, all 40 language/theme/viewport combinations, long and empty histories, and a 200% equivalent viewport. Data checks passed summary/details completeness, original description retention, copy isolation, and month formatting/duration precision. Production build passed again; TypeScript remains at 88 existing diagnostics with none in the changed files.
 
 All four current desktop/mobile/light/dark confirmation captures were reviewed. A fresh supplied-code fidelity review returned `ship` with no material fixes. The detector's only warning was Geist being a common font; it is expressly specified by the supplied code and intentionally retained. The final design preview mirrors current runtime markup and CSS. API and native browser-zoom validation boundaries above still apply.
+
+## Page integration
+
+Removed the standalone radial backdrop and component width/padding. Background now uses App's shared section container, spacing and inherited page typography. Node cutouts match the page canvas. The production build and existing 40-case browser suite passed; desktop/mobile checks in both themes confirmed no backdrop pseudo-element, no component outer padding, matching page fonts and no horizontal overflow. Timeline content and single-open behavior remain as supplied.
