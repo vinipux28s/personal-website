@@ -284,7 +284,7 @@ function ActivityItem({ activity }: { activity: RecentActivity }) {
   );
 }
 
-export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDrawer: () => void }, { showLauncher?: boolean }>(({ showLauncher = true }, ref) => {
+export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDrawer: () => void }, { showLauncher?: boolean; initiallyOpen?: boolean }>(({ showLauncher = true, initiallyOpen = false }, ref) => {
   const { locale, copy } = useSiteLocale();
   const { isLightTheme } = useThemeMode();
   const s = copy.systemStatus;
@@ -299,7 +299,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
   // SignalR hook with change detection (sonner toasts handled internally)
   const { status, gtdVelocity, githubDashboard, isConnected, loading, error, lastSynced } = useSystemStatus();
   
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(initiallyOpen);
   const [highlightedSection, setHighlightedSection] = useState<'gym' | 'github' | 'gtd' | null>(null);
   const [highlightedElement, setHighlightedElement] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
