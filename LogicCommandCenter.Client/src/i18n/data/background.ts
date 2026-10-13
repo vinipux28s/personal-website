@@ -17,6 +17,8 @@ type LocalizedBackgroundItem = BackgroundItem & {
 export type BackgroundCategory = 'work' | 'education';
 
 const backgroundEntries = [
+  { id: 'atomity', category: 'work', startDate: '2026-06', sortDate: '2026-09' },
+  { id: 'coding-kids', category: 'work', startDate: '2026-06', sortDate: '2026-07' },
   { id: 'technologica-2026', category: 'work', startDate: '2025-12', sortDate: '2026-06' },
   { id: 'vectant', category: 'work', startDate: '2025-10', sortDate: '2026-04' },
   { id: 'technologica-2025', category: 'work', startDate: '2024-12', sortDate: '2025-07' },
@@ -57,6 +59,32 @@ export function getBackgroundItems(locale: SiteLocale): {
 
 const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, LocalizedBackgroundItem>> = {
   en: {
+    'atomity': {
+      date: 'Jun 2026 - Sep 2026',
+      title: 'Fullstack Engineer Intern',
+      organization: 'Atomity',
+      summary: 'Web platform and product frontend for sovereign cloud management.',
+      details: [
+        'Built and deployed the official web platform and product frontend for a sovereign cloud management startup.',
+        'Implemented modular UI components to render multi-cloud cost optimization workflows and compliance metrics.',
+        'Shipped end-to-end features using TypeScript and Node.js that improved prospective client conversion and helped founders secure initial investment interest.',
+      ],
+      skills: ['React', 'TypeScript', 'Node.js', 'UI/UX', 'Cloud Architecture'],
+      description: 'Built and deployed the official web platform and product frontend for a sovereign cloud management startup.',
+    },
+    'coding-kids': {
+      date: 'Jun 2026 - Jul 2026',
+      title: 'STEM & AI Instructor',
+      organization: 'Coding Kids',
+      summary: 'AI curriculum and interactive Python coursework for children aged 6–12.',
+      details: [
+        'Designed a beginner-friendly AI curriculum and overhauled existing Python coursework for 6–12-year-olds.',
+        'Taught foundational programming concepts through interactive visual tools (Scratch, Turtle, Teachable Machine).',
+        'Evaluated as the top-performing instructor of the summer cohort based on student feedback and final project completion rates.',
+      ],
+      skills: ['Python', 'Machine Learning', 'Curriculum Design', 'Teaching'],
+      description: 'Designed a beginner-friendly AI curriculum and overhauled existing Python coursework for 6–12-year-olds.',
+    },
     'technologica-2026': {
       date: 'Dec 2025 - June 2026',
       title: 'Software Engineering Intern',
@@ -111,6 +139,32 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, LocalizedBack
     },
   },
   bg: {
+    'atomity': {
+      date: 'Юни 2026 - Сеп 2026',
+      title: 'Стажант full-stack инженер',
+      organization: 'Atomity',
+      summary: 'Уеб платформа и продуктов frontend за управление на суверенен облак.',
+      details: [
+        'Изградих и внедрих официалната уеб платформа и продуктовия frontend на стартъп за управление на суверенен облак.',
+        'Разработих модулни UI компоненти за работни процеси по оптимизация на разходите и показатели за съответствие в множество облачни среди.',
+        'Реализирах цялостни функционалности с TypeScript и Node.js, които подобриха превръщането на потенциални клиенти в реални и помогнаха на основателите да привлекат първоначален инвестиционен интерес.',
+      ],
+      skills: ['React', 'TypeScript', 'Node.js', 'UI/UX', 'Облачна архитектура'],
+      description: 'Изградих и внедрих официалната уеб платформа и продуктовия frontend на стартъп за управление на суверенен облак.',
+    },
+    'coding-kids': {
+      date: 'Юни 2026 - Юли 2026',
+      title: 'Преподавател по STEM и AI',
+      organization: 'Coding Kids',
+      summary: 'Учебна програма по AI и интерактивни Python занятия за деца на 6–12 години.',
+      details: [
+        'Създадох учебна програма по AI за начинаещи и обнових съществуващите Python занятия за деца на 6–12 години.',
+        'Преподавах основи на програмирането чрез интерактивни визуални инструменти (Scratch, Turtle, Teachable Machine).',
+        'Бях оценен като най-добре представилия се преподавател в лятната група въз основа на обратната връзка от учениците и процента завършени финални проекти.',
+      ],
+      skills: ['Python', 'Машинно обучение', 'Учебни програми', 'Преподаване'],
+      description: 'Създадох учебна програма по AI за начинаещи и обнових съществуващите Python занятия за деца на 6–12 години.',
+    },
     'technologica-2026': {
       date: 'Дек 2025 - Юни 2026',
       title: 'Стажант софтуерен инженер',
@@ -165,6 +219,32 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, LocalizedBack
     },
   },
   de: {
+    'atomity': {
+      date: 'Juni 2026 - Sept 2026',
+      title: 'Praktikant Fullstack-Engineering',
+      organization: 'Atomity',
+      summary: 'Webplattform und Produkt-Frontend für souveränes Cloud-Management.',
+      details: [
+        'Die offizielle Webplattform und das Produkt-Frontend eines Startups für souveränes Cloud-Management entwickelt und bereitgestellt.',
+        'Modulare UI-Komponenten für Multi-Cloud-Kostenoptimierung und Compliance-Kennzahlen implementiert.',
+        'Durchgängige Funktionen mit TypeScript und Node.js ausgeliefert, die die Kundengewinnung verbesserten und den Gründern halfen, erstes Investoreninteresse zu wecken.',
+      ],
+      skills: ['React', 'TypeScript', 'Node.js', 'UI/UX', 'Cloud-Architektur'],
+      description: 'Die offizielle Webplattform und das Produkt-Frontend eines Startups für souveränes Cloud-Management entwickelt und bereitgestellt.',
+    },
+    'coding-kids': {
+      date: 'Juni 2026 - Juli 2026',
+      title: 'MINT- und KI-Dozent',
+      organization: 'Coding Kids',
+      summary: 'KI-Lehrplan und interaktiver Python-Unterricht für Kinder von 6–12 Jahren.',
+      details: [
+        'Einen einsteigerfreundlichen KI-Lehrplan entwickelt und bestehende Python-Kurse für Kinder von 6–12 Jahren überarbeitet.',
+        'Grundlagen der Programmierung mit interaktiven visuellen Werkzeugen vermittelt (Scratch, Turtle, Teachable Machine).',
+        'Auf Grundlage des Schülerfeedbacks und der Abschlussquote bei den finalen Projekten als bester Dozent der Sommergruppe bewertet.',
+      ],
+      skills: ['Python', 'Maschinelles Lernen', 'Lehrplanentwicklung', 'Unterricht'],
+      description: 'Einen einsteigerfreundlichen KI-Lehrplan entwickelt und bestehende Python-Kurse für Kinder von 6–12 Jahren überarbeitet.',
+    },
     'technologica-2026': {
       date: 'Dez 2025 - Juni 2026',
       title: 'Praktikant Softwareentwicklung',
@@ -219,6 +299,32 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, LocalizedBack
     },
   },
   uk: {
+    'atomity': {
+      date: 'Черв 2026 - Вер 2026',
+      title: 'Стажер full-stack інженер',
+      organization: 'Atomity',
+      summary: 'Вебплатформа та продуктовий frontend для керування суверенною хмарою.',
+      details: [
+        'Створив і розгорнув офіційну вебплатформу та продуктовий frontend стартапу з керування суверенною хмарою.',
+        'Реалізував модульні UI-компоненти для процесів оптимізації витрат і показників відповідності в кількох хмарних середовищах.',
+        'Випустив наскрізні функції з TypeScript і Node.js, які покращили конверсію потенційних клієнтів і допомогли засновникам залучити початковий інвестиційний інтерес.',
+      ],
+      skills: ['React', 'TypeScript', 'Node.js', 'UI/UX', 'Хмарна архітектура'],
+      description: 'Створив і розгорнув офіційну вебплатформу та продуктовий frontend стартапу з керування суверенною хмарою.',
+    },
+    'coding-kids': {
+      date: 'Черв 2026 - Лип 2026',
+      title: 'Викладач STEM та AI',
+      organization: 'Coding Kids',
+      summary: 'Навчальна програма з AI та інтерактивні заняття з Python для дітей 6–12 років.',
+      details: [
+        'Розробив навчальну програму з AI для початківців та оновив наявні курси Python для дітей 6–12 років.',
+        'Викладав основи програмування за допомогою інтерактивних візуальних інструментів (Scratch, Turtle, Teachable Machine).',
+        'Визнаний найкращим викладачем літньої групи за відгуками учнів та часткою завершених фінальних проєктів.',
+      ],
+      skills: ['Python', 'Машинне навчання', 'Навчальні програми', 'Викладання'],
+      description: 'Розробив навчальну програму з AI для початківців та оновив наявні курси Python для дітей 6–12 років.',
+    },
     'technologica-2026': {
       date: 'Гру 2025 - Черв 2026',
       title: 'Стажер з розробки програмного забезпечення',
@@ -273,6 +379,32 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, LocalizedBack
     },
   },
   ru: {
+    'atomity': {
+      date: 'Июн 2026 - Сен 2026',
+      title: 'Стажёр full-stack инженер',
+      organization: 'Atomity',
+      summary: 'Веб-платформа и продуктовый frontend для управления суверенным облаком.',
+      details: [
+        'Создал и развернул официальную веб-платформу и продуктовый frontend стартапа по управлению суверенным облаком.',
+        'Реализовал модульные UI-компоненты для процессов оптимизации затрат и показателей соответствия в нескольких облачных средах.',
+        'Выпустил сквозные функции с TypeScript и Node.js, которые улучшили конверсию потенциальных клиентов и помогли основателям привлечь первоначальный инвестиционный интерес.',
+      ],
+      skills: ['React', 'TypeScript', 'Node.js', 'UI/UX', 'Облачная архитектура'],
+      description: 'Создал и развернул официальную веб-платформу и продуктовый frontend стартапа по управлению суверенным облаком.',
+    },
+    'coding-kids': {
+      date: 'Июн 2026 - Июл 2026',
+      title: 'Преподаватель STEM и AI',
+      organization: 'Coding Kids',
+      summary: 'Учебная программа по AI и интерактивные занятия по Python для детей 6–12 лет.',
+      details: [
+        'Разработал учебную программу по AI для начинающих и обновил существующие курсы Python для детей 6–12 лет.',
+        'Преподавал основы программирования с помощью интерактивных визуальных инструментов (Scratch, Turtle, Teachable Machine).',
+        'Признан лучшим преподавателем летней группы по отзывам учеников и доле завершённых финальных проектов.',
+      ],
+      skills: ['Python', 'Машинное обучение', 'Учебные программы', 'Преподавание'],
+      description: 'Разработал учебную программу по AI для начинающих и обновил существующие курсы Python для детей 6–12 лет.',
+    },
     'technologica-2026': {
       date: 'Дек 2025 - Июн 2026',
       title: 'Стажёр по разработке ПО',

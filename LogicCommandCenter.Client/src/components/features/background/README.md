@@ -3,7 +3,7 @@
 ## Adding an entry
 
 1. Add an item to `backgroundEntries` in `src/i18n/data/background.ts`: a stable, unique `id`, a `category` (`work` or `education`), and a `sortDate` (`YYYY` or `YYYY-MM`). Add `startDate` (`YYYY-MM`) only when a factual start month is known. Use the stated end/completion date; do not invent a month for a year-only date. An ongoing role can use its known start month.
-2. Add the same ID to each language in `backgroundData`: `date`, `title`, `organization`, `description`, a concise `summary`, factual `details`, and two or three `skills`. Add an optional `focus` to distinguish recurring roles. Skills and focus must be supported by the supplied experience; never invent a technology, team, or department. Keep expected dates labelled as expected and ongoing roles labelled as ongoing. Translated date labels are display text, never ordering input.
+2. Add the same ID to each language in `backgroundData`: `date`, `title`, `organization`, `description`, a concise `summary`, factual `details`, and two to five `skills`. Add an optional `focus` to distinguish recurring roles. Skills and focus must be supported by the supplied experience; never invent a technology, team, or department. Keep expected dates labelled as expected and ongoing roles labelled as ongoing. Translated date labels are display text, never ordering input.
 3. Use a separate ID for each position, including repeated employers. Changing a translated title must not change the ID.
 4. Run the data check, client build, and focused browser check described below. The renderer needs no changes when entries are added.
 

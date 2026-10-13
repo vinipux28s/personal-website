@@ -14,7 +14,8 @@ async (page) => {
     localStorage.setItem('lcc-theme-mode', 'dark');
   });
   const openBackground = async () => {
-    await page.locator('[data-toc-index="1"]').click();
+    await page.locator('#background').waitFor({ state: 'attached' });
+    await action({ type: 'scroll_to_background' });
     await page.locator('.background-panel').waitFor();
   };
   const filter = (index) => page.locator('.background-filters button').nth(index);
@@ -35,10 +36,10 @@ async (page) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(baseUrl);
   await openBackground();
-  assert(await page.locator('.background-entry').count() === 5, 'Initial history contains five entries');
+  assert(await page.locator('.background-entry').count() === 7, 'Initial history contains seven entries');
   assert(await control('vscpi').getAttribute('aria-expanded') === 'true', 'First entry starts open');
   assert(await page.locator('.background-disclosure[aria-expanded="true"]').count() === 1, 'One initial disclosure');
-  assert(await page.locator('.background-filter-count').allTextContents().then(values => values.join(',') === '05,03,02'), 'Filter counts use real entries');
+  assert(await page.locator('.background-filter-count').allTextContents().then(values => values.join(',') === '07,05,02'), 'Filter counts use real entries');
   const internship = page.locator('[data-entry-id="technologica-2026"]');
   await internship.locator('.background-entry-summary').click();
   assert(await control('technologica-2026').getAttribute('aria-expanded') === 'true', 'Summary is part of the disclosure target');
@@ -51,12 +52,12 @@ async (page) => {
     continuous: [...list.querySelectorAll('.background-entry')].every((entry) => { const lineHeight = parseFloat(getComputedStyle(entry.querySelector('.background-rail'), '::before').height); return entry.dataset.last === 'true' ? Math.abs(lineHeight - 24) < 1 : Math.abs(lineHeight - entry.getBoundingClientRect().height) < 1; }),
     dateAlignment: getComputedStyle(list.querySelector('.background-date')).textAlign,
     singleButton: [...list.children].every((entry) => entry.querySelectorAll('button').length === 1),
-    skills: [...list.children].every((entry) => entry.querySelectorAll('.background-skill').length >= 2 && entry.querySelectorAll('.background-skill').length <= 3),
+    skills: [...list.children].every((entry) => entry.querySelectorAll('.background-skill').length >= 2 && entry.querySelectorAll('.background-skill').length <= 5),
   }));
   assert(rail.continuous && rail.dateAlignment === 'right' && rail.singleButton && rail.skills, 'Continuous spine, right-aligned dates, one disclosure and visible skills');
   await control('technologica-2026').click();
   results.push('Summary disclosure, expanded cards, connected rail segments and visible skill tags');
-  assert(JSON.stringify(await page.locator('.background-entry').evaluateAll((entries) => entries.map((entry) => entry.dataset.entryId))) === JSON.stringify(['vscpi', 'technologica-2026', 'kharkiv-lyceum', 'vectant', 'technologica-2025']), 'Newest-first chronology');
+  assert(JSON.stringify(await page.locator('.background-entry').evaluateAll((entries) => entries.map((entry) => entry.dataset.entryId))) === JSON.stringify(['vscpi', 'atomity', 'coding-kids', 'technologica-2026', 'kharkiv-lyceum', 'vectant', 'technologica-2025']), 'Newest-first chronology');
   await control('technologica-2026').focus();
   await page.keyboard.press('Enter');
   await control('vscpi').click();
@@ -64,7 +65,7 @@ async (page) => {
   assert(await control('technologica-2026').getAttribute('aria-expanded') === 'false', 'Single-open accordion');
   assert(await page.locator('#background-description-vscpi').getAttribute('aria-hidden') === 'false', 'Expanded description is accessible');
   await filter(1).click();
-  assert(await page.locator('.background-entry').count() === 3, 'Work filter');
+  assert(await page.locator('.background-entry').count() === 5, 'Work filter');
   assert(await filter(1).getAttribute('aria-pressed') === 'true', 'Selected filter is announced');
   await filter(2).click();
   assert(await page.locator('.background-entry').count() === 2, 'Education filter');
@@ -77,7 +78,13 @@ async (page) => {
   await control('technologica-2026').focus();
   assert(await page.locator('#background-description-technologica-2026').getAttribute('inert') !== null, 'Collapsed description is inert');
   assert(await control('technologica-2026').evaluate((el) => getComputedStyle(el).outlineStyle !== 'none'), 'Keyboard focus is visible');
-  results.push('Filters, chronology, keyboard, disclosures, accessible state');
+  for (const id of ['atomity', 'coding-kids']) {
+    await control(id).focus();
+    await page.keyboard.press('Enter');
+    assert(await control(id).getAttribute('aria-expanded') === 'true', `${id}: keyboard opens new role`);
+    assert(await page.locator(`#background-description-${id} li`).count() === 3, `${id}: all portfolio bullets`);
+  }
+  results.push('Filters, chronology, keyboard, disclosures, accessible state and new roles');
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   assert(await page.locator('.background-details').first().evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration) > 0), 'Standard motion has a short expansion transition');
@@ -87,7 +94,7 @@ async (page) => {
   await page.waitForFunction(() => document.querySelector('#background-description-technologica-2026').getBoundingClientRect().height === 0);
   await control('vscpi').click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.locator('[data-toc-index="0"]').click();
+  await action({ type: 'scroll_to_section', target: 'about' });
   await openBackground();
   assert(await control('vscpi').getAttribute('aria-expanded') === 'true', 'Section navigation retains disclosure state');
   results.push('Standard-motion expansion/collapse and state retained through section navigation');
