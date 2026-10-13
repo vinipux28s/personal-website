@@ -6,6 +6,8 @@ import { languageNames, useSiteLocale } from '../../../i18n/locale-context';
 import { useThemeMode, useThemePreferenceWriter } from '../../../hooks/useThemeMode';
 import { getNextThemePreference, readThemePreference } from '../../../lib/theme-preference';
 import type { AssistantUiAction } from '../../../types/assistant';
+import { isPortfolioPath, portfolioHref, portfolioLocale } from '../../../lib/portfolio-routing';
+import { preparePortfolioSections } from '../../../lib/portfolio-sections';
 
 const ViniJrWidget = lazy(() => import('../assistant/ViniJrWidget').then(module => ({ default: module.ViniJrWidget })));
 
@@ -18,6 +20,25 @@ export function SiteControls() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const pendingAction = useRef<AssistantUiAction | null>(null);
+  useEffect(() => {
+    document.querySelectorAll('[data-portfolio-seo]').forEach(element => element.remove());
+    if (!isPortfolioPath(pathname)) return;
+    const add = (rel: string, path: string, language?: string) => {
+      const link = document.createElement('link');
+      link.dataset.portfolioSeo = '';
+      link.rel = rel;
+      link.href = `https://oleksandr-vinichenko.xyz${path}`;
+      if (language) link.hreflang = language;
+      document.head.appendChild(link);
+    };
+    add('canonical', portfolioHref(locale));
+    for (const language of ['en', 'bg', 'de', 'uk', 'ru'] as const) add('alternate', portfolioHref(language), language);
+    add('alternate', '/en/', 'x-default');
+  }, [pathname, locale]);
+  useEffect(() => {
+    const explicit = portfolioLocale(pathname);
+    if (explicit && explicit !== locale) setLocale(explicit);
+  }, [pathname, locale, setLocale]);
 
   useEffect(() => {
     const sync = () => applyThemePreference(readThemePreference());
@@ -30,7 +51,7 @@ export function SiteControls() {
   useEffect(() => {
     let cancelled = false;
     const flushPendingAction = () => {
-      if (cancelled || pathname !== '/' || !pendingAction.current || !document.querySelector('.portfolio-page')) return;
+      if (cancelled || !isPortfolioPath(pathname) || !pendingAction.current || !document.querySelector('.portfolio-page')) return;
       const action = pendingAction.current;
       pendingAction.current = null;
       window.dispatchEvent(new CustomEvent('lcc:assistant-action', { detail: action }));
@@ -42,13 +63,14 @@ export function SiteControls() {
       if (!action) return;
       if (action.type === 'switch_language' && action.locale) {
         setLocale(action.locale);
+        if (isPortfolioPath(pathname)) window.location.assign(portfolioHref(action.locale) + window.location.search + window.location.hash);
         toast(copy.toasts.languageUpdated, { description: copy.toasts.languageDescription.replace('{language}', languageNames[action.locale]) });
       } else if (action.type === 'set_theme' && action.mode) {
         applyThemePreference(action.mode);
         toast(action.mode === 'dark' ? copy.toasts.darkMode : copy.toasts.lightMode);
-      } else if (pathname !== '/') {
+      } else if (!isPortfolioPath(pathname)) {
         pendingAction.current = action;
-        navigate('/');
+        preparePortfolioSections().then(() => navigate(portfolioHref(locale)));
       }
     };
     window.addEventListener('lcc:assistant-action', onAction);
@@ -62,7 +84,13 @@ export function SiteControls() {
   return <>
     {assistantLoaded && <Suspense fallback={null}><ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantOpen} showLauncher={false} themeMode={themeMode} /></Suspense>}
     <SiteControlDock locale={locale} themePreference={themePreference} resolvedTheme={themeMode} isAssistantOpen={assistantOpen}
-      onLocaleChange={setLocale} onThemeCycle={() => applyThemePreference(getNextThemePreference(themePreference))}
+      onLocaleChange={next => {
+        setLocale(next);
+        if (isPortfolioPath(pathname)) {
+          const active = document.querySelector<HTMLElement>('.portfolio-page')?.dataset.activeSection;
+          window.location.assign(portfolioHref(next) + window.location.search + (window.location.hash || (active && active !== 'about' ? '#' + active : '')));
+        }
+      }} onThemeCycle={() => applyThemePreference(getNextThemePreference(readThemePreference()))}
       onAssistantToggle={() => { setAssistantLoaded(true); setAssistantOpen(open => !open); }} labels={copy.controls} />
   </>;
 }

@@ -2,8 +2,9 @@ import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'motion/r
 import { Activity, BookOpen, BriefcaseBusiness, Code2, Mail, Trophy, UserRound } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useBlogCopy } from '../../i18n/blog-copy';
+import { useInterfaceCopy } from '../../i18n/interface-copy';
 import './section-toc.css';
+import { pendingPortfolioAction, useHydrated } from '../../lib/render-state';
 
 export const tocSections = [
   { id: 'about', label: 'About', Icon: UserRound },
@@ -29,8 +30,9 @@ type SectionTocProps = {
 };
 
 export function SectionToc({ activeSection, onSectionSelect, isLightTheme, labels, ariaLabel, liveStatusLabel, onLiveStatusOpen, isAtTop = true }: SectionTocProps) {
+  const hydrated = useHydrated();
   const navigate = useNavigate();
-  const { t } = useBlogCopy();
+  const { t } = useInterfaceCopy();
   const itemLabel = (item: TocItem) => item.id === 'blog' ? t('Blog') : labels[item.id];
   const itemDescription = (item: TocItem) => item.id === 'blog' ? t('Recent articles and engineering notes.') : labels.descriptions[item.id];
   const navRef = useRef<HTMLDivElement>(null);
@@ -144,9 +146,9 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
         className="portfolio-navigation-dock"
         data-theme={isLightTheme ? 'light' : 'dark'}
         data-wordmark-expanded={wordmarkExpanded}
-        data-glass-refraction={/\b(?:Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent)}
+        data-glass-refraction={hydrated && /\b(?:Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent)}
         style={{ '--toc-glass-filter': `url("#${glassId}")` } as CSSProperties}
-        initial={reducedMotion ? false : { opacity: 0, y: -12 }}
+        initial={false}
         animate={{ opacity: 1, y: 0 }}
         transition={spring}
       >
@@ -159,13 +161,14 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
             </filter>
           </defs>
         </svg>
-        <motion.button
+        <motion.a
           layout="position"
           transition={spring}
-          type="button"
+          href="#about"
+          role="button"
           className="portfolio-wordmark"
           aria-label={`Oleksandr Vinichenko - ${labels.about}`}
-          onClick={() => onSectionSelect('about')}
+          onClick={event => { if (hydrated) { event.preventDefault(); onSectionSelect('about'); } }}
           onHoverStart={() => setLogoOpen(true)}
           onHoverEnd={() => setLogoOpen(false)}
           onFocus={() => setLogoOpen(true)}
@@ -176,7 +179,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
           <motion.span className="portfolio-wordmark-name" initial={false} animate={{ width: wordmarkExpanded ? 'auto' : 0, opacity: wordmarkExpanded ? 1 : 0 }} transition={spring}>
             <span>Oleksandr Vinichenko</span>
           </motion.span>
-        </motion.button>
+        </motion.a>
         <motion.div layout="position" transition={spring} className="portfolio-navigation-pill">
           <nav className="portfolio-section-nav" aria-label={ariaLabel} onPointerEnter={handlePointerEnter} onPointerLeave={handlePointerLeave}>
             <div
@@ -198,9 +201,10 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
                 const expanded = isOpen && chosenIndex === index;
                 const itemProps = {
                   id: `section-toc-${section.id}`,
-                  tabIndex: -1,
+                  tabIndex: hydrated ? -1 : 0,
                   className: 'portfolio-toc-item',
                   'data-toc-index': index,
+                  'data-description': itemDescription(section),
                   'aria-current': isActive ? 'location' as const : undefined,
                   'aria-label': itemLabel(section),
                   'aria-describedby': expanded ? 'section-toc-description' : undefined,
@@ -222,7 +226,11 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
                         confirmSelection(index);
                       }}>{content}</motion.a>
                     ) : (
-                      <motion.button {...itemProps} type="button" onClick={() => confirmSelection(index)}>{content}</motion.button>
+                      <motion.a {...itemProps} href={`#${section.id}`} role="button" onClick={event => {
+                        if (!hydrated || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                        event.preventDefault();
+                        confirmSelection(index);
+                      }}>{content}</motion.a>
                     )}
                   </div>
                 );
@@ -247,6 +255,8 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
           <motion.button
             type="button"
             className="portfolio-live-status"
+            data-portfolio-action="status"
+            aria-busy={pendingPortfolioAction() === 'status' || undefined}
             onClick={onLiveStatusOpen}
             aria-label={liveStatusLabel}
             whileHover={reducedMotion ? undefined : { scale: 1.03 }}
