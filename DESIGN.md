@@ -1,0 +1,97 @@
+---
+name: "Oleksandr Vinichenko portfolio"
+description: "Supplied ice-accent timeline adapted to the multilingual portfolio"
+colors:
+  trajectory-ground: "#0a0a0f"
+  trajectory-ink: "oklch(0.965 0.004 240)"
+  trajectory-card: "oklch(0.172 0.01 255)"
+  trajectory-muted: "oklch(0.66 0.016 248)"
+  trajectory-border: "oklch(0.9 0.02 240 / 9%)"
+  trajectory-ice: "oklch(0.84 0.075 222)"
+  light-ground: "#f7fafc"
+  light-ink: "#0f172a"
+  light-card: "#ffffff"
+  light-muted: "#596577"
+  light-border: "rgba(15, 23, 42, 0.12)"
+  light-ice: "#006b85"
+typography:
+  headline:
+    fontFamily: "Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "clamp(30px, 3vw, 36px)"
+    fontWeight: 500
+    lineHeight: 1.2
+  title:
+    fontFamily: "Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "18px"
+    fontWeight: 500
+    lineHeight: 1.4
+  body:
+    fontSize: "14px"
+    lineHeight: 1.65
+  utility:
+    fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontSize: "11px"
+rounded:
+  entry: "8px"
+  filter: "6px"
+  tag: "2px"
+spacing:
+  page-max: "1240px"
+  vertical-mobile: "80px"
+  vertical-desktop: "96px"
+  header-gap-mobile: "48px"
+  header-gap-desktop: "64px"
+omitted:
+  - section: components
+    reason: "Runtime component CSS is canonical; sidecar previews mirror it."
+---
+
+# Design System: Oleksandr Vinichenko portfolio
+
+## Overview
+
+The latest user-supplied ExperienceSection, TimelineFilter, stylesheet, and attached TimelineEntry are the authority for Background. This replaces the earlier editorial timeline composition within this section. The rest of the portfolio keeps its existing identity and tokens.
+
+Preserve the supplied Trajectory heading with ordinal 02, work/education counters, animated segmented filter, ice accent, compact entry typography, ringed nodes, subtle entry cards, plus controls, numbered details, and visible tags. The user explicitly supplied Geist and these visual details; generic skill warnings about familiar fonts, section labels, or glow effects do not override the request.
+
+## Colors
+
+Background's scoped stylesheet owns the frontmatter palette through --background-ground, --background-ink, --background-surface, --background-muted, --background-rule, and --background-ice. data-theme='light' supplies the light adaptation. These are local variables, not replacements for the global theme.css palette.
+
+The section has no standalone background wash or outer surface; the page canvas shows through. Active cards blend the card surface at 70%, with a thin ice highlight. Selected filters use an ice tint and border. Small text retains readable contrast in both themes.
+
+## Typography
+
+Inherit the public page font stack so the timeline shares the surrounding typography. Utility dates, counts, categories, detail numbering, and tags use the supplied mono role with installed fallbacks; no new font dependency is required. Entry titles are 16px mobile and 18px from 640px, weight 500. Body/summary copy uses 14px. Categories are compact uppercase labels; Edu is localized independently from the full Education filter label.
+
+## Layout
+
+Use the same App section container as the neighboring page sections: maximum 1240px with shared responsive horizontal padding. App owns vertical spacing (80px mobile, 96px from 640px); the component adds no width constraint or outer padding. The header stacks below 768px and becomes a row above it; the filter fills the available mobile width.
+
+Entries use rail/content columns on mobile and 160px date / 24px rail / remaining content from 768px, with 24px gaps. Desktop dates align right and split known start/end months into two lines. Mobile shows the original localized date label above the title. Rail segments join through row heights and the last ends at its node. The existing section scroller owns the growing history. Node cutout colors match the actual page canvas in both themes.
+
+## Elevation & Depth
+
+There is no outer panel border, ambient wash, or nested surrounding card. Each entry has the supplied subtle active/hover card treatment, ringed node, thin highlight, and tag outlines. Keep the rest of the site's depth treatments unchanged.
+
+## Shapes
+
+Work is a filled diamond and education an outlined circle, matching the supplied code. Active nodes and plus controls use the ice accent. The filter has an inset sliding rectangle; active plus controls rotate 45 degrees into a close glyph.
+
+## Components
+
+The first chronologically sorted entry starts open. A single open ID implements one-open-at-a-time accordion behavior; it can be collapsed to leave none open. Filters and locale/theme changes preserve that ID. Reloading resets it to the first entry. This expressly replaces the prior independent-disclosure behavior.
+
+The title, organization, and always-visible summary form one semantic button. Dates and tags sit outside that button as supplied. Details are a labelled region with aria-expanded/controls, aria-hidden, and inert collapsed content. Native Enter/Space activation and visible keyboard focus remain. Filter counts reflect the complete dataset; the list announces filter changes politely.
+
+Entries stagger 60ms over a 500ms entrance; filter movement and disclosure transitions take 300ms. Reduced motion disables the section's animations and transitions. Focus and selected state retain forced-colors equivalents.
+
+Actual data supplies all copy, counts, and tags across five languages. Existing descriptions are retained as numbered details. Known work start/end months produce a calendar-month interval; no education start date, duration, work location, or current-employment claim is invented. Expected/graduated date labels remain explicit. Sorting still uses locale-independent end/completion keys, newest first.
+
+## Do's and Don'ts
+
+- Do reproduce the supplied section and accordion behavior rather than restoring the old layout.
+- Do keep the palette scoped, labels localized, and facts grounded in the existing dataset.
+- Do keep long entries reachable through the existing scroller.
+- Don't import Next.js infrastructure, global shadcn resets, or new dependencies for this Vite adaptation.
+- Don't fabricate dates, duration, location, technologies, or achievements to fill sample fields.
