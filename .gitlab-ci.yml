@@ -89,12 +89,22 @@ api-test:
   <<: [*rules-app-code, *interruptible]
   stage: test
   image: mcr.microsoft.com/dotnet/sdk:10.0
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+  variables:
+    POSTGRES_DB: assistant_ci
+    POSTGRES_USER: assistant_ci
+    POSTGRES_PASSWORD: assistant_ci_test_only
+    TEST_BLOG_DATABASE_CONNECTION: "Host=postgres;Database=assistant_ci;Username=assistant_ci;Password=assistant_ci_test_only"
   needs:
     - prepare-vars
   script:
     - dotnet restore LogicCommandCenter.sln
     - dotnet build LogicCommandCenter.sln --no-restore --configuration Release
+    - cd LogicCommandCenter.Api && dotnet run --no-build --configuration Release -- --validate-assistant-knowledge && cd ..
     - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release
+    - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release -- --assistant-knowledge-postgres
 
 client-test:
   <<: [*rules-app-code, *interruptible]
@@ -111,6 +121,7 @@ client-test:
   script:
     - cd LogicCommandCenter.Client
     - npm ci --legacy-peer-deps
+    - node scripts/verify-assistant-actions.mjs
     - npm run build
 
 # ==========================================

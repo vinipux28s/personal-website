@@ -6,6 +6,7 @@ import { useThemeMode } from '../../../hooks/useThemeMode';
 import { useBlogCopy } from '../../../i18n/blog-copy';
 import type { ReactNode } from 'react';
 import './blog-layout.css';
+import { portfolioHref } from '../../../lib/portfolio-routing';
 
 const sectionContainerClass = 'mx-auto w-full max-w-[1080px] px-5 sm:px-8 lg:px-9';
 
@@ -49,7 +50,7 @@ export function BlogShell({
   const { visitorView, setVisitorView } = useBlogView();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const { t } = useBlogCopy();
+  const { t, locale } = useBlogCopy();
 
   return (
     <div
@@ -64,13 +65,13 @@ export function BlogShell({
       <header className={`sticky top-0 z-30 border-b backdrop-blur-xl ${theme.border}`} style={{ backgroundColor: theme.isLight ? 'rgba(247,250,252,0.85)' : 'rgba(10,10,15,0.85)' }}>
         <div className="blog-shell-nav flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <Link
-              to="/"
+            <a
+              href={portfolioHref(locale)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {t('Portfolio')}
-            </Link>
+            </a>
             <Link to="/blog" aria-label={t('Blog home')} title={title} className={`blog-wordmark ${theme.heading}`}>
               <span>OV<span className="text-[#0070f3]">.</span></span>
               <span className={`blog-wordmark-label ${theme.quiet}`}>{t('Writing')}</span>

@@ -26,7 +26,7 @@ export function PrecisionCarousel({ active = true }: { active?: boolean }) {
         <AnimatePresence mode="wait">
           <motion.span
             key={currentIndex}
-            initial={{ y: 20, opacity: 0 }}
+            initial={false}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -20, opacity: 0 }}
             transition={{

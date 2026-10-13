@@ -13,7 +13,6 @@ import {
   getAchievementScopeLabel,
   getAchievementsData,
 } from '../../../i18n/localized-data';
-import { useThemeMode } from '../../../hooks/useThemeMode';
 
 const categoryIcons: Record<AchievementCategory, typeof Trophy> = {
   Physics: Trophy,
@@ -33,7 +32,6 @@ const categoryColors: Record<AchievementCategory, string> = {
 
 export function AchievementVault() {
   const { locale, copy } = useSiteLocale();
-  const { isLightTheme } = useThemeMode();
   const achievementsData = getAchievementsData(locale);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'All' | AchievementCategory>('All');
@@ -74,39 +72,25 @@ export function AchievementVault() {
       });
   }, [achievementsData, featuredOnly, searchQuery, selectedCategory]);
 
-  const titleClass = isLightTheme ? 'text-slate-950' : 'text-white';
-  const mutedClass = isLightTheme ? 'text-slate-600' : 'text-gray-500';
-  const chipIdleClass = isLightTheme
-    ? 'border-slate-200/80 bg-white/80 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
-    : 'border-white/10 bg-white/5 text-gray-400 hover:border-white/20 hover:bg-white/10';
-  const panelClass = isLightTheme
-    ? 'border-slate-200/80 bg-gradient-to-br from-white via-slate-50/95 to-white shadow-[0_24px_70px_rgba(15,23,42,0.08)]'
-    : 'border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c]';
-  const inputClass = isLightTheme
-    ? 'border-slate-200/80 bg-white/90 text-slate-950 placeholder:text-slate-400 focus:border-[#0070f3]/50 focus:bg-white'
-    : 'border-white/10 bg-white/5 text-white placeholder:text-gray-500 focus:border-[#0070f3]/50 focus:bg-white/10';
-  const rowBorderClass = isLightTheme ? 'border-slate-200/70' : 'border-white/5';
-  const rowHoverClass = isLightTheme ? 'hover:bg-slate-50' : 'hover:bg-white/[0.02]';
-  const rowTitleClass = isLightTheme
-    ? 'text-slate-900 transition-colors group-hover:text-[#0070f3]'
-    : 'text-white transition-colors group-hover:text-[#66b3ff]';
-  const tagClass = isLightTheme
-    ? 'border-slate-200 bg-slate-50 text-slate-600'
-    : 'border-white/10 bg-white/5 text-gray-400';
-  const featuredChipClass = isLightTheme
-    ? 'border-amber-400/50 bg-amber-400/15 text-amber-700'
-    : 'border-amber-400/40 bg-amber-400/15 text-amber-200';
-  const statsValueClass = isLightTheme ? 'text-slate-950' : 'text-white';
-  const ledgerChipClass = isLightTheme
-    ? 'border-slate-200/80 bg-white/80'
-    : 'border-white/10 bg-white/5';
-  const scopeTextClass = isLightTheme ? 'text-slate-600' : 'text-gray-400';
+  const titleClass = "pf-theme-2-1";
+  const mutedClass = "pf-theme-2-2";
+  const chipIdleClass = "pf-theme-2-3";
+  const panelClass = "pf-theme-2-4";
+  const inputClass = "pf-theme-2-5";
+  const rowBorderClass = "pf-theme-2-6";
+  const rowHoverClass = "pf-theme-2-7";
+  const rowTitleClass = "pf-theme-2-8";
+  const tagClass = "pf-theme-2-9";
+  const featuredChipClass = "pf-theme-2-10";
+  const statsValueClass = "pf-theme-2-11";
+  const ledgerChipClass = "pf-theme-2-12";
+  const scopeTextClass = "pf-theme-2-13";
 
   return (
     <div className="space-y-12">
       <div>
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={false}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           className="mb-6"
@@ -126,7 +110,7 @@ export function AchievementVault() {
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={false}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           className="mb-6 flex flex-col gap-4"
@@ -186,12 +170,12 @@ export function AchievementVault() {
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={false}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           className={`overflow-hidden rounded-xl border backdrop-blur-xl ${panelClass}`}
         >
-          <div className={`max-h-[480px] overflow-x-auto overflow-y-auto scrollbar-thin scrollbar-track-transparent ${isLightTheme ? 'scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400' : 'scrollbar-thumb-white/10 hover:scrollbar-thumb-white/20'}`}>
+          <div className={`max-h-[480px] overflow-x-auto overflow-y-auto scrollbar-thin scrollbar-track-transparent ${"pf-theme-2-14"}`}>
             <table className="w-full min-w-[760px]">
               <thead>
                 <tr className={`border-b ${rowBorderClass}`}>
@@ -219,7 +203,7 @@ export function AchievementVault() {
                     return (
                       <motion.tr
                         key={achievement.id}
-                        initial={{ opacity: 0, x: -20 }}
+                        initial={false}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: 20 }}
                         transition={{ delay: index * 0.04 }}
@@ -227,7 +211,7 @@ export function AchievementVault() {
                         onMouseLeave={() => setHoveredAchievement(null)}
                         onClick={() => setSelectedAchievement(achievement)}
                         className={`group cursor-pointer border-b transition-all ${rowBorderClass} ${rowHoverClass} ${
-                          achievement.featured ? (isLightTheme ? 'bg-amber-400/10' : 'bg-amber-500/[0.03]') : ''
+                          achievement.featured ? ("pf-theme-2-15") : ''
                         }`}
                       >
                         <td className="px-6 py-4">
@@ -251,7 +235,7 @@ export function AchievementVault() {
                             <AnimatePresence>
                               {isHovered && (
                                 <motion.div
-                                  initial={{ opacity: 0, height: 0 }}
+                                  initial={false}
                                   animate={{ opacity: 1, height: 'auto' }}
                                   exit={{ opacity: 0, height: 0 }}
                                   className="flex flex-wrap gap-2 overflow-hidden"
@@ -297,7 +281,7 @@ export function AchievementVault() {
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0 }}
+          initial={false}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
           className={`mt-4 flex items-center justify-between font-mono text-xs ${mutedClass}`}

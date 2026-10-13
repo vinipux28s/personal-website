@@ -9,7 +9,13 @@ if (args.Contains("--blog-pinning-postgres"))
     await BlogPinningVerification.RunAsync();
     return;
 }
+if (args.Contains("--assistant-knowledge-postgres") || args.Contains("--assistant-knowledge-pinecone"))
+{
+    await AssistantKnowledgeVerification.RunPostgresAsync(args.Contains("--assistant-knowledge-pinecone"));
+    return;
+}
 
+await AssistantKnowledgeVerification.RunAsync();
 await AssistantChatServiceVerification.RunAsync();
 BlogPostHelpersVerification.Run();
 await BlogSocialRepurposeVerification.RunAsync();

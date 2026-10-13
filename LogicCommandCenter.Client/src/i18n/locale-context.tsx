@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getCvHref, getSiteCopy, languageNames, siteLocales, type SiteCopy, type SiteLocale } from './site-copy';
+import { portfolioLocale, storedLocale } from '../lib/portfolio-routing';
 
 interface SiteLocaleContextValue {
   locale: SiteLocale;
@@ -15,14 +16,11 @@ const readStoredLocale = (): SiteLocale => {
     return 'en';
   }
 
-  const storedLocale = window.localStorage.getItem('lcc-locale');
-  return storedLocale === 'bg' || storedLocale === 'de' || storedLocale === 'uk' || storedLocale === 'ru' || storedLocale === 'en'
-    ? storedLocale
-    : 'en';
+  return portfolioLocale(window.location.pathname) ?? storedLocale();
 };
 
-export function SiteLocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<SiteLocale>(readStoredLocale);
+export function SiteLocaleProvider({ children, initialLocale }: { children: ReactNode; initialLocale?: SiteLocale }) {
+  const [locale, setLocaleState] = useState<SiteLocale>(() => initialLocale ?? readStoredLocale());
   const copy = useMemo(() => getSiteCopy(locale), [locale]);
 
   const setLocale = useCallback((nextLocale: SiteLocale) => {
@@ -32,13 +30,13 @@ export function SiteLocaleProvider({ children }: { children: ReactNode }) {
 
     setLocaleState(nextLocale);
     document.documentElement.lang = nextLocale;
-    window.localStorage.setItem('lcc-locale', nextLocale);
+    try { window.localStorage.setItem('lcc-locale', nextLocale); } catch {}
     window.dispatchEvent(new CustomEvent('lcc:locale-change', { detail: { locale: nextLocale } }));
   }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale;
-    window.localStorage.setItem('lcc-locale', locale);
+    try { window.localStorage.setItem('lcc-locale', locale); } catch {}
   }, [locale]);
 
   const value = useMemo(

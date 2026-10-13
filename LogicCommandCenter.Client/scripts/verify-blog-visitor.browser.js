@@ -41,7 +41,7 @@ async (page) => {
     assert(reads.at(-1).authenticated === false && reads.at(-1).drafts === false, 'Visitor list must use anonymous published-only requests.');
     assert(await page.evaluate(() => localStorage.getItem('auth_token')) === 'test-admin-token', 'Preview must preserve the real admin session.');
     await page.locator('.blog-featured-card .blog-post-link').click();
-    await page.getByRole('heading', { name: 'Published article', exact: true }).waitFor();
+    await page.getByRole('heading', { level: 1, name: 'Published article', exact: true }).waitFor();
     assert(await page.getByRole('link', { name: 'Edit', exact: true }).count() === 0, 'Visitor article must hide editing.');
     assert(reads.at(-1).authenticated === false, 'Visitor article requests must be anonymous.');
     await page.waitForFunction(() => [...document.querySelectorAll('.blog-author img')].every(img => img.complete && img.naturalWidth > 0));
@@ -55,12 +55,12 @@ async (page) => {
     await page.getByRole('link', { name: 'All articles', exact: true }).first().click();
     await page.getByRole('link', { name: /Edit & publish draft/ }).waitFor();
     await page.locator('.blog-post-link[href="/blog/draft"]').click();
-    await page.getByRole('heading', { name: 'Draft article', exact: true }).waitFor();
+    await page.getByRole('heading', { level: 1, name: 'Draft article', exact: true }).waitFor();
     await page.getByRole('button', { name: 'View as visitor', exact: true }).click();
     await page.getByText('Post not found', { exact: true }).waitFor();
-    assert(await page.getByRole('heading', { name: 'Draft article', exact: true }).count() === 0, 'Visitor preview must refuse draft URLs.');
+    assert(await page.getByRole('heading', { level: 1, name: 'Draft article', exact: true }).count() === 0, 'Visitor preview must refuse draft URLs.');
     await page.getByRole('button', { name: 'Return to admin view', exact: true }).click();
-    await page.getByRole('heading', { name: 'Draft article', exact: true }).waitFor();
+    await page.getByRole('heading', { level: 1, name: 'Draft article', exact: true }).waitFor();
     await page.getByRole('link', { name: 'Editor', exact: true }).click();
     await page.getByRole('heading', { name: 'New post', exact: true }).waitFor();
     await page.getByRole('button', { name: 'View as visitor', exact: true }).click();
