@@ -494,7 +494,7 @@ export default function App() {
         {/* Background Section */}
         <section
           id="background"
-          className={`relative min-h-screen flex items-center justify-center border-b overflow-hidden py-16 sm:py-20 md:py-12 ${pageBorderClass}`}
+          className={`relative min-h-full flex items-start justify-center border-b py-20 sm:py-24 ${pageBorderClass}`}
         >
           <div className={sectionContainerClass}>
             {(mountedSections.has('background') || activeSection === 'background') && <Suspense fallback={sectionLoading}><ExperienceEducation /></Suspense>}

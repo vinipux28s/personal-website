@@ -54,7 +54,7 @@ export function ExperienceEducation() {
           <li className="background-entry" data-category={item.category} data-entry-id={item.id} key={item.id}>
             <p className="background-date">{item.date}</p>
             <div className="background-rail" aria-hidden="true">
-              <svg className="background-branch" viewBox="0 0 64 64" fill="none">
+              <svg className="background-branch" viewBox="0 0 64 64" preserveAspectRatio="none" fill="none">
                 <path d={item.category === 'work' ? 'M0 0V12C0 32 48 16 48 40' : 'M0 0V16C0 32 28 22 28 40'} />
               </svg>
               <span className="background-marker" />
