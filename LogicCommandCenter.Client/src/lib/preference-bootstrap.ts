@@ -1,3 +1,5 @@
+import { SITE_CONTROL_STATE_KEY } from './site-control-state';
+
 // This small script runs before CSS/markup paint, without React or app imports.
 export const preferenceBootstrap = String.raw`(()=>{
  const root=document.documentElement, locales=['en','bg','de','uk','ru'];
@@ -11,16 +13,21 @@ export const preferenceBootstrap = String.raw`(()=>{
  root.lang=locale;
  const apply=()=>{const theme=preference==='light'||preference==='dark'?preference:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';root.dataset.theme=theme;root.dataset.themePreference=preference;root.classList.toggle('dark',theme==='dark');root.style.colorScheme=theme};
  apply();matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(!window.__portfolioBoot?.ready&&preference==='system')apply()});
- const boot=window.__portfolioBoot={ready:false,action:null,start:null,controlsOpen:false};
+ let controls={expanded:false,assistantOpen:false};
+ try{controls=JSON.parse(sessionStorage.getItem('${SITE_CONTROL_STATE_KEY}')||'null')||controls}catch{}
+ const boot=window.__portfolioBoot={ready:false,action:null,start:null,controlsOpen:controls.expanded===true,assistantOpen:controls.assistantOpen===true};
+ root.dataset.controlsOpen=String(boot.controlsOpen);
+ const persistControls=()=>{try{sessionStorage.setItem('${SITE_CONTROL_STATE_KEY}',JSON.stringify({expanded:boot.controlsOpen,assistantOpen:boot.assistantOpen}))}catch{}};
  document.addEventListener('click',event=>{
   if(boot.ready)return;
   const anchor=event.target.closest?.('a[href^="#"]');
   if(anchor){const id=anchor.hash.slice(1);if(['about','background','projects','achievements','contact'].includes(id)){const pane=document.querySelector('[data-section-id="'+id+'"]'),template=pane?.querySelector('template[data-portfolio-pane]');if(template)pane.append(template.content)}}
-  const button=event.target.closest?.('[data-theme-toggle],[data-portfolio-action],[data-site-controls-trigger]');if(!button)return;
+  const button=event.target.closest?.('[data-theme-toggle],[data-portfolio-action],[data-site-controls-trigger],[data-assistant-toggle]');if(!button)return;
   if(button.hasAttribute('data-site-controls-trigger')){
-   boot.controlsOpen=!boot.controlsOpen;root.dataset.controlsOpen=String(boot.controlsOpen);button.setAttribute('aria-expanded',String(boot.controlsOpen));button.setAttribute('aria-label',button.dataset[boot.controlsOpen?'collapseLabel':'openLabel']);
+   boot.controlsOpen=!boot.controlsOpen;persistControls();root.dataset.controlsOpen=String(boot.controlsOpen);button.setAttribute('aria-expanded',String(boot.controlsOpen));button.setAttribute('aria-label',button.dataset[boot.controlsOpen?'collapseLabel':'openLabel']);
    const panel=document.querySelector('[data-native-controls-panel]');panel?.setAttribute('aria-hidden',String(!boot.controlsOpen));panel?.classList.toggle('overflow-visible',boot.controlsOpen);panel?.classList.toggle('overflow-hidden',!boot.controlsOpen);panel?.classList.toggle('pointer-events-auto',boot.controlsOpen);panel?.classList.toggle('pointer-events-none',!boot.controlsOpen);return;
   }
+  if(button.hasAttribute('data-assistant-toggle')){boot.assistantOpen=!boot.assistantOpen;persistControls();button.setAttribute('aria-pressed',String(boot.assistantOpen));boot.start?.();return}
   if(button.hasAttribute('data-theme-toggle')){
    preference=preference==='system'?'light':preference==='light'?'dark':'system';apply();try{localStorage.setItem('lcc-theme-mode',preference)}catch{}
   }else{boot.action=button.dataset.portfolioAction;document.querySelectorAll('[data-portfolio-action="'+boot.action+'"]').forEach(el=>el.setAttribute('aria-busy','true'));boot.start?.()}

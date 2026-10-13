@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { SiteControlDock } from './SiteControlDock';
@@ -8,7 +8,7 @@ import { getNextThemePreference, readThemePreference } from '../../../lib/theme-
 import type { AssistantUiAction } from '../../../types/assistant';
 import { isPortfolioPath, portfolioHref, portfolioLocale } from '../../../lib/portfolio-routing';
 import { preparePortfolioSections } from '../../../lib/portfolio-sections';
-import { readAssistantNavigation } from '../assistant/assistant-actions';
+import { readSiteControlState, writeSiteControlState } from '../../../lib/site-control-state';
 
 const ViniJrWidget = lazy(() => import('../assistant/ViniJrWidget').then(module => ({ default: module.ViniJrWidget })));
 
@@ -16,8 +16,20 @@ export function SiteControls() {
   const { locale, setLocale, copy } = useSiteLocale();
   const { themePreference, themeMode } = useThemeMode();
   const { applyThemePreference } = useThemePreferenceWriter();
-  const [assistantOpen, setAssistantOpen] = useState(() => Boolean(readAssistantNavigation()));
-  const [assistantLoaded, setAssistantLoaded] = useState(() => Boolean(readAssistantNavigation()));
+  const [assistantOpen, setAssistantOpen] = useState(() => readSiteControlState().assistantOpen);
+  const [assistantLoaded, setAssistantLoaded] = useState(() => readSiteControlState().assistantOpen);
+  const setAssistantVisibility = useCallback((open: boolean) => {
+    writeSiteControlState({ assistantOpen: open });
+    setAssistantOpen(open);
+    if (open) setAssistantLoaded(true);
+  }, []);
+  useEffect(() => {
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) setAssistantVisibility(readSiteControlState().assistantOpen);
+    };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, [setAssistantVisibility]);
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const pendingAction = useRef<AssistantUiAction | null>(null);
@@ -83,7 +95,7 @@ export function SiteControls() {
   }, [pathname, navigate, setLocale, copy.toasts]);
 
   return <>
-    {assistantLoaded && <Suspense fallback={null}><ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantOpen} showLauncher={false} themeMode={themeMode} /></Suspense>}
+    {assistantLoaded && <Suspense fallback={null}><ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantVisibility} showLauncher={false} themeMode={themeMode} /></Suspense>}
     <SiteControlDock locale={locale} themePreference={themePreference} resolvedTheme={themeMode} isAssistantOpen={assistantOpen}
       onLocaleChange={next => {
         setLocale(next);
@@ -92,6 +104,6 @@ export function SiteControls() {
           window.location.assign(portfolioHref(next) + window.location.search + (window.location.hash || (active && active !== 'about' ? '#' + active : '')));
         }
       }} onThemeCycle={() => applyThemePreference(getNextThemePreference(readThemePreference()))}
-      onAssistantToggle={() => { setAssistantLoaded(true); setAssistantOpen(open => !open); }} labels={copy.controls} />
+      onAssistantToggle={() => setAssistantVisibility(!assistantOpen)} labels={copy.controls} />
   </>;
 }

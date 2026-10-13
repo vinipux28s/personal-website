@@ -109,7 +109,7 @@ export interface AssistantNavigationState {
   conversationId?: string;
 }
 
-// A one-time handoff from the static portfolio document to the React application.
+// Tab-scoped conversation state shared by the static portfolio and React application.
 export function readAssistantNavigation(): AssistantNavigationState | undefined {
   if (typeof window === 'undefined') return undefined;
   try {

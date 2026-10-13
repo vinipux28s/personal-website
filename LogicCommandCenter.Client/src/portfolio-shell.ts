@@ -1,5 +1,6 @@
 import { afterPaint, whenIdle, yieldToMain } from './lib/task-scheduler';
 import { portfolioHref, portfolioLocales } from './lib/portfolio-routing';
+import { readSiteControlState, writeSiteControlState } from './lib/site-control-state';
 import { applyResolvedThemeToDocument, getNextThemePreference, readSystemThemeMode, readThemePreference, resolveThemeMode, THEME_STORAGE_KEY } from './lib/theme-preference';
 import type { RenderState } from './lib/render-state';
 import type { IslandName, IslandProps } from './lib/portfolio-island';
@@ -224,6 +225,7 @@ function syncTheme() {
 }
 function expandControls(open: boolean) {
   boot.controlsOpen = open;
+  writeSiteControlState({ expanded: open });
   document.documentElement.dataset.controlsOpen = String(open);
   const trigger = document.querySelector<HTMLElement>('[data-site-controls-trigger]')!;
   trigger.setAttribute('aria-expanded', String(open));
@@ -232,12 +234,26 @@ function expandControls(open: boolean) {
 }
 const panels = new Map<string, { controller: { update: (props: IslandProps) => void }; ref?: { current: any }; props: IslandProps }>();
 const panelWork = new Map<string, Promise<void>>();
+function setAssistantVisibility(open: boolean) {
+  boot.assistantOpen = open;
+  writeSiteControlState({ assistantOpen: open });
+  const toggle = document.querySelector<HTMLElement>('[data-assistant-toggle]')!;
+  toggle.setAttribute('aria-pressed', String(open));
+  toggle.classList.toggle('pf-theme-5-2', open);
+  toggle.classList.toggle('pf-theme-5-1', !open);
+  const panel = panels.get('assistant');
+  if (panel) {
+    panel.props = { ...panel.props, isOpen: open };
+    panel.controller.update(panel.props);
+  }
+}
 async function openPanel(name: 'contact' | 'status' | 'assistant') {
+  if (name === 'assistant') setAssistantVisibility(true);
   document.querySelectorAll(`[data-portfolio-action="${name}"]`).forEach(el => el.setAttribute('aria-busy', 'true'));
   const old = panels.get(name);
   if (old) {
     if (name === 'status') old.ref!.current?.openMetricDrawer();
-    else old.controller.update({ ...old.props, isOpen: true });
+    else if (name !== 'assistant') old.controller.update({ ...old.props, isOpen: true });
     document.querySelectorAll(`[data-portfolio-action="${name}"]`).forEach(el => el.removeAttribute('aria-busy'));
     return;
   }
@@ -257,10 +273,11 @@ async function openPanel(name: 'contact' | 'status' | 'assistant') {
     document.body.append(host);
     const ref = { current: null as any };
     const props = name === 'status' ? { ref, showLauncher: false, initiallyOpen: true }
-      : name === 'assistant' ? { isOpen: true, showLauncher: false, onOpenChange: (open: boolean) => { const panel = panels.get(name); panel?.controller.update({ ...panel.props, isOpen: open }); document.querySelector('[data-assistant-toggle]')!.setAttribute('aria-pressed', String(open)); }, themeMode: document.documentElement.dataset.theme }
+      : name === 'assistant' ? { isOpen: readSiteControlState().assistantOpen, showLauncher: false, onOpenChange: setAssistantVisibility, themeMode: document.documentElement.dataset.theme }
       : { isOpen: true, onClose: () => { const panel = panels.get(name); panel?.controller.update({ ...panel.props, isOpen: false }); } };
     const controller = await framework.attach(host, Component, state, props, false);
     panels.set(name, { controller, ref, props });
+    if (name === 'assistant') setAssistantVisibility(readSiteControlState().assistantOpen);
     document.querySelectorAll(`[data-portfolio-action="${name}"]`).forEach(el => el.removeAttribute('aria-busy'));
   })().catch(error => { panelWork.delete(name); console.error(`Cannot open ${name}:`, error); document.querySelectorAll(`[data-portfolio-action="${name}"]`).forEach(el => el.removeAttribute('aria-busy')); });
   panelWork.set(name, work);
@@ -282,7 +299,10 @@ document.addEventListener('click', event => {
     const next = portfolioLocales[(portfolioLocales.indexOf(state.locale) + 1) % portfolioLocales.length];
     try { localStorage.setItem('lcc-locale', next); } catch {}
     location.assign(portfolioHref(next) + location.search + (location.hash || (active !== 'about' ? `#${active}` : '')));
-  } else if (target.matches('[data-assistant-toggle]')) { target.setAttribute('aria-pressed', 'true'); void openPanel('assistant'); }
+  } else if (target.matches('[data-assistant-toggle]')) {
+    if (readSiteControlState().assistantOpen) setAssistantVisibility(false);
+    else void openPanel('assistant');
+  }
   else if (target.dataset.portfolioAction) void openPanel(target.dataset.portfolioAction as 'contact' | 'status');
   else if ((target.matches('[data-toc-index]') || target === wordmark) && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
     const hash = (target as HTMLAnchorElement).hash;
@@ -323,6 +343,15 @@ document.documentElement.dataset.portfolioNative = 'true';
 boot.ready = true;
 document.documentElement.dataset.hydrated = 'true';
 expandControls(boot.controlsOpen);
+if (readSiteControlState().assistantOpen) void openPanel('assistant');
+window.addEventListener('pageshow', event => {
+  if (!event.persisted) return;
+  const saved = readSiteControlState();
+  expandControls(saved.expanded);
+  if (saved.assistantOpen) void openPanel('assistant');
+  else setAssistantVisibility(false);
+  syncTheme();
+});
 syncTheme();
 const viewport = document.querySelector<HTMLElement>('.section-embla')!;
 container.style.transition = 'none';

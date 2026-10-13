@@ -7,7 +7,8 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
 import type { AssistantMessage, AssistantPhase, AssistantUiAction } from '../../../types/assistant';
-import { assistantBlogHref, clearAssistantNavigation, parseAssistantContent, readAssistantNavigation, saveAssistantNavigation } from './assistant-actions';
+import { assistantBlogHref, parseAssistantContent, readAssistantNavigation, saveAssistantNavigation } from './assistant-actions';
+import { readSiteControlState } from '../../../lib/site-control-state';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import type { ResolvedThemeMode } from '../../../lib/theme-preference';
 
@@ -92,6 +93,8 @@ export function ViniJrWidget({
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const idleTimeoutRef = useRef<number | null>(null);
+  const navigationStateRef = useRef({ messages, inputValue, conversationId });
+  navigationStateRef.current = { messages, inputValue, conversationId };
 
   const canSend = inputValue.trim().length > 0 && !isStreaming;
   const isControlled = controlledIsOpen !== undefined;
@@ -99,8 +102,33 @@ export function ViniJrWidget({
   const isLightTheme = themeMode === 'light';
 
   useEffect(() => {
-    if (restoredNavigation) clearAssistantNavigation();
-  }, [restoredNavigation]);
+    saveAssistantNavigation(navigationStateRef.current);
+  }, [messages, inputValue, conversationId]);
+
+  useEffect(() => {
+    const persist = () => {
+      saveAssistantNavigation(navigationStateRef.current);
+      abortControllerRef.current?.abort();
+    };
+    window.addEventListener('pagehide', persist);
+    return () => window.removeEventListener('pagehide', persist);
+  }, []);
+
+  useEffect(() => {
+    const restore = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      const saved = readAssistantNavigation();
+      if (saved) {
+        navigationStateRef.current = { ...saved, conversationId: saved.conversationId };
+        setMessages(saved.messages);
+        setInputValue(saved.inputValue);
+        setConversationId(saved.conversationId);
+      }
+      if (!isControlled) setUncontrolledIsOpen(readSiteControlState().assistantOpen);
+    };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, [isControlled]);
 
   const panelClass = isLightTheme
     ? 'border-slate-200/80 bg-white/95 text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.14)]'

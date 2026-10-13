@@ -50,6 +50,11 @@ try {
     });
     for (const [route, firstDestination] of [[`/${locale}/`, 'article'], [`/${locale}/`, 'blog'], ['/blog', 'article'], ['/blog', 'blog']]) {
       await page.goto(base + route);
+      await page.evaluate(() => {
+        sessionStorage.removeItem('lcc-assistant-navigation');
+        sessionStorage.removeItem('lcc-site-controls');
+      });
+      await page.reload();
       await page.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
       await page.locator('[data-site-controls-trigger]').click();
       await page.locator('[data-assistant-toggle]').click();
@@ -85,23 +90,30 @@ try {
       await page.waitForURL('**/blog');
       await panel.waitFor({ state: 'visible' });
       assert.equal(await panel.locator('textarea').inputValue(), 'Keep this follow-up draft', 'Blog navigation preserves the open chat and draft.');
-      assert.equal(await page.evaluate(() => sessionStorage.getItem('lcc-assistant-navigation')), null, 'The temporary handoff has been cleared.');
+      assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem('lcc-assistant-navigation')).inputValue), 'Keep this follow-up draft', 'The tab retains the current draft for any navigation.');
       await panel.locator('form').evaluate(form => form.requestSubmit());
       await page.waitForFunction(() => {
         const input = document.querySelector('section[aria-label="Vini jr. assistant chat"] textarea');
         return input && !input.disabled && input.value === '';
       });
       assert.equal(requests.at(-1).conversationId, 'verification', 'Follow-up messages keep the same conversation ID.');
+      await page.goto(base + `/${locale}/`);
+      await panel.waitFor({ state: 'visible' });
+      assert.ok((await panel.innerText()).includes('This article explains the verification engine.'), 'Returning to the main page restores the conversation.');
+      assert.equal(await page.locator('[data-site-controls-trigger]').getAttribute('aria-expanded'), 'true', 'Returning to the main page keeps the toolbar expanded.');
+      await page.goBack();
+      await panel.waitFor({ state: 'visible' });
+      assert.equal(await page.locator('[data-site-controls-trigger]').getAttribute('aria-expanded'), 'true', 'Browser back preserves the expanded toolbar.');
       await panel.locator('header button').click();
       await panel.waitFor({ state: 'hidden' });
       await page.reload();
       await page.locator('[data-site-controls-trigger]').waitFor();
-      assert.equal(await panel.count(), 0, 'A consumed handoff must not reopen a deliberately closed chat.');
+      assert.equal(await panel.count(), 0, 'The persisted closed state must not reopen a deliberately closed chat.');
     }
     assert.deepEqual(errors, [], 'No browser runtime errors.');
     await context.close();
   }
-  console.log('Assistant blog browser verification passed: five locales, both shells and reading actions, chat/draft/conversation preservation, one-time handoff cleanup, canonical links, keyboard navigation, and mobile layout.');
+  console.log('Assistant blog browser verification passed: five locales, both shells and reading actions, persisted toolbar/chat/draft/conversation state, return to portfolio, browser back, canonical links, keyboard navigation, and mobile layout.');
 } finally {
   await browser.close();
 }

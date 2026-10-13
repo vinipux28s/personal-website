@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Globe, MessageCircle, Monitor, Moon, SlidersHorizontal, Sun, X } from 'lucide-react';
 import { getNextLocale, type SiteLocale } from '../../../i18n/site-copy';
 import type { ResolvedThemeMode, ThemePreference } from '../../../lib/theme-preference';
+import { readSiteControlState, writeSiteControlState } from '../../../lib/site-control-state';
 
 interface SiteControlDockProps {
   locale: SiteLocale;
@@ -39,7 +40,7 @@ export function SiteControlDock({
   onAssistantToggle,
   labels,
 }: SiteControlDockProps) {
-  const [isExpanded, setIsExpanded] = React.useState(() => typeof window !== 'undefined' && Boolean((window as any).__portfolioBoot?.controlsOpen));
+  const [isExpanded, setIsExpanded] = React.useState(() => readSiteControlState().expanded);
   const [triggerSpin, setTriggerSpin] = React.useState(0);
   const [panelWidth, setPanelWidth] = React.useState(0);
   const panelContentRef = React.useRef<HTMLDivElement>(null);
@@ -71,12 +72,19 @@ export function SiteControlDock({
   }, []);
 
   const toggleExpanded = () => {
-    setIsExpanded((current) => {
-      const next = !current;
-      setTriggerSpin((spin) => spin + (next ? 360 : -360));
-      return next;
-    });
+    const next = !isExpanded;
+    writeSiteControlState({ expanded: next });
+    setIsExpanded(next);
+    setTriggerSpin(spin => spin + (next ? 360 : -360));
   };
+
+  React.useEffect(() => {
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) setIsExpanded(readSiteControlState().expanded);
+    };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
 
   const handleLocaleToggle = () => {
     onLocaleChange(getNextLocale(locale));
@@ -88,7 +96,7 @@ export function SiteControlDock({
         <motion.div
           data-native-controls-panel
           initial={false}
-          animate={{ width: isExpanded ? panelWidth : 0 }}
+          animate={{ width: isExpanded ? panelWidth || 'auto' : 0 }}
           transition={panelTransition}
           className={`h-11 bg-transparent sm:h-12 ${isExpanded ? 'overflow-visible pointer-events-auto' : 'overflow-hidden pointer-events-none'}`}
           aria-hidden={!isExpanded}
