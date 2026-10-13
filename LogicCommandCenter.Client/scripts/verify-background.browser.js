@@ -36,29 +36,32 @@ async (page) => {
   await page.goto(baseUrl);
   await openBackground();
   assert(await page.locator('.background-entry').count() === 5, 'Initial history contains five entries');
-  assert(await page.locator('.background-disclosure[aria-expanded="true"]').count() === 0, 'Descriptions start collapsed');
+  assert(await control('vscpi').getAttribute('aria-expanded') === 'true', 'First entry starts open');
+  assert(await page.locator('.background-disclosure[aria-expanded="true"]').count() === 1, 'One initial disclosure');
+  assert(await page.locator('.background-filter-count').allTextContents().then(values => values.join(',') === '05,03,02'), 'Filter counts use real entries');
   const internship = page.locator('[data-entry-id="technologica-2026"]');
-  await internship.locator('.background-date').click();
-  assert(await control('technologica-2026').getAttribute('aria-expanded') === 'true', 'Date is part of full-row click target');
+  await internship.locator('.background-entry-summary').click();
+  assert(await control('technologica-2026').getAttribute('aria-expanded') === 'true', 'Summary is part of the disclosure target');
   assert(await internship.getAttribute('data-expanded') === 'true', 'Expanded row is visually grouped');
   await internship.locator('.background-organization').click();
   assert(await control('technologica-2026').getAttribute('aria-expanded') === 'false', 'Company toggles the same disclosure');
-  await internship.locator('.background-skill').first().click();
-  assert(await control('technologica-2026').getAttribute('aria-expanded') === 'true', 'Skill toggles the same disclosure');
+  await control('technologica-2026').click();
+  assert(await control('technologica-2026').getAttribute('aria-expanded') === 'true', 'Title area toggles the same disclosure');
   const rail = await page.locator('.background-timeline').evaluate((list) => ({
-    continuous: Math.abs(parseFloat(getComputedStyle(list, '::before').height) - list.getBoundingClientRect().height) < 1,
+    continuous: [...list.querySelectorAll('.background-entry')].every((entry) => { const lineHeight = parseFloat(getComputedStyle(entry.querySelector('.background-rail'), '::before').height); return entry.dataset.last === 'true' ? Math.abs(lineHeight - 24) < 1 : Math.abs(lineHeight - entry.getBoundingClientRect().height) < 1; }),
     dateAlignment: getComputedStyle(list.querySelector('.background-date')).textAlign,
     singleButton: [...list.children].every((entry) => entry.querySelectorAll('button').length === 1),
     skills: [...list.children].every((entry) => entry.querySelectorAll('.background-skill').length >= 2 && entry.querySelectorAll('.background-skill').length <= 3),
   }));
   assert(rail.continuous && rail.dateAlignment === 'right' && rail.singleButton && rail.skills, 'Continuous spine, right-aligned dates, one disclosure and visible skills');
   await control('technologica-2026').click();
-  results.push('Full-row click targets, expanded grouping, continuous spine and collapsed skill badges');
+  results.push('Summary disclosure, expanded cards, connected rail segments and visible skill tags');
   assert(JSON.stringify(await page.locator('.background-entry').evaluateAll((entries) => entries.map((entry) => entry.dataset.entryId))) === JSON.stringify(['vscpi', 'technologica-2026', 'kharkiv-lyceum', 'vectant', 'technologica-2025']), 'Newest-first chronology');
   await control('technologica-2026').focus();
   await page.keyboard.press('Enter');
   await control('vscpi').click();
-  assert(await page.locator('.background-disclosure[aria-expanded="true"]').count() === 2, 'Independent disclosures');
+  assert(await page.locator('.background-disclosure[aria-expanded="true"]').count() === 1, 'Opening an entry closes the previous entry');
+  assert(await control('technologica-2026').getAttribute('aria-expanded') === 'false', 'Single-open accordion');
   assert(await page.locator('#background-description-vscpi').getAttribute('aria-hidden') === 'false', 'Expanded description is accessible');
   await filter(1).click();
   assert(await page.locator('.background-entry').count() === 3, 'Work filter');
@@ -66,10 +69,12 @@ async (page) => {
   await filter(2).click();
   assert(await page.locator('.background-entry').count() === 2, 'Education filter');
   await filter(0).click();
-  assert(await control('technologica-2026').getAttribute('aria-expanded') === 'true', 'Filtering preserves expansion');
-  await control('technologica-2026').focus();
+  assert(await control('vscpi').getAttribute('aria-expanded') === 'true', 'Filtering preserves the open entry');
+  await control('vscpi').focus();
   await page.keyboard.press('Space');
-  assert(await control('technologica-2026').getAttribute('aria-expanded') === 'false', 'Space collapses entry');
+  assert(await control('vscpi').getAttribute('aria-expanded') === 'false', 'Space collapses entry');
+  await page.keyboard.press('Space');
+  await control('technologica-2026').focus();
   assert(await page.locator('#background-description-technologica-2026').getAttribute('inert') !== null, 'Collapsed description is inert');
   assert(await control('technologica-2026').evaluate((el) => getComputedStyle(el).outlineStyle !== 'none'), 'Keyboard focus is visible');
   results.push('Filters, chronology, keyboard, disclosures, accessible state');
@@ -80,6 +85,7 @@ async (page) => {
   await page.waitForFunction(() => document.querySelector('#background-description-technologica-2026').getBoundingClientRect().height > 0);
   await control('technologica-2026').click();
   await page.waitForFunction(() => document.querySelector('#background-description-technologica-2026').getBoundingClientRect().height === 0);
+  await control('vscpi').click();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('[data-toc-index="0"]').click();
   await openBackground();
@@ -122,7 +128,7 @@ async (page) => {
       const signature = 'export function getBackgroundTimelineItems(locale) {';
       assert(original.includes(signature), 'Fixture targets the actual timeline getter');
       const body = original.replace(signature, 'function getOriginalBackgroundTimelineItems(locale) {');
-      const replacement = empty ? 'return [];' : `const entries = getOriginalBackgroundTimelineItems(locale); return Array.from({length:15}, (_, index) => ({ ...entries[index % entries.length], id: 'fixture-' + index, title: 'A very long educational institution or engineering position with an unbroken identifier ' + 'LongName'.repeat(12), description: entries[index % entries.length].description.repeat(6) }));`;
+      const replacement = empty ? 'return [];' : `const entries = getOriginalBackgroundTimelineItems(locale); return Array.from({length:15}, (_, index) => ({ ...entries[index % entries.length], id: 'fixture-' + index, title: 'A very long educational institution or engineering position with an unbroken identifier ' + 'LongName'.repeat(12), description: entries[index % entries.length].description.repeat(6), summary: entries[index % entries.length].summary.repeat(3), details: entries[index % entries.length].details.map(detail => detail.repeat(6)) }));`;
       await route.fulfill({ response, body: body + '\nexport function getBackgroundTimelineItems(locale) { ' + replacement + ' }' });
     });
     await page.reload();

@@ -1,163 +1,97 @@
 ---
 name: "Oleksandr Vinichenko portfolio"
-description: "A multilingual software portfolio with structured career history"
+description: "Supplied ice-accent timeline adapted to the multilingual portfolio"
 colors:
-  dark-background: "#0a0a0f"
-  light-background: "#f7fafc"
-  dark-surface: "#101017"
-  light-surface: "#ffffff"
-  dark-ink: "#f4f4f5"
+  trajectory-ground: "oklch(0.145 0.008 255)"
+  trajectory-ink: "oklch(0.965 0.004 240)"
+  trajectory-card: "oklch(0.172 0.01 255)"
+  trajectory-muted: "oklch(0.66 0.016 248)"
+  trajectory-border: "oklch(0.9 0.02 240 / 9%)"
+  trajectory-ice: "oklch(0.84 0.075 222)"
+  light-ground: "#f7fafc"
   light-ink: "#0f172a"
-  dark-muted: "#a1a1aa"
+  light-card: "#ffffff"
   light-muted: "#596577"
-  dark-rule: "rgba(255, 255, 255, 0.12)"
-  light-rule: "#dce2e8"
-  work: "#38bdf8"
-  work-light: "#0369a1"
-  education: "#a78bfa"
-  education-light: "#6d28d9"
+  light-border: "rgba(15, 23, 42, 0.12)"
+  light-ice: "#006b85"
 typography:
   headline:
-    fontFamily: "Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif"
-    fontSize: "clamp(26px, 3vw, 36px)"
-    fontWeight: 600
+    fontFamily: "Geist, Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "clamp(30px, 3vw, 36px)"
+    fontWeight: 500
     lineHeight: 1.2
-    letterSpacing: "-0.03em"
   title:
-    fontFamily: "Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif"
-    fontSize: "clamp(18px, 1.4vw, 20px)"
+    fontFamily: "Geist, Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "18px"
     fontWeight: 500
     lineHeight: 1.4
-    letterSpacing: "-0.02em"
   body:
-    fontFamily: "Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif"
-    fontSize: "15px"
-    lineHeight: 1.7
-  label:
-    fontFamily: "Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif"
-    fontSize: "13px"
-    fontWeight: 500
+    fontSize: "14px"
+    lineHeight: 1.65
+  utility:
+    fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontSize: "11px"
 rounded:
-  panel: "28px"
-  pill: "999px"
+  entry: "8px"
+  filter: "6px"
+  tag: "2px"
 spacing:
-  panel-desktop: "32px"
-  panel-mobile: "20px"
-  row: "24px"
-  header: "24px"
-components:
-  background-panel:
-    backgroundColor: "{colors.dark-surface}"
-    textColor: "{colors.dark-ink}"
-    rounded: "{rounded.panel}"
-    padding: "{spacing.panel-desktop}"
-  background-panel-light:
-    backgroundColor: "{colors.light-surface}"
-    textColor: "{colors.light-ink}"
-    rounded: "{rounded.panel}"
-    padding: "{spacing.panel-desktop}"
-  background-filter:
-    backgroundColor: "transparent"
-    textColor: "{colors.dark-muted}"
-    rounded: "{rounded.pill}"
-    padding: "8px 14px"
-    typography: "{typography.label}"
-  background-filter-selected:
-    backgroundColor: "{colors.dark-rule}"
-    textColor: "{colors.dark-ink}"
-    rounded: "{rounded.pill}"
-    padding: "8px 14px"
-    typography: "{typography.label}"
-  background-disclosure:
-    backgroundColor: "transparent"
-    textColor: "{colors.dark-ink}"
-    padding: "24px 12px 24px 0"
-    typography: "{typography.title}"
+  page-max: "1024px"
+  vertical-mobile: "80px"
+  vertical-desktop: "112px"
+  header-gap-mobile: "48px"
+  header-gap-desktop: "64px"
+omitted:
+  - section: components
+    reason: "Runtime component CSS is canonical; sidecar previews mirror it."
 ---
 
 # Design System: Oleksandr Vinichenko portfolio
 
 ## Overview
 
-**Creative North Star: "Incumbent portfolio identity"**
+The latest user-supplied ExperienceSection, TimelineFilter, stylesheet, and attached TimelineEntry are the authority for Background. This replaces the earlier editorial timeline composition within this section. The rest of the portfolio keeps its existing identity and tokens.
 
-The existing portfolio identity uses Inter/Geist, cool neutral surfaces, rounded panels, Lucide icons, and light/dark themes. This record merges the approved Background extension into that identity; it does not establish a new global visual world.
-
-The local signature is a continuous career spine: right-aligned desktop dates, short lateral offsets, and aligned content. The supplied editorial résumé reference informs lighter entry typography, dotted dividers, and a desktop column of concise skill badges; the existing cool themes remain in place. Work and education receive equal weight. These rules describe the implemented Background surface; existing shared components remain authoritative elsewhere. No raster assets are required.
-
-**Key Characteristics:**
-
-- Cool light/dark surfaces with restrained borders.
-- Equal work and education prominence in open timeline rows.
-- Aligned text, reserved connectors, and independent disclosures.
-- Localized controls, semantic markup, and reduced motion.
+Preserve the supplied Trajectory heading with ordinal 02, work/education counters, animated segmented filter, ice accent, compact entry typography, ringed nodes, subtle entry cards, plus controls, numbered details, and visible tags. The user explicitly supplied Geist and these visual details; generic skill warnings about familiar fonts, section labels, or glow effects do not override the request.
 
 ## Colors
 
-### Primary
+Background's scoped stylesheet owns the frontmatter palette through --background-ground, --background-ink, --background-surface, --background-muted, --background-rule, and --background-ice. data-theme='light' supplies the light adaptation. These are local variables, not replacements for the global theme.css palette.
 
-Sky accents identify work through its circular marker; the darker light-theme variant preserves legibility.
-
-### Secondary
-
-Violet accents identify education through its diamond marker, with a darker light-theme variant. The primary/secondary palette roles communicate category rather than seniority or importance; both categories receive equal visual weight.
-
-### Neutral
-
-Page backgrounds come from the public wrapper in `LogicCommandCenter.Client/src/App.tsx`. Background surfaces, ink, muted copy, and separators come from `--background-*` properties in `LogicCommandCenter.Client/src/components/features/background/background.css`. Frontmatter suffix `-light` selects the light accent; neutral prefixes select the theme. `data-theme='light'` switches the component properties. These scoped values take precedence over the generic UI-library theme tokens.
-
-**The Equal Weight Rule.** Use visible category text and circle/diamond geometry alongside color; neither category receives a larger title, row, or control.
+The header uses the supplied subtle radial ice wash. Active cards blend the card surface at 70%, with a thin ice highlight. Selected filters use an ice tint and border. Small text retains readable contrast in both themes.
 
 ## Typography
 
-Use the inherited Inter/Geist sans stack. The frontmatter headline, title, body, and label roles map respectively to the Background section heading, entry heading, expanded description, and filter controls. Supporting organization/subtitle copy uses a quieter size (14px, line-height 1.6). Category labels use muted inline text (11px, weight 400); skill badges use the same modest weight and size. Dates use tabular numerals (13px desktop, 12px mobile); descriptions stop at a comfortable measure (70ch). Long localized text wraps rather than truncates.
+Use Geist with existing Inter/system fallbacks. Utility dates, counts, categories, detail numbering, and tags use the supplied mono role with installed fallbacks; no new font dependency is required. Entry titles are 16px mobile and 18px from 640px, weight 500. Body/summary copy uses 14px. Categories are compact uppercase labels; Edu is localized independently from the full Education filter label.
 
 ## Layout
 
-The existing section container stays centered (maximum 1240px) with responsive page padding. Background uses one surrounding panel and grows through the existing section scroller without creating a nested vertical scroller. Header controls wrap naturally.
+Use the supplied standalone section: maximum 1024px, 20px mobile/32px larger horizontal padding, and 80px mobile/112px desktop vertical padding. The App wrapper contributes no duplicate padding. The header stacks below 768px and becomes a row above it; the filter fills the available mobile width.
 
-Desktop row buttons reserve dates, rail, and content in three columns (170px / 48px / remaining width). Dates align right toward the continuous spine. Between 640px and 900px the date column narrows to 135px. Below 640px the grid becomes rail/content (36px / remaining width): dates align left above titles. Desktop skills sit beside the summary; below 1000px they move underneath it. Panel padding uses the frontmatter desktop/mobile tokens; row buttons use the row token for vertical padding and dotted separators.
-
-**The Reserved Rail Rule.** Keep connectors in their own column, preserve title alignment, and do not imply proportional calendar spacing.
+Entries use rail/content columns on mobile and 160px date / 24px rail / remaining content from 768px, with 24px gaps. Desktop dates align right and split known start/end months into two lines. Mobile shows the original localized date label above the title. Rail segments join through row heights and the last ends at its node. The existing section scroller owns the growing history.
 
 ## Elevation & Depth
 
-The Background panel uses a solid tonal surface and a subtle border, without a panel shadow. Open rows share that surface. This is local guidance: existing site cards retain their translucent dark gradients and diffuse light-theme shadows. Do not export Background's flat treatment as a site-wide replacement.
+There is no outer panel border or nested surrounding card. Each entry has the supplied subtle active/hover card treatment, ringed node, thin highlight, and tag outlines. Keep the rest of the site's depth treatments unchanged.
 
 ## Shapes
 
-Keep the surrounding panel's established radius and pill-shaped filters. Work markers are outlined circles; education markers are softly cornered squares rotated into diamonds. Short horizontal offsets connect the markers to one faint line spanning the complete list, including expanded descriptions.
+Work is a filled diamond and education an outlined circle, matching the supplied code. Active nodes and plus controls use the ice accent. The filter has an inset sliding rectangle; active plus controls rotate 45 degrees into a close glyph.
 
 ## Components
 
-### Background filters
+The first chronologically sorted entry starts open. A single open ID implements one-open-at-a-time accordion behavior; it can be collapsed to leave none open. Filters and locale/theme changes preserve that ID. Reloading resets it to the first entry. This expressly replaces the prior independent-disclosure behavior.
 
-All / Work / Education form a semantic button group. Each button exposes `aria-pressed` and controls the ordered timeline. Default controls use muted ink on a transparent surface; selected and hovered controls use the separator tone with primary ink. Buttons have minimum touch height (44px), and visible keyboard focus (2px sky outline, 3px offset). Filtering does not reset expansion state.
+The title, organization, and always-visible summary form one semantic button. Dates and tags sit outside that button as supplied. Details are a labelled region with aria-expanded/controls, aria-hidden, and inert collapsed content. Native Enter/Space activation and visible keyboard focus remain. Filter counts reflect the complete dataset; the list announces filter changes politely.
 
-### Entry disclosures
+Entries stagger 60ms over a 500ms entrance; filter movement and disclosure transitions take 300ms. Reduced motion disables the section's animations and transitions. Focus and selected state retain forced-colors equivalents.
 
-Each collapsed row is one full-width semantic button containing its date, title, organization, optional focus, skill badges, and chevron. The entire summary toggles the disclosure; expanded descriptive text remains separate and selectable. Descriptions begin collapsed and expand independently, keyed by stable entry IDs. State persists across filters, locales, themes, and section navigation while the app remains mounted. It is not persisted across reloads. Buttons expose localized `aria-label`, `aria-expanded`, and `aria-controls`; hidden details use `aria-hidden` and `inert`. `aria-describedby` exposes dates, metadata, and skills alongside the disclosure name. Expanded rows have a subtle theme-specific background tint. An inline Lucide chevron rotates for the expanded state. Hover uses the category accent; focus uses that accent (2px outline, 5px offset).
-
-### Timeline and panel
-
-Entries form an ordered list sorted newest first by the localized-data layer. The rail is decorative and hidden from assistive technology. Organization names appear once per row. Empty filtered content uses a localized status message. Selected filters, rail geometry, and focus remain distinguishable in forced-colors mode.
-
-All visible skill and focus labels derive from existing factual descriptions. New skills or departments require supplied evidence. Ordering consistently uses stated end/completion dates, with expected dates explicitly labelled.
-
-Panel entry movement takes 250ms; filter feedback takes 160ms; disclosure height/opacity and chevrons take 180ms. Reduced-motion mode disables component CSS transitions and animations and skips initial panel movement. These interactions belong to Background and do not redefine motion elsewhere.
+Actual data supplies all copy, counts, and tags across five languages. Existing descriptions are retained as numbered details. Known work start/end months produce a calendar-month interval; no education start date, duration, work location, or current-employment claim is invented. Expected/graduated date labels remain explicit. Sorting still uses locale-independent end/completion keys, newest first.
 
 ## Do's and Don'ts
 
-### Do:
-
-- Do preserve the incumbent font stack, cool themes, rounded surfaces, and existing section navigation.
-- Do give work and education equal prominence through category text, shape, and color.
-- Do reserve the rail column and keep dates above aligned titles on mobile.
-- Do keep independent disclosures and localized controls usable with keyboard, touch, and reduced motion.
-
-### Don't:
-
-- Don't nest entry cards or glow decorations inside the Background panel.
-- Don't repeat organization names or invent career claims, dates, or credentials.
-- Don't make connector spacing proportional to elapsed calendar time.
-- Don't turn these local timeline patterns into a global site rebrand.
+- Do reproduce the supplied section and accordion behavior rather than restoring the old layout.
+- Do keep the palette scoped, labels localized, and facts grounded in the existing dataset.
+- Do keep long entries reachable through the existing scroller.
+- Don't import Next.js infrastructure, global shadcn resets, or new dependencies for this Vite adaptation.
+- Don't fabricate dates, duration, location, technologies, or achievements to fill sample fields.
