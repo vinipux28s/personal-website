@@ -6,7 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
 import type { AssistantMessage, AssistantPhase, AssistantUiAction } from '../../../types/assistant';
-import { parseAssistantContent } from './assistant-actions';
+import { assistantBlogHref, parseAssistantContent } from './assistant-actions';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import type { ResolvedThemeMode } from '../../../lib/theme-preference';
 
@@ -42,6 +42,9 @@ const getActionIcon = (action: AssistantUiAction) => {
       return Download;
     case 'open_scheduler':
       return Calendar;
+    case 'open_blog':
+    case 'open_blog_post':
+      return MessageSquare;
     case 'scroll_to_feedback':
       return MessageSquare;
     case 'open_metric_drawer':
@@ -402,8 +405,19 @@ export function ViniJrWidget({
                         <div className="mt-3 flex flex-col gap-2">
                           {visibleActions.map((action) => {
                             const Icon = getActionIcon(action);
-                            const displayLabel = formatActionLabel(action.label);
+                            const displayLabel = action.type === 'open_blog' ? copy.assistant.browseBlog
+                              : action.type === 'open_blog_post' ? copy.assistant.readArticle.replace('{title}', action.label)
+                              : formatActionLabel(action.label);
                             const baseClass = `inline-flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 text-left text-xs font-semibold transition ${actionButtonClass}`;
+
+                            const blogHref = assistantBlogHref(action);
+                            if (blogHref) return (
+                              <a key={`${message.id}-${action.type}-${action.target ?? ''}`} href={blogHref}
+                                className={`${baseClass} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0070f3]`}>
+                                <Icon className="h-3.5 w-3.5 shrink-0" />
+                                <span className="min-w-0 break-words">{displayLabel}</span>
+                              </a>
+                            );
 
                             if (action.type === 'download_cv') {
                               return (

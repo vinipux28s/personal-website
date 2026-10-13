@@ -45,6 +45,8 @@ const VALID_ACTION_TYPES = new Set<AssistantUiActionType>([
   'open_contact_modal',
   'download_cv',
   'open_scheduler',
+  'open_blog',
+  'open_blog_post',
   'scroll_to_feedback',
   'open_metric_drawer',
   'switch_language',
@@ -58,6 +60,7 @@ export interface ParsedAssistantContent {
 
 export function parseAssistantContent(rawContent: string): ParsedAssistantContent {
   const actions: AssistantUiAction[] = [];
+  const seen = new Set<string>();
   const content = rawContent
     .replace(UI_ACTION_PATTERN, (_match, type: string, fields: string, label: string) => {
       if (!isAssistantUiActionType(type)) {
@@ -72,6 +75,10 @@ export function parseAssistantContent(rawContent: string): ParsedAssistantConten
       if (type === 'scroll_to_project' && !isKnownProjectTarget(parsedFields.target)) {
         return '';
       }
+      if (type === 'open_blog_post' && (!parsedFields.target || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(parsedFields.target))) return '';
+      const identity = JSON.stringify([type, parsedFields]);
+      if (seen.has(identity)) return '';
+      seen.add(identity);
 
       actions.push({
         type,
@@ -81,9 +88,17 @@ export function parseAssistantContent(rawContent: string): ParsedAssistantConten
 
       return '';
     })
+    .replace(/\[UI_ACTION:[\s\S]*$/, '')
     .trim();
 
   return { content, actions };
+}
+
+export function assistantBlogHref(action: AssistantUiAction): string | undefined {
+  if (action.type === 'open_blog') return '/blog';
+  if (action.type === 'open_blog_post' && action.target && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(action.target))
+    return '/blog/' + encodeURIComponent(action.target);
+  return undefined;
 }
 
 function isAssistantUiActionType(type: string): type is AssistantUiActionType {
@@ -91,7 +106,7 @@ function isAssistantUiActionType(type: string): type is AssistantUiActionType {
 }
 
 function unescapeTokenValue(value: string): string {
-  return value.replace(/\\"/g, '"');
+  return value.replace(/\\(["\\])/g, '$1');
 }
 
 function parseActionFields(fields: string): Partial<AssistantUiAction> {
