@@ -98,3 +98,11 @@ Actual data supplies all copy, counts, and tags across five languages. Existing 
 - Do keep long entries reachable through the existing scroller.
 - Don't import Next.js infrastructure, global shadcn resets, or new dependencies for this Vite adaptation.
 - Don't fabricate dates, duration, location, technologies, or achievements to fill sample fields.
+
+## Assistant knowledge and toolbar state
+
+Maintain the shared ViniJrWidget across the static portfolio and React routes. Blog actions use canonical same-tab links, localized reading labels, wrapped titles, and visible keyboard focus. Source article titles retain their published language. Preserve the existing five-language copy and light/dark controls.
+
+Toolbar expansion, chat visibility, messages, the unsent draft, and conversation ID persist for the current browser tab across portfolio, blog, and article navigation, reloads, and browser history. Closing the assistant preserves its closed state while retaining the conversation for reopening. Both shells use the shared tab-state owner; theme and language keep their existing preference storage.
+
+Manually maintained assistant knowledge lives in versioned Markdown files. Published blog content is synchronized from the running API's database, with separate managed namespaces for each environment. Drafts and stale or deleted revisions cannot enter a managed-index answer. Sync status uses the existing authenticated admin policy and adds no separate editing screen.
