@@ -32,17 +32,20 @@
 .background-empty { margin: 28px 0; color: var(--background-muted); font-size: 15px; }
 .background-header h2 { margin: 0; font-size: clamp(26px, 3vw, 36px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; }
 .background-timeline { list-style: none; margin: 0; padding: 0; }
-.background-entry { --entry-accent: var(--background-work); display: grid; grid-template-columns: 170px 64px minmax(0, 1fr); }
+.background-entry { --entry-accent: var(--background-work); display: grid; grid-template-columns: 170px 88px minmax(0, 1fr); }
 .background-entry[data-category='education'] { --entry-accent: var(--background-education); }
 .background-date { color: var(--background-muted); padding-top: 31px; margin: 0; font-size: 13px; line-height: 1.6; font-variant-numeric: tabular-nums; }
 .background-rail { position: relative; }
-.background-rail::before { content: ''; position: absolute; left: 15px; top: 0; bottom: 0; width: 1px; background: var(--background-rule); }
-.background-marker { position: absolute; left: 10px; top: 36px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--entry-accent); background: var(--background-surface); }
-.background-entry[data-category='education'] .background-marker { border-radius: 2px; transform: rotate(45deg); }
+.background-rail::before { content: ''; position: absolute; left: 12px; top: 0; bottom: 0; width: 1px; background: var(--background-rule); }
+.background-entry:last-child .background-rail::before { bottom: auto; height: 40px; }
+.background-branch { position: absolute; left: 12px; top: 0; width: 64px; height: 64px; overflow: visible; pointer-events: none; }
+.background-branch path { stroke: var(--entry-accent); stroke-width: 1; opacity: 0.55; }
+.background-marker { position: absolute; left: 55px; top: 35px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--entry-accent); background: var(--background-surface); }
+.background-entry[data-category='education'] .background-marker { left: 35px; border-radius: 2px; transform: rotate(45deg); }
 .background-content { padding: 28px 0; border-bottom: 1px solid var(--background-rule); min-width: 0; }
 .background-entry:last-child .background-content { border-bottom: 0; padding-bottom: 0; }
 .background-category { color: var(--entry-accent); font-size: 12px; font-weight: 600; }
-.background-entry-title { margin: 7px 0; font-size: 19px; line-height: 1.4; font-weight: 550; letter-spacing: -0.02em; }
+.background-entry-title { margin: 7px 0; font-size: clamp(18px, 1.5vw, 21px); line-height: 1.4; font-weight: 600; letter-spacing: -0.02em; }
 .background-organization { margin: 0; color: var(--background-muted); font-size: 14px; line-height: 1.6; }
 .background-description { margin: 16px 0 0; max-width: 70ch; color: var(--background-muted); font-size: 15px; line-height: 1.7; }
 .background-disclosure { display: flex; align-items: start; justify-content: space-between; gap: 20px; width: 100%; min-height: 44px; text-align: left; color: inherit; background: transparent; border: 0; padding: 4px 0; cursor: pointer; font: inherit; }
@@ -54,6 +57,16 @@
 .background-details { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows 180ms ease-out, opacity 180ms, visibility 180ms; }
 .background-details[data-open='true'] { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
 .background-details > div { min-height: 0; overflow: hidden; }
+.background-panel ::selection { color: var(--background-ink); background: var(--background-rule); }
+
+@media (forced-colors: active) {
+  .background-panel { border-color: CanvasText; }
+  .background-rail::before { background: CanvasText; }
+  .background-branch path { stroke: CanvasText; opacity: 1; }
+  .background-marker { border-color: CanvasText; background: Canvas; }
+  .background-filters button[aria-pressed='true'] { outline: 1px solid Highlight; }
+  .background-disclosure:focus-visible, .background-filters button:focus-visible { outline-color: Highlight; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .background-panel *, .background-panel { transition: none !important; animation: none !important; }
