@@ -15,6 +15,8 @@ for (const locale of ['en', 'bg', 'de', 'uk', 'ru']) {
       assert(entry[key].trim().length > 0, `${locale}/${entry.id}: ${key}`);
     }
     assert.match(entry.sortDate, /^\d{4}(?:-\d{2})?$/);
+    assert(entry.skills.length >= 2 && entry.skills.length <= 3, `${locale}/${entry.id}: concise skills`);
+    assert(entry.skills.every((skill) => typeof skill === 'string' && skill.trim()), `${locale}/${entry.id}: skill labels`);
   }
   assert.equal(entries[0].sortDate, '2027', 'Year-only completion retains its precision');
   assert.equal(entries[0].date, expectedLabels[locale], 'Expected completion label retained');
@@ -26,5 +28,10 @@ for (const locale of ['en', 'bg', 'de', 'uk', 'ru']) {
   }
   entries[0].description = 'A caller changed its copy';
   assert.notEqual(getBackgroundTimelineItems(locale)[0].description, entries[0].description);
+  entries[0].skills.push('A caller changed its skills');
+  assert(!getBackgroundTimelineItems(locale)[0].skills.includes('A caller changed its skills'));
+  const internships = entries.filter((entry) => entry.id.startsWith('technologica'));
+  assert(internships.every((entry) => entry.focus), `${locale}: internship focus`);
+  assert.notEqual(internships[0].focus, internships[1].focus);
 }
 console.log('Background data checks passed in all five locales.');

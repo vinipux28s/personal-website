@@ -7,6 +7,11 @@ export type BackgroundItem = {
   description: string;
 };
 
+type LocalizedBackgroundItem = BackgroundItem & {
+  focus?: string;
+  skills: string[];
+};
+
 export type BackgroundCategory = 'work' | 'education';
 
 const backgroundEntries = [
@@ -19,7 +24,7 @@ const backgroundEntries = [
 
 type BackgroundEntryId = (typeof backgroundEntries)[number]['id'];
 
-export type BackgroundTimelineItem = BackgroundItem & {
+export type BackgroundTimelineItem = LocalizedBackgroundItem & {
   id: BackgroundEntryId;
   category: BackgroundCategory;
   sortDate: string;
@@ -28,7 +33,7 @@ export type BackgroundTimelineItem = BackgroundItem & {
 // YYYY or YYYY-MM keys use the stated end/completion date, not translated labels.
 export function getBackgroundTimelineItems(locale: SiteLocale): BackgroundTimelineItem[] {
   return backgroundEntries
-    .map((entry) => ({ ...entry, ...backgroundData[locale][entry.id] }))
+    .map((entry) => ({ ...entry, ...backgroundData[locale][entry.id], skills: [...backgroundData[locale][entry.id].skills] }))
     .sort((a, b) => b.sortDate.localeCompare(a.sortDate) || a.id.localeCompare(b.id));
 }
 
@@ -39,16 +44,21 @@ export function getBackgroundItems(locale: SiteLocale): {
 } {
   const items = (category: BackgroundCategory) => backgroundEntries
     .filter((entry) => entry.category === category)
-    .map((entry) => backgroundData[locale][entry.id]);
+    .map((entry) => {
+      const { date, title, organization, description } = backgroundData[locale][entry.id];
+      return { date, title, organization, description };
+    });
   return { experience: items('work'), education: items('education') };
 }
 
-const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundItem>> = {
+const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, LocalizedBackgroundItem>> = {
   en: {
     'technologica-2026': {
       date: 'Dec 2025 - June 2026',
       title: 'Software Engineering Intern',
       organization: 'Technologica',
+      focus: 'Backend development',
+      skills: ['ASP.NET', 'Spring Boot'],
       description:
         'Built backend services with ASP.NET and Java Spring Boot through the VSCPI training course.',
     },
@@ -56,6 +66,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Oct 2025 - Apr 2026',
       title: 'Co-founder',
       organization: 'Vectant (formerly Synthi)',
+      skills: ['AI infrastructure', 'Collaborative tooling'],
       description:
         'Led development of scalable AI infrastructure and collaborative IDE environments.',
     },
@@ -63,6 +74,8 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Dec 2024 - July 2025',
       title: 'Software Engineering Intern',
       organization: 'Technologica',
+      focus: 'C++ foundations',
+      skills: ['C++', 'Low-level programming'],
       description:
         'Learned low-level programming with C++ through the VSCPI training course.',
     },
@@ -70,6 +83,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Expected 2027',
       title: 'Vocational School of Computer Programming and Innovation (VSCPI)',
       organization: 'Burgas',
+      skills: ['Software development', 'Architecture', 'Full-stack'],
       description:
         'Studying advanced software development, modern architectures, and full-stack engineering.',
     },
@@ -77,6 +91,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Graduated May 2026',
       title: 'Kharkiv Physics and Mathematics Lyceum No. 27',
       organization: 'Kharkiv',
+      skills: ['Mathematics', 'Physics', 'Problem solving'],
       description:
         'Studied advanced mathematics and physics, developing analytical and complex problem-solving skills.',
     },
@@ -86,6 +101,8 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Дек 2025 - Юни 2026',
       title: 'Стажант софтуерен инженер',
       organization: 'Technologica',
+      focus: 'Backend разработка',
+      skills: ['ASP.NET', 'Spring Boot'],
       description:
         'Разработвах backend услуги с ASP.NET и Java Spring Boot в рамките на обучението във VSCPI.',
     },
@@ -93,6 +110,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Окт 2025 - Апр 2026',
       title: 'Съосновател',
       organization: 'Vectant (преди Synthi)',
+      skills: ['AI инфраструктура', 'Съвместна разработка'],
       description:
         'Ръководих разработката на мащабируема AI инфраструктура и IDE среди за съвместна работа.',
     },
@@ -100,6 +118,8 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Дек 2024 - Юли 2025',
       title: 'Стажант софтуерен инженер',
       organization: 'Technologica',
+      focus: 'Основи на C++',
+      skills: ['C++', 'Ниско ниво'],
       description:
         'Изучавах програмиране на ниско ниво с C++ в рамките на обучението във VSCPI.',
     },
@@ -107,6 +127,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Очаквано 2027',
       title: 'Професионална гимназия по компютърно програмиране и иновации (VSCPI)',
       organization: 'Бургас',
+      skills: ['Разработка на софтуер', 'Архитектура', 'Full-stack'],
       description:
         'Изучавам напреднала софтуерна разработка, съвременни архитектури и full-stack инженерство.',
     },
@@ -114,6 +135,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Завършил май 2026',
       title: 'ХФМНЛ №27 (Харковска физико-математическа научна гимназия №27)',
       organization: 'Харков',
+      skills: ['Математика', 'Физика', 'Решаване на задачи'],
       description:
         'Изучавах напреднала математика и физика, развивайки аналитични умения и умения за решаване на сложни задачи.',
     },
@@ -123,6 +145,8 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Dez 2025 - Juni 2026',
       title: 'Praktikant Softwareentwicklung',
       organization: 'Technologica',
+      focus: 'Backend-Entwicklung',
+      skills: ['ASP.NET', 'Spring Boot'],
       description:
         'Backend-Dienste mit ASP.NET und Java Spring Boot im Rahmen der VSCPI-Ausbildung entwickelt.',
     },
@@ -130,6 +154,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Okt 2025 - Apr 2026',
       title: 'Mitgründer',
       organization: 'Vectant (ehemals Synthi)',
+      skills: ['KI-Infrastruktur', 'Kollaborative Werkzeuge'],
       description:
         'Entwicklung skalierbarer KI-Infrastruktur und kollaborativer IDE-Umgebungen geleitet.',
     },
@@ -137,6 +162,8 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Dez 2024 - Juli 2025',
       title: 'Praktikant Softwareentwicklung',
       organization: 'Technologica',
+      focus: 'C++-Grundlagen',
+      skills: ['C++', 'Low-Level-Programmierung'],
       description:
         'Low-Level-Programmierung mit C++ im Rahmen der VSCPI-Ausbildung erlernt.',
     },
@@ -144,6 +171,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Voraussichtlich 2027',
       title: 'Berufsschule für Computerprogrammierung und Innovation (VSCPI)',
       organization: 'Burgas',
+      skills: ['Softwareentwicklung', 'Architektur', 'Full-Stack'],
       description:
         'Vertiefe Softwareentwicklung, moderne Architekturen und Full-Stack-Engineering.',
     },
@@ -151,6 +179,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Abschluss Mai 2026',
       title: 'Physik-Mathematik-Lyzeum Nr. 27 Charkiw',
       organization: 'Charkiw',
+      skills: ['Mathematik', 'Physik', 'Problemlösung'],
       description:
         'Vertiefte Mathematik und Physik studiert und analytische Fähigkeiten zur Lösung komplexer Probleme entwickelt.',
     },
@@ -160,6 +189,8 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Гру 2025 - Черв 2026',
       title: 'Стажер з розробки програмного забезпечення',
       organization: 'Technologica',
+      focus: 'Backend-розробка',
+      skills: ['ASP.NET', 'Spring Boot'],
       description:
         'Розробляв backend-сервіси з ASP.NET і Java Spring Boot у межах навчання у VSCPI.',
     },
@@ -167,6 +198,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Жов 2025 - Кві 2026',
       title: 'Співзасновник',
       organization: 'Vectant (раніше Synthi)',
+      skills: ['AI-інфраструктура', 'Спільна розробка'],
       description:
         'Керував розробкою масштабованої AI-інфраструктури та IDE-середовищ для спільної роботи.',
     },
@@ -174,6 +206,8 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Гру 2024 - Лип 2025',
       title: 'Стажер з розробки програмного забезпечення',
       organization: 'Technologica',
+      focus: 'Основи C++',
+      skills: ['C++', 'Низькорівневе програмування'],
       description:
         'Вивчав низькорівневе програмування з C++ у межах навчання у VSCPI.',
     },
@@ -181,6 +215,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Очікується 2027',
       title: 'Професійна гімназія з комп\'ютерного програмування та інновацій (VSCPI)',
       organization: 'Бургас',
+      skills: ['Розробка ПЗ', 'Архітектура', 'Full-stack'],
       description:
         'Вивчаю поглиблену розробку ПЗ, сучасні архітектури та full-stack інженерію.',
     },
@@ -188,6 +223,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Випуск травень 2026',
       title: 'ХФМНЛ №27 (Харківський фізико-математичний науковий ліцей №27)',
       organization: 'Харків',
+      skills: ['Математика', 'Фізика', 'Розв’язування задач'],
       description:
         'Вивчав поглиблену математику та фізику, розвиваючи аналітичні навички й уміння розв’язувати складні задачі.',
     },
@@ -197,6 +233,8 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Дек 2025 - Июн 2026',
       title: 'Стажёр по разработке ПО',
       organization: 'Technologica',
+      focus: 'Backend-разработка',
+      skills: ['ASP.NET', 'Spring Boot'],
       description:
         'Разрабатывал backend-сервисы с ASP.NET и Java Spring Boot в рамках обучения в VSCPI.',
     },
@@ -204,6 +242,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Окт 2025 - Апр 2026',
       title: 'Сооснователь',
       organization: 'Vectant (ранее Synthi)',
+      skills: ['AI-инфраструктура', 'Совместная разработка'],
       description:
         'Руководил разработкой масштабируемой AI-инфраструктуры и IDE-сред для совместной работы.',
     },
@@ -211,6 +250,8 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Дек 2024 - Июл 2025',
       title: 'Стажёр по разработке ПО',
       organization: 'Technologica',
+      focus: 'Основы C++',
+      skills: ['C++', 'Низкоуровневое программирование'],
       description:
         'Изучал низкоуровневое программирование с C++ в рамках обучения в VSCPI.',
     },
@@ -218,6 +259,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Ожидается 2027',
       title: 'Профессиональная гимназия компьютерного программирования и инноваций (VSCPI)',
       organization: 'Бургас',
+      skills: ['Разработка ПО', 'Архитектура', 'Full-stack'],
       description:
         'Изучаю углублённую разработку ПО, современные архитектуры и full-stack инженерию.',
     },
@@ -225,6 +267,7 @@ const backgroundData: Record<SiteLocale, Record<BackgroundEntryId, BackgroundIte
       date: 'Выпуск май 2026',
       title: 'ХФМНЛ №27 (Харьковский физико-математический научный лицей №27)',
       organization: 'Харьков',
+      skills: ['Математика', 'Физика', 'Решение задач'],
       description:
         'Изучал углублённую математику и физику, развивая аналитические навыки и умение решать сложные задачи.',
     },
