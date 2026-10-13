@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Globe, MessageCircle, Monitor, Moon, SlidersHorizontal, Sun, X } from 'lucide-react';
 import { getNextLocale, type SiteLocale } from '../../../i18n/site-copy';
 import type { ResolvedThemeMode, ThemePreference } from '../../../lib/theme-preference';
+import { readSiteControlState, writeSiteControlState } from '../../../lib/site-control-state';
 
 interface SiteControlDockProps {
   locale: SiteLocale;
@@ -33,32 +34,24 @@ const spinTransition = { duration: 0.24, ease: 'linear' as const };
 export function SiteControlDock({
   locale,
   themePreference,
-  resolvedTheme,
   isAssistantOpen,
   onLocaleChange,
   onThemeCycle,
   onAssistantToggle,
   labels,
 }: SiteControlDockProps) {
-  const [isExpanded, setIsExpanded] = React.useState(false);
+  const [isExpanded, setIsExpanded] = React.useState(() => readSiteControlState().expanded);
   const [triggerSpin, setTriggerSpin] = React.useState(0);
   const [panelWidth, setPanelWidth] = React.useState(0);
   const panelContentRef = React.useRef<HTMLDivElement>(null);
-  const isLightTheme = resolvedTheme === 'light';
 
-  const idleButtonClass = isLightTheme
-    ? 'border-slate-200/80 bg-white text-slate-700 hover:border-slate-300 hover:bg-white'
-    : 'border-white/10 bg-[#14141c] text-white/75 hover:border-white/20 hover:bg-[#1a1a24]';
+  const idleButtonClass = "pf-theme-5-1";
 
-  const activeThemeClass = isLightTheme
-    ? 'border-[#0070f3]/40 bg-[#0070f3]/12 text-[#0070f3]'
-    : 'border-[#0070f3]/45 bg-[#0070f3]/14 text-[#66b3ff]';
+  const activeThemeClass = "pf-theme-5-2";
 
-  const dividerClass = isLightTheme ? 'bg-slate-200/80' : 'bg-white/10';
+  const dividerClass = "pf-theme-5-3";
 
-  const triggerClass = isLightTheme
-    ? 'border-slate-200/80 bg-white text-[#0070f3] hover:border-[#0070f3]/35 hover:bg-white'
-    : 'border-white/10 bg-[#14141c] text-[#66b3ff] hover:border-[#0070f3]/40';
+  const triggerClass = "pf-theme-5-4";
 
   const themeAriaLabel =
     themePreference === 'system'
@@ -67,23 +60,31 @@ export function SiteControlDock({
         ? labels.themeLight
         : labels.themeDark;
 
-  const ThemeIcon = themePreference === 'system' ? Monitor : themePreference === 'light' ? Sun : Moon;
 
-  React.useLayoutEffect(() => {
+  React.useEffect(() => {
     if (!panelContentRef.current) {
       return;
     }
 
-    setPanelWidth(panelContentRef.current.scrollWidth);
-  }, [locale, themePreference, resolvedTheme, isAssistantOpen]);
+    const observer = new ResizeObserver(([entry]) => setPanelWidth(entry.contentRect.width));
+    observer.observe(panelContentRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   const toggleExpanded = () => {
-    setIsExpanded((current) => {
-      const next = !current;
-      setTriggerSpin((spin) => spin + (next ? 360 : -360));
-      return next;
-    });
+    const next = !isExpanded;
+    writeSiteControlState({ expanded: next });
+    setIsExpanded(next);
+    setTriggerSpin(spin => spin + (next ? 360 : -360));
   };
+
+  React.useEffect(() => {
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) setIsExpanded(readSiteControlState().expanded);
+    };
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
 
   const handleLocaleToggle = () => {
     onLocaleChange(getNextLocale(locale));
@@ -93,8 +94,9 @@ export function SiteControlDock({
     <div data-site-controls role="toolbar" aria-label={labels.open} className="pointer-events-none fixed bottom-4 right-4 z-40 flex items-end justify-end sm:bottom-5 sm:right-5">
       <div className="pointer-events-auto flex h-11 items-center justify-end sm:h-12">
         <motion.div
+          data-native-controls-panel
           initial={false}
-          animate={{ width: isExpanded ? panelWidth : 0 }}
+          animate={{ width: isExpanded ? panelWidth || 'auto' : 0 }}
           transition={panelTransition}
           className={`h-11 bg-transparent sm:h-12 ${isExpanded ? 'overflow-visible pointer-events-auto' : 'overflow-hidden pointer-events-none'}`}
           aria-hidden={!isExpanded}
@@ -102,11 +104,17 @@ export function SiteControlDock({
           <div ref={panelContentRef} className="flex h-full w-max items-center bg-transparent">
             <button
               type="button"
+              data-theme-toggle
+              data-label-system={labels.themeSystem}
+              data-label-light={labels.themeLight}
+              data-label-dark={labels.themeDark}
               onClick={onThemeCycle}
               className={`${baseButtonClass} ${idleButtonClass}`}
               aria-label={themeAriaLabel}
             >
-              <ThemeIcon className="h-4 w-4" />
+              <Monitor className="theme-system-icon h-4 w-4" />
+              <Sun className="theme-light-icon h-4 w-4" />
+              <Moon className="theme-dark-icon h-4 w-4" />
             </button>
 
             <div className={`mx-1.5 h-6 w-px shrink-0 ${dividerClass}`} aria-hidden="true" />
@@ -114,6 +122,7 @@ export function SiteControlDock({
             <button
               type="button"
               onClick={handleLocaleToggle}
+              data-locale-toggle
               className={`${baseButtonClass} ${idleButtonClass}`}
               aria-label={labels.language}
             >
@@ -128,6 +137,7 @@ export function SiteControlDock({
             <button
               type="button"
               onClick={onAssistantToggle}
+              data-assistant-toggle
               className={`${baseButtonClass} ${isAssistantOpen ? activeThemeClass : idleButtonClass}`}
               aria-label={labels.assistant}
               aria-pressed={isAssistantOpen}
@@ -140,6 +150,9 @@ export function SiteControlDock({
         </motion.div>
 
         <motion.button
+          data-site-controls-trigger
+          data-open-label={labels.open}
+          data-collapse-label={labels.collapse}
           type="button"
           onClick={toggleExpanded}
           animate={{ rotate: triggerSpin }}
@@ -148,7 +161,7 @@ export function SiteControlDock({
           aria-label={isExpanded ? labels.collapse : labels.open}
           aria-expanded={isExpanded}
         >
-          {isExpanded ? <X className="h-4 w-4" /> : <SlidersHorizontal className="h-4 w-4" />}
+          <X className="control-collapse-icon h-4 w-4" /><SlidersHorizontal className="control-open-icon h-4 w-4" />
         </motion.button>
       </div>
     </div>
