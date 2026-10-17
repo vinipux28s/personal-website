@@ -12,7 +12,10 @@ const output = path.resolve('artifacts/performance');
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1,
+    httpCredentials: process.env.AUDIT_HTTP_USERNAME && process.env.AUDIT_HTTP_PASSWORD ? {
+      origin: new URL(url).origin, username: process.env.AUDIT_HTTP_USERNAME, password: process.env.AUDIT_HTTP_PASSWORD,
+    } : undefined });
   await page.addInitScript(() => {
     localStorage.setItem('lcc-locale', 'en');
     window.__performance = { lcp: [], shifts: [], longTasks: [], interactions: [] };
