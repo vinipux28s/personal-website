@@ -6,6 +6,7 @@ html[data-theme='light'] { --portfolio-page-bg: #f7fafc; --portfolio-ink: #0f172
 .portfolio-page { background: var(--portfolio-page-bg); color: var(--portfolio-ink); }
 .portfolio-page[data-active-section='about'][data-page-visible='true'] .hero-wave { animation: portfolio-wave 3.5s ease-in-out infinite; }
 .portfolio-page[data-active-section='about'][data-page-visible='true'] .hero-availability-dot { animation: portfolio-availability 2s ease-in-out infinite; }
+.portfolio-page[data-active-section='contact'][data-page-visible='true'] .portfolio-contact-dot { animation: portfolio-availability 2s ease-in-out infinite; }
 @keyframes portfolio-wave {
   0%, 71.43%, 100% { transform: rotate(0deg); }
   11.9%, 35.71% { transform: rotate(14deg); }
@@ -14,7 +15,7 @@ html[data-theme='light'] { --portfolio-page-bg: #f7fafc; --portfolio-ink: #0f172
   59.52% { transform: rotate(10deg); }
 }
 @keyframes portfolio-availability { 0%,100% { transform:scale(1);opacity:1; } 50% { transform:scale(1.3);opacity:.7; } }
-@media (prefers-reduced-motion: reduce) { .hero-wave,.hero-availability-dot { animation:none!important; } }
+@media (prefers-reduced-motion: reduce) { .hero-wave,.hero-availability-dot,.portfolio-contact-dot { animation:none!important; } }
 .portfolio-map-preview { background:#0d1117;color:white; }
 .portfolio-map-preview > img,.portfolio-map-fallback { filter:brightness(.6) contrast(1.2) saturate(.3) hue-rotate(180deg) invert(1); }
 .map-preview-overlay { background:linear-gradient(to top,#0a0a12,transparent,#0a0a124d); }
@@ -86,8 +87,19 @@ html[data-portfolio-native][data-controls-open='true'] [data-native-controls-pan
   opacity:1;visibility:visible;pointer-events:auto;transform:translate3d(0,0,0) scale(1);
 }
 html[data-portfolio-native] .portfolio-page,html[data-portfolio-native] [data-site-controls] * { transition-property:opacity,transform; }
-html[data-portfolio-native] #about .group.cursor-pointer:hover { transform:translate3d(0,-4px,0) scale(1.05); }
-html[data-portfolio-native] #about a.rounded-full:hover { transform:translate3d(0,-1px,0) scale(1.02); }
+/* These server-rendered controls intentionally have no React owner. Their
+   Motion props cannot run, so native CSS supplies the same hover/tap feedback. */
+html[data-portfolio-native] [data-portfolio-hover] { transition:transform 180ms cubic-bezier(.16,1,.3,1); }
+@media (hover:hover) and (pointer:fine) {
+  html[data-portfolio-native] [data-portfolio-hover='tech']:hover { transform:translate3d(0,-4px,0) scale(1.05); }
+  html[data-portfolio-native] [data-portfolio-hover='action']:hover { transform:scale(1.02); }
+  html[data-portfolio-native] #about [data-portfolio-hover='social']:hover { transform:translate3d(-2px,0,0) scale(1.1); }
+  html[data-portfolio-native] #contact [data-portfolio-hover='social']:hover { transform:translate3d(0,-2px,0) scale(1.1); }
+}
+html[data-portfolio-native] [data-portfolio-hover='action']:active { transform:scale(.98); }
+@media (prefers-reduced-motion:reduce) {
+  html[data-portfolio-native] [data-portfolio-hover] { transition:none; transform:none!important; }
+}
 @media (prefers-reduced-motion:reduce) { html[data-portfolio-native] .section-embla__container { transition:none; } }
 
 /* Stable Leaflet rules: a theme switch never replaces a global stylesheet. */
