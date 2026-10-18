@@ -1,5 +1,5 @@
 // Production-build checks; public API fixtures never write to the backend.
-async page => {
+async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const assert = (value, message) => { if (!value) throw new Error(message); };
   const browser = page.context().browser();
   const results = [];
@@ -23,7 +23,7 @@ async page => {
     const entry = '**/assets/index-*.js';
     await target.route(entry, route => route.abort());
     try {
-      await target.goto('http://127.0.0.1:4173/en/');
+      await target.goto(`${baseURL}/en/`);
       await target.evaluate(() => document.fonts.ready);
       assert(await target.locator('#about h1').isVisible(), 'Hero must remain visible without the app entry.');
       await target.waitForFunction(() => window.__portfolioEntrances.length === 4);
@@ -72,20 +72,17 @@ async page => {
       });
       await target.waitForTimeout(300);
       await target.locator('[data-site-controls-trigger]').click();
-      // Observe during the click, rather than after Playwright's stability wait.
+      // Observe the actual moving viewport surfaces during the click.
       await target.evaluate(() => {
-        window.__sectionTransition = Promise.race([
-          new Promise(resolve => {
-            const container = document.querySelector('.section-embla__container');
-            const onTransition = event => {
-              if (event.target !== container || event.propertyName !== 'transform') return;
-              container.removeEventListener('transitionrun', onTransition);
-              resolve(event.propertyName);
-            };
-            container.addEventListener('transitionrun', onTransition);
-          }),
-          new Promise(resolve => setTimeout(() => resolve('missing'), 4000)),
-        ]);
+        window.__sectionTransition = new Promise(resolve => {
+          const start = performance.now();
+          const sample = () => {
+            const moving = [...document.querySelectorAll('.section-embla__slide')].flatMap(slide => slide.getAnimations());
+            if (moving.length === 2 && moving.every(animation => animation.effect.getKeyframes().every(frame => frame.transform))) resolve('transform');
+            else if (performance.now() - start > 4000) resolve('missing');
+            else requestAnimationFrame(sample);
+          }; sample();
+        });
       });
       await target.locator('#section-toc-contact').click();
       assert(await target.evaluate(() => window.__sectionTransition) === 'transform', 'Section movement must remain compositor based.');
@@ -137,7 +134,7 @@ async page => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const target = await context.newPage();
   try {
-    await target.goto('http://127.0.0.1:4173/en/');
+    await target.goto(`${baseURL}/en/`);
     await target.waitForFunction(() => performance.getEntriesByType('resource').some(r => r.name.includes('/particle-mesh-engine-')));
     const position = await target.evaluate(async () => {
       const resource = performance.getEntriesByType('resource').find(r => r.name.includes('/particle-mesh-engine-'));
@@ -175,7 +172,7 @@ async page => {
   });
   try {
     for (const locale of ['en', 'bg', 'de', 'uk', 'ru']) {
-      await reducedPage.goto(`http://127.0.0.1:4173/${locale}/#achievements`);
+      await reducedPage.goto(`${baseURL}/${locale}/#achievements`);
       await reducedPage.locator('[data-portfolio-island=achievements][data-island-ready=true]').waitFor();
       assert(await reducedPage.locator('#achievements tbody tr').evaluateAll(rows => rows.length > 0 && rows.every(row => getComputedStyle(row).opacity === '1')), `${locale}: reduced-motion hydration must keep rows visible.`);
     }

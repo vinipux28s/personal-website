@@ -13,7 +13,7 @@ try {
     const run = (0, eval)(`(${await readFile(new URL(filename, import.meta.url), 'utf8')})`);
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     try {
-      console.log(JSON.stringify({ script: path.basename(filename), result: await run(await context.newPage()) }));
+      console.log(JSON.stringify({ script: path.basename(filename), result: await run(await context.newPage(), { baseURL: process.env.BROWSER_BASE_URL || 'http://127.0.0.1:4173' }) }));
     } finally { await context.close(); }
   }
 } finally { await browser.close(); }

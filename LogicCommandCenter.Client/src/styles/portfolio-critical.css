@@ -54,7 +54,6 @@ html:not([data-hydrated]) .portfolio-page [data-section-id]:has(:target) { conte
    measurement loop. Only the transform changes during a section transition. */
 html[data-portfolio-native] .section-embla__container {
   transform:translate3d(0,calc(var(--portfolio-index,0) * -100%),0);
-  transition:transform 180ms cubic-bezier(.22,1,.36,1);
   will-change:transform;
 }
 html[data-portfolio-native] .portfolio-page [data-section-id] {
@@ -74,8 +73,9 @@ html[data-portfolio-native] .portfolio-page[data-previous-section='projects'] [d
 html[data-portfolio-native] .portfolio-page[data-previous-section='achievements'] [data-section-id='achievements'],
 html[data-portfolio-native] .portfolio-page[data-previous-section='contact'] [data-section-id='contact'] { content-visibility:visible;visibility:visible; }
 html[data-portfolio-native] .portfolio-toc-item > .portfolio-toc-highlight { display:none; }
-html[data-portfolio-native] .portfolio-toc-toolbar { position:relative; }
-html[data-portfolio-native] .portfolio-native-highlight { inset:0 auto 0 0;pointer-events:none;transform-origin:left center; }
+html[data-portfolio-native] .portfolio-toc-toolbar { position:relative;isolation:isolate; }
+html[data-portfolio-native] .portfolio-toc-entry { z-index:1; }
+html[data-portfolio-native] .portfolio-native-highlight { inset:0 auto 0 0;pointer-events:none;transform-origin:left center;z-index:0; }
 html[data-portfolio-native] [data-highlight-ready='true'] .portfolio-toc-item[aria-current],
 html[data-portfolio-native] [data-highlight-ready='true'] .portfolio-toc-item[data-chosen] { background:transparent; }
 html[data-portfolio-native] .portfolio-toc-item[aria-current],
@@ -127,7 +127,6 @@ html[data-portfolio-native] [data-active-section='contact'] #contact > div { ani
   html[data-portfolio-native] :is(.portfolio-navigation-dock,[data-site-controls]) * { transition:none!important;scale:none!important; }
   html[data-portfolio-native] :is([data-portfolio-enter],#projects > div > :first-child,#achievements > div,.background-header,.background-list-item,#contact > div) { animation:none!important; }
 }
-@media (prefers-reduced-motion:reduce) { html[data-portfolio-native] .section-embla__container { transition:none; } }
 
 /* Stable Leaflet rules: a theme switch never replaces a global stylesheet. */
 .portfolio-map-interactive { background:#0d1117;color:#fff; }

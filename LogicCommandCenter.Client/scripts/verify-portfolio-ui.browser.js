@@ -1,5 +1,5 @@
 // Run through Playwright MCP. Article fixtures are read-only; no backend writes.
-async page => {
+async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const assert = (value, message) => { if (!value) throw new Error(message); };
   const results = [];
   const browser = page.context().browser();
@@ -22,7 +22,7 @@ async page => {
     });
     await target.route('**/hubs/**', route => route.fulfill({ status: 503, body: '' }));
     try {
-      await target.goto('http://127.0.0.1:4173/en/');
+      await target.goto(`${baseURL}/en/`);
       await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
       await target.evaluate(() => document.fonts.ready);
       const activity = target.locator('#about section[aria-busy]');

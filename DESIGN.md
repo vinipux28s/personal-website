@@ -112,6 +112,12 @@ These effects do not change the compact bento dimensions or reserve activity hei
 The native navigation retains its moving shared highlight, animated descriptions,
 pressed feedback and rotating controls trigger. Entrance movement uses transforms
 with fully visible text and cards. Theme colors retain their CSS transitions.
+Section navigation slides only the outgoing and incoming viewport surfaces for
+420ms, including distant destinations; it never crosses hidden template panes.
+Keep both surfaces connected until their animations finish, then activate the
+destination's widgets. Wheel packets during motion cannot skip sections; rapid
+clicks retain the latest destination. TOC labels stay above the shared highlight,
+including while pressed, and description changes animate independently.
 Widget presence boundaries suppress the first prerendered entrance, then animate
 new carousel words, filtered achievement rows and hover details after interaction.
 Inactive or reduced-motion word carousels render a static word and stop their timer.

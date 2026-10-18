@@ -25,6 +25,10 @@ let lastPointer = { x: 0, y: 0 };
 let renderer: ReturnType<typeof importRenderer> | undefined;
 const importRenderer = () => import('./portfolio-island-client');
 let styles: Promise<void> | undefined;
+let sectionSettled: Promise<unknown> = Promise.resolve();
+let sectionAnimations: Animation[] = [];
+let switching = false;
+let queuedSelection: { id: string; reset: boolean } | undefined;
 function prepareStyles() {
   return styles ??= new Promise<void>((resolve, reject) => {
     const link = document.createElement('link');
@@ -59,15 +63,19 @@ function attach(name: IslandName) {
   const work = (async () => {
     await afterPaint();
     await whenIdle();
+    await sectionSettled;
     if (name === 'activity') {
       await (await import('./lib/portfolio-activity')).activateActivity(host);
       return;
     }
     renderer ??= importRenderer();
     const [framework] = await Promise.all([renderer, prepareStyles()]);
+    await sectionSettled;
     await yieldToMain();
     const Component = await loaders[name]();
+    await sectionSettled;
     await yieldToMain();
+    if (!host.isConnected) { pending.delete(name); return; }
     const controller = await framework.attach(host, Component, state, initialProps(name), true);
     controllers.set(name, controller);
     if (['projects', 'precision', 'map'].includes(name)) controller.update(currentProps(name));
@@ -110,7 +118,7 @@ function moveHighlight(index: number, animate = true) {
       highlightAnimation = highlight.animate([
         { transform: `translate3d(${previous.left - origin.left}px,0,0) scaleX(${previous.width / target.width})` },
         { transform: `translate3d(${x}px,0,0) scaleX(1)` },
-      ], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+      ], { duration: 320, easing: 'cubic-bezier(.25,.8,.25,1)' });
     }
   });
 }
@@ -118,10 +126,13 @@ new ResizeObserver(() => moveHighlight(highlightIndex)).observe(nav);
 motionPreference.addEventListener('change', () => {
   if (!motionPreference.matches) return;
   highlightAnimation?.cancel();
+  sectionAnimations.forEach(animation => animation.finish());
+  description?.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
   document.querySelector('[data-site-controls-trigger]')?.getAnimations().forEach(animation => animation.cancel());
 });
 let description: HTMLElement | undefined;
 function describe(index: number) {
+  const changed = chosen !== index;
   chosen = Math.max(0, Math.min(links.length - 1, index));
   if (!description) {
     description = document.createElement('div');
@@ -133,6 +144,12 @@ function describe(index: number) {
   }
   description.firstElementChild!.textContent = links[chosen].getAttribute('aria-label');
   description.lastElementChild!.textContent = links[chosen].dataset.description || '';
+  if (changed && description.dataset.open === 'true' && !motionPreference.matches) {
+    for (const child of description.children) {
+      child.getAnimations().forEach(animation => animation.cancel());
+      child.animate([{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 150, easing: 'ease-out' });
+    }
+  }
   description.dataset.open = 'true';
   description.setAttribute('aria-hidden', 'false');
   moveHighlight(chosen);
@@ -143,10 +160,10 @@ function describe(index: number) {
     else link.removeAttribute('aria-describedby');
   }
 }
-function closeDescription() {
+function closeDescription(selected = active) {
   if (description) { description.dataset.open = 'false'; description.setAttribute('aria-hidden', 'true'); }
   links.forEach(link => { link.removeAttribute('data-chosen'); link.removeAttribute('aria-describedby'); });
-  moveHighlight(Math.max(0, ids.indexOf(active as typeof ids[number])));
+  moveHighlight(Math.max(0, ids.indexOf(selected as typeof ids[number])));
 }
 function storePane(id: string) {
   const pane = scrollers[ids.indexOf(id as typeof ids[number])];
@@ -157,14 +174,11 @@ function storePane(id: string) {
 function select(id: string, reset = true) {
   const index = ids.indexOf(id as typeof ids[number]);
   if (index < 0) return;
-  if (initialized && id !== active) {
-    const old = active;
-    page.dataset.previousSection = old;
-    setTimeout(() => {
-      if (active !== old) storePane(old);
-      if (page.dataset.previousSection === old) delete page.dataset.previousSection;
-    }, 200);
-  }
+  // Complete the current movement before taking the latest navigation intent.
+  // Wheel momentum must not repeatedly restart a slide between paint frames.
+  if (switching) { queuedSelection = { id, reset }; return; }
+  const old = initialized && id !== active ? active : undefined;
+  if (old) page.dataset.previousSection = old;
   const template = scrollers[index].querySelector<HTMLTemplateElement>('template[data-portfolio-pane]');
   if (template) scrollers[index].append(template.content);
   if (!initialized) {
@@ -175,6 +189,38 @@ function select(id: string, reset = true) {
   active = id;
   page.dataset.activeSection = id;
   container.style.setProperty('--portfolio-index', String(index));
+  if (old && !motionPreference.matches) {
+    const previousIndex = ids.indexOf(old as typeof ids[number]);
+    const direction = Math.sign(index - previousIndex);
+    const offset = (index - previousIndex) * 100;
+    const timing = { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)' };
+    // Move just two adjacent viewport surfaces, even on About -> Contact.
+    // Moving the entire strip crosses detached/hidden panes and paints a gap.
+    sectionAnimations = [
+      scrollers[previousIndex].parentElement!.animate([
+        { transform: `translate3d(0,${offset}%,0)` },
+        { transform: `translate3d(0,${offset - direction * 100}%,0)` },
+      ], { ...timing, fill: 'both' }),
+      scrollers[index].parentElement!.animate([
+        { transform: `translate3d(0,${direction * 100}%,0)` },
+        { transform: 'translate3d(0,0,0)' },
+      ], timing),
+    ];
+    switching = true;
+    sectionSettled = Promise.all(sectionAnimations.map(animation => animation.finished.catch(() => {}))).then(() => {
+      storePane(old);
+      delete page.dataset.previousSection;
+      sectionAnimations.forEach(animation => animation.cancel());
+      sectionAnimations = [];
+      switching = false;
+      const next = queuedSelection;
+      queuedSelection = undefined;
+      if (next) select(next.id, next.reset);
+    });
+  } else if (old) {
+    storePane(old);
+    delete page.dataset.previousSection;
+  }
   if (reset) scrollers[index].scrollTop = 0;
   for (const link of links) {
     if (link.id === `section-toc-${id}`) link.setAttribute('aria-current', 'location');
@@ -183,12 +229,13 @@ function select(id: string, reset = true) {
   syncWordmark();
   chosen = index;
   if (!pinned) closeDescription();
-  void afterPaint().then(() => {
+  void sectionSettled.then(afterPaint).then(() => {
+    if (active !== id) return;
     for (const [name, controller] of controllers) if (['projects', 'precision', 'map'].includes(name)) controller.update(currentProps(name as IslandName));
+    // Keep module evaluation and hydration out of the section's animation.
+    if (id !== 'about') void attach(id as IslandName);
+    if (id === 'contact') void attach('precision');
   });
-  // Existing markup is visible immediately. Module evaluation/effects follow paint.
-  if (id !== 'about') void attach(id as IslandName);
-  if (id === 'contact') void attach('precision');
   window.dispatchEvent(new CustomEvent('lcc:section-change', { detail: id }));
 }
 let selectionRequest = 0;
@@ -201,7 +248,7 @@ function requestSelection(id: string) {
     if (link.id === `section-toc-${id}`) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
-  if (!pinned) closeDescription();
+  if (!pinned) closeDescription(id);
   void afterPaint().then(() => { if (request === selectionRequest) select(id); });
 }
 function syncWordmark(hovered = false) {
@@ -230,12 +277,16 @@ wordmark.addEventListener('pointerenter', () => syncWordmark(true));
 wordmark.addEventListener('pointerleave', () => syncWordmark());
 wordmark.addEventListener('focus', () => syncWordmark(true));
 wordmark.addEventListener('blur', () => syncWordmark());
-links.forEach(link => { link.tabIndex = -1; });
+links.forEach(link => {
+  link.tabIndex = -1;
+  link.addEventListener('pointerenter', () => { pinned = false; describe(Number(link.dataset.tocIndex)); });
+});
 for (const scroller of scrollers) {
   let wheel = 0;
   let startY = 0;
   const neighbor = (delta: number, target: EventTarget | null) => {
     if (scroller.dataset.sectionId !== active) return false;
+    if (switching) return true;
     for (let node = target instanceof HTMLElement ? target : null; node && node !== scroller; node = node.parentElement) {
       if (node.scrollHeight > node.clientHeight && ['auto', 'scroll'].includes(getComputedStyle(node).overflowY) && (delta > 0 ? node.scrollTop + node.clientHeight < node.scrollHeight - 8 : node.scrollTop > 8)) return false;
     }
@@ -411,10 +462,8 @@ if (initialSection === 'about' && page.dataset.activeSection === 'about') {
   // Avoid writing styles then reading scroll geometry to lay it out again.
   initialized = true;
 } else {
-  container.style.transition = 'none';
   document.querySelector<HTMLElement>('.section-embla')!.scrollTop = 0;
   select(initialSection, false);
-  void afterPaint().then(() => container.style.removeProperty('transition'));
 }
 // Restore deep-link state even when an explicit fragment selects another pane.
 // Keep the destination root connected so modal animation has a window/document.
@@ -432,7 +481,11 @@ void attach('activity');
 const map = hosts.get('map')?.querySelector<HTMLElement>('.portfolio-map-preview');
 if (map) {
   const observer = new IntersectionObserver(entries => {
-    if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); void attach('map'); }
+    if (entries.some(entry => entry.isIntersecting)) {
+      // A quick section change may detach the preview while its module loads.
+      // Keep observing until attachment succeeds so returning can retry it.
+      void attach('map').then(() => { if (controllers.has('map')) observer.disconnect(); });
+    }
   }, { rootMargin: '120px' });
   observer.observe(map);
 }
