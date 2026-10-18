@@ -6,6 +6,15 @@ async page => {
   for (const width of [1440, 390]) {
     const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'no-preference' });
     const target = await context.newPage();
+    const hydrationErrors = [];
+    target.on('pageerror', error => hydrationErrors.push(error.message));
+    target.on('console', msg => { if (msg.type() === 'error' && /hydrat|Cannot activate/.test(msg.text())) hydrationErrors.push(msg.text()); });
+    await target.addInitScript(() => {
+      window.__portfolioEntrances = [];
+      document.addEventListener('animationstart', event => {
+        if (event.target.hasAttribute('data-portfolio-enter')) window.__portfolioEntrances.push(event.animationName);
+      });
+    });
     await target.route('**/api/**', route => {
       assert(['GET', 'OPTIONS'].includes(route.request().method()), 'Do not write to APIs.');
       return route.fulfill({ json: [] });
@@ -17,6 +26,8 @@ async page => {
       await target.goto('http://127.0.0.1:4173/en/');
       await target.evaluate(() => document.fonts.ready);
       assert(await target.locator('#about h1').isVisible(), 'Hero must remain visible without the app entry.');
+      await target.waitForFunction(() => window.__portfolioEntrances.length === 4);
+      assert(await target.locator('[data-portfolio-enter]').evaluateAll(cards => cards.every(card => getComputedStyle(card).opacity === '1')), 'Entrances must keep all prerendered cards visible.');
       assert(await target.locator('.hero-wave').evaluate(e => getComputedStyle(e).animationName) === 'portfolio-wave', 'Wave must not need React.');
       if (width === 1440) {
         const social = target.locator('#about [data-portfolio-hover=social]').first();
@@ -41,8 +52,26 @@ async page => {
       await target.emulateMedia({ reducedMotion: 'no-preference' });
       await target.reload();
       await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
-      const hydrationErrors = [];
-      target.on('console', msg => { if (msg.type() === 'error' && /hydrat|Cannot activate/.test(msg.text())) hydrationErrors.push(msg.text()); });
+      await target.waitForFunction(() => document.querySelector('[data-section-toc]').dataset.highlightReady === 'true');
+      const highlight = target.locator('.portfolio-native-highlight');
+      const toolbar = target.locator('[data-section-toc]');
+      await toolbar.focus();
+      await target.keyboard.press('ArrowRight');
+      await target.waitForFunction(() => document.querySelector('.portfolio-native-highlight').getAnimations().some(a => a.playState === 'running'));
+      await target.waitForTimeout(300);
+      assert(Math.abs((await highlight.boundingBox()).x - (await target.locator('#section-toc-background').boundingBox()).x) < 1, 'Shared highlight must move to the chosen item.');
+      assert(await target.locator('.portfolio-native-description').isVisible(), 'Navigation descriptions must open.');
+      await target.keyboard.press('Escape');
+      await target.waitForTimeout(300);
+      assert(!await target.locator('.portfolio-native-description').isVisible(), 'Descriptions must close after their exit transition.');
+      assert(Math.abs((await highlight.boundingBox()).x - (await target.locator('#section-toc-about').boundingBox()).x) < 1, 'Highlight must return to the active section.');
+      await target.locator('[data-site-controls-trigger]').click();
+      await target.waitForFunction(() => {
+        const angle = parseFloat(getComputedStyle(document.querySelector('[data-site-controls-trigger]')).rotate);
+        return angle > 0 && angle < 360;
+      });
+      await target.waitForTimeout(300);
+      await target.locator('[data-site-controls-trigger]').click();
       // Observe during the click, rather than after Playwright's stability wait.
       await target.evaluate(() => {
         window.__sectionTransition = Promise.race([
@@ -61,11 +90,46 @@ async page => {
       await target.locator('#section-toc-contact').click();
       assert(await target.evaluate(() => window.__sectionTransition) === 'transform', 'Section movement must remain compositor based.');
       assert(await target.locator('.portfolio-contact-dot').evaluate(e => getComputedStyle(e).animationName) === 'portfolio-availability', 'Footer availability must pulse in the native shell.');
+      await target.locator('[data-portfolio-island=precision][data-island-ready=true]').waitFor();
+      const firstWord = await target.locator('[data-portfolio-island=precision] span.absolute').textContent();
+      await target.waitForFunction(first => {
+        const word = document.querySelector('[data-portfolio-island=precision] span.absolute');
+        const opacity = Number(getComputedStyle(word).opacity);
+        return word.textContent !== first && opacity > 0 && opacity < 1;
+      }, firstWord);
+      // Leaving mid-animation must not mount Motion into a windowless template.
       await target.locator('#section-toc-about').click();
       await target.waitForTimeout(300);
       assert(await target.locator('#about h1').isVisible(), 'Returning to About must retain readable content.');
+      await target.locator('#section-toc-achievements').click();
+      await target.locator('[data-portfolio-island=achievements][data-island-ready=true]').waitFor();
+      assert(await target.locator('#achievements tbody tr').evaluateAll(rows => rows.every(row => getComputedStyle(row).opacity === '1')), 'SSR achievement rows must be fully visible after hydration.');
+      const rowCount = await target.locator('#achievements tbody tr').count();
+      await target.locator('#achievements button').first().click();
+      await target.waitForFunction(count => {
+        const rows = [...document.querySelectorAll('#achievements tbody tr')];
+        return rows.length > count && rows.some(row => {
+          const opacity = Number(getComputedStyle(row).opacity);
+          return opacity > 0 && opacity < 1;
+        });
+      }, rowCount);
+      await target.waitForTimeout(450);
+      await target.emulateMedia({ reducedMotion: 'reduce' });
+      await toolbar.focus(); await target.keyboard.press('ArrowRight');
+      await target.waitForTimeout(80);
+      assert(await highlight.evaluate(e => e.getAnimations().every(a => a.playState !== 'running')), 'Reduced motion must stop shared highlight movement.');
+      await target.keyboard.press('Escape');
+      await target.locator('#section-toc-contact').click();
+      await target.waitForTimeout(500);
+      const stillWord = await target.locator('[data-portfolio-island=precision] span.absolute').textContent();
+      await target.waitForTimeout(2800);
+      assert(await target.locator('[data-portfolio-island=precision] span.absolute').textContent() === stillWord, 'Reduced motion must stop automatic word transitions.');
+      await target.emulateMedia({ reducedMotion: 'no-preference' });
+      await target.waitForFunction(first => document.querySelector('[data-portfolio-island=precision] span.absolute').textContent !== first, stillWord);
+      await target.locator('#section-toc-about').click();
+      await target.waitForTimeout(500);
       assert(hydrationErrors.length === 0, hydrationErrors.join('\n'));
-      results.push({ width, cssBeforeHydration: true, sectionTransition: 'transform', footerPulse: true, reducedMotion: true });
+      results.push({ width, cssBeforeHydration: true, visibleEntrances: true, movingHighlight: true, controlRotation: true, sectionTransition: 'transform', footerPulse: true, wordTransition: true, filteredRowsEnter: true, reducedMotion: true });
     } finally { await context.close(); }
   }
   // Deterministic resize regression: positions must scale with the canvas,
@@ -100,5 +164,23 @@ async page => {
     assert(position > .65 && position < .85, `Particle positions collapsed on resize: ${position}`);
     results.push({ particleResizePosition: position });
   } finally { await context.close(); }
+  const reducedContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const reducedPage = await reducedContext.newPage();
+  const reducedErrors = [];
+  reducedPage.on('pageerror', error => reducedErrors.push(error.message));
+  reducedPage.on('console', msg => { if (msg.type() === 'error' && /hydrat|Cannot activate/.test(msg.text())) reducedErrors.push(msg.text()); });
+  await reducedPage.route('**/api/**', route => {
+    assert(['GET', 'OPTIONS'].includes(route.request().method()), 'Do not write to APIs.');
+    return route.fulfill({ json: [] });
+  });
+  try {
+    for (const locale of ['en', 'bg', 'de', 'uk', 'ru']) {
+      await reducedPage.goto(`http://127.0.0.1:4173/${locale}/#achievements`);
+      await reducedPage.locator('[data-portfolio-island=achievements][data-island-ready=true]').waitFor();
+      assert(await reducedPage.locator('#achievements tbody tr').evaluateAll(rows => rows.length > 0 && rows.every(row => getComputedStyle(row).opacity === '1')), `${locale}: reduced-motion hydration must keep rows visible.`);
+    }
+    assert(reducedErrors.length === 0, reducedErrors.join('\n'));
+    results.push({ initialReducedMotionLocales: 5 });
+  } finally { await reducedContext.close(); }
   return results;
 }

@@ -47,9 +47,11 @@ async page => {
       await target.setViewportSize({ width: 1440, height: 1000 });
       await target.emulateMedia({ colorScheme: 'light' });
       await target.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+      await target.waitForFunction(() => document.querySelector('.portfolio-page').getAnimations().every(animation => animation.playState !== 'running'));
       await target.screenshot({ path: `artifacts/performance/ssg/ui-${state}-1440-light.png` });
       await target.emulateMedia({ colorScheme: 'dark' });
       await target.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+      await target.waitForFunction(() => document.querySelector('.portfolio-page').getAnimations().every(animation => animation.playState !== 'running'));
 
       for (const [label, id] of [['Background', 'background'], ['Projects', 'projects'], ['Vault', 'achievements'], ['Contact', 'contact'], ['About', 'about']]) {
         await target.locator('[data-section-toc]').getByRole('button', { name: label, exact: true }).click();
