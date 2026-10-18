@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { Award, Code2, Medal, Search, Sparkles, Star, Target, Trophy } from 'lucide-react';
 import { ShowcaseDetailModal } from '../showcase/ShowcaseDetailModal';
 import {
@@ -32,6 +33,7 @@ const categoryColors: Record<AchievementCategory, string> = {
 
 export function AchievementVault() {
   const { locale, copy } = useSiteLocale();
+  const reducedMotion = useReducedMotion();
   const achievementsData = getAchievementsData(locale);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'All' | AchievementCategory>('All');
@@ -194,7 +196,7 @@ export function AchievementVault() {
                 </tr>
               </thead>
               <tbody>
-                <AnimatePresence mode="popLayout">
+                <AnimatePresence initial={false} mode="popLayout">
                   {filteredAchievements.map((achievement, index) => {
                     const Icon = categoryIcons[achievement.category];
                     const colorClassName = categoryColors[achievement.category];
@@ -203,10 +205,10 @@ export function AchievementVault() {
                     return (
                       <motion.tr
                         key={achievement.id}
-                        initial={false}
+                        initial={reducedMotion ? false : { opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: 20 }}
-                        transition={{ delay: index * 0.04 }}
+                        exit={{ opacity: 0, x: reducedMotion ? 0 : 20 }}
+                        transition={{ duration: reducedMotion ? 0 : 0.2, delay: reducedMotion ? 0 : Math.min(index * 0.04, 0.16) }}
                         onMouseEnter={() => setHoveredAchievement(achievement.id)}
                         onMouseLeave={() => setHoveredAchievement(null)}
                         onClick={() => setSelectedAchievement(achievement)}
@@ -232,12 +234,13 @@ export function AchievementVault() {
                             <p className={`text-xs leading-relaxed ${mutedClass}`}>
                               {achievement.description}
                             </p>
-                            <AnimatePresence>
+                            <AnimatePresence initial={false}>
                               {isHovered && (
                                 <motion.div
-                                  initial={false}
+                                  initial={reducedMotion ? false : { opacity: 0, height: 0 }}
                                   animate={{ opacity: 1, height: 'auto' }}
                                   exit={{ opacity: 0, height: 0 }}
+                                  transition={{ duration: reducedMotion ? 0 : 0.18 }}
                                   className="flex flex-wrap gap-2 overflow-hidden"
                                 >
                                   {achievement.tags.slice(0, 4).map((tag) => (

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { usePageVisibility } from '../../hooks/usePageVisibility';
 
 import { startParticleMesh } from './particle-mesh-engine';

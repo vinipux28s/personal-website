@@ -62,13 +62,18 @@ export function startParticleMesh(canvas: HTMLCanvasElement, reducedMotion: bool
   // Read the layout supplied by the observer instead of forcing layout in a
   // React effect (or reading height after changing the canvas width).
   const observer = new ResizeObserver(([entry]) => {
+    const width = Math.min(entry.contentRect.width, 1440);
+    const height = Math.min(entry.contentRect.height, 1000);
+    // Hidden/detached panes can report zero. Preserve normalized positions so
+    // resizing or returning to About never collapses the mesh into an edge.
+    if (!width || !height) return;
     bounds = canvas.getBoundingClientRect();
-    canvas.width = Math.min(entry.contentRect.width, 1440);
-    canvas.height = Math.min(entry.contentRect.height, 1000);
     for (const particle of particles) {
-      particle.x = Math.max(0, Math.min(canvas.width, particle.x));
-      particle.y = Math.max(0, Math.min(canvas.height, particle.y));
+      particle.x *= width / Math.max(1, canvas.width);
+      particle.y *= height / Math.max(1, canvas.height);
     }
+    canvas.width = width;
+    canvas.height = height;
     if (reducedMotion) draw(performance.now());
   });
   observer.observe(canvas);

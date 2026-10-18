@@ -1,5 +1,5 @@
 // Playwright MCP: public read fixtures only, no email/API writes.
-async page => {
+async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
   context.setDefaultTimeout(15000);
   const target = await context.newPage();
@@ -16,7 +16,7 @@ async page => {
   await target.route('**/hubs/**', route => route.fulfill({ status: 503, body: '' }));
   await target.route('**/recaptcha/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
   try {
-    await target.goto('http://127.0.0.1:4173/en/');
+    await target.goto(`${baseURL}/en/`);
     await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
     await target.waitForTimeout(500);
     assert(!requests.some(url => /portfolio-island-client|InteractiveMap|FeedbackSection|recaptcha/.test(url)), 'Startup must not evaluate offscreen React/Leaflet/CAPTCHA.');

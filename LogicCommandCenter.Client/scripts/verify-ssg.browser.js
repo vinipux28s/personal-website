@@ -1,7 +1,7 @@
 // Playwright MCP browser_run_code_unsafe(filename). All API responses are fixtures.
-async (page) => {
+async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const browser = page.context().browser();
-  const base = 'http://127.0.0.1:4173';
+  const base = baseURL;
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const locales = ['en', 'bg', 'de', 'uk', 'ru'];
   const results = [];

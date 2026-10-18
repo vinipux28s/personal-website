@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
+import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { usePageVisibility } from '../../../hooks/usePageVisibility';
 import useEmblaCarousel from 'embla-carousel-react';
 import {

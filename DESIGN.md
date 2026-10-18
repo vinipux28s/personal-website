@@ -87,7 +87,7 @@ The first chronologically sorted entry starts open. A single open ID implements 
 
 The title, organization, and always-visible summary form one semantic button. Dates and tags sit outside that button as supplied. Details are a labelled region with aria-expanded/controls, aria-hidden, and inert collapsed content. Native Enter/Space activation and visible keyboard focus remain. Filter counts reflect the complete dataset; the list announces filter changes politely.
 
-Entries stagger 60ms over a 500ms entrance; filter movement and disclosure transitions take 300ms. Reduced motion disables the section's animations and transitions. Focus and selected state retain forced-colors equivalents.
+Entries are immediately visible; filter movement and disclosure transitions take 300ms. Reduced motion disables the section's animations and transitions. Focus and selected state retain forced-colors equivalents.
 
 Actual data supplies all copy, counts, and tags across five languages. Existing descriptions are retained as numbered details. Known work start/end months produce a calendar-month interval; no education start date, duration, work location, or current-employment claim is invented. Expected/graduated date labels remain explicit. Sorting still uses locale-independent end/completion keys, newest first.
 
@@ -98,6 +98,29 @@ Actual data supplies all copy, counts, and tags across five languages. Existing 
 - Do keep long entries reachable through the existing scroller.
 - Don't import Next.js infrastructure, global shadcn resets, or new dependencies for this Vite adaptation.
 - Don't fabricate dates, duration, location, technologies, or achievements to fill sample fields.
+
+## Static portfolio motion
+
+The native portfolio shell owns section transitions. Server-rendered social links,
+actions, and tech chips use CSS hover/tap feedback through `data-portfolio-hover`;
+they must not require React hydration. Keep hero text immediately visible and all
+sections ready when selected. Availability pulses run only in the active pane
+while the page is visible. Reduced motion removes decorative movement. The canvas
+mesh preserves relative particle positions through resizing and hidden panes.
+These effects do not change the compact bento dimensions or reserve activity height.
+
+The native navigation retains its moving shared highlight, animated descriptions,
+pressed feedback and rotating controls trigger. Entrance movement uses transforms
+with fully visible text and cards. Theme colors retain their CSS transitions.
+Section navigation slides only the outgoing and incoming viewport surfaces for
+420ms, including distant destinations; it never crosses hidden template panes.
+Keep both surfaces connected until their animations finish, then activate the
+destination's widgets. Wheel packets during motion cannot skip sections; rapid
+clicks retain the latest destination. TOC labels stay above the shared highlight,
+including while pressed, and description changes animate independently.
+Widget presence boundaries suppress the first prerendered entrance, then animate
+new carousel words, filtered achievement rows and hover details after interaction.
+Inactive or reduced-motion word carousels render a static word and stop their timer.
 
 ## Assistant knowledge and toolbar state
 

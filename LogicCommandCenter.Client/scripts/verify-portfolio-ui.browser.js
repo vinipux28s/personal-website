@@ -1,5 +1,5 @@
 // Run through Playwright MCP. Article fixtures are read-only; no backend writes.
-async page => {
+async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const assert = (value, message) => { if (!value) throw new Error(message); };
   const results = [];
   const browser = page.context().browser();
@@ -22,7 +22,7 @@ async page => {
     });
     await target.route('**/hubs/**', route => route.fulfill({ status: 503, body: '' }));
     try {
-      await target.goto('http://127.0.0.1:4173/en/');
+      await target.goto(`${baseURL}/en/`);
       await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
       await target.evaluate(() => document.fonts.ready);
       const activity = target.locator('#about section[aria-busy]');
@@ -47,9 +47,11 @@ async page => {
       await target.setViewportSize({ width: 1440, height: 1000 });
       await target.emulateMedia({ colorScheme: 'light' });
       await target.waitForFunction(() => document.documentElement.dataset.theme === 'light');
+      await target.waitForFunction(() => document.querySelector('.portfolio-page').getAnimations().every(animation => animation.playState !== 'running'));
       await target.screenshot({ path: `artifacts/performance/ssg/ui-${state}-1440-light.png` });
       await target.emulateMedia({ colorScheme: 'dark' });
       await target.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
+      await target.waitForFunction(() => document.querySelector('.portfolio-page').getAnimations().every(animation => animation.playState !== 'running'));
 
       for (const [label, id] of [['Background', 'background'], ['Projects', 'projects'], ['Vault', 'achievements'], ['Contact', 'contact'], ['About', 'about']]) {
         await target.locator('[data-section-toc]').getByRole('button', { name: label, exact: true }).click();

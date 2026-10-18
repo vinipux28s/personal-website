@@ -280,6 +280,7 @@ export default function App() {
 
               {/* Main Hero Card with Profile - Spans 8 columns */}
               <div
+                data-portfolio-enter
                 className={`lg:col-span-8 rounded-2xl border p-6 md:p-8 backdrop-blur-xl relative overflow-hidden ${cardClass}`}
               >
                 <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#0070f3]/20 rounded-full blur-3xl" />
@@ -338,6 +339,7 @@ export default function App() {
 
               {/* Available for Work - Expanded Card - 4 columns */}
               <div
+                data-portfolio-enter
                 className="lg:col-span-4 lg:row-span-2 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent p-5 backdrop-blur-xl relative overflow-hidden flex flex-col min-h-[300px]"
               >
                 {/* Ambient glow */}
@@ -374,6 +376,7 @@ export default function App() {
                       ].map((social) => (
                         <motion.a
                           key={social.label}
+                          data-portfolio-hover="social"
                           whileHover={{ scale: 1.1, x: -2 }}
                           href={social.href}
                           target="_blank"
@@ -394,6 +397,7 @@ export default function App() {
                   {/* Vertically Stacked Action Buttons */}
                   <div className="flex flex-col gap-2 mt-auto">
                     <motion.a
+                      data-portfolio-hover="action"
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       href={getCvHref()}
@@ -406,6 +410,7 @@ export default function App() {
                     </motion.a>
                     
                     <motion.button
+                      data-portfolio-hover="action"
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       data-portfolio-action="contact"
@@ -418,6 +423,7 @@ export default function App() {
                     </motion.button>
 
                     <motion.a
+                      data-portfolio-hover="action"
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       href="https://cal.com/oleksandr-vinichenko/"
@@ -434,6 +440,7 @@ export default function App() {
 
               {/* Interactive Map Card - 4 columns */}
               <div
+                data-portfolio-enter
                 className={`lg:col-span-4 min-h-[220px] rounded-2xl border backdrop-blur-xl overflow-hidden ${subtleCardClass}`}
               >
                 <PortfolioIsland name="map" Component={MapCard} props={{ active: activeSection === 'about' }} />
@@ -441,6 +448,7 @@ export default function App() {
 
               {/* Tech Stack + Highlights Combined - 4 columns */}
               <div
+                data-portfolio-enter
                 className={`lg:col-span-4 min-h-[220px] rounded-2xl border p-4 backdrop-blur-xl ${subtleCardClass}`}
               >
                 {/* Tech Stack */}
@@ -452,8 +460,8 @@ export default function App() {
                   {techStack.map((tech, index) => (
                     <motion.div
                       key={tech.name}
+                      data-portfolio-hover="tech"
                       initial={false}
-                      animate={{ opacity: 1, scale: 1 }}
                       whileHover={{ y: -4, scale: 1.05 }}
                       transition={{
                         delay: index === 0 ? 0.3 : 0.3 + index * 0.03,
@@ -615,10 +623,8 @@ export default function App() {
 
                 {/* Availability Badge */}
                 <div className="inline-flex items-center gap-2.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2">
-                  <motion.div
-                    animate={activeSection === 'contact' && pageVisible ? { scale: [1, 1.2, 1] } : { scale: 1 }}
-                    transition={{ duration: 2, repeat: activeSection === 'contact' && pageVisible ? Infinity : 0 }}
-                    className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
+                  <div
+                    className="portfolio-contact-dot h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
                   />
                   <span className="text-emerald-400 text-xs font-medium">{copy.footer.availability}</span>
                 </div>
@@ -646,6 +652,7 @@ export default function App() {
                   contactElementIds={contactElementIds}
                 >
                   <motion.button
+                    data-portfolio-hover="action"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     data-portfolio-action="contact"
@@ -667,6 +674,7 @@ export default function App() {
                     className="flex-1"
                   >
                     <motion.a
+                      data-portfolio-hover="action"
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       href="https://cal.com/oleksandr-vinichenko"
@@ -687,6 +695,7 @@ export default function App() {
                     className="flex-1"
                   >
                     <motion.a
+                      data-portfolio-hover="action"
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       href={getCvHref()}
@@ -723,6 +732,7 @@ export default function App() {
                       contactElementIds={contactElementIds}
                     >
                       <motion.a
+                        data-portfolio-hover="social"
                         whileHover={{ scale: 1.1, y: -2 }}
                         href={href}
                         target="_blank"
