@@ -280,6 +280,7 @@ export default function App() {
 
               {/* Main Hero Card with Profile - Spans 8 columns */}
               <div
+                data-portfolio-enter
                 className={`lg:col-span-8 rounded-2xl border p-6 md:p-8 backdrop-blur-xl relative overflow-hidden ${cardClass}`}
               >
                 <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#0070f3]/20 rounded-full blur-3xl" />
@@ -338,6 +339,7 @@ export default function App() {
 
               {/* Available for Work - Expanded Card - 4 columns */}
               <div
+                data-portfolio-enter
                 className="lg:col-span-4 lg:row-span-2 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent p-5 backdrop-blur-xl relative overflow-hidden flex flex-col min-h-[300px]"
               >
                 {/* Ambient glow */}
@@ -438,6 +440,7 @@ export default function App() {
 
               {/* Interactive Map Card - 4 columns */}
               <div
+                data-portfolio-enter
                 className={`lg:col-span-4 min-h-[220px] rounded-2xl border backdrop-blur-xl overflow-hidden ${subtleCardClass}`}
               >
                 <PortfolioIsland name="map" Component={MapCard} props={{ active: activeSection === 'about' }} />
@@ -445,6 +448,7 @@ export default function App() {
 
               {/* Tech Stack + Highlights Combined - 4 columns */}
               <div
+                data-portfolio-enter
                 className={`lg:col-span-4 min-h-[220px] rounded-2xl border p-4 backdrop-blur-xl ${subtleCardClass}`}
               >
                 {/* Tech Stack */}

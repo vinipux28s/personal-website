@@ -82,12 +82,50 @@ const dock = document.querySelector<HTMLElement>('.portfolio-navigation-dock')!;
 const wordmark = document.querySelector<HTMLElement>('.portfolio-wordmark')!;
 const container = document.querySelector<HTMLElement>('.section-embla__container')!;
 const scrollers = [...page.querySelectorAll<HTMLElement>('[data-section-id]')];
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+// The shell has no React owner, so carry the existing shared highlight between
+// links with a compositor animation instead of leaving Motion's layoutId inert.
+const highlight = nav.querySelector<HTMLElement>('.portfolio-toc-highlight')!;
+highlight.classList.add('portfolio-native-highlight');
+nav.append(highlight);
+let highlightFrame = 0;
+let highlightIndex = 0;
+let highlightPosition: { x: number; width: number } | undefined;
+let highlightAnimation: Animation | undefined;
+function moveHighlight(index: number, animate = true) {
+  highlightIndex = index;
+  cancelAnimationFrame(highlightFrame);
+  highlightFrame = requestAnimationFrame(() => {
+    const target = links[highlightIndex].getBoundingClientRect();
+    const origin = nav.getBoundingClientRect();
+    const x = target.left - origin.left;
+    if (highlightPosition?.x === x && highlightPosition.width === target.width) return;
+    const previous = highlightPosition && highlight.getBoundingClientRect();
+    highlightAnimation?.cancel();
+    highlight.style.width = `${target.width}px`;
+    highlight.style.transform = `translate3d(${x}px,0,0)`;
+    highlightPosition = { x, width: target.width };
+    nav.dataset.highlightReady = 'true';
+    if (previous && animate && !motionPreference.matches) {
+      highlightAnimation = highlight.animate([
+        { transform: `translate3d(${previous.left - origin.left}px,0,0) scaleX(${previous.width / target.width})` },
+        { transform: `translate3d(${x}px,0,0) scaleX(1)` },
+      ], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+    }
+  });
+}
+new ResizeObserver(() => moveHighlight(highlightIndex)).observe(nav);
+motionPreference.addEventListener('change', () => {
+  if (!motionPreference.matches) return;
+  highlightAnimation?.cancel();
+  document.querySelector('[data-site-controls-trigger]')?.getAnimations().forEach(animation => animation.cancel());
+});
 let description: HTMLElement | undefined;
 function describe(index: number) {
   chosen = Math.max(0, Math.min(links.length - 1, index));
   if (!description) {
     description = document.createElement('div');
-    description.className = 'portfolio-toc-description';
+    description.className = 'portfolio-toc-description portfolio-native-description';
     description.append(document.createElement('span'), document.createElement('span'));
     description.firstElementChild!.className = 'portfolio-toc-description-title';
     description.lastElementChild!.id = 'section-toc-description';
@@ -95,7 +133,9 @@ function describe(index: number) {
   }
   description.firstElementChild!.textContent = links[chosen].getAttribute('aria-label');
   description.lastElementChild!.textContent = links[chosen].dataset.description || '';
-  description.hidden = false;
+  description.dataset.open = 'true';
+  description.setAttribute('aria-hidden', 'false');
+  moveHighlight(chosen);
   nav.setAttribute('aria-activedescendant', links[chosen].id);
   for (const [i, link] of links.entries()) {
     link.toggleAttribute('data-chosen', i === chosen);
@@ -104,8 +144,9 @@ function describe(index: number) {
   }
 }
 function closeDescription() {
-  if (description) description.hidden = true;
+  if (description) { description.dataset.open = 'false'; description.setAttribute('aria-hidden', 'true'); }
   links.forEach(link => { link.removeAttribute('data-chosen'); link.removeAttribute('aria-describedby'); });
+  moveHighlight(Math.max(0, ids.indexOf(active as typeof ids[number])));
 }
 function storePane(id: string) {
   const pane = scrollers[ids.indexOf(id as typeof ids[number])];
@@ -294,7 +335,13 @@ document.addEventListener('click', event => {
     target.setAttribute('aria-label', target.dataset[`label${next[0].toUpperCase()}${next.slice(1)}`]!);
     // Give the changed icon/label a frame before the palette needs raster work.
     void afterPaint().then(syncTheme);
-  } else if (target.matches('[data-site-controls-trigger]')) expandControls(!boot.controlsOpen);
+  } else if (target.matches('[data-site-controls-trigger]')) {
+    expandControls(!boot.controlsOpen);
+    if (!motionPreference.matches) {
+      target.getAnimations().forEach(animation => animation.cancel());
+      target.animate([{ rotate: '0deg' }, { rotate: boot.controlsOpen ? '360deg' : '-360deg' }], { duration: 240, easing: 'linear' });
+    }
+  }
   else if (target.matches('[data-locale-toggle]')) {
     const next = portfolioLocales[(portfolioLocales.indexOf(state.locale) + 1) % portfolioLocales.length];
     try { localStorage.setItem('lcc-locale', next); } catch {}

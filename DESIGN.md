@@ -109,6 +109,13 @@ while the page is visible. Reduced motion removes decorative movement. The canva
 mesh preserves relative particle positions through resizing and hidden panes.
 These effects do not change the compact bento dimensions or reserve activity height.
 
+The native navigation retains its moving shared highlight, animated descriptions,
+pressed feedback and rotating controls trigger. Entrance movement uses transforms
+with fully visible text and cards. Theme colors retain their CSS transitions.
+Widget presence boundaries suppress the first prerendered entrance, then animate
+new carousel words, filtered achievement rows and hover details after interaction.
+Inactive or reduced-motion word carousels render a static word and stop their timer.
+
 ## Assistant knowledge and toolbar state
 
 Maintain the shared ViniJrWidget across the static portfolio and React routes. Blog actions use canonical same-tab links, localized reading labels, wrapped titles, and visible keyboard focus. Source article titles retain their published language. Preserve the existing five-language copy and light/dark controls.
