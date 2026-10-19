@@ -40,6 +40,6 @@ export async function activateActivity(host: HTMLElement) {
       }
       status.replaceWith(list);
     }
-  } catch { status.textContent = section.dataset.errorLabel!; }
+  } catch { section.dataset.activityState = 'error'; status.textContent = section.dataset.errorLabel!; }
   finally { section.setAttribute('aria-busy', 'false'); host.dataset.islandReady = 'true'; }
 }

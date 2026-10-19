@@ -128,4 +128,6 @@ Maintain the shared ViniJrWidget across the static portfolio and React routes. B
 
 Toolbar expansion, chat visibility, messages, the unsent draft, and conversation ID persist for the current browser tab across portfolio, blog, and article navigation, reloads, and browser history. Closing the assistant preserves its closed state while retaining the conversation for reopening. Both shells use the shared tab-state owner; theme and language keep their existing preference storage.
 
+Changing language updates the current page and its URL without restarting the document or replaying page entrances. Retain the active pane, scroll, filters, disclosures, open panels, and drafts. Direct visits still use prerendered language pages; cold widgets remain deferred. Keep the current content visible while translations load, commit only the latest language request, and let failed requests be retried. Back/Forward restores the language without remounting widgets.
+
 Manually maintained assistant knowledge lives in versioned Markdown files. Published blog content is synchronized from the running API's database, with separate managed namespaces for each environment. Drafts and stale or deleted revisions cannot enter a managed-index answer. Sync status uses the existing authenticated admin policy and adds no separate editing screen.
