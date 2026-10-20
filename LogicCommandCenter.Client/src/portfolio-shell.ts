@@ -1,5 +1,6 @@
 import { afterPaint, whenIdle, yieldToMain } from './lib/task-scheduler';
-import { portfolioHref, portfolioLocales } from './lib/portfolio-routing';
+import { portfolioHref, portfolioLocale, portfolioLocales } from './lib/portfolio-routing';
+import { capturePortfolioCopy } from './lib/portfolio-copy';
 import { readSiteControlState, writeSiteControlState } from './lib/site-control-state';
 import { applyResolvedThemeToDocument, getNextThemePreference, readSystemThemeMode, readThemePreference, resolveThemeMode, THEME_STORAGE_KEY } from './lib/theme-preference';
 import type { RenderState } from './lib/render-state';
@@ -8,6 +9,7 @@ import type { IslandName, IslandProps } from './lib/portfolio-island';
 // The document owns the static shell; React owns only explicitly marked islands.
 // No root is created over DOM already owned by another React root.
 const state: RenderState = JSON.parse(document.getElementById('portfolio-state')!.textContent!);
+const copyNodes = capturePortfolioCopy(document.getElementById('root')!);
 const page = document.querySelector<HTMLElement>('.portfolio-page')!;
 const boot = (window as any).__portfolioBoot;
 const ids = ['about', 'background', 'projects', 'achievements', 'contact'] as const;
@@ -17,6 +19,7 @@ const hosts = new Map([document, ...templates.map(template => template.content)]
   .map(host => [host.dataset.portfolioIsland as IslandName, host]));
 const controllers = new Map<string, { update: (props: IslandProps) => void; unmount: () => void }>();
 const pending = new Map<string, Promise<void>>();
+const hydrating = new Set<Promise<unknown>>();
 let active = 'about';
 let initialized = false;
 let chosen = 0;
@@ -76,7 +79,10 @@ function attach(name: IslandName) {
     await sectionSettled;
     await yieldToMain();
     if (!host.isConnected) { pending.delete(name); return; }
-    const controller = await framework.attach(host, Component, state, initialProps(name), true);
+    const hydration = framework.attach(host, Component, state, initialProps(name), true);
+    hydrating.add(hydration);
+    let controller;
+    try { controller = await hydration; } finally { hydrating.delete(hydration); }
     controllers.set(name, controller);
     if (['projects', 'precision', 'map'].includes(name)) controller.update(currentProps(name));
   })().catch(error => { pending.delete(name); console.error(`Cannot activate ${name}:`, error); });
@@ -326,6 +332,50 @@ function expandControls(open: boolean, persist = true) {
 }
 const panels = new Map<string, { controller: { update: (props: IslandProps) => void }; ref?: { current: any }; props: IslandProps }>();
 const panelWork = new Map<string, Promise<void>>();
+let localeRequest = 0;
+let requestedLocale = state.locale;
+async function changeLocale(next: typeof state.locale, push = true) {
+  const request = ++localeRequest;
+  requestedLocale = next;
+  const button = document.querySelector<HTMLElement>('[data-locale-toggle]')!;
+  document.querySelector('[data-locale-error]')?.remove();
+  if (next === state.locale) { button.removeAttribute('aria-busy'); return; }
+  button.setAttribute('aria-busy', 'true');
+  try {
+    const language = await import('./lib/portfolio-locale');
+    const translated = await language.loadPortfolioLocale(next);
+    // Finish only roots already hydrating. Loading or offscreen widgets remain
+    // deferred; their next hydration reads the newly translated static markup.
+    while (hydrating.size) await Promise.all(hydrating);
+    if (request !== localeRequest) return;
+    language.applyPortfolioLocale(copyNodes, hosts, state, translated);
+    if (push) {
+      const suffix = location.search + (active !== 'about' ? `#${active}` : '');
+      history.replaceState(history.state, '', location.pathname + suffix);
+      history.pushState(null, '', portfolioHref(next) + suffix);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+    expandControls(boot.controlsOpen, false);
+    syncTheme();
+    if (description?.dataset.open === 'true') describe(chosen);
+    moveHighlight(highlightIndex, false);
+    observeMap();
+  } catch (error) {
+    if (request !== localeRequest) return;
+    requestedLocale = state.locale;
+    if (!push) history.replaceState(history.state, '', portfolioHref(state.locale) + location.search + (active !== 'about' ? `#${active}` : ''));
+    const messages = { en: 'Language could not be changed. Try again.', bg: 'Езикът не можа да бъде променен. Опитайте отново.', de: 'Die Sprache konnte nicht geändert werden. Bitte erneut versuchen.', uk: 'Не вдалося змінити мову. Спробуйте ще раз.', ru: 'Не удалось изменить язык. Попробуйте ещё раз.' };
+    const status = document.createElement('p');
+    status.dataset.localeError = '';
+    status.setAttribute('role', 'alert');
+    status.className = 'portfolio-locale-error';
+    status.textContent = messages[state.locale];
+    document.querySelector('[data-site-controls]')!.append(status);
+    console.warn('Cannot change language:', error);
+  } finally {
+    if (request === localeRequest) button.removeAttribute('aria-busy');
+  }
+}
 function setAssistantVisibility(open: boolean) {
   boot.assistantOpen = open;
   writeSiteControlState({ assistantOpen: open });
@@ -367,7 +417,10 @@ async function openPanel(name: 'contact' | 'status' | 'assistant') {
     const props = name === 'status' ? { ref, showLauncher: false, initiallyOpen: true }
       : name === 'assistant' ? { isOpen: readSiteControlState().assistantOpen, showLauncher: false, onOpenChange: setAssistantVisibility, themeMode: document.documentElement.dataset.theme }
       : { isOpen: true, onClose: () => { const panel = panels.get(name); panel?.controller.update({ ...panel.props, isOpen: false }); } };
-    const controller = await framework.attach(host, Component, state, props, false);
+    const hydration = framework.attach(host, Component, state, props, false);
+    hydrating.add(hydration);
+    let controller;
+    try { controller = await hydration; } finally { hydrating.delete(hydration); }
     panels.set(name, { controller, ref, props });
     if (name === 'assistant') setAssistantVisibility(readSiteControlState().assistantOpen);
     document.querySelectorAll(`[data-portfolio-action="${name}"]`).forEach(el => el.removeAttribute('aria-busy'));
@@ -394,9 +447,7 @@ document.addEventListener('click', event => {
     }
   }
   else if (target.matches('[data-locale-toggle]')) {
-    const next = portfolioLocales[(portfolioLocales.indexOf(state.locale) + 1) % portfolioLocales.length];
-    try { localStorage.setItem('lcc-locale', next); } catch {}
-    location.assign(portfolioHref(next) + location.search + (location.hash || (active !== 'about' ? `#${active}` : '')));
+    void changeLocale(portfolioLocales[(portfolioLocales.indexOf(requestedLocale) + 1) % portfolioLocales.length]);
   } else if (target.matches('[data-assistant-toggle]')) {
     if (readSiteControlState().assistantOpen) setAssistantVisibility(false);
     else void openPanel('assistant');
@@ -420,10 +471,16 @@ document.addEventListener('focusin', event => {
   if (host && host.dataset.islandReady !== 'true') void attach(host.dataset.portfolioIsland as IslandName);
 });
 window.addEventListener('hashchange', () => select(location.hash.slice(1), false));
+window.addEventListener('popstate', () => {
+  const next = portfolioLocale(location.pathname);
+  if (next && (next !== state.locale || requestedLocale !== next)) void changeLocale(next, false);
+  const section = location.hash.slice(1) || 'about';
+  if (section !== active) select(section, false);
+});
 window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', syncTheme);
 window.addEventListener('lcc:assistant-action', event => {
   const action = (event as CustomEvent).detail;
-  if (action.type === 'switch_language' && portfolioLocales.includes(action.locale)) location.assign(portfolioHref(action.locale) + location.search + (location.hash || (active !== 'about' ? '#' + active : '')));
+  if (action.type === 'switch_language' && portfolioLocales.includes(action.locale)) void changeLocale(action.locale);
   else if (action.type === 'set_theme' && ['system', 'light', 'dark'].includes(action.mode)) { try { localStorage.setItem(THEME_STORAGE_KEY, action.mode); } catch {} document.documentElement.dataset.themePreference = action.mode; syncTheme(); }
   else if (action.type === 'open_contact_modal') void openPanel('contact');
   else if (action.type === 'open_metric_drawer') void openPanel('status');
@@ -478,17 +535,22 @@ for (const name of ['projects', 'contact'] as const) {
 window.dispatchEvent(new Event('lcc:portfolio-ready'));
 if (boot.action) { void openPanel(boot.action); boot.action = null; }
 void attach('activity');
-const map = hosts.get('map')?.querySelector<HTMLElement>('.portfolio-map-preview');
-if (map) {
-  const observer = new IntersectionObserver(entries => {
+let mapObserver: IntersectionObserver | undefined;
+function observeMap() {
+  mapObserver?.disconnect();
+  if (controllers.has('map')) return;
+  const map = hosts.get('map')?.querySelector<HTMLElement>('.portfolio-map-preview');
+  if (!map) return;
+  mapObserver = new IntersectionObserver(entries => {
     if (entries.some(entry => entry.isIntersecting)) {
       // A quick section change may detach the preview while its module loads.
       // Keep observing until attachment succeeds so returning can retry it.
-      void attach('map').then(() => { if (controllers.has('map')) observer.disconnect(); });
+      void attach('map').then(() => { if (controllers.has('map')) mapObserver?.disconnect(); });
     }
   }, { rootMargin: '120px' });
-  observer.observe(map);
+  mapObserver.observe(map);
 }
+observeMap();
 
 // Reuse the existing canvas engine without importing React/Motion for decoration.
 void whenIdle().then(async () => {
