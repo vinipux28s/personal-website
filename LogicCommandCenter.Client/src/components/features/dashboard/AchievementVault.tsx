@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../lib/exploration';
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
@@ -125,7 +126,7 @@ export function AchievementVault() {
                 placeholder={copy.vault.searchPlaceholder}
                 aria-label={copy.vault.searchPlaceholder}
                 value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
+                onChange={event => { setSearchQuery(event.target.value); if (event.target.value.trim()) recordExploration('vault.search'); }}
                 className={`w-full rounded-lg border py-3 pl-11 pr-4 text-sm backdrop-blur-sm transition-all focus:outline-none ${inputClass}`}
               />
             </div>
@@ -133,7 +134,7 @@ export function AchievementVault() {
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => setFeaturedOnly((current) => !current)}
+                onClick={() => { setFeaturedOnly(current => !current); recordExploration('vault.featured'); }}
                 className={`inline-flex items-center gap-2 rounded-lg border px-4 py-3 text-sm transition-all ${
                   featuredOnly
                     ? featuredChipClass
@@ -145,7 +146,7 @@ export function AchievementVault() {
               </button>
               <button
                 type="button"
-                onClick={() => setSelectedCategory('All')}
+                onClick={() => { if (selectedCategory !== 'All') recordExploration('vault.category'); setSelectedCategory('All'); }}
                 className={`rounded-lg px-4 py-3 text-sm transition-all ${
                   selectedCategory === 'All'
                     ? 'portfolio-selected-filter border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
@@ -158,7 +159,7 @@ export function AchievementVault() {
                 <button
                   key={category}
                   type="button"
-                  onClick={() => setSelectedCategory(category)}
+                  onClick={() => { if (selectedCategory !== category) recordExploration('vault.category'); setSelectedCategory(category); }}
                   className={`rounded-lg px-4 py-3 text-sm transition-all ${
                     selectedCategory === category
                       ? 'portfolio-selected-filter border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
@@ -298,7 +299,7 @@ export function AchievementVault() {
 
       <AnimatePresence>
         {selectedAchievement && (
-          <ShowcaseDetailModal
+          <ShowcaseDetailModal explorationGroup="vault"
             item={selectedAchievement}
             icon={categoryIcons[selectedAchievement.category]}
             onClose={() => setSelectedAchievement(null)}
