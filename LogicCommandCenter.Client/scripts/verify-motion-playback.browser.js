@@ -1,11 +1,11 @@
 // Check painted geometry throughout navigation, not just animation registration.
-async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
+async (page, { baseURL = 'http://127.0.0.1:4173', recordVideo = false } = {}) => {
   const assert = (value, message) => { if (!value) throw new Error(message); };
   const results = [];
   for (const width of [1440, 390]) {
     const context = await page.context().browser().newContext({
       viewport: { width, height: 900 }, reducedMotion: 'no-preference', colorScheme: 'dark',
-      recordVideo: { dir: '../artifacts/performance/docker-motion-playback', size: { width, height: 900 } },
+      recordVideo: recordVideo ? { dir: '../artifacts/performance/docker-motion-playback', size: { width, height: 900 } } : undefined,
     });
     const target = await context.newPage();
     const errors = [];
@@ -13,7 +13,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     target.on('console', message => { if (message.type() === 'error' && /hydrat|Cannot activate/.test(message.text())) errors.push(message.text()); });
     await target.route('**/api/**', route => route.fulfill({ json: [] }));
     await target.route('**/hubs/**', route => route.fulfill({ status: 503, body: '' }));
-    // A delayed widget must never replace ready slide content with a skeleton.
+    // A delayed widget must never replace readable section content with a skeleton.
     await target.route('**/assets/FeedbackSection-*.js', async route => {
       await new Promise(resolve => setTimeout(resolve, 700));
       await route.continue();
@@ -21,6 +21,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     try {
       await target.goto(`${baseURL}/en/`);
       await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
+      assert(await target.locator('.portfolio-sections-content').count() === 1 && await target.locator('template[data-portfolio-pane]').count() === 0, 'Preview must serve the current document-scrolling build.');
       const transitions = [];
       for (const id of ['contact', 'about', 'background', 'projects', 'achievements', 'about']) {
         const samples = await target.evaluate(async id => {
@@ -44,21 +45,17 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
           return frames;
         }, id);
         assert(samples.every(frame => frame.visible), `${width}: ${id} crossed an empty viewport: ${JSON.stringify(samples)}`);
-        assert(samples.some(frame => frame.ready && Math.abs(frame.top) > 30 && Math.abs(frame.top) < 850), `${width}: ${id} never visibly moved through an intermediate position.`);
-        await target.waitForFunction(id => Math.abs(document.querySelector(`[data-section-id="${id}"]`).getBoundingClientRect().top) < 1, id);
+        assert(samples.some(frame => frame.ready && Math.abs(frame.top) > 30), `${width}: ${id} never visibly moved through an intermediate position.`);
+        await target.waitForFunction(id => id === 'about' ? scrollY < 2 : (() => { const h = document.querySelector('[data-section-id="' + id + '"] [data-section-heading]'); return h && Math.abs(h.getBoundingClientRect().top - parseFloat(getComputedStyle(h).scrollMarginTop)) < 6; })(), id, { timeout: 5000 }).catch(async () => { throw new Error(JSON.stringify(await target.evaluate(id => ({ id, width: innerWidth, y: scrollY, top: document.getElementById(id).getBoundingClientRect().top, active: document.querySelector('.portfolio-page').dataset.activeSection }), id))); });
         transitions.push({ id, paintedFrames: samples.length, movingFrames: samples.filter(f => Math.abs(f.top) > 1 && Math.abs(f.top) < 899).length });
       }
-      // Multiple wheel packets from one gesture cannot skip three sections.
-      await target.waitForFunction(() => [...document.querySelectorAll('.section-embla__slide')].every(slide => !slide.getAnimations().some(a => a.playState === 'running')));
-      await target.locator('[data-section-id=about]').evaluate(pane => { pane.scrollTop = pane.scrollHeight; });
-      await target.evaluate(() => {
-        const send = () => document.querySelector('.portfolio-page [data-section-id="' + document.querySelector('.portfolio-page').dataset.activeSection + '"]')
-          .dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }));
-        send(); setTimeout(send, 50); setTimeout(send, 100);
-      });
-      await target.waitForTimeout(550);
-      assert(await target.locator('.portfolio-page').getAttribute('data-active-section') === 'background', `${width}: Wheel momentum skipped a section.`);
-      // Last click wins without tearing down panes during the first movement.
+      // Wheel events are native and must never be cancelled by the shell.
+      assert(await target.evaluate(() => {
+        const event = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true });
+        document.querySelector('#about').dispatchEvent(event);
+        return !event.defaultPrevented;
+      }), 'The document owns wheel scrolling.');
+      // Last click wins without tearing down sections during the first movement.
       await target.evaluate(() => {
         document.querySelector('#section-toc-contact').click();
         setTimeout(() => document.querySelector('#section-toc-about').click(), 50);
@@ -66,6 +63,15 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
       await target.waitForTimeout(1000);
       assert(await target.locator('.portfolio-page').getAttribute('data-active-section') === 'about', 'Rapid reverse navigation lost the latest destination.');
       assert(await target.locator('#about h1').isVisible(), 'Reversed navigation lost retained content.');
+      await target.evaluate(() => document.querySelector('#section-toc-contact').click());
+      await target.waitForFunction(() => scrollY > 100);
+      await target.mouse.move(width / 2, 400);
+      await target.mouse.wheel(0, -400);
+      await target.waitForTimeout(1000);
+      const interrupted = await target.locator('#contact').evaluate(e => ({ top: e.getBoundingClientRect().top, y: scrollY }));
+      assert(interrupted.top > 200, `Manual wheel input must interrupt navigation: ${JSON.stringify({ width, ...interrupted })}`);
+      await target.locator('#section-toc-about').click();
+      await target.waitForFunction(() => scrollY < 2, null, { timeout: 5000 }).catch(async () => { throw new Error(JSON.stringify(await target.evaluate(() => ({ width: innerWidth, y: scrollY, hash: location.hash, active: document.querySelector('.portfolio-page').dataset.activeSection })))); });
       const hoverFrames = await target.evaluate(async () => {
         const link = document.querySelector('#section-toc-projects');
         const h = document.querySelector('.portfolio-native-highlight');
@@ -98,26 +104,16 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
       assert(descriptionFrames.some(opacity => opacity > 0 && opacity < 1), 'TOC description text snapped instead of transitioning.');
       assert(await target.locator('.portfolio-native-description > span').first().textContent() === 'Projects', 'TOC hover description is stale.');
       await target.screenshot({ path: `../artifacts/performance/docker-motion-playback/desktop-${width}.png` });
-      await target.evaluate(() => document.querySelector('#section-toc-contact').click());
-      await target.waitForFunction(() => [...document.querySelectorAll('.section-embla__slide')].some(slide => slide.getAnimations().length));
-      const midpoint = await target.evaluate(async () => {
-        window.__pausedSlides = [...document.querySelectorAll('.section-embla__slide')].flatMap(slide => slide.getAnimations());
-        window.__pausedSlides.forEach(animation => { animation.pause(); animation.currentTime = 210; });
-        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        return document.querySelector('[data-section-id=contact]').getBoundingClientRect().top;
-      });
-      assert(midpoint > 30 && midpoint < 850, `${width}: midpoint capture did not show the incoming slide: ${midpoint}`);
-      await target.screenshot({ path: `../artifacts/performance/docker-motion-playback/mid-slide-${width}.png` });
-      // Changing the OS preference during motion must finish, not strand, panes.
       await target.emulateMedia({ reducedMotion: 'reduce' });
-      await target.waitForTimeout(100);
-      assert(await target.locator('.portfolio-page').getAttribute('data-active-section') === 'contact', 'Reduced-motion navigation did not reach its target.');
-      assert(await target.locator('.section-embla__slide').evaluateAll(slides => slides.every(slide => !slide.getAnimations().some(a => a.playState === 'running'))), 'Reduced motion retained a section animation.');
+      await target.locator('#section-toc-contact').click();
+      await target.waitForFunction(() => document.querySelector('.portfolio-page').dataset.activeSection === 'contact');
+      assert(await target.locator('.portfolio-sections-content').evaluate(e => getComputedStyle(e).transform) === 'none', 'Reduced motion keeps normal document flow.');
       assert(errors.length === 0, JSON.stringify(errors));
       results.push({ width, transitions, errors });
     } finally {
       await context.close();
-      await target.video().saveAs(`../artifacts/performance/docker-motion-playback/playback-${width}.webm`);
+      const video = target.video();
+      if (video) await video.saveAs(`../artifacts/performance/docker-motion-playback/playback-${width}.webm`);
     }
   }
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 900 } });
@@ -134,15 +130,15 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   try {
     await target.goto(`${baseURL}/en/`);
     await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
-    await target.locator('[data-section-id=about]').evaluate(pane => { pane.scrollTop = pane.scrollHeight; });
-    await requested;
+    await target.locator('[data-portfolio-island=map] > div').evaluate(e => e.scrollIntoView({ behavior: 'instant', block: 'center' }));
+    await Promise.race([requested, new Promise((_, reject) => setTimeout(() => reject(new Error('Visible map did not request its deferred module.')), 10000))]);
     await target.evaluate(() => document.querySelector('#section-toc-contact').click());
     await target.waitForFunction(() => document.querySelector('.portfolio-page').dataset.activeSection === 'contact' && !document.querySelector('.portfolio-page').dataset.previousSection);
     releaseMap();
     await target.waitForTimeout(300);
     await target.evaluate(() => document.querySelector('#section-toc-about').click());
     await target.waitForFunction(() => document.querySelector('.portfolio-page').dataset.activeSection === 'about' && !document.querySelector('.portfolio-page').dataset.previousSection);
-    await target.locator('[data-section-id=about]').evaluate(pane => { pane.scrollTop = pane.scrollHeight; });
+    await target.locator('[data-portfolio-island=map] > div').evaluate(e => e.scrollIntoView({ behavior: 'instant', block: 'center' }));
     await target.locator('[data-portfolio-island=map][data-island-ready=true] .leaflet-container').waitFor();
     assert(errors.length === 0, JSON.stringify(errors));
     results.push({ delayedMapReturn: true });

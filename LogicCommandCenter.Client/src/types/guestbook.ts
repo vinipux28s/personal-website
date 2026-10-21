@@ -12,7 +12,7 @@ export interface User {
 
 export const OWNER_ASSIGNEE_ID = 'owner';
 export const OWNER_ASSIGNEE_USERNAME = 'vinipux28';
-export const OWNER_ASSIGNEE_AVATAR_URL = '/profile_pic.jpg';
+export const OWNER_ASSIGNEE_AVATAR_URL = '/oleksandr-vinichenko-portrait.jpg';
 export const OWNER_ASSIGNEE: User = {
   id: OWNER_ASSIGNEE_ID,
   name: OWNER_ASSIGNEE_USERNAME,

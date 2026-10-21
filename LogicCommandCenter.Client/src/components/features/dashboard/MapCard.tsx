@@ -3,6 +3,7 @@ import { Navigation } from 'lucide-react';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { useHydrated } from '../../../lib/render-state';
 import mapPreview from '../../../assets/burgas-map.webp';
+import { useViewportVisibility } from '../../../hooks/useViewportVisibility';
 
 // The server bundle must never import Leaflet, including through a lazy chunk.
 const InteractiveMap = import.meta.env.SSR ? null : lazy(() => import('./InteractiveMap').then(module => ({ default: module.InteractiveMap })));
@@ -22,6 +23,8 @@ function MapPreview({ containerRef }: { containerRef?: Ref<HTMLDivElement> }) {
   </div>;
 }
 export function MapCard({ active }: { active: boolean }) {
+  const { copy } = useSiteLocale();
+  const viewport = useViewportVisibility<HTMLDivElement>();
   const hydrated = useHydrated();
   const preview = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
@@ -33,5 +36,5 @@ export function MapCard({ active }: { active: boolean }) {
     observer.observe(preview.current);
     return () => observer.disconnect();
   }, [near]);
-  return hydrated && near && InteractiveMap ? <Suspense fallback={<MapPreview />}><InteractiveMap active={active} /></Suspense> : <MapPreview containerRef={preview} />;
+  return <div ref={viewport.ref} className="h-full" tabIndex={0} role="region" aria-label={`${copy.map.city}, ${copy.map.country}`}>{hydrated && near && InteractiveMap ? <Suspense fallback={<MapPreview />}><InteractiveMap active={active && viewport.visible} /></Suspense> : <MapPreview containerRef={preview} />}</div>;
 }

@@ -1,4 +1,6 @@
 import { afterPaint, whenIdle, yieldToMain } from './lib/task-scheduler';
+import { observeScrollProgress } from './lib/scroll-progress';
+import { observePortfolioNavigation, portfolioSectionIds } from './lib/portfolio-navigation';
 import { portfolioHref, portfolioLocale, portfolioLocales } from './lib/portfolio-routing';
 import { capturePortfolioCopy } from './lib/portfolio-copy';
 import { readSiteControlState, writeSiteControlState } from './lib/site-control-state';
@@ -12,26 +14,25 @@ const state: RenderState = JSON.parse(document.getElementById('portfolio-state')
 const copyNodes = capturePortfolioCopy(document.getElementById('root')!);
 const page = document.querySelector<HTMLElement>('.portfolio-page')!;
 const boot = (window as any).__portfolioBoot;
-const ids = ['about', 'background', 'projects', 'achievements', 'contact'] as const;
-const templates = [...document.querySelectorAll<HTMLTemplateElement>('template[data-portfolio-pane]')];
-const hosts = new Map([document, ...templates.map(template => template.content)]
-  .flatMap(root => [...root.querySelectorAll<HTMLElement>('[data-portfolio-island]')])
-  .map(host => [host.dataset.portfolioIsland as IslandName, host]));
+const ids = portfolioSectionIds;
+const hosts = new Map<IslandName, HTMLElement>();
+// Register inert islands too, so locale changes update them before attachment.
+function collectHosts(root: ParentNode) {
+  root.querySelectorAll<HTMLElement>('[data-portfolio-island]').forEach(host => hosts.set(host.dataset.portfolioIsland as IslandName, host));
+  root.querySelectorAll<HTMLTemplateElement>('template[data-deferred-section]').forEach(template => collectHosts(template.content));
+}
+collectHosts(document);
 const controllers = new Map<string, { update: (props: IslandProps) => void; unmount: () => void }>();
 const pending = new Map<string, Promise<void>>();
 const hydrating = new Set<Promise<unknown>>();
 let active = 'about';
-let initialized = false;
+let visibleSections = new Set<string>(['about']);
 let chosen = 0;
 let pinned = false;
 let lastPointer = { x: 0, y: 0 };
 let renderer: ReturnType<typeof importRenderer> | undefined;
 const importRenderer = () => import('./portfolio-island-client');
 let styles: Promise<void> | undefined;
-let sectionSettled: Promise<unknown> = Promise.resolve();
-let sectionAnimations: Animation[] = [];
-let switching = false;
-let queuedSelection: { id: string; reset: boolean } | undefined;
 function prepareStyles() {
   return styles ??= new Promise<void>((resolve, reject) => {
     const link = document.createElement('link');
@@ -56,27 +57,25 @@ function initialProps(name: IslandName): IslandProps {
   return {};
 }
 function currentProps(name: IslandName): IslandProps {
-  return { ...initialProps(name), active: name === 'map' ? active === 'about' : name === 'precision' ? active === 'contact' : active === name };
+  return { ...initialProps(name), active: !document.hidden && visibleSections.has(name === 'map' ? 'about' : name === 'precision' ? 'contact' : name) };
 }
 function attach(name: IslandName) {
   const existing = pending.get(name);
   if (existing) return existing;
-  const host = hosts.get(name);
+  const host = hosts.get(name) ?? document.querySelector<HTMLElement>(`[data-portfolio-island="${name}"]`);
   if (!host) return Promise.resolve();
+  hosts.set(name, host);
   const work = (async () => {
     await afterPaint();
     await whenIdle();
-    await sectionSettled;
     if (name === 'activity') {
       await (await import('./lib/portfolio-activity')).activateActivity(host);
       return;
     }
     renderer ??= importRenderer();
     const [framework] = await Promise.all([renderer, prepareStyles()]);
-    await sectionSettled;
     await yieldToMain();
     const Component = await loaders[name]();
-    await sectionSettled;
     await yieldToMain();
     if (!host.isConnected) { pending.delete(name); return; }
     const hydration = framework.attach(host, Component, state, initialProps(name), true);
@@ -94,9 +93,41 @@ const nav = document.querySelector<HTMLElement>('[data-section-toc]')!;
 const links = [...nav.querySelectorAll<HTMLAnchorElement>('[data-toc-index]')];
 const dock = document.querySelector<HTMLElement>('.portfolio-navigation-dock')!;
 const wordmark = document.querySelector<HTMLElement>('.portfolio-wordmark')!;
-const container = document.querySelector<HTMLElement>('.section-embla__container')!;
-const scrollers = [...page.querySelectorAll<HTMLElement>('[data-section-id]')];
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const progressFill = page.querySelector<HTMLElement>('.site-scroll-progress-fill')!;
+observeScrollProgress(progressFill);
+let visibleActivation = 0;
+const widgetScrollIdleMs = 1000;
+function scheduleVisibleWidgets() {
+  clearTimeout(visibleActivation);
+  visibleActivation = window.setTimeout(() => {
+    for (const id of visibleSections) if (id !== 'about') void attach(id as IslandName);
+    if (visibleSections.has('contact')) void attach('precision');
+  }, widgetScrollIdleMs);
+}
+// Prerendered content remains readable during a gesture. Hydrate it when the
+// viewport settles; the existing pointer/focus handlers still activate on intent.
+for (const event of ['scroll', 'wheel', 'touchmove']) window.addEventListener(event, scheduleVisibleWidgets, { passive: true });
+const navigation = observePortfolioNavigation(page, {
+  onSectionChange: id => {
+    active = id;
+    if (!pinned) chosen = ids.indexOf(id);
+    for (const link of links) {
+      if (link.id === `section-toc-${id}`) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
+    if (!pinned) closeDescription();
+  },
+  onVisibilityChange: visible => {
+    visibleSections = visible;
+    updateWidgetVisibility();
+    scheduleVisibleWidgets();
+  },
+  onTopChange: () => syncWordmark(),
+});
+function updateWidgetVisibility() {
+  for (const [name, controller] of controllers) if (['projects', 'precision', 'map'].includes(name)) controller.update(currentProps(name as IslandName));
+}
 // The shell has no React owner, so carry the existing shared highlight between
 // links with a compositor animation instead of leaving Motion's layoutId inert.
 const highlight = nav.querySelector<HTMLElement>('.portfolio-toc-highlight')!;
@@ -132,7 +163,6 @@ new ResizeObserver(() => moveHighlight(highlightIndex)).observe(nav);
 motionPreference.addEventListener('change', () => {
   if (!motionPreference.matches) return;
   highlightAnimation?.cancel();
-  sectionAnimations.forEach(animation => animation.finish());
   description?.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
   document.querySelector('[data-site-controls-trigger]')?.getAnimations().forEach(animation => animation.cancel());
 });
@@ -171,95 +201,15 @@ function closeDescription(selected = active) {
   links.forEach(link => { link.removeAttribute('data-chosen'); link.removeAttribute('aria-describedby'); });
   moveHighlight(Math.max(0, ids.indexOf(selected as typeof ids[number])));
 }
-function storePane(id: string) {
-  const pane = scrollers[ids.indexOf(id as typeof ids[number])];
-  let store = pane.querySelector<HTMLTemplateElement>('template[data-portfolio-pane]');
-  if (!store) { store = document.createElement('template'); store.dataset.portfolioPane = id; pane.append(store); }
-  for (const child of [...pane.childNodes]) if (child !== store && !(child instanceof HTMLElement && child.tagName === 'NOSCRIPT')) store.content.append(child);
+function select(id: string, smooth = true) {
+  navigation.navigate(id, { instant: !smooth, history: smooth });
 }
-function select(id: string, reset = true) {
-  const index = ids.indexOf(id as typeof ids[number]);
-  if (index < 0) return;
-  // Complete the current movement before taking the latest navigation intent.
-  // Wheel momentum must not repeatedly restart a slide between paint frames.
-  if (switching) { queuedSelection = { id, reset }; return; }
-  const old = initialized && id !== active ? active : undefined;
-  if (old) page.dataset.previousSection = old;
-  const template = scrollers[index].querySelector<HTMLTemplateElement>('template[data-portfolio-pane]');
-  if (template) scrollers[index].append(template.content);
-  if (!initialized) {
-    for (const scroller of scrollers) if (scroller.dataset.sectionId !== id && !scroller.dataset.palette) scroller.dataset.palette = document.documentElement.dataset.theme;
-    initialized = true;
-  } else if (id !== active) scrollers[ids.indexOf(active as typeof ids[number])].dataset.palette = document.documentElement.dataset.theme;
-  scrollers[index].removeAttribute('data-palette');
-  active = id;
-  page.dataset.activeSection = id;
-  container.style.setProperty('--portfolio-index', String(index));
-  if (old && !motionPreference.matches) {
-    const previousIndex = ids.indexOf(old as typeof ids[number]);
-    const direction = Math.sign(index - previousIndex);
-    const offset = (index - previousIndex) * 100;
-    const timing = { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)' };
-    // Move just two adjacent viewport surfaces, even on About -> Contact.
-    // Moving the entire strip crosses detached/hidden panes and paints a gap.
-    sectionAnimations = [
-      scrollers[previousIndex].parentElement!.animate([
-        { transform: `translate3d(0,${offset}%,0)` },
-        { transform: `translate3d(0,${offset - direction * 100}%,0)` },
-      ], { ...timing, fill: 'both' }),
-      scrollers[index].parentElement!.animate([
-        { transform: `translate3d(0,${direction * 100}%,0)` },
-        { transform: 'translate3d(0,0,0)' },
-      ], timing),
-    ];
-    switching = true;
-    sectionSettled = Promise.all(sectionAnimations.map(animation => animation.finished.catch(() => {}))).then(() => {
-      storePane(old);
-      delete page.dataset.previousSection;
-      sectionAnimations.forEach(animation => animation.cancel());
-      sectionAnimations = [];
-      switching = false;
-      const next = queuedSelection;
-      queuedSelection = undefined;
-      if (next) select(next.id, next.reset);
-    });
-  } else if (old) {
-    storePane(old);
-    delete page.dataset.previousSection;
-  }
-  if (reset) scrollers[index].scrollTop = 0;
-  for (const link of links) {
-    if (link.id === `section-toc-${id}`) link.setAttribute('aria-current', 'location');
-    else link.removeAttribute('aria-current');
-  }
-  syncWordmark();
-  chosen = index;
-  if (!pinned) closeDescription();
-  void sectionSettled.then(afterPaint).then(() => {
-    if (active !== id) return;
-    for (const [name, controller] of controllers) if (['projects', 'precision', 'map'].includes(name)) controller.update(currentProps(name as IslandName));
-    // Keep module evaluation and hydration out of the section's animation.
-    if (id !== 'about') void attach(id as IslandName);
-    if (id === 'contact') void attach('precision');
-  });
-  window.dispatchEvent(new CustomEvent('lcc:section-change', { detail: id }));
-}
-let selectionRequest = 0;
 function requestSelection(id: string) {
   if (!ids.includes(id as typeof ids[number])) return;
-  const request = ++selectionRequest;
-  // Paint the selected control before doing the pane's first layout. Existing
-  // content stays visible until the compositor transition begins.
-  for (const link of links) {
-    if (link.id === `section-toc-${id}`) link.setAttribute('aria-current', 'location');
-    else link.removeAttribute('aria-current');
-  }
-  if (!pinned) closeDescription(id);
-  void afterPaint().then(() => { if (request === selectionRequest) select(id); });
+  select(id);
 }
 function syncWordmark(hovered = false) {
-  const scroller = scrollers[ids.indexOf(active as typeof ids[number])];
-  dock.dataset.wordmarkExpanded = String(hovered || scroller.scrollTop < 8);
+  dock.dataset.wordmarkExpanded = String(hovered || scrollY < 8);
 }
 nav.addEventListener('keydown', event => {
   if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
@@ -287,31 +237,6 @@ links.forEach(link => {
   link.tabIndex = -1;
   link.addEventListener('pointerenter', () => { pinned = false; describe(Number(link.dataset.tocIndex)); });
 });
-for (const scroller of scrollers) {
-  let wheel = 0;
-  let startY = 0;
-  const neighbor = (delta: number, target: EventTarget | null) => {
-    if (scroller.dataset.sectionId !== active) return false;
-    if (switching) return true;
-    for (let node = target instanceof HTMLElement ? target : null; node && node !== scroller; node = node.parentElement) {
-      if (node.scrollHeight > node.clientHeight && ['auto', 'scroll'].includes(getComputedStyle(node).overflowY) && (delta > 0 ? node.scrollTop + node.clientHeight < node.scrollHeight - 8 : node.scrollTop > 8)) return false;
-    }
-    const atEdge = delta > 0 ? scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8 : scroller.scrollTop <= 8;
-    if (!atEdge) { wheel = 0; return false; }
-    wheel += delta;
-    if (Math.abs(wheel) < 48) return false;
-    const next = ids[ids.indexOf(active as typeof ids[number]) + (delta > 0 ? 1 : -1)];
-    wheel = 0;
-    if (!next) return false;
-    select(next);
-    return true;
-  };
-  scroller.addEventListener('wheel', event => { if (Math.abs(event.deltaY) >= Math.abs(event.deltaX) && neighbor(event.deltaY, event.target)) event.preventDefault(); }, { passive: false });
-  scroller.addEventListener('touchstart', event => { startY = event.touches[0].clientY; }, { passive: true });
-  scroller.addEventListener('touchend', event => { const delta = startY - event.changedTouches[0].clientY; if (Math.abs(delta) >= 72) neighbor(delta, event.target); }, { passive: true });
-  scroller.addEventListener('scroll', () => { if (scroller.dataset.sectionId === active) syncWordmark(); }, { passive: true });
-}
-
 function syncTheme() {
   const preference = readThemePreference();
   applyResolvedThemeToDocument(resolveThemeMode(preference, readSystemThemeMode()), preference);
@@ -470,12 +395,24 @@ document.addEventListener('focusin', event => {
   const host = (event.target as Element).closest<HTMLElement>('[data-portfolio-island]');
   if (host && host.dataset.islandReady !== 'true') void attach(host.dataset.portfolioIsland as IslandName);
 });
-window.addEventListener('hashchange', () => select(location.hash.slice(1), false));
+document.addEventListener('keydown', event => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key) || !(event.target instanceof HTMLElement)) return;
+  const element = event.target;
+  if (element.closest('input,textarea,select,[contenteditable=true]')) return;
+  const host = element.closest<HTMLElement>('[data-portfolio-island="projects"]');
+  if (!host || host.dataset.islandReady === 'true') return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  void attach('projects').then(async () => {
+    // Embla publishes its API in a follow-up render after the island commits.
+    await afterPaint();
+    if (host.dataset.islandReady === 'true' && element.isConnected && document.activeElement === element) {
+      element.dispatchEvent(new KeyboardEvent('keydown', { key: event.key, bubbles: true, cancelable: true }));
+    }
+  });
+}, true);
 window.addEventListener('popstate', () => {
   const next = portfolioLocale(location.pathname);
   if (next && (next !== state.locale || requestedLocale !== next)) void changeLocale(next, false);
-  const section = location.hash.slice(1) || 'about';
-  if (section !== active) select(section, false);
 });
 window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', syncTheme);
 window.addEventListener('lcc:assistant-action', event => {
@@ -491,7 +428,7 @@ window.addEventListener('lcc:assistant-action', event => {
     select('projects'); void attach('projects').then(() => window.dispatchEvent(new CustomEvent('lcc:open-project', { detail: action })));
   } else if (action.type === 'scroll_to_section') select(action.target);
 });
-document.addEventListener('visibilitychange', () => { page.dataset.pageVisible = String(!document.hidden); });
+document.addEventListener('visibilitychange', () => { page.dataset.pageVisible = String(!document.hidden); updateWidgetVisibility(); });
 void whenIdle().then(async () => (await import('./lib/site-analytics')).loadSiteAnalytics());
 
 document.documentElement.dataset.portfolioNative = 'true';
@@ -514,41 +451,57 @@ const hashSection = location.hash.slice(1);
 const initialSection = ids.includes(hashSection as typeof ids[number]) ? hashSection
   : initialQuery.has('issue') || initialQuery.has('q') ? 'contact'
   : initialQuery.has('project') ? 'projects' : 'about';
-if (initialSection === 'about' && page.dataset.activeSection === 'about') {
-  // Static HTML already has the correct pane, palette and navigation state.
-  // Avoid writing styles then reading scroll geometry to lay it out again.
-  initialized = true;
-} else {
-  document.querySelector<HTMLElement>('.section-embla')!.scrollTop = 0;
-  select(initialSection, false);
-}
-// Restore deep-link state even when an explicit fragment selects another pane.
-// Keep the destination root connected so modal animation has a window/document.
+if (initialSection !== 'about' && !location.hash) select(initialSection, false);
+// Query-driven dialogs may be requested independently of the visible section.
 for (const name of ['projects', 'contact'] as const) {
-  const requested = name === 'projects' ? initialQuery.has('project') : initialQuery.has('issue') || initialQuery.has('q');
-  if (!requested || name === initialSection) continue;
-  const pane = scrollers[ids.indexOf(name)];
-  const template = pane.querySelector<HTMLTemplateElement>('template[data-portfolio-pane]');
-  if (template) pane.append(template.content);
-  void attach(name);
+  if (name === 'projects' ? initialQuery.has('project') : initialQuery.has('issue') || initialQuery.has('q')) void attach(name);
 }
 window.dispatchEvent(new Event('lcc:portfolio-ready'));
 if (boot.action) { void openPanel(boot.action); boot.action = null; }
 void attach('activity');
-let mapObserver: IntersectionObserver | undefined;
+let stopMapObservation = () => {};
 function observeMap() {
-  mapObserver?.disconnect();
+  stopMapObservation();
   if (controllers.has('map')) return;
   const map = hosts.get('map')?.querySelector<HTMLElement>('.portfolio-map-preview');
   if (!map) return;
-  mapObserver = new IntersectionObserver(entries => {
-    if (entries.some(entry => entry.isIntersecting)) {
-      // A quick section change may detach the preview while its module loads.
-      // Keep observing until attachment succeeds so returning can retry it.
-      void attach('map').then(() => { if (controllers.has('map')) mapObserver?.disconnect(); });
-    }
-  }, { rootMargin: '120px' });
-  mapObserver.observe(map);
+  const mapHost = hosts.get('map')!;
+  let settled = 0;
+  let hoverIntent = 0;
+  let lastInput = -Infinity;
+  const activate = () => {
+    void attach('map').then(() => {
+      if (controllers.has('map')) stopMapObservation();
+    });
+  };
+  const onScroll = () => {
+    lastInput = performance.now();
+    clearTimeout(hoverIntent);
+    clearTimeout(settled);
+    settled = window.setTimeout(() => {
+      const rect = map.getBoundingClientRect();
+      if (rect.bottom > 0 && rect.top < innerHeight) activate();
+    }, widgetScrollIdleMs);
+  };
+  const onPointerEnter = () => {
+    clearTimeout(hoverIntent);
+    hoverIntent = window.setTimeout(activate, Math.max(500, widgetScrollIdleMs - (performance.now() - lastInput)));
+  };
+  const onPointerLeave = () => clearTimeout(hoverIntent);
+  mapHost.addEventListener('pointerenter', onPointerEnter);
+  mapHost.addEventListener('pointerleave', onPointerLeave);
+  mapHost.addEventListener('focusin', activate, { once: true });
+  // Keep Leaflet evaluation/hydration out of an active scroll gesture. The
+  // preview remains readable; pointer and keyboard intent still activate now.
+  for (const event of ['scroll', 'wheel', 'touchmove']) window.addEventListener(event, onScroll, { passive: true });
+  stopMapObservation = () => {
+    for (const event of ['scroll', 'wheel', 'touchmove']) window.removeEventListener(event, onScroll);
+    clearTimeout(settled);
+    clearTimeout(hoverIntent);
+    mapHost.removeEventListener('pointerenter', onPointerEnter);
+    mapHost.removeEventListener('pointerleave', onPointerLeave);
+    mapHost.removeEventListener('focusin', activate);
+  };
 }
 observeMap();
 
@@ -560,10 +513,10 @@ void whenIdle().then(async () => {
   let stop: (() => void) | undefined;
   const sync = () => {
     stop?.(); stop = undefined;
-    if (active === 'about' && !document.hidden) stop = startParticleMesh(canvas, media.matches);
+    if (visibleSections.has('about') && !document.hidden) stop = startParticleMesh(canvas, media.matches);
   };
   sync();
-  window.addEventListener('lcc:section-change', sync);
+  window.addEventListener('lcc:section-visibility', sync);
   document.addEventListener('visibilitychange', sync);
   media.addEventListener('change', sync);
 });

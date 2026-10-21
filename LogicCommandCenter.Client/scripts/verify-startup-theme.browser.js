@@ -50,7 +50,7 @@ async page => {
   try {
     await target.goto('http://127.0.0.1:4173/en/');
     await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
-    assert(await target.locator('.section-embla__container').evaluate(element => element.style.getPropertyValue('--portfolio-index')) === '', 'Default startup must reuse the static pane position.');
+    assert(await target.locator('.portfolio-sections-content').evaluate(element => getComputedStyle(element).transform) === 'none', 'Default startup must retain normal document flow.');
     assert(await target.locator('#section-toc-about').getAttribute('aria-current') === 'location', 'Static navigation state must remain correct.');
   } finally { await context.close(); }
   return results;

@@ -165,7 +165,7 @@ export function useContactGlow() {
   const scrollToContactAndGlow = useCallback(() => {
     const contactSection = document.getElementById('contact');
     if (contactSection) {
-      contactSection.scrollIntoView({ behavior: 'smooth' });
+      contactSection.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
       
       // Start glow sequence after scroll completes
       setTimeout(() => {

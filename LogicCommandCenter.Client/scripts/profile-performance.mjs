@@ -63,7 +63,7 @@ try {
   await action('status-open', () => page.getByRole('button', { name: 'Live Status', exact: true }).click());
   await page.getByText('Command Center', { exact: true }).waitFor({ timeout: 15000 });
   await action('status-close', () => page.getByRole('button', { name: 'Close', exact: true }).click());
-  await page.locator('[data-section-id=about]').evaluate(element => { element.scrollTop = 0; });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await action('quick-contact-open', () => page.getByRole('button', { name: 'Quick Contact', exact: true }).first().click());
   await page.locator('form input[type=email]').waitFor({ timeout: 15000 });
   await page.waitForTimeout(1000);

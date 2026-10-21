@@ -1,4 +1,4 @@
-// Keep references before the native shell moves panes/highlights. Only copy
+// Keep references before the native shell attaches sections or moves highlights. Only copy
 // text and localized attributes; runtime layout and React-owned DOM stay intact.
 export function capturePortfolioCopy(root: Node): Array<Element | Text> {
   const nodes: Array<Element | Text> = [];

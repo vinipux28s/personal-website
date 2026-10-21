@@ -31,7 +31,7 @@ export function applyPortfolioLocale(nodes: Array<Element | Text>, hosts: Map<Is
   const sources = new Map<IslandName, HTMLElement>();
   const collect = (root: ParentNode) => {
     root.querySelectorAll<HTMLElement>('[data-portfolio-island]').forEach(host => sources.set(host.dataset.portfolioIsland as IslandName, host));
-    root.querySelectorAll<HTMLTemplateElement>('template[data-portfolio-pane]').forEach(template => collect(template.content));
+    root.querySelectorAll<HTMLTemplateElement>('template[data-deferred-section]').forEach(template => collect(template.content));
   };
   collect(next);
   for (const name of hosts.keys()) if (!sources.has(name)) throw new Error('Missing translated widget');

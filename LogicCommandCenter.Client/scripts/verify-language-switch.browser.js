@@ -25,7 +25,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
         const response = await context.request.get(`${baseURL}/${locale}/`);
         expected[locale] = await target.evaluate(markup => {
           const doc = new DOMParser().parseFromString(markup, 'text/html');
-          const background = doc.querySelector('template[data-portfolio-pane=background]').content;
+          const background = doc.querySelector('template[data-deferred-section=background]').content;
           return {
             hero: doc.querySelector('#about h1').textContent,
             background: background.querySelector('#background-heading').textContent,
@@ -55,6 +55,11 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
         assert(await target.locator('link[rel=canonical]').getAttribute('href') === `https://oleksandr-vinichenko.xyz/${locale}/`, 'Canonical URL follows locale.');
         assert(await target.evaluate(() => localStorage.getItem('lcc-locale')) === locale, 'Persist the committed preference.');
         assert(await target.locator('[data-site-controls-trigger]').getAttribute('aria-expanded') === 'true', 'Keep controls expanded.');
+        assert(await target.evaluate(() => {
+          const template = document.querySelector('template[data-deferred-section=background]');
+          return template && !template.content.querySelector('[data-island-ready=true]');
+        }), 'Changing language keeps offscreen sections inert.');
+        assert(await target.evaluate(() => document.querySelector('template[data-deferred-section=background]').content.querySelector('#background-heading').textContent) === expected[locale].background, 'Translate the inert section before keyboard/scroll attachment.');
       }
       assert(await target.evaluate(() => window.__localeAnimations.length) === 0, 'Language changes must not replay page entrances.');
       // A cold island must translate now and hydrate later without mismatches.
@@ -65,17 +70,24 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
       await target.locator('.background-filters button').nth(1).click();
       await target.locator('.background-disclosure').nth(1).click();
       const expanded = await target.locator('.background-entry[data-expanded=true]').getAttribute('data-entry-id');
-      await target.locator('[data-section-id=background]').evaluate(element => { element.scrollTop = 120; });
-      const scroll = await target.locator('[data-section-id=background]').evaluate(element => element.scrollTop);
+      await target.evaluate(() => window.scrollBy({ top: 120, behavior: 'instant' }));
+      await target.waitForTimeout(200);
+      const scroll = await target.locator('[data-section-id=background]').evaluate(element => element.getBoundingClientRect().top);
       await target.locator('[data-locale-toggle]').click(); await waitLocale('de');
       await target.waitForFunction(text => document.getElementById('background-heading').textContent === text, expected.de.background);
       assert(await target.locator('.background-filters button').nth(1).getAttribute('aria-pressed') === 'true', 'Keep the selected timeline filter.');
       assert(await target.locator('.background-entry[data-expanded=true]').getAttribute('data-entry-id') === expanded, 'Keep the open timeline entry.');
-      assert(await target.locator('[data-section-id=background]').evaluate(element => element.scrollTop) === scroll, 'Keep pane scroll position.');
-      assert(await target.locator('.portfolio-page').getAttribute('data-active-section') === 'background', 'Keep the active pane.');
-      assert(new URL(target.url()).hash === '#background', 'Language URLs retain the selected pane.');
+      assert(Math.abs(await target.locator('[data-section-id=background]').evaluate(element => element.getBoundingClientRect().top) - scroll) < 4, 'Keep document reading position within the section.');
+      assert(await target.locator('.portfolio-page').getAttribute('data-active-section') === 'background', 'Keep the active section.');
+      assert(new URL(target.url()).hash === '#background', 'Language URLs retain the selected section.');
       await target.goBack(); await waitLocale('bg');
+      await target.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const backPosition = await target.locator('[data-section-id=background]').evaluate(element => element.getBoundingClientRect().top);
+      assert(Math.abs(backPosition - scroll) < 4, `Language Back must retain reading position: ${JSON.stringify({ width, expected: scroll, actual: backPosition })}`);
       await target.goForward(); await waitLocale('de');
+      await target.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const forwardPosition = await target.locator('[data-section-id=background]').evaluate(element => element.getBoundingClientRect().top);
+      assert(Math.abs(forwardPosition - scroll) < 4, `Language Forward must retain reading position: ${JSON.stringify({ width, expected: scroll, actual: forwardPosition })}`);
       assert(await target.locator('.background-filters button').nth(1).getAttribute('aria-pressed') === 'true', 'History must keep widget state.');
       await target.screenshot({ path: `../artifacts/language-switch-${width}.png` });
       // Assistant requests use the same switch and preserve an open form draft.

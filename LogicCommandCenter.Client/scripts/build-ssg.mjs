@@ -3,7 +3,7 @@ import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { criticalPortfolioCss } from './critical-portfolio-css.mjs';
-import { staticPortfolioPanes } from './static-portfolio-panes.mjs';
+import { staticPortfolioDom } from './static-portfolio-dom.mjs';
 
 const root = process.cwd();
 await build({ build: { manifest: true, assetsInlineLimit: 0 } });
@@ -34,10 +34,12 @@ const year = new Date().getFullYear();
 for (const locale of ['en', 'bg', 'de', 'uk', 'ru']) {
   const state = { locale, identifierPrefix: `portfolio-${locale}-`, year };
   const rendered = render(state);
-  const html = staticPortfolioPanes(rendered);
+  const packed = staticPortfolioDom(rendered);
+  const html = packed.html;
   if (!html.includes('<h1') || !html.includes('id="background"') || !html.includes('id="achievements"')) throw new Error(`Incomplete ${locale} render`);
   const critical = criticalPortfolioCss(css, html, activityClasses);
-  const headers = `<style data-portfolio-styles="${stylesheet}">${critical.replaceAll('</style', '<\\/style')}</style>
+  const headers = `<style data-portfolio-styles="${stylesheet}">${critical.replaceAll('</style', '<\\/style')}\n${packed.iconCss}</style>
+<noscript><style>.portfolio-section-entry,.portfolio-deferred-heading{display:none!important}.portfolio-section{content-visibility:visible!important;min-height:0!important}</style></noscript>
 <link rel="preload" as="image" href="${asset('profile-288')}" imagesrcset="${portraitSet}" imagesizes="(min-width: 768px) 144px, 112px" fetchpriority="high">
 ${['bg', 'uk', 'ru'].includes(locale) ? `<link rel="preload" href="${asset('inter-cyrillic')}" as="font" type="font/woff2" crossorigin>` : ''}
 <link data-portfolio-seo rel="canonical" href="https://oleksandr-vinichenko.xyz/${locale}/">

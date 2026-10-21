@@ -1,7 +1,7 @@
 // Run with Playwright browser_run_code_unsafe(filename) against the client dev server.
-async (page) => {
+async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
   const assert = (value, message) => { if (!value) throw new Error(message); };
-  const baseUrl = 'http://localhost:5173';
+  const baseUrl = baseURL;
   const fixturePattern = '**/src/i18n/data/background.ts*';
   const results = [];
   await page.unrouteAll();
@@ -108,7 +108,9 @@ async (page) => {
     assert(await control('vscpi').getAttribute('aria-expanded') === 'true', `${locale}: expansion retained`);
     const text = await page.locator('.background-panel').innerText();
     assert(!text.includes('undefined') && !text.includes('�'), `${locale}: complete copy`);
-    if (locale !== 'en') assert(!(await control('vscpi').getAttribute('aria-label')).startsWith('Hide details'), `${locale}: translated disclosure label`);
+    const label = await control('vscpi').evaluate(button => button.getAttribute('aria-label') ?? button.textContent);
+    assert(label.includes(await control('vscpi').locator('.background-entry-title').innerText())
+      && label.includes(await control('vscpi').locator('.background-organization').innerText()), `${locale}: disclosure name includes its visible localized title and organization`);
     for (const mode of ['light', 'dark']) {
       await action({ type: 'set_theme', mode });
       await page.waitForFunction((mode) => document.documentElement.dataset.theme === mode, mode);
@@ -157,8 +159,8 @@ async (page) => {
     const longLayout = await geometry();
     assert(longLayout.noOverflow && longLayout.aligned, 'Long names and descriptions fit');
     await page.locator('#background').evaluate((section) => {
-      const scroller = section.closest('.section-scroll-root');
-      if (!(scroller.scrollHeight > scroller.clientHeight && scroller.scrollTop > 0)) throw new Error('Section scroller does not own long history');
+      const scroller = document.documentElement;
+      if (!(scroller.scrollHeight > scroller.clientHeight && scroller.scrollTop > 0)) throw new Error('Document scroller does not own long history');
     });
     await page.unroute(fixturePattern);
     await fixture(true);

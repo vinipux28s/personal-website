@@ -3,27 +3,29 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { usePageVisibility } from '../../../hooks/usePageVisibility';
 import { useSiteLocale } from '../../../i18n/locale-context';
+import { useViewportVisibility } from '../../../hooks/useViewportVisibility';
 
 export function PrecisionCarousel({ active = true }: { active?: boolean }) {
+  const viewport = useViewportVisibility<HTMLSpanElement>();
   const { copy } = useSiteLocale();
   const values = copy.carousel.values;
   const [currentIndex, setCurrentIndex] = useState(0);
   const visible = usePageVisibility();
   const reducedMotion = useReducedMotion();
-  const animating = active && visible && !reducedMotion;
-  const wordClass = 'absolute left-0 top-0.5 text-[#0070f3] font-medium leading-[1.1]';
+  const animating = active && visible && viewport.visible && !reducedMotion;
+  const wordClass = 'portfolio-precision-word absolute left-0 top-0.5 font-medium leading-[1.1]';
 
   useEffect(() => {
-    if (!active || !visible || reducedMotion) return;
+    if (!animating) return;
     const interval = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % values.length);
     }, 2500);
 
     return () => clearInterval(interval);
-  }, [values.length, active, visible, reducedMotion]);
+  }, [values.length, animating]);
 
   return (
-    <span className="inline-flex items-baseline gap-1">
+    <span ref={viewport.ref} className="inline-flex items-baseline gap-1">
       <span>{copy.carousel.prefix}</span>
       <span className="relative inline-block w-[90px] h-[1.1em]" style={{ verticalAlign: 'text-bottom' }}>
         {!animating ? <span className={wordClass}>{values[currentIndex]}</span> : <AnimatePresence initial={false} mode="wait">
