@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../lib/exploration';
 import { useState, useEffect, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
@@ -231,7 +232,7 @@ function BuildStatusCard({ build }: { build: BuildStatus }) {
 
   return (
     <a 
-      href={build.url} 
+      onClick={() => recordExploration('status.link')} href={build.url}
       target="_blank" 
       rel="noopener noreferrer"
       className="flex items-center gap-2 p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors group"
@@ -270,7 +271,7 @@ function ActivityItem({ activity }: { activity: RecentActivity }) {
 
   return (
     <a 
-      href={activity.url} 
+      onClick={() => recordExploration('status.link')} href={activity.url}
       target="_blank" 
       rel="noopener noreferrer"
       className="flex items-start gap-2 py-2 border-b border-white/5 last:border-0 hover:bg-white/5 px-2 -mx-2 rounded transition-colors"
@@ -300,6 +301,8 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
   const { status, gtdVelocity, githubDashboard, isConnected, loading, error, lastSynced } = useSystemStatus();
   
   const [isOpen, setIsOpen] = useState(initiallyOpen);
+  useEffect(() => { if (isOpen) recordExploration('status.open'); }, [isOpen]);
+  useEffect(() => { if (isOpen && status) recordExploration('status.data'); }, [isOpen, status]);
   const [highlightedSection, setHighlightedSection] = useState<'gym' | 'github' | 'gtd' | null>(null);
   const [highlightedElement, setHighlightedElement] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -364,11 +367,12 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
     setIsRefreshing(true);
     
     try {
-      await fetch(apiConfig.endpoints.syncTrigger, {
+      const response = await fetch(apiConfig.endpoints.syncTrigger, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sources: ['hevy', 'github'] }),
       });
+      if (response.ok) recordExploration('status.refresh');
     } catch (err) {
       console.error('Sync trigger failed:', err);
     } finally {
@@ -435,7 +439,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
         {isOpen && (
           <>
             {/* Backdrop */}
-            <motion.div
+            <motion.div data-exploration-blocking
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -872,14 +876,14 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                       <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        onClick={() => navigateToSection('feedback')}
+                        onClick={() => { navigateToSection('feedback'); recordExploration('status.feedback'); }}
                         className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors ${actionChipClass}`}
                       >
                         <MessageSquare className="h-3 w-3" />
                         {s.shareFeedback}
                       </motion.button>
                       <motion.a
-                        href="https://github.com/vinipux28/personal-website"
+                        onClick={() => recordExploration('status.link')} href="https://github.com/vinipux28/personal-website"
                         target="_blank"
                         rel="noopener noreferrer"
                         whileHover={{ scale: 1.05 }}
