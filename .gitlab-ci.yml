@@ -40,7 +40,7 @@ workflow:
 
 .ssh-setup: &ssh-setup
   before_script:
-    - apk add --no-cache openssh-client bash
+    - apk add --no-cache openssh-client bash curl
     - eval $(ssh-agent -s)
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
@@ -261,7 +261,11 @@ package-client:
         Blog__MediaPublicBaseUrl \
         Cors__AllowedOrigins__0 \
         Cors__AllowedOrigins__1 \
-        Assistant__Pinecone__Namespace \
+        ReverseProxy__Enabled \
+        ReverseProxy__AllowedHosts__0 \
+        Assistant__Knowledge__DeploymentId \
+        Assistant__Knowledge__Enabled \
+        Assistant__Knowledge__UseManagedIndex \
         DOTNET_gcServer \
         DOTNET_EnableDiagnostics \
         DOTNET_SYSTEM_GLOBALIZATION_INVARIANT
@@ -291,7 +295,11 @@ package-client:
       Blog__MediaPublicBaseUrl=https://${DOM_API}
       Cors__AllowedOrigins__0=https://${DOM_FRONT}
       Cors__AllowedOrigins__1=https://${DOM_API}
-      Assistant__Pinecone__Namespace=${DB_NAME}
+      ReverseProxy__Enabled=true
+      ReverseProxy__AllowedHosts__0=${DOM_API}
+      Assistant__Knowledge__DeploymentId=${ENV_NAME}
+      Assistant__Knowledge__Enabled=${ASSISTANT_KNOWLEDGE_SYNC_ENABLED:-true}
+      Assistant__Knowledge__UseManagedIndex=${ASSISTANT_USE_MANAGED_INDEX:-true}
       DOTNET_gcServer=${DOTNET_gcServer}
       DOTNET_EnableDiagnostics=${DOTNET_EnableDiagnostics}
       DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=${DOTNET_SYSTEM_GLOBALIZATION_INVARIANT}
@@ -304,6 +312,18 @@ package-client:
           exit 1
         fi
       done
+
+      if ! grep -Eqi '^Assistant__Enabled=false$' deploy-out/.env &&
+         ! grep -Eqi '^Assistant__Knowledge__Enabled=false$' deploy-out/.env &&
+         ! grep -Eqi '^Assistant__VectorProvider=Supabase$' deploy-out/.env; then
+        for key in Assistant__Pinecone__ApiKey Assistant__Pinecone__Host; do
+          val=$(grep -E "^${key}=" deploy-out/.env | head -1 | cut -d= -f2- || true)
+          if [ -z "$val" ]; then
+            echo "ERROR: ${key} is required for assistant knowledge sync"
+            exit 1
+          fi
+        done
+      fi
 
       cat > deploy-out/docker-compose.yml <<COMPOSEFILE
       services:
@@ -428,6 +448,15 @@ package-client:
       docker compose -p "${STACK_NAME}" ps
       docker image prune -f
       REMOTE
+
+      # Container health uses private HTTP; also require the public TLS route to be ready.
+      if ! curl --fail --silent --show-error --output /dev/null \
+        --connect-timeout 5 --max-time 10 \
+        --retry 12 --retry-delay 5 --retry-max-time 90 --retry-all-errors \
+        "https://${DOM_API}/api/systemstatus/health"; then
+        echo "ERROR: Containers are healthy, but the public API is unavailable over HTTPS. Check Caddy routing and certificates for ${DOM_API}."
+        exit 1
+      fi
     - |
       echo ""
       echo "=========================================="

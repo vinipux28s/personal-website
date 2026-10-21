@@ -48,8 +48,9 @@ export function getNextThemePreference(current: ThemePreference): ThemePreferenc
 }
 
 export function applyResolvedThemeToDocument(resolvedTheme: ResolvedThemeMode, preference: ThemePreference) {
-  document.documentElement.classList.toggle('dark', resolvedTheme === 'dark');
-  document.documentElement.dataset.theme = resolvedTheme;
-  document.documentElement.dataset.themePreference = preference;
-  document.documentElement.style.colorScheme = resolvedTheme;
+  const root = document.documentElement;
+  root.classList.toggle('dark', resolvedTheme === 'dark');
+  if (root.dataset.theme !== resolvedTheme) root.dataset.theme = resolvedTheme;
+  if (root.dataset.themePreference !== preference) root.dataset.themePreference = preference;
+  if (root.style.colorScheme !== resolvedTheme) root.style.colorScheme = resolvedTheme;
 }

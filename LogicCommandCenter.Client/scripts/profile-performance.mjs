@@ -12,7 +12,10 @@ const output = path.resolve('artifacts/performance');
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
 try {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1,
+    httpCredentials: process.env.AUDIT_HTTP_USERNAME && process.env.AUDIT_HTTP_PASSWORD ? {
+      origin: new URL(url).origin, username: process.env.AUDIT_HTTP_USERNAME, password: process.env.AUDIT_HTTP_PASSWORD,
+    } : undefined });
   await page.addInitScript(() => {
     localStorage.setItem('lcc-locale', 'en');
     window.__performance = { lcp: [], shifts: [], longTasks: [], interactions: [] };
@@ -60,7 +63,7 @@ try {
   await action('status-open', () => page.getByRole('button', { name: 'Live Status', exact: true }).click());
   await page.getByText('Command Center', { exact: true }).waitFor({ timeout: 15000 });
   await action('status-close', () => page.getByRole('button', { name: 'Close', exact: true }).click());
-  await page.locator('[data-section-id=about]').evaluate(element => { element.scrollTop = 0; });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await action('quick-contact-open', () => page.getByRole('button', { name: 'Quick Contact', exact: true }).first().click());
   await page.locator('form input[type=email]').waitFor({ timeout: 15000 });
   await page.waitForTimeout(1000);

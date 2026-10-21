@@ -1,5 +1,5 @@
 // Playwright MCP: public read fixtures only, no email/API writes.
-async page => {
+async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
   context.setDefaultTimeout(15000);
   const target = await context.newPage();
@@ -16,16 +16,17 @@ async page => {
   await target.route('**/hubs/**', route => route.fulfill({ status: 503, body: '' }));
   await target.route('**/recaptcha/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
   try {
-    await target.goto('http://127.0.0.1:4173/en/');
+    await target.goto(`${baseURL}/en/`);
     await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
     await target.waitForTimeout(500);
     assert(!requests.some(url => /portfolio-island-client|InteractiveMap|FeedbackSection|recaptcha/.test(url)), 'Startup must not evaluate offscreen React/Leaflet/CAPTCHA.');
     for (const id of ['background', 'projects', 'achievements', 'contact']) {
-      assert(await target.locator(`template[data-portfolio-pane=${id}]`).evaluate(template => template.content.querySelector('h2,h3')), `${id} must already contain parsed content.`);
+      assert(await target.locator(`[data-section-id=${id}] h2, [data-section-id=${id}] h3`).count() > 0, `${id} must expose a heading before attachment.`);
     }
     await target.evaluate(() => {
       window.__hero = document.querySelector('#about h1');
-      window.__backgroundHeading = document.querySelector('template[data-portfolio-pane=background]').content.querySelector('h2');
+      window.__backgroundHeading = document.querySelector('#background-heading');
+      window.addEventListener('lcc:section-attached', event => { if (event.detail === 'background') window.__backgroundHeading = document.querySelector('#background-heading'); });
     });
     await target.locator('#section-toc-background').click();
     await target.waitForFunction(() => document.querySelector('.portfolio-page').dataset.activeSection === 'background');
@@ -39,11 +40,11 @@ async page => {
     await target.keyboard.press('ArrowRight');
     assert(await toolbar.getAttribute('aria-activedescendant') === 'section-toc-background', 'Keyboard selection must update.');
     await target.keyboard.press('Escape');
-    await target.locator('[data-section-id=about]').evaluate(element => { element.scrollTop = element.scrollHeight; });
+    await target.locator('[data-portfolio-island=map] > div').evaluate(element => element.scrollIntoView({ behavior: 'instant', block: 'center' }));
     await target.locator('.leaflet-container').waitFor();
     assert(await target.locator('style').filter({ hasText: '.custom-marker' }).count() === 0, 'Map theme must not replace a live stylesheet.');
-    await target.locator('[data-section-id=about]').evaluate(element => { element.scrollTop = 0; });
-    await target.getByRole('button', { name: 'Quick Contact', exact: true }).click();
+    await target.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await target.locator('#about').getByRole('button', { name: 'Quick Contact', exact: true }).click();
     const email = target.locator('form input[type=email]');
     await email.waitFor();
     assert(await target.locator('script[data-contact-captcha]').count() === 0, 'Opening contact must not request CAPTCHA.');
@@ -52,6 +53,6 @@ async page => {
     await email.blur(); await email.focus();
     assert(await target.locator('script[data-contact-captcha]').count() === 1, 'Form intent must load CAPTCHA once.');
     assert(errors.length === 0, errors.join('\n'));
-    return 'Parsed panes, preserved nodes, independent hydration, native keyboard navigation, viewport map and intent-only CAPTCHA passed.';
+    return 'Deferred sections, preserved nodes, independent hydration, native keyboard navigation, viewport map and intent-only CAPTCHA passed.';
   } finally { await context.close(); }
 }

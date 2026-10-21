@@ -1,11 +1,219 @@
-# Website design context
+---
+name: "Oleksandr Vinichenko portfolio"
+description: "Supplied ice-accent timeline adapted to the multilingual portfolio"
+colors:
+  trajectory-ground: "oklch(0.145 0.008 255)"
+  trajectory-ink: "oklch(0.965 0.004 240)"
+  trajectory-card: "oklch(0.172 0.01 255)"
+  trajectory-muted: "oklch(0.66 0.016 248)"
+  trajectory-border: "oklch(0.9 0.02 240 / 9%)"
+  trajectory-ice: "oklch(0.84 0.075 222)"
+  light-ground: "#f7fafc"
+  light-ink: "#0f172a"
+  light-card: "#ffffff"
+  light-muted: "#596577"
+  light-border: "rgba(15, 23, 42, 0.12)"
+  light-ice: "#006b85"
+typography:
+  headline:
+    fontFamily: "Geist, Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "clamp(30px, 3vw, 36px)"
+    fontWeight: 500
+    lineHeight: 1.2
+  title:
+    fontFamily: "Geist, Inter, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "18px"
+    fontWeight: 500
+    lineHeight: 1.4
+  body:
+    fontSize: "14px"
+    lineHeight: 1.65
+  utility:
+    fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontSize: "11px"
+rounded:
+  entry: "8px"
+  filter: "6px"
+  tag: "2px"
+spacing:
+  page-max: "1024px"
+  vertical-mobile: "80px"
+  vertical-desktop: "112px"
+  header-gap-mobile: "48px"
+  header-gap-desktop: "64px"
+omitted:
+  - section: components
+    reason: "Runtime component CSS is canonical; sidecar previews mirror it."
+---
 
-Preserve the established technical portfolio and blog identity when extending UI. Runtime styles and shared components remain the source of truth for tokens.
+# Design System: Oleksandr Vinichenko portfolio
 
-The assistant uses `ViniJrWidget` for both the React application and the static portfolio shell. Its compact panel, light/dark treatment, typography, and blue action controls should remain consistent across both entry points. Reuse its action rendering and the existing locale provider; do not add a separate blog-specific chatbot.
+## Overview
 
-Blog navigation actions are native same-tab links with visible keyboard focus and wrapped text. Localized action labels belong to the existing assistant section copy for English, Bulgarian, German, Ukrainian, and Russian. Source article titles remain in their published language.
+The latest user-supplied ExperienceSection, TimelineFilter, stylesheet, and attached TimelineEntry are the authority for Background. This replaces the earlier editorial timeline composition within this section. The rest of the portfolio keeps its existing identity and tokens.
 
-Toolbar expansion and the assistant's open/closed state persist for the current browser tab across all same-origin navigation, reloads, and back/forward restoration. Both the static portfolio shell and React routes share that state. The conversation, draft, and conversation ID also persist in tab storage independently of which link triggered navigation. Closing the assistant keeps it closed on subsequent pages while retaining the conversation for reopening. Theme and language retain their existing preference storage. Modified clicks retain the browser's normal new-tab behavior.
+Preserve the supplied Trajectory heading with ordinal 02, work/education counters, animated segmented filter, ice accent, compact entry typography, ringed nodes, subtle entry cards, plus controls, numbered details, and visible tags. The user explicitly supplied Geist and these visual details; generic skill warnings about familiar fonts, section labels, or glow effects do not override the request.
 
-Administrative access belongs to the existing authentication context and server-side AdminOnly authorization. This feature adds a protected sync-status API without a new admin screen or editing workflow.
+## Colors
+
+Background's scoped stylesheet owns the frontmatter palette through --background-ground, --background-ink, --background-surface, --background-muted, --background-rule, and --background-ice. The root html[data-theme='light'] preference supplies the light adaptation immediately, before hydration. All connected sections follow the document theme. These are local variables, not replacements for the global theme.css palette.
+
+The header uses the supplied subtle radial ice wash. Active cards blend the card surface at 70%, with a thin ice highlight. Selected filters use an ice tint and border. Small text retains readable contrast in both themes.
+
+## Typography
+
+Use Geist with existing Inter/system fallbacks. Utility dates, counts, categories, detail numbering, and tags use the supplied mono role with installed fallbacks; no new font dependency is required. Entry titles are 16px mobile and 18px from 640px, weight 500. Body/summary copy uses 14px. Categories are compact uppercase labels; Edu is localized independently from the full Education filter label.
+
+## Layout
+
+Use the supplied standalone section: maximum 1024px, 20px mobile/32px larger horizontal padding, and 80px mobile/112px desktop vertical padding. The App wrapper contributes no duplicate padding. The header stacks below 768px and becomes a row above it; the filter fills the available mobile width.
+
+Entries use rail/content columns on mobile and 160px date / 24px rail / remaining content from 768px, with 24px gaps. Desktop dates align right and split known start/end months into two lines. Mobile shows the original localized date label above the title. Rail segments join through row heights and the last ends at its node. The document scroller owns the growing history.
+
+## Elevation & Depth
+
+There is no outer panel border or nested surrounding card. Each entry has the supplied subtle active/hover card treatment, ringed node, thin highlight, and tag outlines. Keep the rest of the site's depth treatments unchanged.
+
+## Shapes
+
+Work is a filled diamond and education an outlined circle, matching the supplied code. Active nodes and plus controls use the ice accent. The filter has an inset sliding rectangle; active plus controls rotate 45 degrees into a close glyph.
+
+## Components
+
+Timeline rows appear fully visible as soon as their section enters view. Hover, filter,
+and disclosure transitions remain; entering the section does not fade in its text.
+
+The first chronologically sorted entry starts open. A single open ID implements one-open-at-a-time accordion behavior; it can be collapsed to leave none open. Filters and locale/theme changes preserve that ID. Reloading resets it to the first entry. This expressly replaces the prior independent-disclosure behavior.
+
+The title, organization, and always-visible summary form one semantic button. Dates and tags sit outside that button as supplied. Details are a labelled region with aria-expanded/controls, aria-hidden, and inert collapsed content. Native Enter/Space activation and visible keyboard focus remain. Filter counts reflect the complete dataset; the list announces filter changes politely.
+
+Entries are immediately visible; filter movement and disclosure transitions take 300ms. Reduced motion disables the section's animations and transitions. Focus and selected state retain forced-colors equivalents.
+
+Actual data supplies all copy, counts, and tags across five languages. Existing descriptions are retained as numbered details. Known work start/end months produce a calendar-month interval; no education start date, duration, work location, or current-employment claim is invented. Expected/graduated date labels remain explicit. Sorting still uses locale-independent end/completion keys, newest first.
+
+## Do's and Don'ts
+
+- Do reproduce the supplied section and accordion behavior rather than restoring the old layout.
+- Do keep the palette scoped, labels localized, and facts grounded in the existing dataset.
+- Do keep long entries reachable through document scrolling.
+- Don't import Next.js infrastructure, global shadcn resets, or new dependencies for this Vite adaptation.
+- Don't fabricate dates, duration, location, technologies, or achievements to fill sample fields.
+
+## Static portfolio motion
+
+The portfolio and blog articles share a fixed 3px top-edge scroll progress line.
+`portfolio-critical.css` owns its blue-to-ice tokens and light/forced-colors variants.
+The portfolio and articles track document scrolling; section wrappers stay
+connected in normal document flow. The shared document-navigation controller drives
+the native shell and React route, with progress updated on content/viewport resizing.
+Keep this cue decorative, pointer-transparent, and tied to scrolling with a short 160ms ease-out transition, without a spring or
+autonomous motion. Reduced motion tracks the scroll position immediately.
+
+The supplied portrait is stored as `public/oleksandr-vinichenko-portrait.jpg`.
+Generate the existing 144/288/432px WebP hero variants from that source; blog bylines
+and owner avatars reference the named public portrait. Preserve reserved image dimensions.
+
+The native portfolio shell owns document navigation. Server-rendered social links,
+actions, and tech chips use CSS hover/tap feedback through `data-portfolio-hover`;
+they must not require React hydration. Keep hero text immediately visible and all
+sections ready when selected. Availability pulses run only while their sections and the page are visible.
+Reduced motion removes decorative movement. The canvas mesh preserves relative
+particle positions through resizing and pauses outside the viewport.
+These effects do not change the compact bento dimensions or reserve activity height.
+
+The native navigation retains its moving shared highlight, animated descriptions,
+pressed feedback and rotating controls trigger. Content stays visible throughout scrolling. Theme colors retain their CSS transitions.
+Main-section navigation uses browser-native document scrolling without snapping,
+wheel/touch interception, or viewport transforms. Native and React use the same
+controller. Section and heading scroll margins follow the measured fixed header's
+bottom edge plus 8px of focus-ring clearance through `--portfolio-nav-offset`;
+reduced motion navigates instantly. The highlight follows the last section top to
+pass 35% of the viewport, with Contact selected at the document bottom. Explicit
+navigation updates the anchor; passive scrolling adds no browser-history entries.
+Passive wheel/touch listeners cancel a pending navigation destination without
+preventing the browser's normal input handling. Achievement tags fade within
+stable row space so hover changes cannot move a navigation destination or
+restore an old scroll position.
+Immediate jumps allow two browser frames for a cancelled native smooth scroll to
+settle, then move without animation; new input cancels that pending jump.
+
+Non-hero wrappers use `content-visibility:auto` and `contain-intrinsic-size:1px 800px`.
+`contain-intrinsic-block-size:auto 800px` remembers rendered heights on return.
+Navigation measures the wrappers, never skipped descendants. Document geometry
+remains authoritative for progress, including when estimated heights resolve.
+Progress reads the exact document range in ResizeObserver after layout and caches
+it between dimension changes. Initial responsive header clearance matches the
+prerendered dock; skip identical inherited-property writes to avoid a second
+startup style/layout pass.
+
+The production shell keeps non-hero bodies in native templates with 800px minimum
+wrappers and live accessible headings. A 600px IntersectionObserver margin attaches
+them ahead of viewport entry once browsing starts. Direct anchors and keyboard
+entry attach synchronously; nodes remain connected after attachment. No-JavaScript
+documents expose the complete noscript content with containment disabled.
+Explicit navigation attaches the sections along its path and temporarily renders
+them without automatic skipping. Restore skipping on arrival or interruption so
+long native jumps cannot cross an unprepared section between observer updates.
+The hero, navigation, and section headings are never deferred. Static shell icons
+use HTML spans with deduplicated CSS masks in place of repeated SVG path nodes.
+Each unique icon uses a small image shared across its instances, avoiding SVG
+shadow-tree style/layout work. React islands retain matching SVG markup.
+Static mask derivatives are lossless 96px PNGs for icons displayed at up to 24px.
+The build uses content hashes and retains a vector fallback for new icons until
+the optional derivative generator runs. Theme colors still come from currentColor.
+Closed timeline details and unrequested dialogs do not create detailed DOM trees.
+Interactive islands hydrate once on visibility or intent; animation/timers pause offscreen.
+In the native shell, passive visibility hydration waits for 1000ms without scroll,
+wheel, or touch-move input.
+Prerendered content remains visible during gestures; pointer and focus intent still
+activate widgets immediately. Shared widget styles remain deferred with hydration.
+The native map preview stays immediately visible; its interactive engine activates
+on sustained hover (500ms), focus, or after 1000ms without scrolling, without loading React/Leaflet
+during idle startup. Check actual visibility when that quiet period ends.
+Wheel/touch/scroll input cancels pending hover activation. Critical CSS includes
+the rendered theme classes; activated widgets load their complete stylesheet.
+The project gallery retains its separate carousel. TOC labels stay above the shared
+highlight, including while pressed, and descriptions animate independently.
+Widget presence boundaries suppress the first prerendered entrance, then animate
+new carousel words, filtered achievement rows and hover details after interaction.
+Inactive or reduced-motion word carousels render a static word and stop their timer.
+The particle mesh paints a static initial frame and starts motion on pointer
+interaction. It preserves its painted frame during scroll/wheel/touch gestures
+and resumes after 1000ms without input, while actually visible. Resize redraws the
+static frame; reduced motion never starts playback. Offscreen cleanup cancels
+both animation frames and pending resumption.
+The live-status dot uses a static halo animated with transform and opacity;
+avoid animating box-shadow inside the navigation's backdrop filter. Reduced
+motion keeps the halo static.
+
+## Portfolio keyboard and contrast contract
+
+Section headings have stable IDs and `tabindex=-1`. Explicit navigation focuses
+the heading with `preventScroll`; passive scrolling never steals keyboard focus.
+Hover descriptions never focus the toolbar: header layout changes can emit
+pointer-entry events while the pointer stays still.
+The localized skip link bypasses the navigation. Forward and reverse Tab entry
+across deferred sections attaches their content before transferring focus.
+Focused content clears the fixed header, including after resizing.
+
+Gallery controls have translated accessible names and at least 44px hit areas.
+Left/right arrows work within the gallery, and autoplay pauses during hover,
+focus within, offscreen visibility, hidden documents, and reduced motion.
+Adjacent project cards retain full text opacity; scale supplies the hierarchy.
+Decorative SVGs are hidden from assistive technology. Accessible control names
+include their visible label text, and status/map pins without actions are not buttons.
+
+`portfolio-critical.css` owns `--portfolio-muted-text` (#9ca3af dark / #596577 light)
+and `--portfolio-accent-text` (#83c3ff dark / #0060cc light). Portfolio palette adapters
+consume those tokens. Light green statuses, selected filters, amber badges, and
+primary cyan actions use darker shades to meet text contrast without changing hue.
+
+## Assistant knowledge and toolbar state
+
+Maintain the shared ViniJrWidget across the static portfolio and React routes. Blog actions use canonical same-tab links, localized reading labels, wrapped titles, and visible keyboard focus. Source article titles retain their published language. Preserve the existing five-language copy and light/dark controls.
+
+Toolbar expansion, chat visibility, messages, the unsent draft, and conversation ID persist for the current browser tab across portfolio, blog, and article navigation, reloads, and browser history. Closing the assistant preserves its closed state while retaining the conversation for reopening. Both shells use the shared tab-state owner; theme and language keep their existing preference storage.
+
+Changing language updates the current page and its URL without restarting the document or replaying page entrances. Retain the active section, document reading position, filters, disclosures, open panels, and drafts. Direct visits still use prerendered language pages; cold widgets inside deferred section templates receive translated markup before attachment. Keep the current content visible while translations load, commit only the latest language request, and let failed requests be retried. Back/Forward restores the language without remounting widgets or scrolling a retained section back to its heading. Rebind cold map preview activation after translating its markup while retaining its quiet-period behavior.
+
+Manually maintained assistant knowledge lives in versioned Markdown files. Published blog content is synchronized from the running API's database, with separate managed namespaces for each environment. Drafts and stale or deleted revisions cannot enter a managed-index answer. Sync status uses the existing authenticated admin policy and adds no separate editing screen.

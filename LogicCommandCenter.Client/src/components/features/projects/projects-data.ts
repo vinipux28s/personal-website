@@ -67,7 +67,7 @@ export const projectsData: ProjectData[] = [
       'VS Code server and extension-host bridge for richer tooling',
     ],
     icon: 'zap',
-    metrics: '3.2M LOC - 9,051 commits - 50-200ms documented HMR path',
+    metrics: '204k+ LOC - 2,289 commits - 50-200ms documented HMR path',
     media: [
       { id: 'synthi-1', type: 'image', src: '/image1.png', caption: 'IDE shell and workspace view' },
       { id: 'synthi-2', type: 'image', src: '/image2.png', caption: 'Editor and collaboration surface' },

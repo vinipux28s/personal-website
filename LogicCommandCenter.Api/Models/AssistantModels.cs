@@ -58,7 +58,9 @@ public sealed class AssistantKnowledgeOptions
     public bool Enabled { get; set; } = true;
     // Disable only during initial backfill or an explicit rollback.
     public bool UseManagedIndex { get; set; } = false;
-    public string ManagedNamespace(string legacyNamespace) => legacyNamespace + "-managed";
+    public string DeploymentId { get; set; } = string.Empty;
+    internal string? ResolvedNamespace { get; set; }
+    public string ManagedNamespace(string legacyNamespace) => ResolvedNamespace ?? legacyNamespace + "-managed";
 }
 
 public sealed class AssistantKnowledgeState

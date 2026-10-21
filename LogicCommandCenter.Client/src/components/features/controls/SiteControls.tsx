@@ -33,6 +33,13 @@ export function SiteControls() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const pendingAction = useRef<AssistantUiAction | null>(null);
+  const changeLocale = useCallback((next: typeof locale) => {
+    setLocale(next);
+    if (isPortfolioPath(pathname)) {
+      const active = document.querySelector<HTMLElement>('.portfolio-page')?.dataset.activeSection;
+      navigate(portfolioHref(next) + window.location.search + (active && active !== 'about' ? '#' + active : ''), { preventScrollReset: true });
+    }
+  }, [pathname, navigate, setLocale]);
   useEffect(() => {
     document.querySelectorAll('[data-portfolio-seo]').forEach(element => element.remove());
     if (!isPortfolioPath(pathname)) return;
@@ -50,8 +57,10 @@ export function SiteControls() {
   }, [pathname, locale]);
   useEffect(() => {
     const explicit = portfolioLocale(pathname);
-    if (explicit && explicit !== locale) setLocale(explicit);
-  }, [pathname, locale, setLocale]);
+    // Restore locale on actual route/history changes. A locale update can paint
+    // before Router commits its transition; the previous path must not undo it.
+    if (explicit) setLocale(explicit);
+  }, [pathname, setLocale]);
 
   useEffect(() => {
     const sync = () => applyThemePreference(readThemePreference());
@@ -75,8 +84,7 @@ export function SiteControls() {
       const action = (event as CustomEvent<AssistantUiAction>).detail;
       if (!action) return;
       if (action.type === 'switch_language' && action.locale) {
-        setLocale(action.locale);
-        if (isPortfolioPath(pathname)) window.location.assign(portfolioHref(action.locale) + window.location.search + window.location.hash);
+        changeLocale(action.locale);
         toast(copy.toasts.languageUpdated, { description: copy.toasts.languageDescription.replace('{language}', languageNames[action.locale]) });
       } else if (action.type === 'set_theme' && action.mode) {
         applyThemePreference(action.mode);
@@ -92,18 +100,12 @@ export function SiteControls() {
       window.removeEventListener('lcc:assistant-action', onAction);
       window.removeEventListener('lcc:portfolio-ready', flushPendingAction);
     };
-  }, [pathname, navigate, setLocale, copy.toasts]);
+  }, [pathname, navigate, changeLocale, copy.toasts]);
 
   return <>
     {assistantLoaded && <Suspense fallback={null}><ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantVisibility} showLauncher={false} themeMode={themeMode} /></Suspense>}
     <SiteControlDock locale={locale} themePreference={themePreference} resolvedTheme={themeMode} isAssistantOpen={assistantOpen}
-      onLocaleChange={next => {
-        setLocale(next);
-        if (isPortfolioPath(pathname)) {
-          const active = document.querySelector<HTMLElement>('.portfolio-page')?.dataset.activeSection;
-          window.location.assign(portfolioHref(next) + window.location.search + (window.location.hash || (active && active !== 'about' ? '#' + active : '')));
-        }
-      }} onThemeCycle={() => applyThemePreference(getNextThemePreference(readThemePreference()))}
+      onLocaleChange={changeLocale} onThemeCycle={() => applyThemePreference(getNextThemePreference(readThemePreference()))}
       onAssistantToggle={() => setAssistantVisibility(!assistantOpen)} labels={copy.controls} />
   </>;
 }

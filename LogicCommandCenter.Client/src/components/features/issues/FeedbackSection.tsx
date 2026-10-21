@@ -723,7 +723,7 @@ export function FeedbackSection() {
 
             window.scrollTo({
               top: offsetPosition,
-              behavior: 'smooth'
+              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
             });
           }
         }, 100);
@@ -1438,7 +1438,7 @@ export function FeedbackSection() {
         className="mb-4"
       >
         <div className="feedback-mobile-heading flex items-center gap-4 mb-2">
-          <h2 className={`text-3xl font-bold md:text-4xl ${isLightTheme ? 'text-slate-950' : 'text-white'}`}>
+          <h2 id="contact-heading" data-section-heading tabIndex={-1} className={`text-3xl font-bold md:text-4xl ${isLightTheme ? 'text-slate-950' : 'text-white'}`}>
             {copy.feedback.title}
           </h2>
           <div className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 backdrop-blur-sm ${isLightTheme ? 'border-slate-200/80 bg-white/80' : 'border-white/10 bg-white/5'}`}>
@@ -1971,11 +1971,8 @@ export function FeedbackSection() {
                               updateQuery(buildQueryString({ ...parsedQuery, status: 'open' }));
                             }
                           }}
-                          className={`flex items-center gap-1.5 px-2 py-1 text-sm transition-colors border-none bg-transparent cursor-pointer ${
-                            parsedQuery.status === 'open'
-                              ? `font-semibold ${isLightTheme ? 'text-slate-900' : 'text-[#e6edf3]'}`
-                              : `${isLightTheme ? 'text-slate-500 hover:text-slate-900' : 'text-[#8b949e] hover:text-[#e6edf3]'}`
-                          }`}
+                          aria-pressed={parsedQuery.status === 'open'}
+                          className={`feedback-status-filter flex items-center gap-1.5 px-2 py-1 text-sm border-none bg-transparent cursor-pointer ${parsedQuery.status === 'open' ? 'font-semibold' : ''}`}
                         >
                           <IssueOpenedIcon size={16} sx={{ color: parsedQuery.status === 'open' ? '#3fb950' : '#8b949e' }} />
                           <span>{comments.filter((c) => c.status === 'open').length} {copy.feedback.openCount}</span>
@@ -1988,11 +1985,8 @@ export function FeedbackSection() {
                               updateQuery(buildQueryString({ ...parsedQuery, status: 'closed' }));
                             }
                           }}
-                          className={`flex items-center gap-1.5 px-2 py-1 text-sm transition-colors border-none bg-transparent cursor-pointer ${
-                            parsedQuery.status === 'closed'
-                              ? `font-semibold ${isLightTheme ? 'text-slate-900' : 'text-[#e6edf3]'}`
-                              : `${isLightTheme ? 'text-slate-500 hover:text-slate-900' : 'text-[#8b949e] hover:text-[#e6edf3]'}`
-                          }`}
+                          aria-pressed={parsedQuery.status === 'closed'}
+                          className={`feedback-status-filter flex items-center gap-1.5 px-2 py-1 text-sm border-none bg-transparent cursor-pointer ${parsedQuery.status === 'closed' ? 'font-semibold' : ''}`}
                         >
                           <IssueClosedIcon size={16} sx={{ color: parsedQuery.status === 'closed' ? '#a371f7' : '#8b949e' }} />
                           <span>{comments.filter((c) => c.status === 'closed').length} {copy.feedback.closedCount}</span>

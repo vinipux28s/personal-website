@@ -15,7 +15,7 @@ public class CommentsController : ControllerBase
 {
     private const string OwnerAssigneeId = "owner";
     private const string OwnerAssigneeUsername = "vinipux28";
-    private const string OwnerAssigneeAvatarUrl = "/profile_pic.jpg";
+    private const string OwnerAssigneeAvatarUrl = "/oleksandr-vinichenko-portrait.jpg";
 
     private readonly LogicCommandCenterContext _context;
     private readonly IHubContext<GuestbookHub> _hubContext;

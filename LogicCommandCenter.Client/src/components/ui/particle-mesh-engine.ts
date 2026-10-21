@@ -5,6 +5,8 @@ export function startParticleMesh(canvas: HTMLCanvasElement, reducedMotion: bool
   if (!ctx) return () => {};
   let frame = 0;
   let lastFrame = 0;
+  let engaged = false;
+  let resumeTimer = 0;
   const mouse = { x: -1000, y: -1000 };
   let bounds: DOMRect | undefined;
   canvas.width = Math.min(window.innerWidth, 1440);
@@ -15,12 +17,15 @@ export function startParticleMesh(canvas: HTMLCanvasElement, reducedMotion: bool
     vx: (Math.random() - 0.5) * 0.5, vy: (Math.random() - 0.5) * 0.5,
   }));
   const onPointerMove = (event: PointerEvent) => {
-    if (!bounds) return;
+    bounds ??= canvas.getBoundingClientRect();
     mouse.x = (event.clientX - bounds.left) * canvas.width / Math.max(1, bounds.width);
     mouse.y = (event.clientY - bounds.top) * canvas.height / Math.max(1, bounds.height);
+    engaged = true;
+    if (!frame && !resumeTimer) frame = requestAnimationFrame(draw);
   };
   const draw = (now: number) => {
-    if (!reducedMotion && now - lastFrame < 1000 / 30) {
+    frame = 0;
+    if (engaged && !reducedMotion && now - lastFrame < 1000 / 30) {
       frame = requestAnimationFrame(draw);
       return;
     }
@@ -57,30 +62,50 @@ export function startParticleMesh(canvas: HTMLCanvasElement, reducedMotion: bool
         ctx.stroke();
       }
     }
-    if (!reducedMotion) frame = requestAnimationFrame(draw);
+    if (!reducedMotion && engaged && !resumeTimer) frame = requestAnimationFrame(draw);
   };
   // Read the layout supplied by the observer instead of forcing layout in a
   // React effect (or reading height after changing the canvas width).
   const observer = new ResizeObserver(([entry]) => {
+    const width = Math.min(entry.contentRect.width, 1440);
+    const height = Math.min(entry.contentRect.height, 1000);
+    // Hidden/detached panes can report zero. Preserve normalized positions so
+    // resizing or returning to About never collapses the mesh into an edge.
+    if (!width || !height) return;
     bounds = canvas.getBoundingClientRect();
-    canvas.width = Math.min(entry.contentRect.width, 1440);
-    canvas.height = Math.min(entry.contentRect.height, 1000);
     for (const particle of particles) {
-      particle.x = Math.max(0, Math.min(canvas.width, particle.x));
-      particle.y = Math.max(0, Math.min(canvas.height, particle.y));
+      particle.x *= width / Math.max(1, canvas.width);
+      particle.y *= height / Math.max(1, canvas.height);
     }
-    if (reducedMotion) draw(performance.now());
+    canvas.width = width;
+    canvas.height = height;
+    if (!frame) { lastFrame = 0; frame = requestAnimationFrame(draw); }
   });
   observer.observe(canvas);
-  const scroller = canvas.closest('.section-scroll-root');
-  const updateBounds = () => { bounds = canvas.getBoundingClientRect(); };
-  scroller?.addEventListener('scroll', updateBounds, { passive: true });
+  const pauseForScroll = () => {
+    bounds = undefined;
+    mouse.x = mouse.y = -1000;
+    if (!engaged || reducedMotion) return;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    clearTimeout(resumeTimer);
+    resumeTimer = 0;
+    resumeTimer = window.setTimeout(() => {
+      resumeTimer = 0;
+      lastFrame = 0;
+      frame = requestAnimationFrame(draw);
+    }, 1000);
+  };
+  // Preserve the painted mesh at startup and during scrolling. Motion starts on
+  // pointer intent, leaving first paint and native scrolling free of canvas work.
+  for (const event of ['scroll', 'wheel', 'touchmove']) window.addEventListener(event, pauseForScroll, { passive: true });
   if (!reducedMotion) window.addEventListener('pointermove', onPointerMove, { passive: true });
   frame = requestAnimationFrame(draw);
   return () => {
     cancelAnimationFrame(frame);
+    clearTimeout(resumeTimer);
     observer.disconnect();
-    scroller?.removeEventListener('scroll', updateBounds);
+    for (const event of ['scroll', 'wheel', 'touchmove']) window.removeEventListener(event, pauseForScroll);
     window.removeEventListener('pointermove', onPointerMove);
     canvas.width = 0;
     canvas.height = 0;

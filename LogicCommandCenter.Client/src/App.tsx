@@ -1,9 +1,10 @@
 import { motion } from 'motion/react';
-import useEmblaCarousel from 'embla-carousel-react';
 import { Github, Linkedin, Mail, Code2, Layers, Download, Calendar, Clock, Zap } from 'lucide-react';
 import { toast } from 'sonner';
-import { lazy, Suspense, startTransition, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ParticleMesh } from './components/ui/ParticleMesh';
+import { observePortfolioNavigation, type PortfolioSectionId } from './lib/portfolio-navigation';
+import { ScrollProgress } from './components/ui/ScrollProgress';
 import { SectionToc, tocSections } from './components/ui/SectionToc';
 import { MapCard } from './components/features/dashboard/MapCard';
 import { AdminProvider } from './context/AdminContext';
@@ -12,8 +13,6 @@ import { LatestBlogActivity } from './components/features/blog/LatestBlogActivit
 import { useSiteLocale } from './i18n/locale-context';
 import { portfolioTheme } from './lib/portfolio-theme';
 import { useContactGlow, GlowingParticles, GlowWrapper } from './hooks/useContactGlow';
-import { useEmblaSectionScroll } from './hooks/useEmblaSectionScroll';
-import { useNavigationScroll } from './hooks/useNavigationScroll';
 import { usePageVisibility } from './hooks/usePageVisibility';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker, SiGooglecloud, SiCplusplus, SiPython, SiLinux } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
@@ -44,7 +43,7 @@ const techStack = [
 ];
 
 // Keep the primary content centered on the viewport itself, not offset for floating UI.
-const sectionContainerClass = 'mx-auto w-full max-w-[1240px] px-5 sm:px-8 lg:px-9 2xl:px-10';
+const sectionContainerClass = 'mx-auto min-w-0 w-full max-w-[1240px] px-5 sm:px-8 lg:px-9 2xl:px-10';
 
 export default function App() {
   const { AchievementVault, ProjectsSection, FeedbackSection, ExperienceEducation } = usePortfolioSections();
@@ -56,14 +55,6 @@ export default function App() {
   const [quickContactLoaded, setQuickContactLoaded] = useState(false);
   const [systemStatusLoaded, setSystemStatusLoaded] = useState(false);
   const [activeSection, setActiveSection] = useState<(typeof tocSections)[number]['id']>('about');
-  const selectActiveSection = useCallback((id: (typeof tocSections)[number]['id']) => {
-    const root = document.querySelector<HTMLElement>('.portfolio-page');
-    if (root && root.dataset.activeSection !== id) {
-      root.dataset.previousSection = root.dataset.activeSection;
-      root.dataset.activeSection = id;
-    }
-    startTransition(() => setActiveSection(id));
-  }, []);
   const [requestedProject, setRequestedProject] = useState<{ target: string }>();
   const { themeMode, isLightTheme } = portfolioTheme;
   const pageVisible = usePageVisibility();
@@ -76,14 +67,23 @@ export default function App() {
     setQuickContactLoaded(true);
     setIsQuickContactOpen(true);
   }, []);
-  const sectionScrollerRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const [emblaRef, emblaApi] = useEmblaCarousel({
-    axis: 'y',
-    watchDrag: false,
-    containScroll: 'keepSnaps',
-    skipSnaps: false,
-  });
-  const { isAtTop: navigationAtTop } = useNavigationScroll({ emblaApi, scrollerRefs: sectionScrollerRefs });
+  const navigation = useRef<ReturnType<typeof observePortfolioNavigation>>(null);
+  const [navigationAtTop, setNavigationAtTop] = useState(true);
+  const [visibleSections, setVisibleSections] = useState<Set<PortfolioSectionId>>(new Set(['about']));
+  useEffect(() => {
+    const root = document.querySelector<HTMLElement>('.portfolio-page')!;
+    const controller = observePortfolioNavigation(root, {
+      onSectionChange: setActiveSection,
+      onVisibilityChange: setVisibleSections,
+      onTopChange: setNavigationAtTop,
+    });
+    navigation.current = controller;
+    const query = new URLSearchParams(location.search);
+    if (!location.hash && (query.has('issue') || query.has('q') || query.has('project'))) {
+      controller.navigate(query.has('issue') || query.has('q') ? 'contact' : 'projects', { instant: true, history: false });
+    }
+    return () => { controller.destroy(); navigation.current = null; };
+  }, []);
 
   const { isGlowing, currentElementIndex, contactElementIds, particles, lightningBolts } = useContactGlow();
   const pageBorderClass = "pf-theme-0-1";
@@ -95,69 +95,7 @@ export default function App() {
   const chipClass = "pf-theme-0-7";
   const ghostButtonClass = "pf-theme-0-8";
 
-  const scrollToSectionIndex = useCallback((sectionIndex: number) => {
-    const section = tocSections[sectionIndex];
-    if (!section) {
-      return;
-    }
-
-    sectionScrollerRefs.current[sectionIndex]?.scrollTo({ top: 0, behavior: 'smooth' });
-    selectActiveSection(section.id);
-    emblaApi?.scrollTo(sectionIndex);
-  }, [emblaApi]);
-
-  useEmblaSectionScroll({
-    emblaApi,
-    scrollerRefs: sectionScrollerRefs,
-  });
-
-  useEffect(() => {
-    if (!emblaApi) {
-      return;
-    }
-
-    const updateActiveSection = () => {
-      const currentSection = tocSections[emblaApi.selectedScrollSnap()];
-      if (currentSection) {
-        selectActiveSection(currentSection.id);
-      }
-    };
-
-    updateActiveSection();
-    const settle = () => document.querySelector<HTMLElement>('.portfolio-page')?.removeAttribute('data-previous-section');
-    emblaApi.on('settle', settle);
-    emblaApi.on('select', updateActiveSection);
-    emblaApi.on('reInit', updateActiveSection);
-
-    return () => {
-      emblaApi.off('settle', settle);
-      emblaApi.off('select', updateActiveSection);
-      emblaApi.off('reInit', updateActiveSection);
-    };
-  }, [emblaApi]);
-
-  useEffect(() => {
-    if (!emblaApi) return;
-    const target = window.location.hash.slice(1);
-    const index = tocSections.findIndex(section => section.id === target);
-    if (index >= 0) {
-      // Native anchors can scroll the clipped viewport before hydration.
-      // Hand the same destination to Embla without flashing back to About.
-      const viewport = document.querySelector<HTMLElement>('.section-embla');
-      if (viewport) viewport.scrollTop = 0;
-      emblaApi.scrollTo(index, true);
-      selectActiveSection(tocSections[index].id);
-    }
-  }, [emblaApi]);
-
-  const scrollToSection = useCallback((sectionId: (typeof tocSections)[number]['id']) => {
-    const sectionIndex = tocSections.findIndex((section) => section.id === sectionId);
-    if (sectionIndex === -1) {
-      return;
-    }
-
-    scrollToSectionIndex(sectionIndex);
-  }, [scrollToSectionIndex]);
+  const scrollToSection = useCallback((id: PortfolioSectionId) => navigation.current?.navigate(id), []);
 
   useEffect(() => {
     const handleAssistantAction = (event: Event) => {
@@ -181,9 +119,6 @@ export default function App() {
 
       if (action.type === 'scroll_to_feedback') {
         scrollToSection('contact');
-        window.setTimeout(() => {
-          document.getElementById('feedback')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 250);
         return;
       }
 
@@ -232,15 +167,16 @@ export default function App() {
   return (
     <AdminProvider>
       <div
-        className="portfolio-page h-screen overflow-hidden transition-colors duration-300"
+        className="portfolio-page transition-colors duration-300"
         data-theme={themeMode} data-active-section={activeSection} data-page-visible={pageVisible}
         style={{
-          height: '100svh',
           fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif',
           backgroundColor: 'var(--portfolio-page-bg)',
           color: 'var(--portfolio-ink)',
         }}
       >
+        <ScrollProgress />
+        <a href="#about-heading" className="portfolio-skip-link">{t('Skip to content')}</a>
             {/* Glowing particles for contact animation */}
             <GlowingParticles particles={particles} lightningBolts={lightningBolts} />
         {/* Quick Contact Modal */}
@@ -260,19 +196,17 @@ export default function App() {
           isAtTop={navigationAtTop}
         />
 
-        <div ref={emblaRef} className="section-embla h-full overflow-hidden">
-          <div className="section-embla__container flex h-full touch-pan-y flex-col">
-            <div className="section-embla__slide min-h-0 flex-[0_0_100%]">
+        <div className="portfolio-sections" role="main">
+          <div className="portfolio-sections-content">
+            <div className="portfolio-section is-hero">
               <div
-                ref={(node) => {
-                  sectionScrollerRefs.current[0] = node;
-                }}
                 data-section-id="about"
-                className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
+                data-viewport-visible={visibleSections.has('about')}
+                className="portfolio-section-content"
               >
         {/* Hero Section - Compact Bento Grid */}
         <section id="about" className={`relative min-h-screen flex items-center justify-center overflow-hidden border-b py-16 sm:py-20 md:py-12 ${pageBorderClass}`}>
-          <ParticleMesh active={activeSection === 'about'} />
+          <ParticleMesh active={visibleSections.has('about')} />
 
           <div className={`relative z-10 ${sectionContainerClass}`}>
             {/* Main Bento Grid - More Compact */}
@@ -280,6 +214,7 @@ export default function App() {
 
               {/* Main Hero Card with Profile - Spans 8 columns */}
               <div
+                data-portfolio-enter
                 className={`lg:col-span-8 rounded-2xl border p-6 md:p-8 backdrop-blur-xl relative overflow-hidden ${cardClass}`}
               >
                 <div className="absolute -top-24 -right-24 w-64 h-64 bg-[#0070f3]/20 rounded-full blur-3xl" />
@@ -312,6 +247,7 @@ export default function App() {
                   <div className="flex-1">
                     {/* Greeting */}
                     <h1
+                      id="about-heading" data-section-heading tabIndex={-1}
                       className="text-3xl md:text-4xl lg:text-5xl font-bold mb-3 leading-tight"
                     >
                       <span className={"pf-theme-0-9"}>
@@ -338,6 +274,7 @@ export default function App() {
 
               {/* Available for Work - Expanded Card - 4 columns */}
               <div
+                data-portfolio-enter
                 className="lg:col-span-4 lg:row-span-2 rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent p-5 backdrop-blur-xl relative overflow-hidden flex flex-col min-h-[300px]"
               >
                 {/* Ambient glow */}
@@ -374,6 +311,7 @@ export default function App() {
                       ].map((social) => (
                         <motion.a
                           key={social.label}
+                          data-portfolio-hover="social"
                           whileHover={{ scale: 1.1, x: -2 }}
                           href={social.href}
                           target="_blank"
@@ -394,6 +332,7 @@ export default function App() {
                   {/* Vertically Stacked Action Buttons */}
                   <div className="flex flex-col gap-2 mt-auto">
                     <motion.a
+                      data-portfolio-hover="action"
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       href={getCvHref()}
@@ -406,6 +345,7 @@ export default function App() {
                     </motion.a>
                     
                     <motion.button
+                      data-portfolio-hover="action"
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       data-portfolio-action="contact"
@@ -418,6 +358,7 @@ export default function App() {
                     </motion.button>
 
                     <motion.a
+                      data-portfolio-hover="action"
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       href="https://cal.com/oleksandr-vinichenko/"
@@ -434,13 +375,15 @@ export default function App() {
 
               {/* Interactive Map Card - 4 columns */}
               <div
+                data-portfolio-enter
                 className={`lg:col-span-4 min-h-[220px] rounded-2xl border backdrop-blur-xl overflow-hidden ${subtleCardClass}`}
               >
-                <PortfolioIsland name="map" Component={MapCard} props={{ active: activeSection === 'about' }} />
+                <PortfolioIsland name="map" Component={MapCard} props={{ active: visibleSections.has('about') }} />
               </div>
 
               {/* Tech Stack + Highlights Combined - 4 columns */}
               <div
+                data-portfolio-enter
                 className={`lg:col-span-4 min-h-[220px] rounded-2xl border p-4 backdrop-blur-xl ${subtleCardClass}`}
               >
                 {/* Tech Stack */}
@@ -452,8 +395,8 @@ export default function App() {
                   {techStack.map((tech, index) => (
                     <motion.div
                       key={tech.name}
+                      data-portfolio-hover="tech"
                       initial={false}
-                      animate={{ opacity: 1, scale: 1 }}
                       whileHover={{ y: -4, scale: 1.05 }}
                       transition={{
                         delay: index === 0 ? 0.3 : 0.3 + index * 0.03,
@@ -500,20 +443,17 @@ export default function App() {
               </div>
             </div>
 
-            <div className="section-embla__slide min-h-0 flex-[0_0_100%]">
+            <div className="portfolio-section">
               <div
-                ref={(node) => {
-                  sectionScrollerRefs.current[1] = node;
-                }}
                 data-section-id="background"
-                data-palette={renderState ? 'dark' : undefined}
-                className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
+                data-viewport-visible={visibleSections.has('background')}
+                className="portfolio-section-content"
               >
 
         {/* Background Section */}
         <section
           id="background"
-          className={`relative min-h-screen flex items-center justify-center border-b overflow-hidden py-16 sm:py-20 md:py-12 ${pageBorderClass}`}
+          className={`relative min-h-screen flex items-start justify-center border-b py-20 sm:py-24 ${pageBorderClass}`}
         >
           <div className={sectionContainerClass}>
             <Suspense fallback={null}><ExperienceEducation /></Suspense>
@@ -522,14 +462,11 @@ export default function App() {
               </div>
             </div>
 
-            <div className="section-embla__slide min-h-0 flex-[0_0_100%]">
+            <div className="portfolio-section">
               <div
-                ref={(node) => {
-                  sectionScrollerRefs.current[2] = node;
-                }}
                 data-section-id="projects"
-                data-palette={renderState ? 'dark' : undefined}
-                className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
+                data-viewport-visible={visibleSections.has('projects')}
+                className="portfolio-section-content"
               >
 
         {/* Projects Section */}
@@ -542,7 +479,7 @@ export default function App() {
               className="mb-4"
             >
               <div className="flex items-center gap-4 mb-2">
-                <h2 className={`${headingTextClass} text-3xl md:text-4xl font-bold`}>
+                <h2 id="projects-heading" data-section-heading tabIndex={-1} className={`${headingTextClass} text-3xl md:text-4xl font-bold`}>
                   {copy.hero.featuredWork}
                 </h2>
                 <div className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 backdrop-blur-sm ${chipClass}`}>
@@ -555,20 +492,17 @@ export default function App() {
               </p>
             </motion.div>
 
-            <Suspense fallback={null}><ProjectsSection active={activeSection === 'projects'} requestedProject={requestedProject} /></Suspense>
+            <Suspense fallback={null}><ProjectsSection active={visibleSections.has('projects')} requestedProject={requestedProject} /></Suspense>
           </div>
         </section>
               </div>
             </div>
 
-            <div className="section-embla__slide min-h-0 flex-[0_0_100%]">
+            <div className="portfolio-section">
               <div
-                ref={(node) => {
-                  sectionScrollerRefs.current[3] = node;
-                }}
                 data-section-id="achievements"
-                data-palette={renderState ? 'dark' : undefined}
-                className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
+                data-viewport-visible={visibleSections.has('achievements')}
+                className="portfolio-section-content"
               >
 
         {/* Achievement Vault Section */}
@@ -580,14 +514,11 @@ export default function App() {
               </div>
             </div>
 
-            <div className="section-embla__slide min-h-0 flex-[0_0_100%]">
+            <div className="portfolio-section">
               <div
-                ref={(node) => {
-                  sectionScrollerRefs.current[4] = node;
-                }}
                 data-section-id="contact"
-                data-palette={renderState ? 'dark' : undefined}
-                className="section-scroll-root h-full overflow-y-auto overflow-x-hidden"
+                data-viewport-visible={visibleSections.has('contact')}
+                className="portfolio-section-content"
               >
 
         {/* Footer */}
@@ -609,16 +540,14 @@ export default function App() {
                   </div>
                   <div>
                     <span className={`${headingTextClass} font-semibold text-base`}>Oleksandr Vinichenko</span>
-                    <p className={`text-xs ${quietTextClass}`}><PortfolioIsland name="precision" Component={PrecisionCarousel} props={{ active: activeSection === 'contact' }} /></p>
+                    <p className={`text-xs ${quietTextClass}`}><PortfolioIsland name="precision" Component={PrecisionCarousel} props={{ active: visibleSections.has('contact') }} /></p>
                   </div>
                 </div>
 
                 {/* Availability Badge */}
                 <div className="inline-flex items-center gap-2.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2">
-                  <motion.div
-                    animate={activeSection === 'contact' && pageVisible ? { scale: [1, 1.2, 1] } : { scale: 1 }}
-                    transition={{ duration: 2, repeat: activeSection === 'contact' && pageVisible ? Infinity : 0 }}
-                    className="h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
+                  <div
+                    className="portfolio-contact-dot h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
                   />
                   <span className="text-emerald-400 text-xs font-medium">{copy.footer.availability}</span>
                 </div>
@@ -646,6 +575,7 @@ export default function App() {
                   contactElementIds={contactElementIds}
                 >
                   <motion.button
+                    data-portfolio-hover="action"
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.98 }}
                     data-portfolio-action="contact"
@@ -667,6 +597,7 @@ export default function App() {
                     className="flex-1"
                   >
                     <motion.a
+                      data-portfolio-hover="action"
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       href="https://cal.com/oleksandr-vinichenko"
@@ -687,6 +618,7 @@ export default function App() {
                     className="flex-1"
                   >
                     <motion.a
+                      data-portfolio-hover="action"
                       whileHover={{ scale: 1.02 }}
                       whileTap={{ scale: 0.98 }}
                       href={getCvHref()}
@@ -723,6 +655,7 @@ export default function App() {
                       contactElementIds={contactElementIds}
                     >
                       <motion.a
+                        data-portfolio-hover="social"
                         whileHover={{ scale: 1.1, y: -2 }}
                         href={href}
                         target="_blank"

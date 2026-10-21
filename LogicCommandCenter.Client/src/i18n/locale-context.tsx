@@ -39,6 +39,15 @@ export function SiteLocaleProvider({ children, initialLocale }: { children: Reac
     try { window.localStorage.setItem('lcc-locale', locale); } catch {}
   }, [locale]);
 
+  useEffect(() => {
+    const sync = (event: Event) => {
+      const next = (event as CustomEvent<{ locale: SiteLocale }>).detail?.locale;
+      if (siteLocales.includes(next)) setLocaleState(next);
+    };
+    window.addEventListener('lcc:locale-change', sync);
+    return () => window.removeEventListener('lcc:locale-change', sync);
+  }, []);
+
   const value = useMemo(
     () => ({
       locale,

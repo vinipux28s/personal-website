@@ -29,7 +29,7 @@
       color: var(--text);
       background-color: var(--bg);
       line-height: 1.3;
-      font-size: 11.5px; /* Perfectly optimized for readability while guaranteeing 1-page fit */
+      font-size: 11.5px;
       padding: 20px;
       max-width: 960px;
       margin: 0 auto;
@@ -299,6 +299,8 @@
         font-size: 8px;
       }
       li { margin-bottom: 1px; }
+      .entry { break-inside: avoid; }
+      h2 { break-after: avoid; }
       @page {
         size: A4;
         margin: 0.35in;
@@ -342,6 +344,54 @@
 
       <section>
         <h2 data-i18n="sections.experience.title">Professional Experience</h2>
+
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <span class="entry-title" data-i18n="sections.experience.atomity.title">Fullstack Engineer Intern</span> |
+              <span class="entry-org" data-i18n="sections.experience.atomity.org">Atomity</span>
+            </div>
+            <div class="entry-meta">
+              <span data-i18n="sections.experience.atomity.period">June 2026 – September 2026</span><br>
+              <span data-i18n="sections.experience.atomity.location">Remote / Hybrid</span>
+            </div>
+          </div>
+          <div class="tech-tags">
+            <span class="tag">React</span>
+            <span class="tag">TypeScript</span>
+            <span class="tag">Node.js</span>
+            <span class="tag">REST APIs</span>
+            <span class="tag">Tailwind CSS</span>
+          </div>
+          <ul>
+            <li data-i18n="sections.experience.atomity.bullets.0">Engineered and shipped the public-facing platform and core product interface using React, TypeScript, and Node.js, modernizing the brand presentation for early enterprise pilots.</li>
+            <li data-i18n="sections.experience.atomity.bullets.1">Developed responsive dashboard components to visualize complex cloud telemetry, sovereign workload placement, and FinOps cost metrics across multi-cloud environments.</li>
+            <li data-i18n="sections.experience.atomity.bullets.2">Built performant backend endpoints and integrated type-safe APIs, ensuring seamless data flow between internal services and the client layer.</li>
+            <li data-i18n="sections.experience.atomity.bullets.3">Collaborated directly with founding engineers to translate high-level product specifications into production-ready UI/UX, directly supporting product demos that helped secure seed-stage investor backing.</li>
+          </ul>
+        </div>
+
+        <div class="entry">
+          <div class="entry-header">
+            <div>
+              <span class="entry-title" data-i18n="sections.experience.codingKids.title">Python &amp; AI Instructor</span> |
+              <span class="entry-org" data-i18n="sections.experience.codingKids.org">Coding Kids</span>
+            </div>
+            <div class="entry-meta" data-i18n="sections.experience.codingKids.period">June 2026 – July 2026</div>
+          </div>
+          <div class="tech-tags">
+            <span class="tag">Python</span>
+            <span class="tag">Python Turtle</span>
+            <span class="tag">Google Teachable Machine</span>
+            <span class="tag">Scratch</span>
+          </div>
+          <ul>
+            <li data-i18n="sections.experience.codingKids.bullets.0">Spearheaded and taught a brand-new interactive AI and programming curriculum for children aged 6–12, tailoring technical depth across age-segregated cohorts.</li>
+            <li data-i18n="sections.experience.codingKids.bullets.1">Modernized the legacy Python curriculum by introducing gamified exercises with Python Turtle and intuitive machine learning demonstrations via Google Teachable Machine.</li>
+            <li data-i18n="sections.experience.codingKids.bullets.2">Guided students through building functional final capstone projects, including custom mini-games and visual AI classification models.</li>
+            <li data-i18n="sections.experience.codingKids.bullets.3">Recognized by the head instructor for achieving the highest student engagement and retention marks across the teaching cohort.</li>
+          </ul>
+        </div>
         
         <div class="entry">
           <div class="entry-header">

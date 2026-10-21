@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { Award, Code2, Medal, Search, Sparkles, Star, Target, Trophy } from 'lucide-react';
 import { ShowcaseDetailModal } from '../showcase/ShowcaseDetailModal';
 import {
@@ -32,6 +33,7 @@ const categoryColors: Record<AchievementCategory, string> = {
 
 export function AchievementVault() {
   const { locale, copy } = useSiteLocale();
+  const reducedMotion = useReducedMotion();
   const achievementsData = getAchievementsData(locale);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'All' | AchievementCategory>('All');
@@ -95,10 +97,10 @@ export function AchievementVault() {
           viewport={{ once: true }}
           className="mb-6"
         >
-          <div className="mb-1 flex items-center gap-3">
-            <h3 className={titleClass} style={{ fontSize: '2rem', fontWeight: 600 }}>
+          <div className="mb-1 flex flex-wrap items-center gap-3">
+            <h2 id="achievements-heading" data-section-heading tabIndex={-1} className={titleClass} style={{ fontSize: '2rem', fontWeight: 600 }}>
               {copy.vault.title}
-            </h3>
+            </h2>
             <div className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 backdrop-blur-sm ${ledgerChipClass}`}>
               <Target className="h-4 w-4 text-[#0070f3]" />
               <span className={`font-mono text-sm ${mutedClass}`}>achievement.ledger</span>
@@ -121,6 +123,7 @@ export function AchievementVault() {
               <input
                 type="text"
                 placeholder={copy.vault.searchPlaceholder}
+                aria-label={copy.vault.searchPlaceholder}
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 className={`w-full rounded-lg border py-3 pl-11 pr-4 text-sm backdrop-blur-sm transition-all focus:outline-none ${inputClass}`}
@@ -145,7 +148,7 @@ export function AchievementVault() {
                 onClick={() => setSelectedCategory('All')}
                 className={`rounded-lg px-4 py-3 text-sm transition-all ${
                   selectedCategory === 'All'
-                    ? 'border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
+                    ? 'portfolio-selected-filter border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
                     : chipIdleClass
                 }`}
               >
@@ -158,7 +161,7 @@ export function AchievementVault() {
                   onClick={() => setSelectedCategory(category)}
                   className={`rounded-lg px-4 py-3 text-sm transition-all ${
                     selectedCategory === category
-                      ? 'border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
+                      ? 'portfolio-selected-filter border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
                       : chipIdleClass
                   }`}
                 >
@@ -194,7 +197,7 @@ export function AchievementVault() {
                 </tr>
               </thead>
               <tbody>
-                <AnimatePresence mode="popLayout">
+                <AnimatePresence initial={false} mode="popLayout">
                   {filteredAchievements.map((achievement, index) => {
                     const Icon = categoryIcons[achievement.category];
                     const colorClassName = categoryColors[achievement.category];
@@ -203,10 +206,10 @@ export function AchievementVault() {
                     return (
                       <motion.tr
                         key={achievement.id}
-                        initial={false}
+                        initial={reducedMotion ? false : { opacity: 0, x: -20 }}
                         animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: 20 }}
-                        transition={{ delay: index * 0.04 }}
+                        exit={{ opacity: 0, x: reducedMotion ? 0 : 20 }}
+                        transition={{ duration: reducedMotion ? 0 : 0.2, delay: reducedMotion ? 0 : Math.min(index * 0.04, 0.16) }}
                         onMouseEnter={() => setHoveredAchievement(achievement.id)}
                         onMouseLeave={() => setHoveredAchievement(null)}
                         onClick={() => setSelectedAchievement(achievement)}
@@ -220,9 +223,9 @@ export function AchievementVault() {
                               {achievement.featured && (
                                 <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
                               )}
-                              <span className={`text-sm ${rowTitleClass}`}>
+                              <button type="button" aria-haspopup="dialog" className={`min-h-6 text-left text-sm ${rowTitleClass}`}>
                                 {achievement.title}
-                              </span>
+                              </button>
                               {achievement.bundleCount && (
                                 <span className={`rounded-full border px-2 py-0.5 text-[11px] ${tagClass}`}>
                                   {achievement.bundleCount} {copy.vault.items}
@@ -232,25 +235,24 @@ export function AchievementVault() {
                             <p className={`text-xs leading-relaxed ${mutedClass}`}>
                               {achievement.description}
                             </p>
-                            <AnimatePresence>
-                              {isHovered && (
-                                <motion.div
-                                  initial={false}
-                                  animate={{ opacity: 1, height: 'auto' }}
-                                  exit={{ opacity: 0, height: 0 }}
-                                  className="flex flex-wrap gap-2 overflow-hidden"
-                                >
-                                  {achievement.tags.slice(0, 4).map((tag) => (
-                                    <span
-                                      key={tag}
-                                      className={`rounded-full border px-2 py-0.5 text-[11px] ${tagClass}`}
-                                    >
-                                      {tag}
-                                    </span>
-                                  ))}
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
+                            {/* Keep metadata space stable so hovering during document
+                                navigation cannot shift its destination or restore scroll. */}
+                            <div
+                              aria-hidden={!isHovered}
+                              className="transition-opacity"
+                              style={{ opacity: isHovered ? 1 : 0, transitionDuration: reducedMotion ? '0ms' : '180ms' }}
+                            >
+                              <div className="flex flex-wrap gap-2">
+                                {achievement.tags.slice(0, 4).map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className={`rounded-full border px-2 py-0.5 text-[11px] ${tagClass}`}
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
                           </div>
                         </td>
                         <td className="px-6 py-4">

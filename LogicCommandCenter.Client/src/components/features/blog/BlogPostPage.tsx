@@ -2,7 +2,7 @@ import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, Pencil } from 'lucide-react';
-import { motion, useScroll, useSpring } from 'motion/react';
+import { ScrollProgress } from '../../ui/ScrollProgress';
 import { toast } from 'sonner';
 import { blogApi } from '../../../api/blog';
 import { useBlogAuth } from './BlogViewContext';
@@ -16,19 +16,6 @@ import { SocialProofBadges } from './SocialProofBadges';
 import { BlogTableOfContents } from './BlogTableOfContents';
 import { BlogShare } from './BlogShare';
 import { BlogImageGallery } from './BlogImageGallery';
-
-function ReadingProgress() {
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 120, damping: 30, restDelta: 0.001 });
-
-  return (
-    <motion.div
-      aria-hidden="true"
-      className="fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-[#0070f3]"
-      style={{ scaleX }}
-    />
-  );
-}
 
 export function BlogPostPage() {
   const { slug = '' } = useParams();
@@ -120,7 +107,7 @@ export function BlogPostPage() {
         ) : null
       }
     >
-      <ReadingProgress />
+      <ScrollProgress key={slug} />
 
       <div className="blog-reading-layout">
         <BlogTableOfContents articleRef={articleRef} content={post.contentMarkdown} />
@@ -142,7 +129,7 @@ export function BlogPostPage() {
             {post.excerpt && <p className="blog-article-deck">{post.excerpt}</p>}
             <div className="blog-mobile-meta">
               <span className="blog-author">
-                <img src="/profile_pic.jpg" alt="" />
+                <img src="/oleksandr-vinichenko-portrait.jpg" alt="" />
                 {post.author.name}
               </span>
               <BlogShare />
@@ -185,7 +172,7 @@ export function BlogPostPage() {
             <section>
               <h2 className="blog-eyebrow">{t("Author")}</h2>
               <div className="blog-author">
-                <img src="/profile_pic.jpg" alt="" />
+                <img src="/oleksandr-vinichenko-portrait.jpg" alt="" />
                 <span>{post.author.name}</span>
               </div>
             </section>

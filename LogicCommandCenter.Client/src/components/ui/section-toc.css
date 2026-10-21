@@ -67,18 +67,19 @@ html[data-theme='light'] .portfolio-navigation-dock {
 .portfolio-toc-description { position: absolute; top: calc(100% + 18px); left: -6px; display: grid; gap: 6px; width: 100%; min-width: 220px; max-width: calc(100vw - 32px); padding: 16px 18px; border: 1px solid var(--toc-border); border-radius: 18px; color: var(--toc-muted); background: var(--toc-surface); backdrop-filter: blur(20px); box-shadow: var(--toc-shadow); font-size: 12px; line-height: 1.55; transform-origin: top center; pointer-events: none; }
 .portfolio-toc-description-title { color: var(--toc-text); font-size: 11px; font-weight: 650; }
 .portfolio-live-status { display: flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; height: 36px; padding: 0 16px; border: 1px solid rgba(62, 163, 129, 0.16); border-radius: 999px; background: var(--toc-status); color: var(--toc-status-ink); font-size: 12px; font-weight: 650; cursor: pointer; }
-.portfolio-live-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--toc-status-ink); box-shadow: 0 0 0 3px rgba(62, 163, 129, 0.12); animation: portfolio-status-pulse 2.8s ease-in-out infinite; }
+.portfolio-live-dot { position:relative;width:5px;height:5px;border-radius:50%;background:var(--toc-status-ink); }
+.portfolio-live-dot::after { content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 3px rgba(62,163,129,.12);animation:portfolio-status-pulse 2.8s ease-in-out infinite; }
 .portfolio-live-label { display: block; max-width: 140px; overflow: hidden; opacity: 1; white-space: nowrap; transition: max-width 350ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease; }
 .portfolio-wordmark { display: flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 50px; height: 50px; padding: 0 12px; cursor: pointer; }
 .portfolio-monogram { font-size: 18px; font-weight: 750; line-height: 1; letter-spacing: -0.06em; }
 .portfolio-monogram > span { color: var(--toc-brand-accent); }
 .portfolio-wordmark-name { display: block; overflow: hidden; white-space: nowrap; }
 .portfolio-wordmark-name > span { display: block; padding-left: 10px; font-size: 11px; font-weight: 650; letter-spacing: 0.02em; }
-.portfolio-page .section-scroll-root > :is(section, footer) { padding-top: 100px; }
+.portfolio-page .portfolio-section-content > :is(section, footer) { padding-top: 100px; }
 
 @keyframes portfolio-status-pulse {
-  0%, 100% { box-shadow: 0 0 0 3px rgba(23, 103, 66, 0.1); }
-  50% { box-shadow: 0 0 0 5px rgba(23, 103, 66, 0.18); }
+  0%, 100% { transform:scale(1);opacity:1; }
+  50% { transform:scale(1.7);opacity:0; }
 }
 
 @media (max-width: 1023px) {
@@ -100,11 +101,11 @@ html[data-theme='light'] .portfolio-navigation-dock {
   .portfolio-wordmark { min-width: 44px; height: 44px; padding-inline: 8px; }
   .portfolio-monogram { font-size: 16px; }
   .portfolio-toc-description { left: -4px; font-size: 11px; }
-  .portfolio-page .section-scroll-root > :is(section, footer) { padding-top: 80px; }
+  .portfolio-page .portfolio-section-content > :is(section, footer) { padding-top: 80px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .portfolio-live-dot { animation: none; }
+  .portfolio-live-dot::after { animation:none; }
   .portfolio-navigation-dock * { transition: none; }
 }
 
@@ -113,7 +114,7 @@ html[data-theme='light'] .portfolio-navigation-dock {
   .portfolio-navigation-dock[data-wordmark-expanded='true'] { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: end; }
   .portfolio-navigation-dock[data-wordmark-expanded='true'] .portfolio-wordmark { grid-row: 1; justify-self: start; }
   .portfolio-navigation-dock[data-wordmark-expanded='true'] .portfolio-navigation-pill { grid-row: 2; }
-  .portfolio-page .section-scroll-root > :is(section, footer) { padding-top: 124px; }
+  .portfolio-page .portfolio-section-content > :is(section, footer) { padding-top: 124px; }
 }
 
 @media (prefers-reduced-transparency: reduce) {

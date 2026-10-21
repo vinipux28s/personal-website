@@ -17,7 +17,7 @@ WORKDIR /app
 # Install curl for health checks (must be done as root before switching user)
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*
 
-# Create non-root user for security
+# Create non-root user for security (Debian-based image)
 RUN groupadd --system --gid 1001 appgroup && \
     useradd --system --uid 1001 --gid appgroup --no-create-home appuser
 

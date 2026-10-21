@@ -1,7 +1,7 @@
 // Playwright MCP browser_run_code_unsafe(filename). All API responses are fixtures.
-async (page) => {
+async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const browser = page.context().browser();
-  const base = 'http://127.0.0.1:4173';
+  const base = baseURL;
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const locales = ['en', 'bg', 'de', 'uk', 'ru'];
   const results = [];
@@ -38,7 +38,8 @@ async (page) => {
       }
       assert(await target.locator('#about img[alt="Oleksandr Vinichenko"]').evaluate(image => image.naturalWidth > 0), 'Portrait must load without JS.');
       await target.locator('#section-toc-background').click();
-      assert(await target.locator('#background').evaluate(element => Math.abs(element.getBoundingClientRect().top) < 8), 'Native section links must navigate before hydration.');
+      await target.waitForTimeout(1200);
+      assert(await target.locator('#background').evaluate(element => Math.abs(element.getBoundingClientRect().top - parseFloat(getComputedStyle(element).scrollMarginTop)) < 8), 'Native anchors respect the navigation offset without JavaScript.');
       results.push(`no-js-${locale}`);
       await context.close();
     }
@@ -135,12 +136,15 @@ async (page) => {
       await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
       await target.waitForFunction(() => location.pathname === '/en/');
       assert(new URL(target.url()).search === '?q=physics' && new URL(target.url()).hash === '#background', 'OAuth cleanup must remove only the token and retain navigation state.');
+      await target.evaluate(() => { window.__languageHero = document.querySelector('#about h1'); });
       for (const locale of ['bg', 'de', 'uk', 'ru', 'en']) {
-        await target.locator('[data-site-controls-trigger]').click();
+        const trigger = target.locator('[data-site-controls-trigger]');
+        if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
         await target.locator('[data-site-controls] button:has(.lucide-globe)').click();
         await target.waitForURL(`**/${locale}/?q=physics#background`);
         await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
-        assert(await target.locator('html').getAttribute('lang') === locale, 'Language switching must navigate to the matching static document.');
+        assert(await target.locator('html').getAttribute('lang') === locale, 'Language switching must update the language and URL together.');
+        assert(await target.evaluate(() => window.__languageHero === document.querySelector('#about h1')), 'SPA language switching must retain the portfolio tree.');
       }
       assert(errors.length === 0, errors.join('\n'));
       results.push('oauth-cleanup-language-cycle');
@@ -150,6 +154,10 @@ async (page) => {
       const { context, target } = await create({ javaScriptEnabled: false });
       await target.goto(base + '/');
       assert(await target.locator('#about h1').innerText() && new URL(target.url()).pathname === '/', 'The root must remain readable English without JavaScript.');
+      assert(await target.locator('script[type=module]').count() === 0, 'The redirect document must not download or start another app entry.');
+      for (const id of ['background', 'projects', 'achievements', 'contact']) {
+        assert(await target.locator(`#${id} h2, #${id} h3`).count() > 0, `Root fallback must retain readable ${id} content.`);
+      }
       for (const path of ['/blog', '/issues', '/auth/callback']) {
         await target.goto(base + path);
         assert(await target.locator('#root').innerHTML() === '', 'SPA routes must not contain portfolio HTML.');

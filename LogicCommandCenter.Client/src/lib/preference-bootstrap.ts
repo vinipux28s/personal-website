@@ -7,7 +7,7 @@ export const preferenceBootstrap = String.raw`(()=>{
  try {locale=localStorage.getItem('lcc-locale')||'en';preference=localStorage.getItem('lcc-theme-mode')||'system'} catch {}
  if(!locales.includes(locale))locale='en';
  if(!['system','light','dark'].includes(preference))preference='system';
- if(location.pathname==='/'){location.replace('/'+locale+'/'+location.search+location.hash);return}
+ if(location.pathname==='/'){root.dataset.localeRedirect='true';location.replace('/'+locale+'/'+location.search+location.hash);return}
  const explicit=/^\/(en|bg|de|uk|ru)\/?$/.exec(location.pathname);
  if(explicit){locale=explicit[1];try{localStorage.setItem('lcc-locale',locale)}catch{}}
  root.lang=locale;
@@ -20,8 +20,6 @@ export const preferenceBootstrap = String.raw`(()=>{
  const persistControls=()=>{try{sessionStorage.setItem('${SITE_CONTROL_STATE_KEY}',JSON.stringify({expanded:boot.controlsOpen,assistantOpen:boot.assistantOpen}))}catch{}};
  document.addEventListener('click',event=>{
   if(boot.ready)return;
-  const anchor=event.target.closest?.('a[href^="#"]');
-  if(anchor){const id=anchor.hash.slice(1);if(['about','background','projects','achievements','contact'].includes(id)){const pane=document.querySelector('[data-section-id="'+id+'"]'),template=pane?.querySelector('template[data-portfolio-pane]');if(template)pane.append(template.content)}}
   const button=event.target.closest?.('[data-theme-toggle],[data-portfolio-action],[data-site-controls-trigger],[data-assistant-toggle]');if(!button)return;
   if(button.hasAttribute('data-site-controls-trigger')){
    boot.controlsOpen=!boot.controlsOpen;persistControls();root.dataset.controlsOpen=String(boot.controlsOpen);button.setAttribute('aria-expanded',String(boot.controlsOpen));button.setAttribute('aria-label',button.dataset[boot.controlsOpen?'collapseLabel':'openLabel']);

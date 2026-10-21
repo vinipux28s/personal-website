@@ -60,7 +60,8 @@ public sealed class AssistantKnowledgeSync(
                     state.LastError = ex is HttpRequestException http && http.StatusCode.HasValue
                         ? $"Provider HTTP {(int)http.StatusCode.Value}" : "Indexing failed; automatic retry pending.";
                     state.NextAttemptAt = DateTime.UtcNow.AddSeconds(Math.Min(900, 15 * Math.Pow(2, Math.Min(state.FailureCount - 1, 6))));
-                    logger.LogWarning("Assistant indexing failed for {SourceId}; retry {Attempt}", state.SourceId, state.FailureCount);
+                    logger.LogWarning(ex, "Assistant indexing failed for {SourceId} in {Namespace}; retry {Attempt} at {NextAttemptAt}",
+                        state.SourceId, ns, state.FailureCount, state.NextAttemptAt);
                 }
                 await db.SaveChangesAsync(ct);
             }

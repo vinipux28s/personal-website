@@ -36,6 +36,8 @@ services:
       - blog_images:/app/wwwroot/blog-images
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      Assistant__Knowledge__DeploymentId: local
+      ReverseProxy__Enabled: "false"
       ConnectionStrings__DefaultConnection: Host=db;Database=${POSTGRES_DB:-LogicCommandCenterDb};Username=${POSTGRES_USER:-lcc_user};Password=${POSTGRES_PASSWORD:-localpassword}
     ports:
       - "8080:8080"

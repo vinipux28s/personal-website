@@ -31,8 +31,13 @@ public sealed class AssistantKnowledgeController(
             return new { sourceId = id, title = source?.Title, pending = isPending,
                 lastSyncedAt = state?.LastSyncedAt, lastError = state?.LastError, nextAttemptAt = state?.NextAttemptAt };
         }).ToArray();
-        return Ok(new { enabled = options.Value.Knowledge.Enabled, useManagedIndex = options.Value.Knowledge.UseManagedIndex,
+        return Ok(new { enabled = options.Value.Enabled && options.Value.Knowledge.Enabled &&
+                options.Value.VectorProvider.Equals("Pinecone", StringComparison.OrdinalIgnoreCase),
+            providerConfigured = !string.IsNullOrWhiteSpace(options.Value.Pinecone.Host) && !string.IsNullOrWhiteSpace(options.Value.Pinecone.ApiKey),
+            deploymentId = options.Value.Knowledge.DeploymentId,
+            useManagedIndex = options.Value.Knowledge.UseManagedIndex,
             @namespace = ns, pendingCount = pending.Count(s => s.pending),
+            publishedPostCount = sources.Values.Count(s => s.BlogPostId.HasValue),
             failureCount = pending.Count(s => s.lastError is not null),
             lastSuccessfulSync = states.Select(s => s.LastSyncedAt).DefaultIfEmpty().Max(), sources = pending });
     }

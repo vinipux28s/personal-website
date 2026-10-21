@@ -39,7 +39,22 @@ builder.Services.AddControllers()
     });
 builder.Services.AddOpenApi();
 builder.Services.Configure<AssistantOptions>(builder.Configuration.GetSection(AssistantOptions.SectionName));
+builder.Services.PostConfigure<AssistantOptions>(options =>
+    AssistantKnowledgeNamespace.Configure(options, builder.Configuration, builder.Environment));
 builder.Services.Configure<BlogOptions>(builder.Configuration.GetSection(BlogOptions.SectionName));
+
+// Caddy terminates TLS on the private Docker network. Local direct HTTP stays unchanged.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    if (!builder.Configuration.GetValue<bool>("ReverseProxy:Enabled")) return;
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor |
+        ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+    options.ForwardLimit = 1;
+    foreach (var cidr in new[] { "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16" })
+        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(cidr));
+    foreach (var host in builder.Configuration.GetSection("ReverseProxy:AllowedHosts").Get<string[]>() ?? [])
+        options.AllowedHosts.Add(host);
+});
 
 // Database Context
 builder.Services.AddDbContext<LogicCommandCenterContext>(options =>
@@ -103,16 +118,6 @@ builder.Services.AddAuthentication(options =>
 });
 
 builder.Services.AddAuthorization();
-
-// Caddy terminates TLS and forwards the original public host/scheme.
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor
-        | ForwardedHeaders.XForwardedProto
-        | ForwardedHeaders.XForwardedHost;
-    options.KnownIPNetworks.Clear();
-    options.KnownProxies.Clear();
-});
 
 // Configure Rate Limiting for manual sync endpoint
 builder.Services.AddRateLimiter(options =>
@@ -265,7 +270,6 @@ builder.Services.AddHostedService<BlogSocialMetricsBackgroundService>();
 builder.Services.AddHostedService<AssistantKnowledgeBackgroundService>();
 
 var app = builder.Build();
-
 app.UseForwardedHeaders();
 
 using (var scope = app.Services.CreateScope())

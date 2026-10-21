@@ -5,7 +5,7 @@ export const Box = ({ children, style, className, leadingVisual, trailingAction,
 
 export const Button = ({ children, variant, size, sx, leadingVisual, trailingAction, block, className = '', ...props }: any) => {
   let baseClass = "inline-flex items-center justify-center font-medium transition-colors rounded-md focus:outline-none focus:ring-2 focus:ring-cyan-500/50 ";
-  if (variant === 'primary') baseClass += "bg-cyan-500 text-white hover:bg-cyan-600 ";
+  if (variant === 'primary') baseClass += "bg-cyan-800 text-white hover:bg-cyan-900 ";
   else if (variant === 'danger') baseClass += "bg-red-500/10 text-red-500 hover:bg-red-500/20 ";
   else baseClass += "bg-white/5 text-white/80 hover:bg-white/10 hover:text-white border border-white/10 ";
   if (size === 'small') baseClass += "px-3 py-1 text-xs ";

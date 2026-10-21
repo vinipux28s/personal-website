@@ -6,7 +6,7 @@ from PIL import Image, ImageOps
 
 client = Path(__file__).resolve().parents[1]
 assets = client / 'src/assets'
-portrait = ImageOps.exif_transpose(Image.open(client / 'public/profile_pic.jpg'))
+portrait = ImageOps.exif_transpose(Image.open(client / 'public/oleksandr-vinichenko-portrait.jpg'))
 for size in (144, 288, 432):
     ImageOps.fit(portrait, (size, size), method=Image.Resampling.LANCZOS).save(
         assets / f'profile-{size}.webp', quality=84, method=6)
