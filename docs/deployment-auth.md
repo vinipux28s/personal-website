@@ -18,3 +18,11 @@ Google requires each preview callback to be registered explicitly. Its JavaScrip
 GitHub can use exact callback entries or the existing `https://preview.oleksandr-vinichenko.xyz/api/signin-github` entry with wildcard matching enabled, covering the API preview subdomains. This follows [GitHub's callback matching rules](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#redirect-urls). No provider setting change is needed for the shown production/dev entries once the API sends HTTPS callbacks.
 
 Deploy a newly built image from the fix commit to each branch. Inspect the `Location` header of `/api/auth/login/google` and `/api/auth/login/github` without following it: `redirect_uri` must have the API's public HTTPS scheme and hostname. Do not copy the full header into logs or tickets; it includes OAuth state. A complete login still needs a real provider account and browser approval.
+
+## TLS failures before login
+
+`ERR_SSL_PROTOCOL_ERROR` and TLS handshake alerts happen before the API or OAuth provider receives the request. If the frontend loads but both blog fetching and login fail, check the API hostname at Caddy. A healthy API container only proves private HTTP availability. Deployment now also requires the public HTTPS health endpoint to respond, with a bounded retry window for proxy updates.
+
+On October 21, the dev API route was present in Caddy Docker Proxy's generated `Caddyfile.autosave` but absent from its running configuration. The stored certificate was valid, and Caddy could reach the API over the private network. Restoring that single route from the generated configuration fixed public TLS, blog fetching, and HTTPS OAuth callbacks. The running configuration was backed up first; other routes were preserved because they included a separate manual override. No shared-proxy restart or provider setting change was required.
+
+When diagnosing a recurrence, compare the generated configuration with the live Caddy admin configuration. Back up the live configuration before changing it, and preserve unrelated manual overrides. Check the configured process-log destination too: the current shared proxy routes its default logger to an access-only file, so `docker logs caddy` does not contain its recent operational errors.
