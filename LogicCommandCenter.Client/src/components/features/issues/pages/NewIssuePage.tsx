@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../../lib/exploration';
 /**
  * NewIssuePage - Full-page GitHub new issue creation form
  * Pixel-perfect recreation of GitHub's /issues/new page
@@ -114,6 +115,7 @@ export function NewIssuePage() {
       if (!response.ok) throw new Error('Failed to create issue');
 
       const created = await response.json();
+      recordExploration('community.create');
       toast.success('Issue created successfully');
       navigate(`/issues/${created.id}`);
     } catch (error) {
