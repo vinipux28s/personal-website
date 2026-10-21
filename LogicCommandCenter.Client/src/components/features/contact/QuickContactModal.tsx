@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../lib/exploration';
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Mail, User, FileText, MessageSquare, Send, AlertCircle } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -14,6 +15,7 @@ interface QuickContactModalProps {
 export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
   const { copy } = useSiteLocale();
   const { isLightTheme } = useThemeMode();
+  useEffect(() => { if (isOpen) recordExploration('contact.open'); }, [isOpen]);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -106,6 +108,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
 
       recordSubmission();
       setSubmitStatus('success');
+      recordExploration('contact.message');
       setTimeout(() => {
         onClose();
         setFormData({ name: '', email: '', subject: '', message: '', honeypot: '' });
@@ -150,7 +153,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
     <AnimatePresence>
       {isOpen && (
         <>
-          <motion.div
+          <motion.div data-exploration-blocking
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
