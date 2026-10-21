@@ -1,3 +1,4 @@
+import { beginAssistantExploration, recordExploration } from '../../../lib/exploration';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -59,6 +60,8 @@ const getActionIcon = (action: AssistantUiAction) => {
 };
 
 const dispatchAssistantAction = (action: AssistantUiAction) => {
+  const expected: Record<string, string> = { switch_language: 'controls.language', set_theme: 'controls.theme', open_contact_modal: 'contact.open', open_metric_drawer: 'status.open', scroll_to_background: 'sections.background', scroll_to_vault: 'sections.achievements', scroll_to_feedback: 'sections.contact', scroll_to_project: 'projects.open' };
+  beginAssistantExploration(action.type === 'scroll_to_section' ? 'sections.' + action.target : expected[action.type]);
   window.dispatchEvent(new CustomEvent('lcc:assistant-action', { detail: action }));
 };
 
@@ -99,6 +102,7 @@ export function ViniJrWidget({
   const canSend = inputValue.trim().length > 0 && !isStreaming;
   const isControlled = controlledIsOpen !== undefined;
   const isOpen = controlledIsOpen ?? uncontrolledIsOpen;
+  useEffect(() => { if (isOpen) recordExploration('assistant.open', true); }, [isOpen]);
   const isLightTheme = themeMode === 'light';
 
   useEffect(() => {
@@ -287,6 +291,8 @@ export function ViniJrWidget({
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
     let receivedToken = false;
+    let responseText = '';
+    let receivedDone = false;
     let didError = false;
 
     try {
@@ -295,6 +301,7 @@ export function ViniJrWidget({
         { signal: abortController.signal },
       )) {
         if (streamEvent.type === 'token') {
+          responseText += streamEvent.text;
           if (!receivedToken) {
             receivedToken = true;
             setPhase('speaking');
@@ -309,6 +316,7 @@ export function ViniJrWidget({
 
         if (streamEvent.type === 'done') {
           setConversationId(streamEvent.conversationId);
+          receivedDone = true;
           continue;
         }
 
@@ -335,6 +343,7 @@ export function ViniJrWidget({
         }));
       }
     } finally {
+      if (receivedDone && responseText.trim() && !didError && !abortController.signal.aborted) recordExploration('assistant.reply');
       abortControllerRef.current = null;
       setIsStreaming(false);
 
@@ -451,6 +460,7 @@ export function ViniJrWidget({
                                 onClick={event => {
                                   if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                                   event.preventDefault();
+                                  beginAssistantExploration(action.type === 'open_blog' ? 'blog.visit' : 'blog.article');
                                   if (document.documentElement.dataset.portfolioNative === 'true') {
                                     saveAssistantNavigation({ messages, inputValue, conversationId });
                                     window.location.assign(blogHref);
@@ -466,7 +476,7 @@ export function ViniJrWidget({
                               return (
                                 <a
                                   key={`${message.id}-${action.type}-${action.label}`}
-                                  href={getCvHref()}
+                                  onClick={() => beginAssistantExploration('contact.cv')} href={getCvHref()}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className={baseClass}
@@ -481,7 +491,7 @@ export function ViniJrWidget({
                               return (
                                 <a
                                   key={`${message.id}-${action.type}-${action.label}`}
-                                  href="https://cal.com/oleksandr-vinichenko"
+                                  onClick={() => beginAssistantExploration('contact.schedule')} href="https://cal.com/oleksandr-vinichenko"
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className={baseClass}
