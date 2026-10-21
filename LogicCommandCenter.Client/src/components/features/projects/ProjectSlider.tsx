@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { usePageVisibility } from '../../../hooks/usePageVisibility';
+import { useViewportVisibility } from '../../../hooks/useViewportVisibility';
 import useEmblaCarousel from 'embla-carousel-react';
 import {
   ArrowUpRight,
@@ -174,12 +175,16 @@ function ProjectCardEnhanced({
       viewport={{ once: true }}
       animate={{
         scale: isActive ? 1.05 : 0.9,
-        opacity: isActive ? 1 : 0.5,
+        // Scale distinguishes adjacent cards without fading their text below AA.
+        opacity: 1,
         zIndex: isActive ? 10 : 1,
         y: 0,
       }}
       transition={{ duration: 0.3 }}
       className="embla__slide group relative w-[350px] shrink-0 cursor-pointer"
+      role="button" tabIndex={isActive ? 0 : -1}
+      aria-hidden={!isActive} aria-haspopup="dialog"
+      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick(); } }}
       onClick={onClick}
     >
       <div className={`relative overflow-hidden rounded-xl border p-6 backdrop-blur-xl transition-all hover:shadow-[0_0_30px_rgba(0,112,243,0.15)] ${cardShellClass}`}>
@@ -227,7 +232,7 @@ function ProjectCardEnhanced({
                     key={tag}
                     className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs ${tagClass}`}
                   >
-                    <TagIcon className="h-3.5 w-3.5 shrink-0 text-[#66b3ff]" />
+                    <TagIcon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[#66b3ff]" />
                     {tag}
                   </span>
                 );
@@ -243,6 +248,7 @@ function ProjectCardEnhanced({
 }
 
 export function ProjectsSection({ active = true, requestedProject }: { active?: boolean; requestedProject?: { target: string } } = {}) {
+  const viewport = useViewportVisibility<HTMLDivElement>();
   const { locale, copy } = useSiteLocale();
   const { isLightTheme } = portfolioTheme;
   const projectsData = useMemo(() => getProjectsData(locale), [locale]);
@@ -256,11 +262,20 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
   const [canScrollNext, setCanScrollNext] = useState(false);
   const [isAutoscrollEnabled, setIsAutoscrollEnabled] = useState(true);
   const [autoscrollRestored, setAutoscrollRestored] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focusWithin, setFocusWithin] = useState(false);
+  useEffect(() => {
+    const gallery = viewport.ref.current;
+    const focused = document.activeElement;
+    if (gallery?.contains(focused) && focused?.matches('.embla__slide[aria-hidden="true"]')) {
+      gallery.querySelector<HTMLElement>('.embla__slide[tabindex="0"]')?.focus({ preventScroll: true });
+    }
+  }, [selectedIndex, viewport.ref]);
   useEffect(() => {
     try { setIsAutoscrollEnabled(localStorage.getItem(PROJECT_AUTOSCROLL_STORAGE_KEY) !== 'false'); } catch {}
     setAutoscrollRestored(true);
   }, []);
-  const autoplayTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const autoplayTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const autoplayDirectionRef = useRef<'forward' | 'backward'>('forward');
 
   const [emblaRef, emblaApi] = useEmblaCarousel({
@@ -294,7 +309,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
       autoplayTimerRef.current = null;
     }
 
-    if (!isAutoscrollEnabled || !active || !visible || reducedMotion) {
+    if (!isAutoscrollEnabled || !active || !visible || !viewport.visible || reducedMotion || hovered || focusWithin || selectedProject) {
       return;
     }
 
@@ -322,7 +337,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
         emblaApi.scrollNext();
       }
     }, 5000);
-  }, [emblaApi, isAutoscrollEnabled, active, visible, reducedMotion]);
+  }, [emblaApi, isAutoscrollEnabled, active, visible, viewport.visible, reducedMotion, hovered, focusWithin, selectedProject]);
 
   useEffect(() => {
     if (!autoscrollRestored) return;
@@ -421,18 +436,26 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
 
   return (
     <>
-      <div className="relative">
-        <div className="mb-2 flex items-center justify-between">
-          <div className="flex gap-2">
+      <div ref={viewport.ref} className="project-gallery relative" role="region" aria-label={copy.projects.galleryLabel}
+        onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
+        onFocusCapture={() => setFocusWithin(true)}
+        onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocusWithin(false); }}
+        onKeyDown={event => {
+          if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable=true]')) return;
+          if (event.key === 'ArrowLeft') { event.preventDefault(); scrollPrev(); }
+          if (event.key === 'ArrowRight') { event.preventDefault(); scrollNext(); }
+        }}>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap">
             {projectsData.map((_, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => scrollTo(idx)}
-                className={`h-2 rounded-full transition-all ${
-                  idx === selectedIndex ? 'w-8 bg-[#0070f3]' : `w-2 ${dotInactiveClass}`
-                }`}
-              />
+                className="project-gallery-dot"
+                aria-label={`${copy.projects.showProject}: ${projectsData[idx].title}`}
+                aria-current={idx === selectedIndex ? 'true' : undefined}
+              ><span aria-hidden="true" className={`h-2 rounded-full transition-all ${idx === selectedIndex ? 'w-8 bg-[#0070f3]' : `w-2 ${dotInactiveClass}`}`} /></button>
             ))}
           </div>
           <div className="flex items-center gap-2">
@@ -441,6 +464,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
               onClick={() => setIsAutoscrollEnabled((current) => !current)}
               className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-all ${controlButtonClass}`}
               aria-pressed={isAutoscrollEnabled}
+              aria-label={`${isAutoscrollEnabled ? copy.projects.autoscrollOn : copy.projects.autoscrollOff}: ${isAutoscrollEnabled ? copy.projects.pauseAutoscroll : copy.projects.resumeAutoscroll}`}
             >
               {isAutoscrollEnabled ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
               {isAutoscrollEnabled ? copy.projects.autoscrollOn : copy.projects.autoscrollOff}
@@ -448,6 +472,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
             <button
               type="button"
               onClick={scrollPrev}
+              aria-label={copy.projects.previous}
               disabled={!canScrollPrev}
               className={`rounded-lg border p-2 transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
             >
@@ -456,6 +481,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
             <button
               type="button"
               onClick={scrollNext}
+              aria-label={copy.projects.next}
               disabled={!canScrollNext}
               className={`rounded-lg border p-2 transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
             >

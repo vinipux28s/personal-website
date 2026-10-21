@@ -107,7 +107,6 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
     if (inputModeRef.current === 'pointer') pointerPositionRef.current = { x: event.clientX, y: event.clientY };
     if (!keyboardPinned) openedByPointerRef.current = true;
     setIsOpen(true);
-    navRef.current?.focus({ preventScroll: true });
   };
 
   const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -168,7 +167,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
           href="#about"
           role="button"
           className="portfolio-wordmark"
-          aria-label={`Oleksandr Vinichenko - ${labels.about}`}
+          aria-label={`OV. Oleksandr Vinichenko - ${labels.about}`}
           onClick={event => { if (hydrated) { event.preventDefault(); onSectionSelect('about'); } }}
           onHoverStart={() => setLogoOpen(true)}
           onHoverEnd={() => setLogoOpen(false)}

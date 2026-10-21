@@ -32,6 +32,12 @@ export type ExtendedSiteCopy = {
     educationBadge: string;
   };
   projects: {
+    galleryLabel: string;
+    previous: string;
+    next: string;
+    showProject: string;
+    pauseAutoscroll: string;
+    resumeAutoscroll: string;
     autoscrollOn: string;
     autoscrollOff: string;
     moreFeatures: string;
@@ -283,6 +289,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
     },
     projects: {
       autoscrollOn: 'Autoscroll On',
+      galleryLabel: 'Project gallery', previous: 'Previous project', next: 'Next project', showProject: 'Show project', pauseAutoscroll: 'Pause automatic project scrolling', resumeAutoscroll: 'Resume automatic project scrolling',
       autoscrollOff: 'Autoscroll Off',
       moreFeatures: 'more',
       about: 'About',
@@ -521,6 +528,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
     },
     projects: {
       autoscrollOn: 'Авто-скрол включен',
+      galleryLabel: 'Галерия с проекти', previous: 'Предишен проект', next: 'Следващ проект', showProject: 'Показване на проект', pauseAutoscroll: 'Пауза на автоматичното превъртане', resumeAutoscroll: 'Възобновяване на автоматичното превъртане',
       autoscrollOff: 'Авто-скрол изключен',
       moreFeatures: 'още',
       about: 'За проекта',
@@ -759,6 +767,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
     },
     projects: {
       autoscrollOn: 'Autoscroll an',
+      galleryLabel: 'Projektgalerie', previous: 'Vorheriges Projekt', next: 'Nächstes Projekt', showProject: 'Projekt anzeigen', pauseAutoscroll: 'Automatischen Projektwechsel pausieren', resumeAutoscroll: 'Automatischen Projektwechsel fortsetzen',
       autoscrollOff: 'Autoscroll aus',
       moreFeatures: 'mehr',
       about: 'Über',
@@ -997,6 +1006,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
     },
     projects: {
       autoscrollOn: 'Автоскрол увімк.',
+      galleryLabel: 'Галерея проєктів', previous: 'Попередній проєкт', next: 'Наступний проєкт', showProject: 'Показати проєкт', pauseAutoscroll: 'Призупинити автоматичне гортання', resumeAutoscroll: 'Відновити автоматичне гортання',
       autoscrollOff: 'Автоскрол вимк.',
       moreFeatures: 'ще',
       about: 'Про проєкт',
@@ -1235,6 +1245,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
     },
     projects: {
       autoscrollOn: 'Автоскрол вкл.',
+      galleryLabel: 'Галерея проектов', previous: 'Предыдущий проект', next: 'Следующий проект', showProject: 'Показать проект', pauseAutoscroll: 'Приостановить автоматическую прокрутку', resumeAutoscroll: 'Возобновить автоматическую прокрутку',
       autoscrollOff: 'Автоскрол выкл.',
       moreFeatures: 'ещё',
       about: 'О проекте',

@@ -1,5 +1,5 @@
 // Run with Playwright MCP browser_run_code_unsafe(filename). No API writes.
-async (page) => {
+async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const context = await page.context().browser().newContext({ viewport: { width: 390, height: 844 } });
   const target = await context.newPage();
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
@@ -18,21 +18,22 @@ async (page) => {
   });
   target.on('request', request => requests.push(request.url()));
   try {
-    await target.goto('http://127.0.0.1:4173/en/');
+    await target.goto(`${baseURL}/en/`);
     const activity = target.locator('#about section[aria-busy]');
     await activity.waitFor();
     const before = await activity.boundingBox();
     assert(!requests.some(url => /recaptcha|fonts\.googleapis|fonts\.cdnfonts|SystemStatus/.test(url)), 'Hidden panels, CAPTCHA and external fonts must stay off the initial critical path.');
     assert(before.height < 100, 'The activity loading state must use its original compact intrinsic height.');
     for (const id of ['background', 'projects', 'achievements', 'contact']) {
-      assert(await target.locator(`template[data-portfolio-pane=${id}]`).evaluate(template => Boolean(template.content.querySelector('h2,h3'))), `${id} content must be parsed before navigation.`);
+      assert(await target.locator(`[data-section-id=${id}] h2, [data-section-id=${id}] h3`).count() > 0, `${id} content must be parsed before navigation.`);
       assert(await target.locator(`#${id} .animate-pulse[aria-busy]`).count() === 0, `${id} must not contain a section-loading skeleton.`);
     }
     for (const [label, id] of [['Background', 'background'], ['Projects', 'projects'], ['Vault', 'achievements'], ['Contact', 'contact'], ['About', 'about']]) {
       await target.locator('[data-section-toc]').getByRole('button', { name: label, exact: true }).click();
       await target.waitForFunction(sectionId => {
-        const box = document.getElementById(sectionId)?.getBoundingClientRect();
-        return box && Math.abs(box.top) < 8;
+        const heading = document.querySelector('[data-section-id="' + sectionId + '"] [data-section-heading]');
+        const box = heading?.getBoundingClientRect();
+        return sectionId === 'about' ? scrollY < 2 : box && Math.abs(box.top - parseFloat(getComputedStyle(heading).scrollMarginTop)) < 6;
       }, id);
       assert(await target.locator(`#${id} .animate-pulse[aria-busy]`).count() === 0, `Navigation to ${id} must show ready content.`);
     }
@@ -44,7 +45,7 @@ async (page) => {
     const after = await activity.boundingBox();
     assert(after.height > before.height, 'Activity must grow naturally with its content rather than reserve a larger fixed region.');
     assert(await activity.evaluate(element => element.scrollHeight <= element.clientHeight), 'Post titles must fit without clipping.');
-    await target.locator('.section-scroll-root').first().evaluate(element => { element.scrollTop = 750; });
+    await target.evaluate(() => window.scrollTo({ top: 750, behavior: 'instant' }));
     await target.locator('.leaflet-container').waitFor();
     await target.getByRole('button', { name: 'Live Status', exact: true }).click();
     await target.getByText('Command Center', { exact: true }).waitFor();
@@ -52,7 +53,7 @@ async (page) => {
     await target.getByRole('button', { name: 'Live Status', exact: true }).click();
     await target.getByText('Command Center', { exact: true }).waitFor();
     await target.getByRole('button', { name: 'Close', exact: true }).click();
-    await target.locator('.section-scroll-root').first().evaluate(element => { element.scrollTop = 0; });
+    await target.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await target.getByRole('button', { name: 'Quick Contact', exact: true }).first().click();
     await target.locator('form input[type="email"]').waitFor();
     assert(await target.locator('script[data-contact-captcha]').count() === 0, 'Opening contact must not load CAPTCHA.');

@@ -30,7 +30,7 @@ export function TimelineEntry({ entry, open, onToggle, isLast, locale, copy }: {
           <span className="background-card-highlight" aria-hidden="true" />
           <h3>
             <button id={buttonId} className="background-disclosure" type="button" aria-expanded={open} aria-controls={panelId}
-              aria-label={`${open ? copy.hideDetails : copy.showDetails}: ${entry.title}`} aria-describedby={`background-date-${entry.id}`} onClick={onToggle}>
+              aria-describedby={`background-date-${entry.id}`} onClick={onToggle}>
               <span className="background-summary">
                 <span className="background-metadata">
                   <span className="background-category">{entry.category === 'work' ? copy.experienceBadge : copy.educationShort}</span>
@@ -45,10 +45,12 @@ export function TimelineEntry({ entry, open, onToggle, isLast, locale, copy }: {
           </h3>
           <div id={panelId} className="background-details" role="region" aria-labelledby={buttonId} data-open={open} aria-hidden={!open} inert={!open}>
             <div>
+              {open && <>
               <div className="background-details-divider" />
               <ul className="background-detail-list">
                 {entry.details.map((detail, index) => <li key={detail}><span className="background-detail-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span><span>{detail}</span></li>)}
               </ul>
+              </>}
             </div>
           </div>
           <ul className="background-skills" id={`background-skills-${entry.id}`} aria-label={copy.skillsLabel}>

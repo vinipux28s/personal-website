@@ -38,7 +38,8 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
       }
       assert(await target.locator('#about img[alt="Oleksandr Vinichenko"]').evaluate(image => image.naturalWidth > 0), 'Portrait must load without JS.');
       await target.locator('#section-toc-background').click();
-      assert(await target.locator('#background').evaluate(element => Math.abs(element.getBoundingClientRect().top) < 8), 'Native section links must navigate before hydration.');
+      await target.waitForTimeout(1200);
+      assert(await target.locator('#background').evaluate(element => Math.abs(element.getBoundingClientRect().top - parseFloat(getComputedStyle(element).scrollMarginTop)) < 8), 'Native anchors respect the navigation offset without JavaScript.');
       results.push(`no-js-${locale}`);
       await context.close();
     }

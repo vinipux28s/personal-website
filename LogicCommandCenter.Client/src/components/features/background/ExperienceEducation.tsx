@@ -19,7 +19,7 @@ export function ExperienceEducation() {
       <header className="background-header">
         <div>
           <p className="background-eyebrow"><span>02</span><span aria-hidden="true" className="background-eyebrow-rule" />{copy.background.trajectory}</p>
-          <h2 id="background-heading">{copy.background.title.split(/(&)/).map((part, index) => part === '&' ? <span key={index}>{part}</span> : part)}</h2>
+          <h2 id="background-heading" data-section-heading tabIndex={-1}>{copy.background.title.split(/(&)/).map((part, index) => part === '&' ? <span key={index}>{part}</span> : part)}</h2>
           <dl className="background-counts">
             <div><span className="background-count-work" aria-hidden="true" /><dt>{copy.background.experienceBadge}</dt><dd>{workCount}</dd></div>
             <div><span className="background-count-education" aria-hidden="true" /><dt>{copy.background.educationTitle}</dt><dd>{educationCount}</dd></div>

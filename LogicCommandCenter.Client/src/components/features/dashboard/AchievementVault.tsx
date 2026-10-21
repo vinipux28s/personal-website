@@ -97,10 +97,10 @@ export function AchievementVault() {
           viewport={{ once: true }}
           className="mb-6"
         >
-          <div className="mb-1 flex items-center gap-3">
-            <h3 className={titleClass} style={{ fontSize: '2rem', fontWeight: 600 }}>
+          <div className="mb-1 flex flex-wrap items-center gap-3">
+            <h2 id="achievements-heading" data-section-heading tabIndex={-1} className={titleClass} style={{ fontSize: '2rem', fontWeight: 600 }}>
               {copy.vault.title}
-            </h3>
+            </h2>
             <div className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 backdrop-blur-sm ${ledgerChipClass}`}>
               <Target className="h-4 w-4 text-[#0070f3]" />
               <span className={`font-mono text-sm ${mutedClass}`}>achievement.ledger</span>
@@ -123,6 +123,7 @@ export function AchievementVault() {
               <input
                 type="text"
                 placeholder={copy.vault.searchPlaceholder}
+                aria-label={copy.vault.searchPlaceholder}
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 className={`w-full rounded-lg border py-3 pl-11 pr-4 text-sm backdrop-blur-sm transition-all focus:outline-none ${inputClass}`}
@@ -147,7 +148,7 @@ export function AchievementVault() {
                 onClick={() => setSelectedCategory('All')}
                 className={`rounded-lg px-4 py-3 text-sm transition-all ${
                   selectedCategory === 'All'
-                    ? 'border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
+                    ? 'portfolio-selected-filter border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
                     : chipIdleClass
                 }`}
               >
@@ -160,7 +161,7 @@ export function AchievementVault() {
                   onClick={() => setSelectedCategory(category)}
                   className={`rounded-lg px-4 py-3 text-sm transition-all ${
                     selectedCategory === category
-                      ? 'border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
+                      ? 'portfolio-selected-filter border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
                       : chipIdleClass
                   }`}
                 >
@@ -222,9 +223,9 @@ export function AchievementVault() {
                               {achievement.featured && (
                                 <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
                               )}
-                              <span className={`text-sm ${rowTitleClass}`}>
+                              <button type="button" aria-haspopup="dialog" className={`min-h-6 text-left text-sm ${rowTitleClass}`}>
                                 {achievement.title}
-                              </span>
+                              </button>
                               {achievement.bundleCount && (
                                 <span className={`rounded-full border px-2 py-0.5 text-[11px] ${tagClass}`}>
                                   {achievement.bundleCount} {copy.vault.items}
@@ -234,26 +235,24 @@ export function AchievementVault() {
                             <p className={`text-xs leading-relaxed ${mutedClass}`}>
                               {achievement.description}
                             </p>
-                            <AnimatePresence initial={false}>
-                              {isHovered && (
-                                <motion.div
-                                  initial={reducedMotion ? false : { opacity: 0, height: 0 }}
-                                  animate={{ opacity: 1, height: 'auto' }}
-                                  exit={{ opacity: 0, height: 0 }}
-                                  transition={{ duration: reducedMotion ? 0 : 0.18 }}
-                                  className="flex flex-wrap gap-2 overflow-hidden"
-                                >
-                                  {achievement.tags.slice(0, 4).map((tag) => (
-                                    <span
-                                      key={tag}
-                                      className={`rounded-full border px-2 py-0.5 text-[11px] ${tagClass}`}
-                                    >
-                                      {tag}
-                                    </span>
-                                  ))}
-                                </motion.div>
-                              )}
-                            </AnimatePresence>
+                            {/* Keep metadata space stable so hovering during document
+                                navigation cannot shift its destination or restore scroll. */}
+                            <div
+                              aria-hidden={!isHovered}
+                              className="transition-opacity"
+                              style={{ opacity: isHovered ? 1 : 0, transitionDuration: reducedMotion ? '0ms' : '180ms' }}
+                            >
+                              <div className="flex flex-wrap gap-2">
+                                {achievement.tags.slice(0, 4).map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className={`rounded-full border px-2 py-0.5 text-[11px] ${tagClass}`}
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
                           </div>
                         </td>
                         <td className="px-6 py-4">

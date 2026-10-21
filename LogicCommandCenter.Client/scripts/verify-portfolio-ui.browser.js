@@ -24,6 +24,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     try {
       await target.goto(`${baseURL}/en/`);
       await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
+      assert(await target.locator('.portfolio-sections-content').count() === 1, 'Preview must serve the current document-scrolling build.');
       await target.evaluate(() => document.fonts.ready);
       const activity = target.locator('#about section[aria-busy]');
       const loadingHeight = (await activity.boundingBox()).height;
@@ -60,8 +61,8 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
         assert(await target.locator(`#${id} .animate-pulse[aria-busy]`).count() === 0, 'No section skeletons.');
         await target.waitForTimeout(700);
       }
-      assert(await target.evaluate(() => document.querySelectorAll('[data-portfolio-island]').length + [...document.querySelectorAll('template[data-portfolio-pane]')].reduce((n, t) => n + t.content.querySelectorAll('[data-portfolio-island]').length, 0)) >= 7, 'Retain independent section roots and all static content.');
-      await target.locator('[data-section-id=about]').evaluate(e => { e.scrollTop = e.scrollHeight; e.dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })); });
+      assert(await target.locator('[data-portfolio-island]').count() >= 7, 'Retain independent section roots and all static content.');
+      await target.locator('#background').evaluate(e => e.scrollIntoView({ behavior: 'instant' }));
       await target.waitForFunction(() => document.querySelector('.portfolio-page').dataset.activeSection === 'background');
       results.push({ state, loadingHeight, compactBentoHeight: grid.height, sectionsReady: true, systemTheme: true, wheel: true });
     } finally { release(); await context.close(); }

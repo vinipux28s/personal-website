@@ -320,10 +320,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
       setIsOpen(false);
       // Scroll to feedback section in footer
       setTimeout(() => {
-        const feedbackElement = document.getElementById('feedback-section');
-        if (feedbackElement) {
-          feedbackElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
+        window.dispatchEvent(new CustomEvent('lcc:assistant-action', { detail: { type: 'scroll_to_feedback' } }));
       }, 300);
       return;
     }
@@ -336,7 +333,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
       const elementToScroll = specificElement || sectionElement;
       
       if (elementToScroll) {
-        elementToScroll.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        elementToScroll.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
         
         // If we have a specific element, highlight it; otherwise highlight the section
         if (specificElement && targetElement) {
@@ -875,16 +872,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                       <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        onClick={() => {
-                          setIsOpen(false);
-                          // Scroll to feedback section in footer
-                          setTimeout(() => {
-                            const feedbackSection = document.getElementById('feedback-section');
-                            if (feedbackSection) {
-                              feedbackSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                            }
-                          }, 300);
-                        }}
+                        onClick={() => navigateToSection('feedback')}
                         className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors ${actionChipClass}`}
                       >
                         <MessageSquare className="h-3 w-3" />

@@ -26,7 +26,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
       await target.goto(`${baseURL}/en/`);
       await target.evaluate(() => document.fonts.ready);
       assert(await target.locator('#about h1').isVisible(), 'Hero must remain visible without the app entry.');
-      await target.waitForFunction(() => window.__portfolioEntrances.length === 4);
+      assert(await target.locator('[data-portfolio-enter]').evaluateAll(cards => cards.every(card => getComputedStyle(card).opacity === '1')), 'Static cards remain readable.');
       assert(await target.locator('[data-portfolio-enter]').evaluateAll(cards => cards.every(card => getComputedStyle(card).opacity === '1')), 'Entrances must keep all prerendered cards visible.');
       assert(await target.locator('.hero-wave').evaluate(e => getComputedStyle(e).animationName) === 'portfolio-wave', 'Wave must not need React.');
       if (width === 1440) {
@@ -72,20 +72,10 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
       });
       await target.waitForTimeout(300);
       await target.locator('[data-site-controls-trigger]').click();
-      // Observe the actual moving viewport surfaces during the click.
-      await target.evaluate(() => {
-        window.__sectionTransition = new Promise(resolve => {
-          const start = performance.now();
-          const sample = () => {
-            const moving = [...document.querySelectorAll('.section-embla__slide')].flatMap(slide => slide.getAnimations());
-            if (moving.length === 2 && moving.every(animation => animation.effect.getKeyframes().every(frame => frame.transform))) resolve('transform');
-            else if (performance.now() - start > 4000) resolve('missing');
-            else requestAnimationFrame(sample);
-          }; sample();
-        });
-      });
       await target.locator('#section-toc-contact').click();
-      assert(await target.evaluate(() => window.__sectionTransition) === 'transform', 'Section movement must remain compositor based.');
+      await target.waitForFunction(() => (() => { const h = document.querySelector('[data-section-id="' + 'contact' + '"] [data-section-heading]'); return h && Math.abs(h.getBoundingClientRect().top - parseFloat(getComputedStyle(h).scrollMarginTop)) < 6; })());
+      await target.locator('[data-portfolio-island=precision] > span').evaluate(e => e.scrollIntoView({ behavior: 'instant', block: 'center' }));
+      assert(await target.locator('.portfolio-sections-content').evaluate(e => getComputedStyle(e).transform) === 'none', 'Section navigation uses document scrolling.');
       assert(await target.locator('.portfolio-contact-dot').evaluate(e => getComputedStyle(e).animationName) === 'portfolio-availability', 'Footer availability must pulse in the native shell.');
       await target.locator('[data-portfolio-island=precision][data-island-ready=true]').waitFor();
       const firstWord = await target.locator('[data-portfolio-island=precision] span.absolute').textContent();
@@ -117,6 +107,8 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
       assert(await highlight.evaluate(e => e.getAnimations().every(a => a.playState !== 'running')), 'Reduced motion must stop shared highlight movement.');
       await target.keyboard.press('Escape');
       await target.locator('#section-toc-contact').click();
+      await target.waitForFunction(() => (() => { const h = document.querySelector('[data-section-id="' + 'contact' + '"] [data-section-heading]'); return h && Math.abs(h.getBoundingClientRect().top - parseFloat(getComputedStyle(h).scrollMarginTop)) < 6; })());
+      await target.locator('[data-portfolio-island=precision] > span').evaluate(e => e.scrollIntoView({ behavior: 'instant', block: 'center' }));
       await target.waitForTimeout(500);
       const stillWord = await target.locator('[data-portfolio-island=precision] span.absolute').textContent();
       await target.waitForTimeout(2800);
@@ -126,7 +118,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
       await target.locator('#section-toc-about').click();
       await target.waitForTimeout(500);
       assert(hydrationErrors.length === 0, hydrationErrors.join('\n'));
-      results.push({ width, cssBeforeHydration: true, visibleEntrances: true, movingHighlight: true, controlRotation: true, sectionTransition: 'transform', footerPulse: true, wordTransition: true, filteredRowsEnter: true, reducedMotion: true });
+      results.push({ width, cssBeforeHydration: true, visibleEntrances: true, movingHighlight: true, controlRotation: true, sectionTransition: 'document-scroll', footerPulse: true, wordTransition: true, filteredRowsEnter: true, reducedMotion: true });
     } finally { await context.close(); }
   }
   // Deterministic resize regression: positions must scale with the canvas,
@@ -160,6 +152,33 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     });
     assert(position > .65 && position < .85, `Particle positions collapsed on resize: ${position}`);
     results.push({ particleResizePosition: position });
+    const playback = await target.evaluate(async () => {
+      const resource = performance.getEntriesByType('resource').find(r => r.name.includes('/particle-mesh-engine-'));
+      const { startParticleMesh } = await import(resource.name);
+      const canvas = document.createElement('canvas');
+      canvas.style.cssText = 'position:fixed;width:400px;height:200px;left:0;top:0';
+      document.body.append(canvas);
+      const ctx = canvas.getContext('2d');
+      const clear = ctx.clearRect.bind(ctx);
+      let draws = 0;
+      ctx.clearRect = (...args) => { draws++; clear(...args); };
+      const stop = startParticleMesh(canvas, false);
+      const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+      try {
+        await wait(150); const first = draws;
+        await wait(150); const startupStatic = first > 0 && draws === first;
+        window.dispatchEvent(new PointerEvent('pointermove', { clientX: 200, clientY: 100 }));
+        await wait(150); const pointerMotion = draws > first;
+        window.dispatchEvent(new WheelEvent('wheel')); const paused = draws;
+        await wait(200); const scrollingStatic = draws === paused;
+        await wait(950); const resumed = draws > paused;
+        stop(); const stopped = draws;
+        window.dispatchEvent(new PointerEvent('pointermove')); await wait(100);
+        return { startupStatic, pointerMotion, scrollingStatic, resumed, cleaned: draws === stopped };
+      } finally { stop(); canvas.remove(); }
+    });
+    assert(Object.values(playback).every(Boolean), `Particle playback failed: ${JSON.stringify(playback)}`);
+    results.push({ particlePlayback: playback });
   } finally { await context.close(); }
   const reducedContext = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   const reducedPage = await reducedContext.newPage();

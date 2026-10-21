@@ -91,7 +91,7 @@ export function InteractiveMap({ active = true }: { active?: boolean }) {
           }}
         />
         <AttributionControl position="topright" prefix={false} />
-        <Marker position={[LOCATION.lat, LOCATION.lng]} icon={customIcon} />
+        <Marker position={[LOCATION.lat, LOCATION.lng]} icon={customIcon} interactive={false} keyboard={false} />
       </MapContainer>
 
       <div className="map-preview-overlay absolute inset-0 pointer-events-none" />
