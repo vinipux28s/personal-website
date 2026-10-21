@@ -1,3 +1,5 @@
+import { IssueShareButton } from './IssueShareButton';
+import { recordExploration } from '../../../lib/exploration';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
@@ -88,6 +90,7 @@ export function IssueDetailModal({
   onTogglePin
 }: IssueDetailModalProps) {
   const { user, openAuthModal } = useAuth();
+  useEffect(() => { if (isOpen) recordExploration('issues.detail'); }, [isOpen, issue.id]);
   const canManageIssueMetadata = canManageComment(user, issue);
   const canChangeIssueStatus = Boolean(user?.isAdmin);
   const canPinIssue = Boolean(user?.isAdmin);
@@ -313,7 +316,7 @@ export function IssueDetailModal({
 
   return createPortal(
     <IssueThemeShell>
-          <div className="fixed inset-0 z-50">
+          <div data-exploration-blocking className="fixed inset-0 z-50">
             <div
               className="absolute inset-0 bg-black/80 backdrop-blur-sm"
               onMouseDown={(e) => {
@@ -333,6 +336,7 @@ export function IssueDetailModal({
               >
               {/* Header */}
               <div className="feedback-modal-header z-10 flex-shrink-0 px-8 pb-0 pt-6">
+                <IssueShareButton id={issue.id} />
                 <div className="flex justify-between items-start gap-4 mb-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-2 flex-wrap">

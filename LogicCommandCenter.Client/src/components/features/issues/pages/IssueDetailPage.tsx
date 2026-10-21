@@ -1,3 +1,5 @@
+import { IssueShareButton } from '../IssueShareButton';
+import { recordExploration } from '../../../../lib/exploration';
 /**
  * IssueDetailPage - Full-page GitHub issue detail view
  * Pixel-perfect recreation of GitHub's /issues/:id page
@@ -91,6 +93,7 @@ export function IssueDetailPage() {
       const found = comments.find(c => c.id === parseInt(id));
       if (found) {
         setIssue(found);
+        recordExploration('issues.detail', true);
         setEditTitle(found.title || found.content.split('\n')[0] || 'Untitled Issue');
       }
     }
@@ -125,6 +128,7 @@ export function IssueDetailPage() {
       if (!response.ok) throw new Error('Failed to update title');
       applyMergedIssue(await response.json());
       setIsEditingTitle(false);
+    recordExploration('community.manage');
     } catch { toast.error('Failed to update title'); }
   };
 
@@ -138,6 +142,7 @@ export function IssueDetailPage() {
       if (!response.ok) throw new Error('Failed');
       applyMergedIssue(await response.json());
       setEditingBodyCommentId(null);
+    recordExploration('community.manage');
     } catch { toast.error('Failed to update description'); }
   };
 
@@ -164,6 +169,7 @@ export function IssueDetailPage() {
         body: JSON.stringify({ title: '', content: newComment, labels: ['feedback'], parentId: issue.id }),
       });
       if (!response.ok) throw new Error('Failed');
+      recordExploration('community.comment');
       setNewComment('');
       setCommentTab('write');
     } catch { toast.error('Failed to add comment'); }
@@ -179,6 +185,7 @@ export function IssueDetailPage() {
         body: JSON.stringify({ emoji }),
       });
       if (!response.ok) throw new Error('Failed');
+    recordExploration('community.react');
     } catch { toast.error('Failed to add reaction'); }
   };
 
@@ -190,6 +197,7 @@ export function IssueDetailPage() {
         headers: { 'Authorization': `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Failed');
+    recordExploration('community.manage');
     } catch { toast.error('Failed to delete'); }
   };
 
@@ -202,6 +210,7 @@ export function IssueDetailPage() {
       });
       if (!response.ok) throw new Error('Failed');
       navigate('/issues');
+    recordExploration('community.manage');
     } catch { toast.error('Failed to delete issue'); }
   };
 
@@ -262,6 +271,7 @@ export function IssueDetailPage() {
           {/* Content */}
           <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '24px clamp(16px, 3vw, 32px)' }}>
 
+            <IssueShareButton id={issue.id} />
             {/* ─── Issue Title ────────────────────────────────────────── */}
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '8px' }}>
               <div style={{ flex: 1 }}>
