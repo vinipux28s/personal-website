@@ -261,7 +261,11 @@ package-client:
         Blog__MediaPublicBaseUrl \
         Cors__AllowedOrigins__0 \
         Cors__AllowedOrigins__1 \
-        Assistant__Pinecone__Namespace \
+        ReverseProxy__Enabled \
+        ReverseProxy__AllowedHosts__0 \
+        Assistant__Knowledge__DeploymentId \
+        Assistant__Knowledge__Enabled \
+        Assistant__Knowledge__UseManagedIndex \
         DOTNET_gcServer \
         DOTNET_EnableDiagnostics \
         DOTNET_SYSTEM_GLOBALIZATION_INVARIANT
@@ -291,19 +295,35 @@ package-client:
       Blog__MediaPublicBaseUrl=https://${DOM_API}
       Cors__AllowedOrigins__0=https://${DOM_FRONT}
       Cors__AllowedOrigins__1=https://${DOM_API}
-      Assistant__Pinecone__Namespace=${DB_NAME}
+      ReverseProxy__Enabled=true
+      ReverseProxy__AllowedHosts__0=${DOM_API}
+      Assistant__Knowledge__DeploymentId=${ENV_NAME}
+      Assistant__Knowledge__Enabled=${ASSISTANT_KNOWLEDGE_SYNC_ENABLED:-true}
+      Assistant__Knowledge__UseManagedIndex=${ASSISTANT_USE_MANAGED_INDEX:-true}
       DOTNET_gcServer=${DOTNET_gcServer}
       DOTNET_EnableDiagnostics=${DOTNET_EnableDiagnostics}
       DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=${DOTNET_SYSTEM_GLOBALIZATION_INVARIANT}
       OVERRIDES
 
-      for key in Hevy__AuthToken Notion__ApiToken Notion__TaskDatabaseId Authentication__GitHub__ClientId Authentication__GitHub__ClientSecret Jwt__Key; do
+      for key in Hevy__AuthToken Notion__ApiToken Notion__TaskDatabaseId Authentication__GitHub__ClientId Authentication__GitHub__ClientSecret Authentication__Google__ClientId Authentication__Google__ClientSecret Jwt__Key; do
         val=$(grep -E "^${key}=" deploy-out/.env | head -1 | cut -d= -f2- || true)
         if [ -z "$val" ]; then
           echo "ERROR: ${key} missing/empty in APP_ENV_FILE"
           exit 1
         fi
       done
+
+      if ! grep -Eqi '^Assistant__Enabled=false$' deploy-out/.env &&
+         ! grep -Eqi '^Assistant__Knowledge__Enabled=false$' deploy-out/.env &&
+         ! grep -Eqi '^Assistant__VectorProvider=Supabase$' deploy-out/.env; then
+        for key in Assistant__Pinecone__ApiKey Assistant__Pinecone__Host; do
+          val=$(grep -E "^${key}=" deploy-out/.env | head -1 | cut -d= -f2- || true)
+          if [ -z "$val" ]; then
+            echo "ERROR: ${key} is required for assistant knowledge sync"
+            exit 1
+          fi
+        done
+      fi
 
       cat > deploy-out/docker-compose.yml <<COMPOSEFILE
       services:

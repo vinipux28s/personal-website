@@ -12,6 +12,7 @@ using LogicCommandCenter.Api.Services.Blog;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -25,6 +26,7 @@ internal static class AssistantKnowledgeVerification
         Directory.CreateDirectory(path);
         try
         {
+            VerifyNamespaceIsolation(path);
             var file = Path.Combine(path, "profile.md");
             File.WriteAllText(file, "# Profile\n\nOriginal content.");
             var original = AssistantSourceCatalog.ReadMarkdown(path).Single();
@@ -76,6 +78,50 @@ internal static class AssistantKnowledgeVerification
             Console.WriteLine("Assistant knowledge unit verification passed: files, validation, chunks, guardrails, split tokens, action validation, admin protection, and provider wire format.");
         }
         finally { Directory.Delete(path, true); }
+    }
+
+    private static void VerifyNamespaceIsolation(string root)
+    {
+        const string connection = "Host=central-db;Database=lcc_production;Username=postgres;Password=fixture";
+        string Resolve(string deployment = "production", string environment = "Production",
+            string site = "https://example.test", string database = connection, string prefix = "profile")
+        {
+            var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["FrontendUrl"] = site, ["ConnectionStrings:DefaultConnection"] = database
+            }).Build();
+            var options = new AssistantOptions
+            {
+                Pinecone = new() { Namespace = prefix }, Knowledge = new() { DeploymentId = deployment }
+            };
+            AssistantKnowledgeNamespace.Configure(options, configuration, new TestEnvironment(root) { EnvironmentName = environment });
+            return options.Knowledge.ManagedNamespace(prefix);
+        }
+
+        var production = Resolve();
+        Assert(production == Resolve(), "API replicas must resolve the same stable namespace.");
+        Assert(production == Resolve(database: connection.Replace("Password=fixture", "Password=rotated")),
+            "Password rotation must retain knowledge and its journal.");
+        Assert(new[]
+        {
+            production,
+            Resolve(deployment: "local", environment: "Development"),
+            Resolve(deployment: "preview/dev"),
+            Resolve(database: connection.Replace("lcc_production", "another_database")),
+            Resolve(database: connection.Replace("central-db", "another-server")),
+            Resolve(database: connection + ";Search Path=another_schema"),
+            Resolve(site: "https://another-production.test")
+        }.Distinct().Count() == 7, "Deployments, databases, servers, schemas, and production hosts must remain isolated.");
+        Assert(Resolve(deployment: "preview/a") != Resolve(deployment: "preview-a"),
+            "Readable label normalization must not merge deployment identities.");
+        var longLabel = new string('x', 300);
+        Assert(Resolve(deployment: longLabel, prefix: longLabel).Length <= 255 &&
+            Resolve(deployment: longLabel) != Resolve(deployment: longLabel + "y"),
+            "Long labels must fit the journal key without losing identity.");
+        Assert(Resolve(deployment: "", environment: "Development").Contains("-local-"),
+            "Development defaults must remain local even with a copied production frontend URL.");
+        Assert(Resolve(deployment: "").Contains("-example-test-"),
+            "Manual deployments without a label must derive one from the public hostname.");
     }
 
     public static async Task RunPostgresAsync(bool live)
