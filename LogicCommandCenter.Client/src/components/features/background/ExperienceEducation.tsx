@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../lib/exploration';
 import { useState } from 'react';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { getBackgroundTimelineItems } from '../../../i18n/localized-data';
@@ -25,7 +26,7 @@ export function ExperienceEducation() {
             <div><span className="background-count-education" aria-hidden="true" /><dt>{copy.background.educationTitle}</dt><dd>{educationCount}</dd></div>
           </dl>
         </div>
-        <TimelineFilter value={filter} onChange={setFilter} label={copy.background.filtersLabel} options={[
+        <TimelineFilter value={filter} onChange={value => { if (value !== filter) { setFilter(value); recordExploration('background.filter'); } }} label={copy.background.filtersLabel} options={[
           { value: 'all', label: copy.background.allFilter, count: items.length },
           { value: 'work', label: copy.background.experienceBadge, count: workCount },
           { value: 'education', label: copy.background.educationTitle, count: educationCount },
@@ -33,7 +34,7 @@ export function ExperienceEducation() {
       </header>
       <ol key={filter} id="background-timeline" className="background-timeline" role="list" aria-live="polite" aria-label={copy.background.title}>
         {visible.map((entry, index) => <li className="background-list-item" key={entry.id}>
-          <TimelineEntry entry={entry} open={openId === entry.id} onToggle={() => setOpenId((id) => id === entry.id ? null : entry.id)} isLast={index === visible.length - 1} locale={locale} copy={copy.background} />
+          <TimelineEntry entry={entry} open={openId === entry.id} onToggle={() => { if (openId !== entry.id) recordExploration('background.open'); setOpenId(id => id === entry.id ? null : entry.id); }} isLast={index === visible.length - 1} locale={locale} copy={copy.background} />
         </li>)}
       </ol>
       {visible.length === 0 && <p className="background-empty" role="status">{copy.background.empty}</p>}
