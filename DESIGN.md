@@ -217,3 +217,30 @@ Toolbar expansion, chat visibility, messages, the unsent draft, and conversation
 Changing language updates the current page and its URL without restarting the document or replaying page entrances. Retain the active section, document reading position, filters, disclosures, open panels, and drafts. Direct visits still use prerendered language pages; cold widgets inside deferred section templates receive translated markup before attachment. Keep the current content visible while translations load, commit only the latest language request, and let failed requests be retried. Back/Forward restores the language without remounting widgets or scrolling a retained section back to its heading. Rebind cold map preview activation after translating its markup while retaining its quiet-period behavior.
 
 Manually maintained assistant knowledge lives in versioned Markdown files. Published blog content is synchronized from the running API's database, with separate managed namespaces for each environment. Drafts and stale or deleted revisions cannot enter a managed-index answer. Sync status uses the existing authenticated admin policy and adds no separate editing screen.
+
+## Website exploration
+
+Keep OV's About shortcut and expanding name. A separate Explore button beside it
+opens thirteen grouped challenges, shared with blog and issues headers. Use the
+existing blue/ice accent, Inter/Geist typography, visible focus, and both document
+themes. The panel uses the native dialog pattern already used by article galleries:
+an anchored desktop surface and a bottom sheet below 640px. Its CSS and complete
+five-language descriptions load with the panel; recording never imports React.
+
+The registry and browser store own stable completion IDs. Required local steps
+alone determine progress; service/content/account features and all submissions
+remain optional. Record explicit applied interactions, rendered dialogs, and two
+seconds in an active visible section. Initialization, restored settings, automatic
+carousel movement, and OS theme changes never earn control checks. An assistant
+answer requires a nonempty response, a done event, and no error or abort.
+
+Exploration progress and notification preference persist in this browser across
+routes, tabs, languages, reloads, and return visits, independently of tab-scoped
+chat state. Storage failure falls back to memory. Outbound checks acknowledge
+clicks, never successful downloads, sharing, or meeting bookings.
+
+Combine new checks over 750ms into one six-second notice, no more than once per
+ten seconds, with no backlog. Suppress notices on initial rendering, in the guide,
+under blocking overlays, when hidden, or when muted. Notice activation opens the
+relevant group. Show required completion quietly; keep optional features available.
+Reset requires inline confirmation and preserves the notification preference.
