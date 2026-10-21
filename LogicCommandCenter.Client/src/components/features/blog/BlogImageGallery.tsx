@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../lib/exploration';
 import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
@@ -40,7 +41,7 @@ export function BlogImageGallery({ images, title }: { images: string[]; title: s
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (active !== null && !dialog.open) dialog.showModal();
+    if (active !== null && !dialog.open) { dialog.showModal(); recordExploration('article.gallery'); }
     if (active === null && dialog.open) dialog.close();
   }, [active]);
 

@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../lib/exploration';
 import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -38,6 +39,7 @@ export function BlogPostPage() {
       .then((data) => {
         if (version !== loadVersion.current) return;
         setPost(data);
+        if (data.status === 'Published') recordExploration('blog.article', true);
         setError(null);
       })
       .catch((err) => {
@@ -61,6 +63,7 @@ export function BlogPostPage() {
     try {
       const reactions = await blogApi.toggleReaction(token, kind, { postId: post.id });
       setPost({ ...post, reactions });
+      recordExploration('community.react');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("Reaction failed"));
     }
