@@ -136,13 +136,15 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
       await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
       await target.waitForFunction(() => location.pathname === '/en/');
       assert(new URL(target.url()).search === '?q=physics' && new URL(target.url()).hash === '#background', 'OAuth cleanup must remove only the token and retain navigation state.');
+      await target.evaluate(() => { window.__languageHero = document.querySelector('#about h1'); });
       for (const locale of ['bg', 'de', 'uk', 'ru', 'en']) {
         const trigger = target.locator('[data-site-controls-trigger]');
         if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
         await target.locator('[data-site-controls] button:has(.lucide-globe)').click();
         await target.waitForURL(`**/${locale}/?q=physics#background`);
         await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
-        assert(await target.locator('html').getAttribute('lang') === locale, 'Language switching must navigate to the matching static document.');
+        assert(await target.locator('html').getAttribute('lang') === locale, 'Language switching must update the language and URL together.');
+        assert(await target.evaluate(() => window.__languageHero === document.querySelector('#about h1')), 'SPA language switching must retain the portfolio tree.');
       }
       assert(errors.length === 0, errors.join('\n'));
       results.push('oauth-cleanup-language-cycle');

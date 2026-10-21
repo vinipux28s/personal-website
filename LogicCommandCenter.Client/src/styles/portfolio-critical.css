@@ -12,6 +12,8 @@ html[data-theme='light'] .portfolio-page .text-emerald-400 { color:#047857; }
 /* The preference script marks only the document that is redirecting. With JS
    disabled this attribute is absent and the English fallback stays readable. */
 html[data-locale-redirect='true'] body { display:none; }
+[data-locale-toggle][aria-busy='true'] { opacity:.65; cursor:progress; }
+.portfolio-locale-error { position:absolute; bottom:100%; right:0; width:14rem; margin-bottom:.5rem; padding:.5rem .75rem; border:1px solid #f8717180; border-radius:.5rem; background:var(--portfolio-page-bg); color:var(--portfolio-ink); font-size:.875rem; }
 html[data-theme='light'] { --portfolio-page-bg: #f7fafc; --portfolio-ink: #0f172a; }
 
 /* A quiet top-edge reading cue, shared by portfolio panes and articles. */

@@ -11,12 +11,17 @@ export function observePortfolioNavigation(root: HTMLElement, callbacks: {
 }) {
   const sections = portfolioSectionIds.map(id => root.querySelector<HTMLElement>(`[data-section-id="${id}"]`)!);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const scrollRestoration = window.history.scrollRestoration;
+  // Section history is restored below. Native absolute restoration races with
+  // retained locale content whose height can change during translation.
+  window.history.scrollRestoration = 'manual';
   let frame = 0;
   let instantFrame = 0;
   let active: PortfolioSectionId | undefined;
   let visibleKey = '';
   let wasAtTop: boolean | undefined;
   let navigating = false;
+  let historyHash = location.hash;
   let destination: { element: HTMLElement; id: string; started: number; corrected: boolean } | undefined;
   let browsing = scrollY > 0;
   const nearby = new Set<string>();
@@ -95,6 +100,7 @@ export function observePortfolioNavigation(root: HTMLElement, callbacks: {
       return wrapper;
     });
     if (history && location.hash !== `#${id}`) window.history.pushState(window.history.state, '', `#${id}`);
+    historyHash = location.hash;
     // Cancel any in-flight movement before measuring the next destination.
     const target = section.querySelector<HTMLElement>('[data-section-heading]') ?? section;
     navigating = !instant && !reducedMotion.matches;
@@ -143,7 +149,12 @@ export function observePortfolioNavigation(root: HTMLElement, callbacks: {
   const keyboardInput = (event: KeyboardEvent) => {
     if (!event.defaultPrevented && ['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown', ' '].includes(event.key)) interrupt();
   };
-  const restore = () => {
+  const restore = (event?: Event) => {
+    const sameSection = location.hash === historyHash;
+    historyHash = location.hash;
+    // Locale changes announce their URL to React with a synthetic popstate.
+    // Real language history with the same anchor also preserves reading position.
+    if (event && (sameSection || event.type === 'popstate' && !event.isTrusted)) return;
     if (portfolioSectionIds.some(id => location.hash === `#${id}`)) navigate(location.hash.slice(1), { instant: true, history: false });
     else if (!location.hash) { interrupt(); window.scrollTo({ top: 0, behavior: 'instant' }); schedule(); }
   };
@@ -194,6 +205,7 @@ export function observePortfolioNavigation(root: HTMLElement, callbacks: {
   schedule();
   if (location.hash) restore();
   return { navigate, destroy() {
+    window.history.scrollRestoration = scrollRestoration;
     clearPath();
     cancelAnimationFrame(frame);
     cancelAnimationFrame(instantFrame);
