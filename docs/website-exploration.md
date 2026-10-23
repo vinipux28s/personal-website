@@ -97,3 +97,28 @@ Repository-wide validation limits were compared against the branch baseline:
 Browser tests mock backend responses and never publish content, send contact
 messages, or verify live third-party availability. Screenshots are generated under
 `artifacts/exploration/` for desktop/mobile and light/dark themes.
+
+## Interface refinement, 2026-10-23
+
+The guide now leads with the next unfinished required activity and a Show unfinished
+filter. Completed activities remain available to revisit, and optional activities
+have one shared heading and explanation per group. The whole activity label opens
+its destination. Checks still require the original completion signals.
+
+The title, progress, next action, and compact settings footer surround one main
+checklist scroller. Small screens retain more space for activities. Reset explains
+its scope, initially focuses Cancel, and restores Reset after cancellation. A
+stable polite live region survives updates. Notices pause while hovered or focused.
+All new copy is translated into the five existing languages, with no new packages.
+
+`verify-exploration-guide.browser.js` checks these interactions, retained language
+and filter state, 320px screens, short landscape layouts, and 200% text. The existing
+journey, resilience, and accessibility checks also pass; the accessibility matrix
+covers 20 viewport/theme/locale states with zero automated WCAG violations.
+
+The production build passes. The loading check reports 18,591 encoded startup
+JavaScript bytes across nine requests, CLS 0, a deferred checklist panel, and no
+React load when opening the native guide. Timing samples are uncontrolled and do
+not establish a latency improvement. A keyboard and automated accessibility review
+does not replace physical iOS/Android or manual screen-reader verification; those
+remain unverified. See `website-exploration-ui-review.md` for the focused review.
