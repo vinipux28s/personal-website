@@ -244,3 +244,24 @@ ten seconds, with no backlog. Suppress notices on initial rendering, in the guid
 under blocking overlays, when hidden, or when muted. Notice activation opens the
 relevant group. Show required completion quietly; keep optional features available.
 Reset requires inline confirmation and preserves the notification preference.
+
+The guide leads with the first unfinished required activity, followed by a
+session-local Show unfinished filter. It filters completed required steps and
+extras without changing recorded progress; opening a group from a notification
+reveals it even if the filter previously hid it. Activity names are full-width
+buttons with destination arrows, and completed activities remain available to
+revisit. Optional activities share one heading and explanation within their group.
+
+Keep the title, required progress, next activity, and compact notification/reset
+footer outside the main checklist scroller. Allow overflow recovery in short
+landscape viewports and with enlarged text. Reset explains that checks are cleared
+and notifications retained; focus Cancel initially and return to Reset on cancel.
+Keep one polite live region mounted through progress and locale updates. Notices
+pause their expiry while hovered or focused. Hover colors apply only to devices
+with hover and a fine pointer; pressed and expanded states remain independently
+visible, without introducing motion.
+
+`src/lib/exploration.css` remains the scoped runtime token owner. Its text and
+accent roles consume `--portfolio-muted-text` and `--portfolio-accent-text` when
+available, with theme-specific fallbacks for React routes. Only confirmed Reset
+uses the scoped danger text token; routine exploration keeps the blue/ice accent.
