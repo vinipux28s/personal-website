@@ -1,3 +1,4 @@
+import { recordExploration } from '../lib/exploration';
 import React, { createContext, lazy, Suspense, startTransition, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { apiConfig } from '../api/config';
 import type { AuthMode } from '../components/features/auth/AuthModal';
@@ -80,6 +81,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (response.ok) {
           const userData = await response.json();
+          recordExploration('community.signin', true);
           startTransition(() => setUser({
             id: userData.id,
             name: userData.name,

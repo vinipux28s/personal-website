@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../lib/exploration';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -86,10 +87,12 @@ interface ShowcaseDetailModalProps {
   bulletsTitle?: string;
   tagsTitle?: string;
   primaryLinkLabel?: string;
+  explorationGroup?: 'projects' | 'vault';
 }
 
 function MediaViewer({
   media,
+  explorationGroup,
   currentIndex,
   onIndexChange,
   onImageClick,
@@ -98,6 +101,7 @@ function MediaViewer({
   copy,
 }: {
   media: ShowcaseMedia[];
+  explorationGroup: 'projects' | 'vault';
   currentIndex: number;
   onIndexChange: (index: number) => void;
   onImageClick: () => void;
@@ -148,6 +152,7 @@ function MediaViewer({
           </button>
         ) : current.type === 'video' && current.src ? (
           <video
+            onPlaying={() => recordExploration(explorationGroup === 'vault' ? 'vault.media' : 'projects.video')}
             controls
             poster={current.thumbnail}
             className="h-full w-full"
@@ -172,6 +177,7 @@ function MediaViewer({
               </a>
             </div>
             <iframe
+              onLoad={() => recordExploration(explorationGroup === 'vault' ? 'vault.media' : 'projects.pdf')}
               src={frameSrc}
               title={current.caption ?? current.id}
               className="h-[32rem] w-full bg-white"
@@ -238,6 +244,7 @@ export function ShowcaseDetailModal({
   bulletsTitle = 'Details',
   tagsTitle = 'Tags',
   primaryLinkLabel = 'Open',
+  explorationGroup = 'projects',
 }: ShowcaseDetailModalProps) {
   const { copy } = useSiteLocale();
   const { isLightTheme } = useThemeMode();
@@ -279,6 +286,7 @@ export function ShowcaseDetailModal({
     return () => window.removeEventListener('keydown', handleEsc);
   }, [isImageZoomed, onClose]);
 
+  useEffect(() => { if (portalTarget) recordExploration(explorationGroup === 'vault' ? 'vault.open' : 'projects.open'); }, [portalTarget, item.id, explorationGroup]);
   const primaryLink = item.links?.live ?? item.links?.demo;
   const activeImage = inferredMedia?.[mediaIndex];
   const shellClass = isLightTheme
@@ -302,7 +310,7 @@ export function ShowcaseDetailModal({
 
   return createPortal(
     <AnimatePresence>
-      <motion.div
+      <motion.div data-exploration-blocking
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -338,13 +346,13 @@ export function ShowcaseDetailModal({
 
           {inferredMedia && inferredMedia.length > 0 && (
             <div className="mb-8">
-              <MediaViewer
+              <MediaViewer explorationGroup={explorationGroup}
                 media={inferredMedia}
                 currentIndex={mediaIndex}
-                onIndexChange={setMediaIndex}
+                onIndexChange={index => { setMediaIndex(index); recordExploration(explorationGroup === 'vault' ? 'vault.media' : 'projects.media'); }}
                 onImageClick={() => {
                   if (inferredMedia?.[mediaIndex]?.type === 'image') {
-                    setIsImageZoomed(true);
+                    setIsImageZoomed(true); recordExploration(explorationGroup === 'vault' ? 'vault.media' : 'projects.zoom');
                   }
                 }}
                 accentColorClassName={accentColorClassName}
@@ -407,6 +415,7 @@ export function ShowcaseDetailModal({
             <div className="flex gap-4">
               {primaryLink && (
                 <a
+                  onClick={() => recordExploration(explorationGroup === 'vault' ? 'vault.link' : 'projects.link')}
                   href={primaryLink}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -418,6 +427,7 @@ export function ShowcaseDetailModal({
               )}
               {item.links?.github && (
                 <a
+                  onClick={() => recordExploration(explorationGroup === 'vault' ? 'vault.link' : 'projects.link')}
                   href={item.links.github}
                   target="_blank"
                   rel="noopener noreferrer"

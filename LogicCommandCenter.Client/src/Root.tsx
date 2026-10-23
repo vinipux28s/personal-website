@@ -1,3 +1,4 @@
+import { initExploration } from './lib/exploration';
 import { lazy, Suspense, StrictMode, useContext, useEffect, type ReactNode } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { useInterfaceCopy } from './i18n/interface-copy';
@@ -29,6 +30,7 @@ export function Shell({ children }: { children: ReactNode }) {
     if (boot) boot.ready = true;
     document.documentElement.dataset.hydrated = 'true';
   }, []);
+  useEffect(() => { initExploration(); }, []);
   return <BlogViewProvider><ThemeToaster /><SiteControls />{children}</BlogViewProvider>;
 }
 

@@ -95,6 +95,25 @@ export default function App() {
   const chipClass = "pf-theme-0-7";
   const ghostButtonClass = "pf-theme-0-8";
 
+  useEffect(() => {
+    const go = (event: Event) => {
+      const action = (event as CustomEvent<string>).detail;
+      if (action.startsWith('section:')) navigation.current?.navigate(action.slice(8) as PortfolioSectionId);
+      else if (action === 'panel:status') openSystemStatus();
+      else if (action === 'panel:contact') openQuickContact();
+      else if (action === 'panel:assistant') window.dispatchEvent(new Event('lcc:assistant-open'));
+      else if (action === 'controls') { const trigger = document.querySelector<HTMLButtonElement>('[data-site-controls-trigger]'); if (trigger?.getAttribute('aria-expanded') !== 'true') trigger?.click(); }
+    };
+    window.addEventListener('lcc:exploration-destination', go);
+    const url = new URL(location.href);
+    const target = url.searchParams.get('explore');
+    if (target && ['contact', 'assistant', 'status', 'controls'].includes(target)) {
+      url.searchParams.delete('explore'); history.replaceState(history.state, '', url);
+      go(new CustomEvent('lcc:exploration-destination', { detail: target === 'controls' ? 'controls' : `panel:${target}` }));
+    }
+    return () => window.removeEventListener('lcc:exploration-destination', go);
+  }, [openSystemStatus, openQuickContact]);
+
   const scrollToSection = useCallback((id: PortfolioSectionId) => navigation.current?.navigate(id), []);
 
   useEffect(() => {

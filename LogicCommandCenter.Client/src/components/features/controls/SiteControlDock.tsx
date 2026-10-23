@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../lib/exploration';
 import * as React from 'react';
 import { motion } from 'motion/react';
 import { Globe, MessageCircle, Monitor, Moon, SlidersHorizontal, Sun, X } from 'lucide-react';
@@ -75,6 +76,7 @@ export function SiteControlDock({
     const next = !isExpanded;
     writeSiteControlState({ expanded: next });
     setIsExpanded(next);
+    if (next) recordExploration('controls.open');
     setTriggerSpin(spin => spin + (next ? 360 : -360));
   };
 

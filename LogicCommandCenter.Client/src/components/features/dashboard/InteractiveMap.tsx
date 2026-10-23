@@ -1,6 +1,7 @@
+import { recordExploration } from '../../../lib/exploration';
 import { Navigation } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
-import { AttributionControl, MapContainer, TileLayer, Marker } from 'react-leaflet';
+import { AttributionControl, MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useSiteLocale } from '../../../i18n/locale-context';
@@ -38,11 +39,20 @@ const customIcon = L.divIcon({
   iconAnchor: [30, 30],
 });
 
+function ExplorationMapEvents({ intent }: { intent: { current: boolean } }) {
+  useMapEvents({
+    dragend: () => recordExploration('map.move'),
+    zoomend: () => { if (intent.current) recordExploration('map.move'); },
+  });
+  return null;
+}
 export function InteractiveMap({ active = true }: { active?: boolean }) {
   const { locale, copy } = useSiteLocale();
   const [currentTime, setCurrentTime] = useState(new Date());
   const [tilesReady, setTilesReady] = useState(false);
   const hasLoadedTile = useRef(false);
+  const userIntent = useRef(false);
+  const interact = () => { userIntent.current = true; recordExploration('map.open'); };
   const visible = usePageVisibility();
 
   // Update time every second
@@ -63,7 +73,7 @@ export function InteractiveMap({ active = true }: { active?: boolean }) {
   });
 
   return (
-    <div data-animating={active && visible} className="portfolio-map-interactive relative w-full h-full min-h-[160px] rounded-xl overflow-hidden">
+    <div onPointerDown={interact} onKeyDown={interact} data-animating={active && visible} className="portfolio-map-interactive relative w-full h-full min-h-[160px] rounded-xl overflow-hidden">
       {/* Preserve the local preview while remote tiles load or fail. */}
       {!tilesReady && <img src={mapPreview} width={377} height={225} alt="" className="portfolio-map-fallback absolute inset-0 h-full w-full object-cover" />}
 
@@ -78,6 +88,7 @@ export function InteractiveMap({ active = true }: { active?: boolean }) {
         dragging={true}
         doubleClickZoom={true}
       >
+        <ExplorationMapEvents intent={userIntent} />
         <TileLayer
           url={`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(cartoBasemapKey)}`}
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, &copy; <a href="https://carto.com/attribution/">CARTO</a>'

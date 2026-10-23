@@ -1,3 +1,4 @@
+import { ExploreTrigger } from '../../ui/ExploreTrigger';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, LogIn, LogOut, PenSquare } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
@@ -76,6 +77,7 @@ export function BlogShell({
               <span>OV<span className="text-[#0070f3]">.</span></span>
               <span className={`blog-wordmark-label ${theme.quiet}`}>{t('Writing')}</span>
             </Link>
+            <ExploreTrigger />
           </div>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {admin?.isAdmin && (

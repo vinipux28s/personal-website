@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../lib/exploration';
 // Primer React imports
 
 import {
@@ -523,6 +524,7 @@ export function FeedbackSection() {
 
   const setSelectedIssue = (issue: Comment | null) => {
     setSelectedIssueState(issue);
+    if (issue) recordExploration('issues.detail');
     const url = new URL(window.location.href);
     if (issue) {
       url.searchParams.set('issue', issue.id.toString());
@@ -534,6 +536,7 @@ export function FeedbackSection() {
 
   // Update query string and URL
   const updateQuery = useCallback((newQuery: string) => {
+    if (newQuery.trim()) recordExploration(newQuery.includes(':') ? 'issues.filter' : 'issues.search');
     setQueryString(newQuery);
     setSearchInputValue(newQuery);
     setParsedQuery(parseQuery(newQuery));
@@ -642,6 +645,7 @@ export function FeedbackSection() {
       if (issueId) {
         const issue = comments.find(c => c.id === parseInt(issueId));
         if (issue) setSelectedIssueState(issue);
+    if (issue) recordExploration('issues.detail');
       } else {
         setSelectedIssueState(null);
       }
@@ -655,6 +659,7 @@ export function FeedbackSection() {
     if (issueId && comments.length > 0) {
       const issue = comments.find(c => c.id === parseInt(issueId));
       if (issue) setSelectedIssueState(issue);
+    if (issue) recordExploration('issues.detail');
     }
 
     return () => window.removeEventListener('popstate', handlePopState);
@@ -799,6 +804,7 @@ export function FeedbackSection() {
       }
 
       // toast.success(effectiveParentId ? 'Reply posted! ≡ƒÄë' : 'Issue created! ≡ƒÄë');
+      recordExploration(effectiveParentId ? 'community.reply' : 'community.create');
       setContent('');
       setTitle('');
       closeCreateIssueModal();
@@ -834,6 +840,7 @@ export function FeedbackSection() {
       });
 
       if (!response.ok) throw new Error('Failed to post comment');
+      recordExploration(parentId ? 'community.reply' : 'community.comment');
     } catch (error) {
       console.error('Error posting comment:', error);
       throw error;
@@ -883,6 +890,7 @@ export function FeedbackSection() {
         throw new Error(errorMessage);
       }
 
+      recordExploration('community.react');
       // toast.success('Reaction added! ≡ƒæì');
     } catch (error: any) {
       console.error('Failed to add reaction:', error);
@@ -951,6 +959,7 @@ export function FeedbackSection() {
       const updatedComment = await response.json();
       const mergedComment = mergeCommentState(currentIssue, updatedComment);
 
+      recordExploration('community.manage');
       setComments(prev => mergeCommentCollection(prev, mergedComment));
 
       // Update selected issue if it's the one being edited
@@ -1017,6 +1026,7 @@ export function FeedbackSection() {
 
       const updatedComment = await response.json();
 
+      recordExploration('community.manage');
       setComments((prev) => mergeNestedComment(prev, updatedComment));
       setSelectedIssueState((current) => current ? mergeCommentState(current, mergeNestedComment([current], updatedComment)[0]) : current);
     } catch (error: any) {
@@ -1036,6 +1046,7 @@ export function FeedbackSection() {
       });
 
       if (!response.ok) throw new Error('Failed to delete');
+      recordExploration('community.manage');
 
       setComments((prev) => prev.filter((comment) => comment.id !== commentId));
       setSelectedIssue(null);
@@ -1057,6 +1068,7 @@ export function FeedbackSection() {
       });
 
       if (!response.ok) throw new Error('Failed to delete');
+      recordExploration('community.manage');
 
       // toast.success('Comment deleted');
     } catch (error) {
@@ -2274,16 +2286,16 @@ export function FeedbackSection() {
                             <ActionMenu.Overlay data-feedback-theme={isLightTheme ? 'light' : 'dark'} className="feedback-filter-overlay" width={isMobileViewport ? 'small' : 'medium'} sx={{ ...chrome.menuOverlaySx, maxWidth: 'calc(100vw - 24px)', p: 0 }}>
                               <div className="feedback-menu-surface" data-feedback-theme={isLightTheme ? 'light' : 'dark'} style={{ backgroundColor: chrome.frameBg, color: chrome.text }}>
                               <ActionList>
-                                <ActionList.Item selected={sortBy === 'created' && sortOrder === 'desc'} onSelect={() => { setSortBy('created'); setSortOrder('desc'); }}>
+                                <ActionList.Item selected={sortBy === 'created' && sortOrder === 'desc'} onSelect={() => { recordExploration('issues.sort'); setSortBy('created'); setSortOrder('desc'); }}>
                                   {copy.feedback.sortNewest}
                                 </ActionList.Item>
-                                <ActionList.Item selected={sortBy === 'created' && sortOrder === 'asc'} onSelect={() => { setSortBy('created'); setSortOrder('asc'); }}>
+                                <ActionList.Item selected={sortBy === 'created' && sortOrder === 'asc'} onSelect={() => { recordExploration('issues.sort'); setSortBy('created'); setSortOrder('asc'); }}>
                                   {copy.feedback.sortOldest}
                                 </ActionList.Item>
-                                <ActionList.Item selected={sortBy === 'comments' && sortOrder === 'desc'} onSelect={() => { setSortBy('comments'); setSortOrder('desc'); }}>
+                                <ActionList.Item selected={sortBy === 'comments' && sortOrder === 'desc'} onSelect={() => { recordExploration('issues.sort'); setSortBy('comments'); setSortOrder('desc'); }}>
                                   {copy.feedback.sortMostCommented}
                                 </ActionList.Item>
-                                <ActionList.Item selected={sortBy === 'updated' && sortOrder === 'desc'} onSelect={() => { setSortBy('updated'); setSortOrder('desc'); }}>
+                                <ActionList.Item selected={sortBy === 'updated' && sortOrder === 'desc'} onSelect={() => { recordExploration('issues.sort'); setSortBy('updated'); setSortOrder('desc'); }}>
                                   {copy.feedback.sortRecentlyUpdated}
                                 </ActionList.Item>
                               </ActionList>

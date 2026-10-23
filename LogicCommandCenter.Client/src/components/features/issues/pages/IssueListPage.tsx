@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../../lib/exploration';
 /**
  * IssueListPage - Full-page GitHub Issues list view
  * Pixel-perfect recreation of GitHub's /issues page with dark theme (dark_tritanopia)
@@ -101,6 +102,7 @@ export function IssueListPage() {
 
   // Query state
   const initialQuery = searchParams.get('q') || 'is:open';
+  useEffect(() => { recordExploration('issues.visit', true); }, []);
   const [queryString, setQueryString] = useState(initialQuery);
   const [parsedQuery, setParsedQuery] = useState<ParsedQuery>(parseQuery(initialQuery));
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -150,6 +152,7 @@ export function IssueListPage() {
     setQueryString(newQuery);
     setParsedQuery(parseQuery(newQuery));
     setSearchParams({ q: newQuery });
+    if (newQuery.trim()) recordExploration(newQuery.includes(':') ? 'issues.filter' : 'issues.search');
   }, [setSearchParams]);
 
   const handleSearchInput = (value: string) => {
@@ -657,11 +660,11 @@ export function IssueListPage() {
                         </ActionMenu.Button>
                         <ActionMenu.Overlay width="medium">
                           <ActionList>
-                            <ActionList.Item selected={sortBy === 'created' && sortOrder === 'desc'} onSelect={() => { setSortBy('created'); setSortOrder('desc'); }}>Newest</ActionList.Item>
-                            <ActionList.Item selected={sortBy === 'created' && sortOrder === 'asc'} onSelect={() => { setSortBy('created'); setSortOrder('asc'); }}>Oldest</ActionList.Item>
-                            <ActionList.Item selected={sortBy === 'comments' && sortOrder === 'desc'} onSelect={() => { setSortBy('comments'); setSortOrder('desc'); }}>Most commented</ActionList.Item>
-                            <ActionList.Item selected={sortBy === 'updated' && sortOrder === 'desc'} onSelect={() => { setSortBy('updated'); setSortOrder('desc'); }}>Recently updated</ActionList.Item>
-                            <ActionList.Item selected={sortBy === 'reactions' && sortOrder === 'desc'} onSelect={() => { setSortBy('reactions'); setSortOrder('desc'); }}>Most reactions</ActionList.Item>
+                            <ActionList.Item selected={sortBy === 'created' && sortOrder === 'desc'} onSelect={() => { recordExploration('issues.sort'); setSortBy('created'); setSortOrder('desc'); }}>Newest</ActionList.Item>
+                            <ActionList.Item selected={sortBy === 'created' && sortOrder === 'asc'} onSelect={() => { recordExploration('issues.sort'); setSortBy('created'); setSortOrder('asc'); }}>Oldest</ActionList.Item>
+                            <ActionList.Item selected={sortBy === 'comments' && sortOrder === 'desc'} onSelect={() => { recordExploration('issues.sort'); setSortBy('comments'); setSortOrder('desc'); }}>Most commented</ActionList.Item>
+                            <ActionList.Item selected={sortBy === 'updated' && sortOrder === 'desc'} onSelect={() => { recordExploration('issues.sort'); setSortBy('updated'); setSortOrder('desc'); }}>Recently updated</ActionList.Item>
+                            <ActionList.Item selected={sortBy === 'reactions' && sortOrder === 'desc'} onSelect={() => { recordExploration('issues.sort'); setSortBy('reactions'); setSortOrder('desc'); }}>Most reactions</ActionList.Item>
                           </ActionList>
                         </ActionMenu.Overlay>
                       </ActionMenu>

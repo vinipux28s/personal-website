@@ -1,3 +1,4 @@
+import { recordExploration } from './exploration';
 import { apiConfig } from '../api/config';
 import type { BlogPostListItem } from '../types/blog';
 
@@ -20,6 +21,7 @@ export async function activateActivity(host: HTMLElement) {
       for (const post of posts) {
         const row = document.createElement('li');
         const link = document.createElement('a');
+        link.addEventListener('click', () => recordExploration('blog.latest'));
         link.href = `/blog/${encodeURIComponent(post.slug)}`;
         link.className = 'group flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-emerald-400 pf-theme-4-3';
         const text = document.createElement('span');

@@ -112,7 +112,7 @@ html[data-theme='light'] .portfolio-navigation-dock {
 @media (max-width: 540px) {
   .portfolio-navigation-dock { flex-wrap: wrap; }
   .portfolio-navigation-dock[data-wordmark-expanded='true'] { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: end; }
-  .portfolio-navigation-dock[data-wordmark-expanded='true'] .portfolio-wordmark { grid-row: 1; justify-self: start; }
+  .portfolio-navigation-dock[data-wordmark-expanded='true'] .portfolio-brand-group { grid-row: 1; justify-self: start; }
   .portfolio-navigation-dock[data-wordmark-expanded='true'] .portfolio-navigation-pill { grid-row: 2; }
   .portfolio-page .portfolio-section-content > :is(section, footer) { padding-top: 124px; }
 }
