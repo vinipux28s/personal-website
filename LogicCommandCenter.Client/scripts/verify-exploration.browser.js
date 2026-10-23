@@ -128,6 +128,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     await waitHas('assistant.open');
     assert(await has('assistant.open') && !await has('assistant.reply'), 'Opening the chatbot does not invent an answer');
     await target.locator('[data-explore-trigger]').click();
+    await guide.waitFor({ state: 'visible' });
     assert(await guide.locator('progress').getAttribute('value') === '21', 'All required steps complete through real interactions without accounts, submissions, or services');
     await target.keyboard.press('Escape');
     await target.goto(`${baseURL}/en/`);
