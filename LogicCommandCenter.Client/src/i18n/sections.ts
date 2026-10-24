@@ -482,7 +482,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
     },
     toasts: {
       metricsOpened: 'Live metrics opened',
-      metricsDescription: 'Showing GitHub, Notion, and Hevy-backed activity streams.',
+      metricsDescription: 'Showing GitHub/GitLab, Notion, and Hevy-backed activity streams.',
       languageUpdated: 'Language preference updated',
       languageDescription: 'Website layout locale set to {language}.',
       darkMode: 'Dark mode engaged',
@@ -721,7 +721,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
     },
     toasts: {
       metricsOpened: 'Отворени са метриките на живо',
-      metricsDescription: 'Показват се GitHub, Notion и Hevy потоци.',
+      metricsDescription: 'Показват се GitHub/GitLab, Notion и Hevy потоци.',
       languageUpdated: 'Езикът е обновен',
       languageDescription: 'Езикът на сайта е зададен на {language}.',
       darkMode: 'Тъмният режим е активиран',
@@ -1199,7 +1199,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
     },
     toasts: {
       metricsOpened: 'Відкрито live-метрики',
-      metricsDescription: 'Показуються потоки GitHub, Notion і Hevy.',
+      metricsDescription: 'Показуються потоки GitHub/GitLab, Notion і Hevy.',
       languageUpdated: 'Мову оновлено',
       languageDescription: 'Мову сайту встановлено на {language}.',
       darkMode: 'Темний режим увімкнено',
@@ -1438,7 +1438,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
     },
     toasts: {
       metricsOpened: 'Открыты live-метрики',
-      metricsDescription: 'Показываются потоки GitHub, Notion и Hevy.',
+      metricsDescription: 'Показываются потоки GitHub/GitLab, Notion и Hevy.',
       languageUpdated: 'Язык обновлён',
       languageDescription: 'Язык сайта установлен на {language}.',
       darkMode: 'Тёмный режим включён',

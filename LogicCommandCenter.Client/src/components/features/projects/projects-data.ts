@@ -13,11 +13,11 @@ export const projectsData: ProjectData[] = [
     id: 'personal-website',
     title: 'Portfolio Website',
     description:
-      'A public personal website that doubles as a real-time command center for portfolio content, GitHub activity, workout data, task sync, visitor feedback, and self-hosted observability.',
+      'A public personal website that doubles as a real-time command center for portfolio content, GitHub/GitLab activity, workout data, task sync, visitor feedback, and self-hosted observability.',
     longDescription:
-      'Logic Command Center turns a portfolio into a live product instead of a static brochure. It combines a React SPA, an ASP.NET Core API, PostgreSQL persistence, SignalR hubs, SSE notifications, and background sync workers for GitHub, Hevy, and Notion into one cohesive personal operating system. I also connected all of my projects to self-hosted Umami for user activity tracking, with self-hosted Beszel and GoAccess covering host, container, and traffic observability.',
+      'Logic Command Center turns a portfolio into a live product instead of a static brochure. It combines a React SPA, an ASP.NET Core API, PostgreSQL persistence, SignalR hubs, SSE notifications, and background sync workers for GitHub/GitLab, Hevy, and Notion into one cohesive personal operating system. I also connected all of my projects to self-hosted Umami for user activity tracking, with self-hosted Beszel and GoAccess covering host, container, and traffic observability.',
     features: [
-      'Real-time dashboard for GitHub, workouts, and task metrics',
+      'Real-time dashboard for GitHub/GitLab, workouts, and task metrics',
       'GitHub-style issue tracker and guestbook with labels, reactions, and replies',
       'Live notifications over SSE plus SignalR-powered updates',
       'GitHub and Google OAuth with JWT sessions',
@@ -26,7 +26,7 @@ export const projectsData: ProjectData[] = [
       'Manual sync pipeline with cooldowns and cached snapshots',
     ],
     icon: 'zap',
-    metrics: '~21.5k LOC - 3 integrations - 2 real-time transports',
+    metrics: '~21.5k LOC - 4 integrations - 2 real-time transports',
     media: [
       { id: 'portfolio-1', type: 'image', src: '/portfolio_screenshot.png', caption: 'Portfolio landing experience' },
       { id: 'portfolio-2', type: 'image', src: '/portfolio_screenshot2.png', caption: 'Project and dashboard sections' },
@@ -39,7 +39,7 @@ export const projectsData: ProjectData[] = [
     ],
     bullets: [
       'Hybrid real-time architecture using both SignalR and SSE',
-      'Background sync workers for GitHub, Hevy, and Notion with deduplication and cache-first reads',
+      'Background sync workers for GitHub/GitLab, Hevy, and Notion with deduplication and cache-first reads',
       'Custom issue system with nested replies, reactions, labels, projects, and timeline history',
       'Self-hosted Umami tracks user activity across my projects, while Beszel and GoAccess cover server health and traffic logs',
       'Rate-limited sync triggers, startup migrations, OAuth flows, and containerized deployment',
@@ -47,7 +47,7 @@ export const projectsData: ProjectData[] = [
     ],
     tags: ['React', 'TypeScript', '.NET', 'ASP.NET Core', 'PostgreSQL', 'SignalR', 'SSE', 'OAuth', 'Docker', 'GitHub Actions', 'Umami', 'Beszel', 'GoAccess'],
     links: {
-      github: 'https://github.com/vinipux28/personal-website',
+      source: { url: 'https://gitlab.com/vinipux28/personal-website', provider: 'gitlab' },
       live: 'https://oleksandr-vinichenko.xyz',
     },
   },
@@ -125,7 +125,7 @@ export const projectsData: ProjectData[] = [
     ],
     tags: ['React', 'TypeScript', 'Tauri', 'Rust', 'ASP.NET Core', 'SignalR', 'Yjs', 'CRDT', 'SQLite', 'PostgreSQL', 'TipTap', 'Local-First'],
     links: {
-      github: 'https://github.com/vinipux28/motion',
+      source: { url: 'https://gitlab.com/vinipux28/motion', provider: 'gitlab' },
       live: 'https://motion.oleksandr-vinichenko.xyz',
     },
   },
@@ -160,7 +160,7 @@ export const projectsData: ProjectData[] = [
     ],
     tags: ['React', 'TypeScript', 'ASP.NET Core', '.NET 8', 'PostgreSQL', 'EF Core', 'SignalR', 'Redis', 'Hangfire', 'CQRS'],
     links: {
-      github: 'https://github.com/vinipux28/DotLink',
+      source: { url: 'https://github.com/vinipux28/DotLink', provider: 'github' },
     },
   },
   {
@@ -194,7 +194,7 @@ export const projectsData: ProjectData[] = [
     ],
     tags: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Framer Motion', 'TanStack Query', 'Responsive Design', 'Accessibility', 'Public API', 'Dark Mode'],
     links: {
-      github: 'https://github.com/vinipux28/atomity-technical-task',
+      source: { url: 'https://github.com/vinipux28/atomity-technical-task', provider: 'github' },
       live: 'https://atomity-technical-task.vercel.app/',
     },
   },
@@ -229,7 +229,7 @@ export const projectsData: ProjectData[] = [
     ],
     tags: ['Next.js', 'React', 'TypeScript', 'FastAPI', 'Prisma', 'PostgreSQL', 'Groq', 'LLM', 'Computer Vision', 'Gamification'],
     links: {
-      github: 'https://github.com/vinipux28/The-HiveMind',
+      source: { url: 'https://github.com/vinipux28/The-HiveMind', provider: 'github' },
     },
   },
 ];

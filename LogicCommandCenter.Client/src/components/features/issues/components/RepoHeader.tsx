@@ -1,3 +1,4 @@
+import { ExploreTrigger } from '../../../ui/ExploreTrigger';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, ActionMenu, ActionList } from '@primer/react';
 import {
@@ -62,6 +63,7 @@ export function RepoHeader({ activeTab = 'issues', issueCount = 0 }: RepoHeaderP
           </div>
 
           <div className="flex items-center gap-3">
+            <ExploreTrigger />
             {user ? (
               <ActionMenu>
                 <ActionMenu.Anchor>

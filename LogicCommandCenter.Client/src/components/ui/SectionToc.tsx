@@ -1,3 +1,4 @@
+import { ExploreTrigger } from './ExploreTrigger';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { Activity, BookOpen, BriefcaseBusiness, Code2, Mail, Trophy, UserRound } from 'lucide-react';
@@ -161,7 +162,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
             </filter>
           </defs>
         </svg>
-        <motion.a
+        <div className="portfolio-brand-group"><motion.a
           layout="position"
           transition={spring}
           href="#about"
@@ -180,6 +181,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
             <span>Oleksandr Vinichenko</span>
           </motion.span>
         </motion.a>
+        <ExploreTrigger /></div>
         <motion.div layout="position" transition={spring} className="portfolio-navigation-pill">
           <nav className="portfolio-section-nav" aria-label={ariaLabel} onPointerEnter={handlePointerEnter} onPointerLeave={handlePointerLeave}>
             <div

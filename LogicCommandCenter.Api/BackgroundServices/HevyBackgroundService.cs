@@ -94,7 +94,7 @@ public class HevyBackgroundService : BackgroundService
     
     private async Task ListenForManualTriggersAsync(CancellationToken stoppingToken)
     {
-        await foreach (var signal in _syncTriggerService.TriggerChannel.ReadAllAsync(stoppingToken))
+        await foreach (var signal in _syncTriggerService.GetTriggerChannel("hevy", "hevy").ReadAllAsync(stoppingToken))
         {
             // Check if this signal is for us
             if (!signal.Sources.Contains("hevy", StringComparer.OrdinalIgnoreCase))

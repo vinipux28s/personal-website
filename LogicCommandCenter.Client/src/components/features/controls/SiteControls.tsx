@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../lib/exploration';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -18,6 +19,11 @@ export function SiteControls() {
   const { applyThemePreference } = useThemePreferenceWriter();
   const [assistantOpen, setAssistantOpen] = useState(() => readSiteControlState().assistantOpen);
   const [assistantLoaded, setAssistantLoaded] = useState(() => readSiteControlState().assistantOpen);
+  useEffect(() => {
+    const open = () => { writeSiteControlState({ assistantOpen: true }); setAssistantOpen(true); setAssistantLoaded(true); };
+    window.addEventListener('lcc:assistant-open', open);
+    return () => window.removeEventListener('lcc:assistant-open', open);
+  }, []);
   const setAssistantVisibility = useCallback((open: boolean) => {
     writeSiteControlState({ assistantOpen: open });
     setAssistantOpen(open);
@@ -35,6 +41,7 @@ export function SiteControls() {
   const pendingAction = useRef<AssistantUiAction | null>(null);
   const changeLocale = useCallback((next: typeof locale) => {
     setLocale(next);
+    if (next !== locale) recordExploration('controls.language');
     if (isPortfolioPath(pathname)) {
       const active = document.querySelector<HTMLElement>('.portfolio-page')?.dataset.activeSection;
       navigate(portfolioHref(next) + window.location.search + (active && active !== 'about' ? '#' + active : ''), { preventScrollReset: true });
@@ -87,7 +94,9 @@ export function SiteControls() {
         changeLocale(action.locale);
         toast(copy.toasts.languageUpdated, { description: copy.toasts.languageDescription.replace('{language}', languageNames[action.locale]) });
       } else if (action.type === 'set_theme' && action.mode) {
+        const changed = readThemePreference() !== action.mode;
         applyThemePreference(action.mode);
+        if (changed) recordExploration('controls.theme');
         toast(action.mode === 'dark' ? copy.toasts.darkMode : copy.toasts.lightMode);
       } else if (!isPortfolioPath(pathname)) {
         pendingAction.current = action;
@@ -105,7 +114,7 @@ export function SiteControls() {
   return <>
     {assistantLoaded && <Suspense fallback={null}><ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantVisibility} showLauncher={false} themeMode={themeMode} /></Suspense>}
     <SiteControlDock locale={locale} themePreference={themePreference} resolvedTheme={themeMode} isAssistantOpen={assistantOpen}
-      onLocaleChange={changeLocale} onThemeCycle={() => applyThemePreference(getNextThemePreference(readThemePreference()))}
+      onLocaleChange={changeLocale} onThemeCycle={() => { applyThemePreference(getNextThemePreference(readThemePreference())); recordExploration('controls.theme'); }}
       onAssistantToggle={() => setAssistantVisibility(!assistantOpen)} labels={copy.controls} />
   </>;
 }

@@ -1,3 +1,4 @@
+import { initExploration, openExploration, recordExploration } from './lib/exploration';
 import { afterPaint, whenIdle, yieldToMain } from './lib/task-scheduler';
 import { observeScrollProgress } from './lib/scroll-progress';
 import { observePortfolioNavigation, portfolioSectionIds } from './lib/portfolio-navigation';
@@ -14,6 +15,7 @@ const state: RenderState = JSON.parse(document.getElementById('portfolio-state')
 const copyNodes = capturePortfolioCopy(document.getElementById('root')!);
 const page = document.querySelector<HTMLElement>('.portfolio-page')!;
 const boot = (window as any).__portfolioBoot;
+initExploration();
 const ids = portfolioSectionIds;
 const hosts = new Map<IslandName, HTMLElement>();
 // Register inert islands too, so locale changes update them before attachment.
@@ -275,6 +277,7 @@ async function changeLocale(next: typeof state.locale, push = true) {
     if (request !== localeRequest) return;
     language.applyPortfolioLocale(copyNodes, hosts, state, translated);
     if (push) {
+      recordExploration('controls.language');
       const suffix = location.search + (active !== 'about' ? `#${active}` : '');
       history.replaceState(history.state, '', location.pathname + suffix);
       history.pushState(null, '', portfolioHref(next) + suffix);
@@ -363,9 +366,10 @@ document.addEventListener('click', event => {
     document.documentElement.dataset.themePreference = next;
     target.setAttribute('aria-label', target.dataset[`label${next[0].toUpperCase()}${next.slice(1)}`]!);
     // Give the changed icon/label a frame before the palette needs raster work.
-    void afterPaint().then(syncTheme);
+    void afterPaint().then(() => { syncTheme(); recordExploration('controls.theme'); });
   } else if (target.matches('[data-site-controls-trigger]')) {
     expandControls(!boot.controlsOpen);
+    if (boot.controlsOpen) recordExploration('controls.open');
     if (!motionPreference.matches) {
       target.getAnimations().forEach(animation => animation.cancel());
       target.animate([{ rotate: '0deg' }, { rotate: boot.controlsOpen ? '360deg' : '-360deg' }], { duration: 240, easing: 'linear' });
@@ -418,7 +422,7 @@ window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', sy
 window.addEventListener('lcc:assistant-action', event => {
   const action = (event as CustomEvent).detail;
   if (action.type === 'switch_language' && portfolioLocales.includes(action.locale)) void changeLocale(action.locale);
-  else if (action.type === 'set_theme' && ['system', 'light', 'dark'].includes(action.mode)) { try { localStorage.setItem(THEME_STORAGE_KEY, action.mode); } catch {} document.documentElement.dataset.themePreference = action.mode; syncTheme(); }
+  else if (action.type === 'set_theme' && ['system', 'light', 'dark'].includes(action.mode)) { try { localStorage.setItem(THEME_STORAGE_KEY, action.mode); } catch {} const changed = document.documentElement.dataset.themePreference !== action.mode; document.documentElement.dataset.themePreference = action.mode; syncTheme(); if (changed) recordExploration('controls.theme'); }
   else if (action.type === 'open_contact_modal') void openPanel('contact');
   else if (action.type === 'open_metric_drawer') void openPanel('status');
   else if (action.type === 'scroll_to_background') select('background');
@@ -433,6 +437,9 @@ void whenIdle().then(async () => (await import('./lib/site-analytics')).loadSite
 
 document.documentElement.dataset.portfolioNative = 'true';
 boot.ready = true;
+for (const step of boot.exploration ?? []) recordExploration(step);
+boot.exploration = [];
+if (boot.explore) { boot.explore = false; void openExploration(document.querySelector<HTMLElement>('[data-explore-trigger]')!); }
 document.documentElement.dataset.hydrated = 'true';
 expandControls(boot.controlsOpen, false);
 if (boot.assistantOpen) void openPanel('assistant');
@@ -456,7 +463,20 @@ if (initialSection !== 'about' && !location.hash) select(initialSection, false);
 for (const name of ['projects', 'contact'] as const) {
   if (name === 'projects' ? initialQuery.has('project') : initialQuery.has('issue') || initialQuery.has('q')) void attach(name);
 }
+window.addEventListener('lcc:exploration-destination', event => {
+  const action = (event as CustomEvent<string>).detail;
+  if (!action.startsWith('section:')) requestSelection(action === 'controls' || action === 'panel:status' ? 'about' : 'contact');
+  if (action.startsWith('section:')) requestSelection(action.slice(8));
+  else if (action === 'controls') { if (!boot.controlsOpen) { expandControls(true); recordExploration('controls.open'); } document.querySelector<HTMLElement>('[data-theme-toggle]')?.focus(); }
+  else if (action.startsWith('panel:')) void openPanel(action.slice(6) as 'status' | 'assistant' | 'contact');
+});
 window.dispatchEvent(new Event('lcc:portfolio-ready'));
+const exploreDestination = new URL(location.href);
+const exploreTarget = exploreDestination.searchParams.get('explore');
+if (exploreTarget && ['contact', 'assistant', 'status', 'controls'].includes(exploreTarget)) {
+  exploreDestination.searchParams.delete('explore'); history.replaceState(history.state, '', exploreDestination);
+  window.dispatchEvent(new CustomEvent('lcc:exploration-destination', { detail: exploreTarget === 'controls' ? 'controls' : `panel:${exploreTarget}` }));
+}
 if (boot.action) { void openPanel(boot.action); boot.action = null; }
 void attach('activity');
 let stopMapObservation = () => {};

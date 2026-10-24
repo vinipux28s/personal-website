@@ -193,6 +193,7 @@ export function MarkdownEditor({
           </div>
           <textarea
             ref={textareaRef}
+            aria-label={placeholder}
             placeholder={placeholder}
             value={value}
             onChange={(e) => onChange(e.target.value)}

@@ -27,7 +27,7 @@ public interface ISyncTriggerService
     /// <summary>
     /// Channel that background workers subscribe to for manual trigger signals
     /// </summary>
-    ChannelReader<SyncTriggerSignal> TriggerChannel { get; }
+    ChannelReader<SyncTriggerSignal> GetTriggerChannel(string consumer, params string[] sources);
     
     /// <summary>
     /// Called by background workers to report sync completion
@@ -71,14 +71,14 @@ public class SyncTriggerService : ISyncTriggerService
     private readonly ILogger<SyncTriggerService> _logger;
     
     // Channel to signal background workers
-    private readonly Channel<SyncTriggerSignal> _triggerChannel;
+    private readonly Dictionary<string, (Channel<SyncTriggerSignal> Channel, string[] Sources)> _subscribers = new();
     
     // Track sync state per source
     private readonly Dictionary<string, SyncSourceState> _sourceStates = new();
     private readonly object _statelock = new();
     
     // Track active sync requests
-    private readonly HashSet<Guid> _activeSyncs = new();
+    private readonly Dictionary<Guid, HashSet<string>> _activeSyncs = new();
     private readonly object _activeSyncsLock = new();
     
     // Cooldown period - don't trigger if synced within this window (60 seconds)
@@ -93,11 +93,7 @@ public class SyncTriggerService : ISyncTriggerService
         _dashboardCache = dashboardCache;
         _logger = logger;
         
-        // Bounded channel - workers should process signals quickly
-        _triggerChannel = Channel.CreateBounded<SyncTriggerSignal>(new BoundedChannelOptions(10)
-        {
-            FullMode = BoundedChannelFullMode.DropOldest
-        });
+
     }
     
     public bool IsSyncInProgress
@@ -111,7 +107,18 @@ public class SyncTriggerService : ISyncTriggerService
         }
     }
     
-    public ChannelReader<SyncTriggerSignal> TriggerChannel => _triggerChannel.Reader;
+    public ChannelReader<SyncTriggerSignal> GetTriggerChannel(string consumer, params string[] sources)
+    {
+        lock (_activeSyncsLock)
+        {
+            if (!_subscribers.TryGetValue(consumer, out var subscriber))
+            {
+                subscriber = (Channel.CreateBounded<SyncTriggerSignal>(new BoundedChannelOptions(10) { FullMode = BoundedChannelFullMode.Wait }), sources);
+                _subscribers[consumer] = subscriber;
+            }
+            return subscriber.Channel.Reader;
+        }
+    }
 
     /// <summary>
     /// Non-blocking sync trigger - validates, signals workers, returns immediately.
@@ -146,28 +153,23 @@ public class SyncTriggerService : ISyncTriggerService
             RequestId = Guid.NewGuid()
         };
         
-        // Track this sync request
         lock (_activeSyncsLock)
         {
-            _activeSyncs.Add(signal.RequestId);
-        }
-        
-        // Signal background workers (non-blocking TryWrite)
-        if (!_triggerChannel.Writer.TryWrite(signal))
-        {
-            _logger.LogWarning("⚠️ Failed to write to trigger channel (full), dropping request");
-            lock (_activeSyncsLock)
+            if (_activeSyncs.Count > 0) return new SyncTriggerResult { WasAlreadyInProgress = true, Message = "Sync is already in progress." };
+            var targets = _subscribers.Values.Where(s => s.Sources.Intersect(sources, StringComparer.OrdinalIgnoreCase).Any()).ToArray();
+            if (sources.Any(source => !targets.Any(t => t.Sources.Contains(source, StringComparer.OrdinalIgnoreCase))))
+                return new SyncTriggerResult { WasAlreadyInProgress = true, Message = "Sync workers are starting. Please retry shortly." };
+            _activeSyncs[signal.RequestId] = new HashSet<string>(sources, StringComparer.OrdinalIgnoreCase);
+            foreach (var target in targets)
             {
-                _activeSyncs.Remove(signal.RequestId);
+                if (!target.Channel.Writer.TryWrite(signal))
+                {
+                    _activeSyncs.Remove(signal.RequestId);
+                    return new SyncTriggerResult { WasAlreadyInProgress = true, Message = "Sync queue is full. Please retry shortly." };
+                }
             }
-            return new SyncTriggerResult
-            {
-                WasTriggered = false,
-                WasAlreadyInProgress = true,
-                Message = "Sync queue is full. Please try again."
-            };
         }
-        
+
         _logger.LogInformation("📡 Sent trigger signal {RequestId} to background workers", signal.RequestId);
         
         // Return immediately - sync happens in background
@@ -193,6 +195,15 @@ public class SyncTriggerService : ISyncTriggerService
             };
         }
         
+        lock (_activeSyncsLock)
+        {
+            foreach (var request in _activeSyncs.ToArray())
+            {
+                request.Value.Remove(source);
+                if (request.Value.Count == 0) _activeSyncs.Remove(request.Key);
+            }
+        }
+
         _logger.LogDebug("📊 Sync completed for {Source}, hasNewData={HasNewData}, error={Error}", 
             source, hasNewData, errorMessage ?? "none");
     }
@@ -204,6 +215,7 @@ public class SyncTriggerService : ISyncTriggerService
         {
             "hevy" => _dashboardCache.LastHevySync,
             "github" => _dashboardCache.LastGitHubSync,
+            "gitlab" => _dashboardCache.LastGitLabSync,
             "notion" => _dashboardCache.LastNotionSync,
             _ => null
         };
@@ -217,6 +229,11 @@ public class SyncTriggerService : ISyncTriggerService
         foreach (var source in sources)
         {
             var lastSync = GetLastSyncTime(source);
+            lock (_statelock)
+            {
+                if (_sourceStates.TryGetValue(source, out var attempt) && (!lastSync.HasValue || attempt.LastSyncTime > lastSync))
+                    lastSync = attempt.LastSyncTime;
+            }
             result[source] = lastSync.HasValue && (now - lastSync.Value) < CooldownPeriod;
         }
         

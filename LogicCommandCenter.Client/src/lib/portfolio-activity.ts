@@ -1,8 +1,9 @@
+import { recordExploration } from './exploration';
 import { apiConfig } from '../api/config';
 import type { BlogPostListItem } from '../types/blog';
 
 // Keep the loading shell and natural height; this read-only island needs no
-// React runtime, router or authentication bootstrap to insert three links.
+// React runtime, router or authentication bootstrap to insert two links.
 export async function activateActivity(host: HTMLElement) {
   const section = host.querySelector<HTMLElement>('section')!;
   const status = section.querySelector<HTMLElement>('[role=status]')!;
@@ -11,7 +12,7 @@ export async function activateActivity(host: HTMLElement) {
     if (!response.ok) throw new Error('Published articles unavailable');
     const items: BlogPostListItem[] = await response.json();
     const posts = items.filter(post => post.status === 'Published')
-      .sort((a, b) => (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0)).slice(0, 3);
+      .sort((a, b) => (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0)).slice(0, 2);
     if (!posts.length) status.textContent = section.dataset.emptyLabel!;
     else {
       const list = document.createElement('ul');
@@ -20,6 +21,7 @@ export async function activateActivity(host: HTMLElement) {
       for (const post of posts) {
         const row = document.createElement('li');
         const link = document.createElement('a');
+        link.addEventListener('click', () => recordExploration('blog.latest'));
         link.href = `/blog/${encodeURIComponent(post.slug)}`;
         link.className = 'group flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-emerald-400 pf-theme-4-3';
         const text = document.createElement('span');

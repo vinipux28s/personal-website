@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../lib/exploration';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUpRight, PenSquare, Pin, PinOff, Search, X } from 'lucide-react';
@@ -56,6 +57,7 @@ function PostCard({ post, featured = false, onPin, pinning = false }: {
 }
 
 export function BlogIndexPage() {
+  useEffect(() => { recordExploration('blog.visit', true); }, []);
   const theme = useBlogTheme();
   const { t } = useBlogCopy();
   const { user, token } = useBlogAuth();
@@ -98,6 +100,7 @@ export function BlogIndexPage() {
     }
   };
   const setParam = (key: string, value: string) => {
+    if (value.trim()) recordExploration(key === 'q' ? 'blog.search' : 'blog.tag');
     const next = new URLSearchParams(searchParams);
     if (value) next.set(key, value); else next.delete(key);
     setSearchParams(next);

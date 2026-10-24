@@ -43,6 +43,7 @@ export interface CodingStreak {
 }
 
 export interface BuildStatus {
+  provider?: 'github' | 'gitlab';
   repository: string;
   workflowName: string;
   status: string;
@@ -52,6 +53,8 @@ export interface BuildStatus {
 }
 
 export interface RecentActivity {
+  id?: string;
+  provider?: 'github' | 'gitlab';
   type: string;
   repository: string;
   title: string;
@@ -66,6 +69,11 @@ export interface GitHubDashboard {
   recentActivities: RecentActivity[];
 }
 
+export interface DevelopmentDashboard extends GitHubDashboard {
+  providers: { provider: 'github' | 'gitlab'; status: 'pending' | 'ready' | 'incomplete' | 'stale' | 'unavailable'; lastSuccessAt: string | null }[];
+  lastUpdated: string | null;
+}
+
 export interface SystemStatusResponse {
   gtd: GtdMetrics;
   gym: GymStatus;
@@ -76,7 +84,7 @@ export interface SystemStatusResponse {
 export interface UseSystemStatusResult {
   status: SystemStatusResponse | null;
   gtdVelocity: number | null;
-  githubDashboard: GitHubDashboard | null;
+  developmentDashboard: DevelopmentDashboard | null;
   isConnected: boolean;
   loading: boolean;
   error: string | null;
@@ -123,7 +131,7 @@ function showChangeToast(
 export function useSystemStatus(): UseSystemStatusResult {
   const [status, setStatus] = useState<SystemStatusResponse | null>(null);
   const [gtdVelocity, setGtdVelocity] = useState<number | null>(null);
-  const [githubDashboard, setGithubDashboard] = useState<GitHubDashboard | null>(null);
+  const [developmentDashboard, setDevelopmentDashboard] = useState<DevelopmentDashboard | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -131,7 +139,7 @@ export function useSystemStatus(): UseSystemStatusResult {
   
   // Refs to track previous values for change detection
   const prevGymRef = useRef<GymStatus | null>(null);
-  const prevGitHubRef = useRef<GitHubDashboard | null>(null);
+  const developmentRevision = useRef(0);
   const prevGtdVelocityRef = useRef<number | null>(null);
   const prevGtdCompletedRef = useRef<number | null>(null);
   const prevActiveProjectsRef = useRef<number | null>(null);
@@ -140,13 +148,14 @@ export function useSystemStatus(): UseSystemStatusResult {
   useEffect(() => {
     const fetchInitialStatus = async () => {
       try {
-        const [statusData, githubData] = await Promise.all([
+        const revision = developmentRevision.current;
+        const [statusData, developmentData] = await Promise.all([
           apiFetch<SystemStatusResponse>(apiConfig.endpoints.systemStatus),
-          apiFetch<GitHubDashboard>(`${apiConfig.endpoints.systemStatus}/github`).catch(() => null)
+          apiFetch<DevelopmentDashboard>(`${apiConfig.endpoints.systemStatus}/development`).then(data => Array.isArray(data?.providers) ? data : null).catch(() => null)
         ]);
         
         setStatus(statusData);
-        setGithubDashboard(githubData);
+        if (revision === developmentRevision.current) setDevelopmentDashboard(developmentData);
         
         // Set lastSynced from status timestamp or current time
         if (statusData?.timestamp) {
@@ -157,7 +166,6 @@ export function useSystemStatus(): UseSystemStatusResult {
         
         // Store initial values (no toast on first load)
         prevGymRef.current = statusData?.gym ?? null;
-        prevGitHubRef.current = githubData;
         prevGtdVelocityRef.current = statusData?.gtd?.averageVelocity ?? null;
         prevGtdCompletedRef.current = statusData?.gtd?.tasksCompleted ?? null;
         prevActiveProjectsRef.current = statusData?.system?.activeProjects ?? null;
@@ -222,57 +230,11 @@ export function useSystemStatus(): UseSystemStatusResult {
       setLastSynced(new Date());
     });
 
-    // GitHub update with REAL change detection
-    connection.on('ReceiveGitHubDashboard', (data: any) => {
-      
-      // Handle both camelCase and PascalCase from backend
-      const dashboard: GitHubDashboard = data.commitStats 
-        ? data
-        : {
-            commitStats: { 
-              totalCommits: data.totalCommits ?? data.TotalCommits ?? 0, 
-              trend: data.commitTrend ?? data.CommitTrend ?? '+0%' 
-            },
-            codingStreak: {
-              currentStreak: data.currentStreak ?? data.CurrentStreak ?? 0,
-              longestStreak: data.longestStreak ?? data.LongestStreak ?? 0,
-              recentContributions: data.recentContributions ?? data.RecentContributions ?? []
-            },
-            buildStatuses: data.buildStatuses ?? data.BuildStatuses ?? [],
-            recentActivities: data.recentActivities ?? data.RecentActivities ?? []
-          };
-      
-      
-      const prev = prevGitHubRef.current;
-      
-      // Only show toast if data actually changed - separate toasts for specific targeting
-      if (!isInitialLoadRef.current && prev) {
-        // Check commits change
-        const newCommits = dashboard.commitStats?.totalCommits ?? 0;
-        const oldCommits = prev.commitStats?.totalCommits ?? 0;
-        if (newCommits !== oldCommits) {
-          const diff = newCommits - oldCommits;
-          showChangeToast('github', `${diff > 0 ? '+' : ''}${diff} commit${Math.abs(diff) !== 1 ? 's' : ''} → ${newCommits}`, 'github-commits');
-        }
-        
-        // Check streak change
-        const newStreak = dashboard.codingStreak?.currentStreak ?? 0;
-        const oldStreak = prev.codingStreak?.currentStreak ?? 0;
-        if (newStreak !== oldStreak) {
-          showChangeToast('github', `Coding streak → ${newStreak}d`, 'github-streak');
-        }
-        
-        // Check for new activities
-        const oldActivityUrls = new Set(prev.recentActivities?.map(a => a.url) ?? []);
-        const newActivities = dashboard.recentActivities?.filter(a => !oldActivityUrls.has(a.url)) ?? [];
-        if (newActivities.length > 0) {
-          showChangeToast('github', `${newActivities.length} new activit${newActivities.length !== 1 ? 'ies' : 'y'}`, 'github-activity');
-        }
-      }
-      
-      prevGitHubRef.current = dashboard;
-      setGithubDashboard(dashboard);
-      setLastSynced(new Date());
+    // Server owns aggregation and commit notifications; duplicate snapshots never replay toasts.
+    connection.on('ReceiveDevelopmentDashboard', (data: DevelopmentDashboard) => {
+      developmentRevision.current++;
+      setDevelopmentDashboard(data);
+      if (data.lastUpdated) setLastSynced(new Date(data.lastUpdated));
     });
 
     // Full GTD metrics update (includes completed, total, velocity)
@@ -373,5 +335,5 @@ export function useSystemStatus(): UseSystemStatusResult {
     return () => { connection.stop(); };
   }, []);
 
-  return { status, gtdVelocity, githubDashboard, isConnected, loading, error, lastSynced };
+  return { status, gtdVelocity, developmentDashboard, isConnected, loading, error, lastSynced };
 }

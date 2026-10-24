@@ -10,6 +10,7 @@ namespace LogicCommandCenter.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
+[Route("api/system-status")]
 public class SystemStatusController : ControllerBase
 {
     private readonly IDashboardCache _dashboardCache;
@@ -98,6 +99,7 @@ public class SystemStatusController : ControllerBase
             {
                 HasGymData = _dashboardCache.GymStatus != null,
                 HasGitHubData = _dashboardCache.GitHubData != null,
+                DevelopmentProviders = _dashboardCache.DevelopmentData.Providers,
                 HasGtdMetrics = _dashboardCache.GtdMetrics != null,
                 LastHevySync = _dashboardCache.LastHevySync,
                 LastGitHubSync = _dashboardCache.LastGitHubSync,
@@ -141,6 +143,10 @@ public class SystemStatusController : ControllerBase
 
         return Ok(dashboard);
     }
+
+    [HttpGet("development")]
+    [ProducesResponseType<DevelopmentDashboard>(StatusCodes.Status200OK)]
+    public ActionResult<DevelopmentDashboard> GetDevelopmentDashboard() => Ok(_dashboardCache.DevelopmentData);
 
     private static GymStatus GetFallbackGymStatus()
     {

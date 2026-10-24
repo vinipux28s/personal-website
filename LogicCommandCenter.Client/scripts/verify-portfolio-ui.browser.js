@@ -30,13 +30,24 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
       const loadingHeight = (await activity.boundingBox()).height;
       assert(loadingHeight < 100, 'Loading activity must retain its compact natural height.');
       assert(await activity.locator('[aria-hidden=true]').count() > 0, 'Retain the loading animation.');
-      const grid = await target.locator('#about .grid').first().boundingBox();
-      // Chromium versions differ slightly in emoji/font metrics; reject resizing.
-      assert(Math.abs(grid.height - 455.1) < 3, `Preserve the compact ~455px desktop bento; measured ${grid.height}px.`);
+      const grid = await target.locator('.about-layout').boundingBox();
+      assert(grid.height < 600, `The About bento should fit comfortably in the desktop viewport; measured ${grid.height}px.`);
+      assert(await target.locator('.about-actions > :first-child').getAttribute('data-portfolio-action') === 'contact', 'Lead with Quick Contact.');
       release();
       await target.waitForFunction(() => document.querySelector('#about section[aria-busy]')?.getAttribute('aria-busy') === 'false');
+      const layout = await target.evaluate(() => {
+        const intro = document.querySelector('.about-intro');
+        const stack = document.querySelector('.about-stack');
+        const map = document.querySelector('.about-map');
+        const panel = document.querySelector('.about-opportunities');
+        const box = el => el.getBoundingClientRect();
+        return { intro: box(intro).toJSON(), map: box(map).toJSON(),
+          stack: box(stack).toJSON(), panel: box(panel).toJSON() };
+      });
+      assert(Math.abs(layout.panel.top - layout.intro.top) < 1 && Math.abs(layout.panel.bottom - layout.map.bottom) < 1, 'The opportunity card spans both bento rows.');
+      assert(Math.abs(layout.map.width - layout.stack.width) < 1 && Math.abs(layout.map.top - layout.stack.top) < 1 && layout.map.top >= layout.intro.bottom, 'Equal map and stack cards sit below the introduction.');
       if (state === 'three') {
-        assert(await activity.locator('li').count() === 3, 'Show all three published articles.');
+        assert(await activity.locator('li').count() === 2, 'Show only the two latest published articles, even when three are available.');
         assert((await activity.boundingBox()).height > loadingHeight, 'Articles must grow naturally without a reserved area.');
       } else assert(await activity.locator('[role=status]').count() === 1, 'Preserve the empty/error state.');
       for (const width of [1440, 390, 320]) {

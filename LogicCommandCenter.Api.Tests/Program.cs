@@ -4,6 +4,12 @@ using LogicCommandCenter.Api.Services.Blog;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
+if (args.Contains("--development-metrics"))
+{
+    await DevelopmentMetricsVerification.RunAsync();
+    return;
+}
+
 if (args.Contains("--blog-pinning-postgres"))
 {
     await BlogPinningVerification.RunAsync();

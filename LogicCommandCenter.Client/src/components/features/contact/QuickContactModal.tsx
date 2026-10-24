@@ -1,6 +1,7 @@
-import { motion, AnimatePresence } from 'motion/react';
+import { recordExploration } from '../../../lib/exploration';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { X, Mail, User, FileText, MessageSquare, Send, AlertCircle } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useId } from 'react';
 import emailjs from '@emailjs/browser';
 import { canSubmit, recordSubmission } from '../../../utils/rateLimiter';
 import { useSiteLocale } from '../../../i18n/locale-context';
@@ -13,7 +14,17 @@ interface QuickContactModalProps {
 
 export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
   const { copy } = useSiteLocale();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const reduceMotion = useReducedMotion();
+  useEffect(() => {
+    if (!isOpen) return;
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, [isOpen]);
   const { isLightTheme } = useThemeMode();
+  useEffect(() => { if (isOpen) recordExploration('contact.open'); }, [isOpen]);
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -106,6 +117,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
 
       recordSubmission();
       setSubmitStatus('success');
+      recordExploration('contact.message');
       setTimeout(() => {
         onClose();
         setFormData({ name: '', email: '', subject: '', message: '', honeypot: '' });
@@ -150,28 +162,29 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
     <AnimatePresence>
       {isOpen && (
         <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onClose}
-            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
-          />
-
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          <motion.dialog
+            ref={dialogRef}
+            data-exploration-blocking
+            aria-labelledby={titleId}
+            onCancel={event => { event.preventDefault(); onClose(); }}
+            onClick={event => {
+              if (event.target !== event.currentTarget) return;
+              const box = event.currentTarget.getBoundingClientRect();
+              if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();
+            }}
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{ type: 'spring', damping: 20, stiffness: 300 }}
-            className="fixed left-1/2 top-1/2 z-50 w-full max-w-lg -translate-x-1/2 -translate-y-1/2"
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 20 }}
+            transition={reduceMotion ? { duration: 0 } : { type: 'spring', damping: 20, stiffness: 300 }}
+            className="fixed left-1/2 top-1/2 z-50 m-0 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto border-0 bg-transparent p-0 backdrop:bg-black/60 backdrop:backdrop-blur-sm"
           >
             <div className={`relative overflow-hidden rounded-2xl border backdrop-blur-xl ${shellClass}`}>
               <div className={`flex items-center justify-between border-b px-6 py-4 ${headerBorderClass}`}>
                 <div className="flex items-center gap-2">
                   <Mail className="h-5 w-5 text-[#0070f3]" />
-                  <h3 className="text-lg font-semibold">{copy.contact.quickTitle}</h3>
+                  <h3 id={titleId} className="text-lg font-semibold">{copy.contact.quickTitle}</h3>
                 </div>
-                <button onClick={onClose} className={closeButtonClass}>
+                <button type="button" aria-label={copy.contact.cancel} onClick={onClose} className={closeButtonClass}>
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -214,13 +227,15 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                 ) : (
                   <>
                     <div>
-                      <label className={`mb-2 flex items-center gap-2 text-sm font-medium ${labelClass}`}>
+                      <label htmlFor={`${titleId}-name`} className={`mb-2 flex items-center gap-2 text-sm font-medium ${labelClass}`}>
                         <User className="h-4 w-4" />
                         {copy.contact.fullName}
                       </label>
                       <input
                         type="text"
                         name="name"
+                        id={`${titleId}-name`}
+                        autoComplete="name"
                         value={formData.name}
                         onChange={handleChange}
                         required
@@ -230,13 +245,15 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                     </div>
 
                     <div>
-                      <label className={`mb-2 flex items-center gap-2 text-sm font-medium ${labelClass}`}>
+                      <label htmlFor={`${titleId}-email`} className={`mb-2 flex items-center gap-2 text-sm font-medium ${labelClass}`}>
                         <Mail className="h-4 w-4" />
                         {copy.contact.email}
                       </label>
                       <input
                         type="email"
                         name="email"
+                        id={`${titleId}-email`}
+                        autoComplete="email"
                         value={formData.email}
                         onChange={handleChange}
                         required
@@ -246,13 +263,14 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                     </div>
 
                     <div>
-                      <label className={`mb-2 flex items-center gap-2 text-sm font-medium ${labelClass}`}>
+                      <label htmlFor={`${titleId}-subject`} className={`mb-2 flex items-center gap-2 text-sm font-medium ${labelClass}`}>
                         <FileText className="h-4 w-4" />
                         {copy.contact.subject}
                       </label>
                       <input
                         type="text"
                         name="subject"
+                        id={`${titleId}-subject`}
                         value={formData.subject}
                         onChange={handleChange}
                         required
@@ -279,12 +297,13 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                     />
 
                     <div>
-                      <label className={`mb-2 flex items-center gap-2 text-sm font-medium ${labelClass}`}>
+                      <label htmlFor={`${titleId}-message`} className={`mb-2 flex items-center gap-2 text-sm font-medium ${labelClass}`}>
                         <MessageSquare className="h-4 w-4" />
                         {copy.contact.message}
                       </label>
                       <textarea
                         name="message"
+                        id={`${titleId}-message`}
                         value={formData.message}
                         onChange={handleChange}
                         required
@@ -332,7 +351,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                 )}
               </form>
             </div>
-          </motion.div>
+          </motion.dialog>
         </>
       )}
     </AnimatePresence>

@@ -1,9 +1,10 @@
+import { recordExploration } from '../../../lib/exploration';
 import { useState, useEffect, useCallback, forwardRef, useImperativeHandle } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import type { ReactNode } from 'react';
 import { 
   Activity, X, ChevronLeft, Layers, Code2, RefreshCw, Dumbbell, Trophy, Clock, 
-  Flame, Target, GitCommit, Github, CheckCircle2, XCircle, Loader2, 
+  Flame, Target, GitCommit, Gitlab, CheckCircle2, XCircle, Loader2,
   GitPullRequest, AlertCircle, MessageSquare, ExternalLink,
   Zap
 } from 'lucide-react';
@@ -14,6 +15,7 @@ import { apiConfig } from '../../../api/config';
 import { formatDistanceToNow } from 'date-fns';
 import { bg, de, enUS, ru, uk } from 'date-fns/locale';
 import { useSiteLocale } from '../../../i18n/locale-context';
+import { portfolioPolishCopy } from '../../../i18n/portfolio-polish-copy';
 import { useThemeMode } from '../../../hooks/useThemeMode';
 
 const dateFnsLocaleMap = {
@@ -223,6 +225,10 @@ function BuildStatusCard({ build }: { build: BuildStatus }) {
     success: { icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
     failure: { icon: XCircle, color: 'text-red-400', bg: 'bg-red-400/10' },
     pending: { icon: Loader2, color: 'text-yellow-400', bg: 'bg-yellow-400/10', animate: true },
+    running: { icon: Loader2, color: 'text-blue-400', bg: 'bg-blue-400/10', animate: true },
+    canceled: { icon: XCircle, color: 'text-gray-400', bg: 'bg-gray-400/10' },
+    skipped: { icon: CheckCircle2, color: 'text-gray-400', bg: 'bg-gray-400/10' },
+    manual: { icon: Clock, color: 'text-gray-400', bg: 'bg-gray-400/10' },
     in_progress: { icon: Loader2, color: 'text-blue-400', bg: 'bg-blue-400/10', animate: true },
   };
 
@@ -231,7 +237,7 @@ function BuildStatusCard({ build }: { build: BuildStatus }) {
 
   return (
     <a 
-      href={build.url} 
+      onClick={() => recordExploration('status.link')} href={build.url}
       target="_blank" 
       rel="noopener noreferrer"
       className="flex items-center gap-2 p-2 rounded-lg bg-white/5 hover:bg-white/10 transition-colors group"
@@ -239,7 +245,7 @@ function BuildStatusCard({ build }: { build: BuildStatus }) {
       <Icon className={`h-4 w-4 ${config.color} ${config.animate ? 'animate-spin' : ''}`} />
       <div className="flex-1 min-w-0">
         <p className="text-xs text-slate-950 truncate dark:text-white">{build.repository}</p>
-        <p className="text-[10px] text-gray-500 truncate">{build.branch}</p>
+        <p className="text-[10px] text-gray-500 truncate">{build.provider === 'gitlab' ? 'GitLab' : 'GitHub'} · {build.branch}</p>
       </div>
       <ExternalLink className="h-3 w-3 text-gray-600 group-hover:text-gray-400" />
     </a>
@@ -270,7 +276,7 @@ function ActivityItem({ activity }: { activity: RecentActivity }) {
 
   return (
     <a 
-      href={activity.url} 
+      onClick={() => recordExploration('status.link')} href={activity.url}
       target="_blank" 
       rel="noopener noreferrer"
       className="flex items-start gap-2 py-2 border-b border-white/5 last:border-0 hover:bg-white/5 px-2 -mx-2 rounded transition-colors"
@@ -278,7 +284,7 @@ function ActivityItem({ activity }: { activity: RecentActivity }) {
       <Icon className={`h-3 w-3 mt-0.5 flex-shrink-0 ${config.color}`} />
       <div className="flex-1 min-w-0">
         <p className="text-xs text-slate-950 truncate dark:text-white">{activity.title}</p>
-        <p className="text-[10px] text-gray-500">{activity.repository} · {timeAgo(activity.timestamp)}</p>
+        <p className="text-[10px] text-gray-500">{activity.provider === 'gitlab' ? 'GitLab' : 'GitHub'} · {activity.repository} · {timeAgo(activity.timestamp)}</p>
       </div>
     </a>
   );
@@ -286,6 +292,7 @@ function ActivityItem({ activity }: { activity: RecentActivity }) {
 
 export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDrawer: () => void }, { showLauncher?: boolean; initiallyOpen?: boolean }>(({ showLauncher = true, initiallyOpen = false }, ref) => {
   const { locale, copy } = useSiteLocale();
+  const developmentCopy = portfolioPolishCopy(locale);
   const { isLightTheme } = useThemeMode();
   const s = copy.systemStatus;
   const iconButtonClass = isLightTheme
@@ -297,9 +304,11 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
     ? 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
     : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10';
   // SignalR hook with change detection (sonner toasts handled internally)
-  const { status, gtdVelocity, githubDashboard, isConnected, loading, error, lastSynced } = useSystemStatus();
+  const { status, gtdVelocity, developmentDashboard, isConnected, loading, error, lastSynced } = useSystemStatus();
   
   const [isOpen, setIsOpen] = useState(initiallyOpen);
+  useEffect(() => { if (isOpen) recordExploration('status.open'); }, [isOpen]);
+  useEffect(() => { if (isOpen && status) recordExploration('status.data'); }, [isOpen, status]);
   const [highlightedSection, setHighlightedSection] = useState<'gym' | 'github' | 'gtd' | null>(null);
   const [highlightedElement, setHighlightedElement] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -364,11 +373,12 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
     setIsRefreshing(true);
     
     try {
-      await fetch(apiConfig.endpoints.syncTrigger, {
+      const response = await fetch(apiConfig.endpoints.syncTrigger, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sources: ['hevy', 'github'] }),
+        body: JSON.stringify({ sources: ['hevy', 'github', 'gitlab'] }),
       });
+      if (response.ok) recordExploration('status.refresh');
     } catch (err) {
       console.error('Sync trigger failed:', err);
     } finally {
@@ -397,17 +407,17 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
 
   const system = {
     activeProjects: status?.system?.activeProjects ?? 0,
-    codeCommits: githubDashboard?.commitStats?.totalCommits ?? status?.system?.codeCommits ?? 0,
-    commitTrend: githubDashboard?.commitStats?.trend ?? status?.system?.commitTrend ?? '+0%',
+    codeCommits: developmentDashboard?.commitStats?.totalCommits ?? status?.system?.codeCommits ?? 0,
+    commitTrend: developmentDashboard?.commitStats?.trend ?? status?.system?.commitTrend ?? '+0%',
   };
 
-  const codingStreak = githubDashboard?.codingStreak ?? { currentStreak: 0, longestStreak: 0, recentContributions: [] };
-  const buildStatuses = githubDashboard?.buildStatuses ?? [];
-  const recentActivities = githubDashboard?.recentActivities ?? [];
+  const codingStreak = developmentDashboard?.codingStreak ?? { currentStreak: 0, longestStreak: 0, recentContributions: [] };
+  const buildStatuses = developmentDashboard?.buildStatuses ?? [];
+  const recentActivities = developmentDashboard?.recentActivities ?? [];
 
   // Check if we have any real data
   const hasGtdData = gtd.totalTasks > 0;
-  const hasGitHubData = !!githubDashboard;
+  const hasGitHubData = !!developmentDashboard?.providers?.some(provider => provider.lastSuccessAt);
 
   return (
     <>
@@ -435,7 +445,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
         {isOpen && (
           <>
             {/* Backdrop */}
-            <motion.div
+            <motion.div data-exploration-blocking
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -481,6 +491,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                         whileHover={{ scale: isRefreshing ? 1 : 1.1 }}
                         whileTap={{ scale: isRefreshing ? 1 : 0.9 }}
                         onClick={handleRefresh}
+                        aria-label={s.refresh}
                         disabled={isRefreshing}
                         className={`flex h-8 w-8 items-center justify-center rounded-lg border ${iconButtonClass}
                           ${isRefreshing ? 'cursor-not-allowed opacity-60' : ''}`}
@@ -494,6 +505,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                       whileHover={{ scale: 1.1, rotate: 90 }}
                       whileTap={{ scale: 0.9 }}
                       onClick={() => setIsOpen(false)}
+                      aria-label={developmentCopy.close}
                       className={`flex h-8 w-8 items-center justify-center rounded-lg border ${iconButtonClass}`}
                     >
                       <X className="h-4 w-4" />
@@ -510,19 +522,27 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                 {/* GitHub Development Section */}
                 <section data-section="github">
                   <div className="flex items-center gap-2 mb-3">
-                    <Github className="h-4 w-4 text-[#0070f3]" />
+                    <Gitlab aria-hidden="true" className="h-4 w-4 text-[#0070f3]" />
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">{s.development}</h3>
-                    <span className="text-[10px] text-gray-600 ml-auto">GitHub</span>
+                    <span className="text-[10px] text-gray-600 ml-auto">GitHub + GitLab</span>
                   </div>
                   <div className={`rounded-xl border bg-white/80 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-all duration-500 dark:bg-gradient-to-br dark:from-[#0a0a0f] dark:to-[#14141c] dark:text-white ${
                     highlightedSection === 'github' 
                       ? 'border-[#0070f3] shadow-[0_0_30px_rgba(0,112,243,0.6)] ring-2 ring-[#0070f3]/50' 
                       : sectionBorderClass
                   }`}>
+                    <div data-development-providers className="mb-4 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-600 dark:text-gray-400" aria-live="polite">
+                      {(developmentDashboard?.providers ?? [{ provider: 'github', status: 'pending', lastSuccessAt: null }, { provider: 'gitlab', status: 'pending', lastSuccessAt: null }]).map(provider => (
+                        <span key={provider.provider} title={provider.lastSuccessAt ? `${developmentCopy.updated}: ${new Date(provider.lastSuccessAt).toLocaleString(locale)}` : undefined}>
+                          {provider.provider === 'gitlab' ? 'GitLab' : 'GitHub'} · {developmentCopy[provider.status]}
+                          {provider.lastSuccessAt && <time className="mt-1 block text-[10px]" dateTime={provider.lastSuccessAt} aria-label={`${developmentCopy.updated}: ${new Date(provider.lastSuccessAt).toLocaleString(locale)}`}>{formatDistanceToNow(new Date(provider.lastSuccessAt), { addSuffix: true, locale: dateFnsLocaleMap[locale] })}</time>}
+                        </span>
+                      ))}
+                    </div>
                     {!hasGitHubData ? (
                       <EmptyState 
                         icon={Code2} 
-                        message={s.githubUnavailable} 
+                        message={developmentCopy.unavailable}
                       />
                     ) : (
                       <>
@@ -566,6 +586,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                           </Tooltip>
                         </div>
 
+                        <p className="mt-3 text-[11px] leading-relaxed text-slate-600 dark:text-gray-400">{developmentCopy.recorded}</p>
                         {/* Contribution Calendar */}
                         <div className={`pt-3 border-t ${dividerClass}`}>
                           <div className="flex items-center gap-1 mb-2">
@@ -590,8 +611,8 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                               </div>
                             </Tooltip>
                             <div className="space-y-2">
-                              {buildStatuses.slice(0, 3).map((build, idx) => (
-                                <BuildStatusCard key={idx} build={build} />
+                              {buildStatuses.slice(0, 3).map((build) => (
+                                <BuildStatusCard key={`${build.provider}:${build.repository}:${build.workflowName}`} build={build} />
                               ))}
                             </div>
                           </div>
@@ -617,8 +638,8 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                               className="max-h-40 overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/10"
                               style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}
                             >
-                              {recentActivities.slice(0, 5).map((activity, idx) => (
-                                <ActivityItem key={idx} activity={activity} />
+                              {recentActivities.slice(0, 5).map((activity) => (
+                                <ActivityItem key={`${activity.provider}:${activity.id ?? activity.url}`} activity={activity} />
                               ))}
                             </div>
                           </div>
@@ -872,21 +893,21 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                       <motion.button
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        onClick={() => navigateToSection('feedback')}
+                        onClick={() => { navigateToSection('feedback'); recordExploration('status.feedback'); }}
                         className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors ${actionChipClass}`}
                       >
                         <MessageSquare className="h-3 w-3" />
                         {s.shareFeedback}
                       </motion.button>
                       <motion.a
-                        href="https://github.com/vinipux28/personal-website"
+                        onClick={() => recordExploration('status.link')} href="https://gitlab.com/vinipux28/personal-website"
                         target="_blank"
                         rel="noopener noreferrer"
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         className={`flex items-center gap-1 rounded-lg px-2 py-1 text-xs transition-colors ${actionChipClass}`}
                       >
-                        <Github className="h-3 w-3" />
+                        <Gitlab aria-hidden="true" className="h-3 w-3" />
                         {s.contribute}
                       </motion.a>
                     </div>

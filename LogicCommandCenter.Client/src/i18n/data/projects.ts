@@ -22,9 +22,9 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
       description:
         'Публичен личен уебсайт, който е едновременно команден център в реално време за портфолио съдържание, GitHub активност, тренировъчни данни, синхронизация на задачи, обратна връзка от посетители и self-hosted наблюдаемост.',
       longDescription:
-        'Logic Command Center превръща портфолиото в жив продукт вместо статична брошура. Обединява React SPA, ASP.NET Core API, PostgreSQL, SignalR hubs, SSE известия и фонови sync workers за GitHub, Hevy и Notion в една цялостна лична операционна система. Свързах и всички проекти към self-hosted Umami за проследяване на потребителска активност, а self-hosted Beszel и GoAccess покриват наблюдаемост на хост, контейнери и трафик.',
+        'Logic Command Center превръща портфолиото в жив продукт вместо статична брошура. Обединява React SPA, ASP.NET Core API, PostgreSQL, SignalR hubs, SSE известия и фонови sync workers за GitHub/GitLab, Hevy и Notion в една цялостна лична операционна система. Свързах и всички проекти към self-hosted Umami за проследяване на потребителска активност, а self-hosted Beszel и GoAccess покриват наблюдаемост на хост, контейнери и трафик.',
       features: [
-        'Dashboard в реално време за GitHub, тренировки и метрики на задачи',
+        'Dashboard в реално време за GitHub/GitLab, тренировки и метрики на задачи',
         'Issue tracker в GitHub стил и guestbook с етикети, реакции и отговори',
         'Live известия през SSE плюс SignalR актуализации',
         'GitHub и Google OAuth с JWT сесии',
@@ -32,7 +32,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
         'Интерактивна карта, showcase на проекти, постижения и CV изтегляне',
         'Ръчен sync pipeline с cooldowns и кеширани snapshots',
       ],
-      metrics: '~21.5k LOC - 3 интеграции - 2 real-time транспорта',
+      metrics: '~21.5k LOC - 4 интеграции - 2 real-time транспорта',
       media: [
         { caption: 'Начално портфолио изживяване' },
         { caption: 'Секции за проекти и dashboard' },
@@ -45,7 +45,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
       ],
       bullets: [
         'Хибридна real-time архитектура с SignalR и SSE',
-        'Фонови sync workers за GitHub, Hevy и Notion с дедупликация и cache-first четения',
+        'Фонови sync workers за GitHub/GitLab, Hevy и Notion с дедупликация и cache-first четения',
         'Персонализирана issue система с вложени отговори, реакции, етикети, проекти и timeline история',
         'Self-hosted Umami проследява потребителска активност в проектите, а Beszel и GoAccess покриват здравето на сървъра и логовете на трафика',
         'Rate-limited sync triggers, startup migrations, OAuth flows и containerized deployment',
@@ -208,9 +208,9 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
       description:
         'Eine öffentliche persönliche Website, die gleichzeitig als Echtzeit-Kommandozentrale für Portfolio-Inhalte, GitHub-Aktivität, Trainingsdaten, Task-Sync, Besucherfeedback und Self-Hosted-Observability dient.',
       longDescription:
-        'Logic Command Center verwandelt ein Portfolio in ein lebendiges Produkt statt in eine statische Broschüre. Es vereint eine React-SPA, eine ASP.NET-Core-API, PostgreSQL-Persistenz, SignalR-Hubs, SSE-Benachrichtigungen und Hintergrund-Sync-Worker für GitHub, Hevy und Notion in einem kohärenten persönlichen Betriebssystem. Alle Projekte sind zudem an Self-Hosted-Umami für Nutzeraktivität angebunden, während Self-Hosted-Beszel und GoAccess Host-, Container- und Traffic-Observability abdecken.',
+        'Logic Command Center verwandelt ein Portfolio in ein lebendiges Produkt statt in eine statische Broschüre. Es vereint eine React-SPA, eine ASP.NET-Core-API, PostgreSQL-Persistenz, SignalR-Hubs, SSE-Benachrichtigungen und Hintergrund-Sync-Worker für GitHub/GitLab, Hevy und Notion in einem kohärenten persönlichen Betriebssystem. Alle Projekte sind zudem an Self-Hosted-Umami für Nutzeraktivität angebunden, während Self-Hosted-Beszel und GoAccess Host-, Container- und Traffic-Observability abdecken.',
       features: [
-        'Echtzeit-Dashboard für GitHub, Workouts und Task-Metriken',
+        'Echtzeit-Dashboard für GitHub/GitLab, Workouts und Task-Metriken',
         'Issue-Tracker im GitHub-Stil und Gästebuch mit Labels, Reaktionen und Antworten',
         'Live-Benachrichtigungen über SSE plus SignalR-gestützte Updates',
         'GitHub- und Google-OAuth mit JWT-Sitzungen',
@@ -218,7 +218,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
         'Interaktive Karte, Projekt-Showcase, Erfolge und CV-Download',
         'Manuelle Sync-Pipeline mit Cooldowns und gecachten Snapshots',
       ],
-      metrics: '~21,5k LOC - 3 Integrationen - 2 Echtzeit-Transports',
+      metrics: '~21,5k LOC - 4 Integrationen - 2 Echtzeit-Transports',
       media: [
         { caption: 'Portfolio-Landing-Erlebnis' },
         { caption: 'Projekt- und Dashboard-Bereiche' },
@@ -231,7 +231,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
       ],
       bullets: [
         'Hybride Echtzeit-Architektur mit SignalR und SSE',
-        'Hintergrund-Sync-Worker für GitHub, Hevy und Notion mit Deduplizierung und Cache-First-Lesevorgängen',
+        'Hintergrund-Sync-Worker für GitHub/GitLab, Hevy und Notion mit Deduplizierung und Cache-First-Lesevorgängen',
         'Eigenes Issue-System mit verschachtelten Antworten, Reaktionen, Labels, Projekten und Timeline-Verlauf',
         'Self-Hosted Umami verfolgt Nutzeraktivität über alle Projekte, während Beszel und GoAccess Serverzustand und Traffic-Logs abdecken',
         'Rate-limitierte Sync-Trigger, Startup-Migrationen, OAuth-Flows und containerisiertes Deployment',
@@ -392,11 +392,11 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
     'personal-website': {
       title: 'Сайт-портфоліо',
       description:
-        'Публічний особистий сайт, який одночасно є командним центром у реальному часі для контенту портфоліо, активності GitHub, даних тренувань, синхронізації задач, відгуків відвідувачів і self-hosted спостереження.',
+        'Публічний особистий сайт, який одночасно є командним центром у реальному часі для контенту портфоліо, активності GitHub/GitLab, даних тренувань, синхронізації задач, відгуків відвідувачів і self-hosted спостереження.',
       longDescription:
-        'Logic Command Center перетворює портфоліо на живий продукт замість статичної брошури. Він поєднує React SPA, ASP.NET Core API, PostgreSQL, SignalR hubs, SSE-сповіщення та фонові sync workers для GitHub, Hevy і Notion в одну цілісну особисту операційну систему. Я також підключив усі проєкти до self-hosted Umami для відстеження активності користувачів, а self-hosted Beszel і GoAccess покривають спостереження за хостом, контейнерами та трафіком.',
+        'Logic Command Center перетворює портфоліо на живий продукт замість статичної брошури. Він поєднує React SPA, ASP.NET Core API, PostgreSQL, SignalR hubs, SSE-сповіщення та фонові sync workers для GitHub/GitLab, Hevy і Notion в одну цілісну особисту операційну систему. Я також підключив усі проєкти до self-hosted Umami для відстеження активності користувачів, а self-hosted Beszel і GoAccess покривають спостереження за хостом, контейнерами та трафіком.',
       features: [
-        'Dashboard у реальному часі для GitHub, тренувань і метрик задач',
+        'Dashboard у реальному часі для GitHub/GitLab, тренувань і метрик задач',
         'Issue tracker у стилі GitHub і guestbook з мітками, реакціями та відповідями',
         'Live-сповіщення через SSE плюс оновлення на SignalR',
         'GitHub і Google OAuth з JWT-сесіями',
@@ -404,7 +404,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
         'Інтерактивна карта, showcase проєктів, досягнення та завантаження CV',
         'Ручний sync pipeline з cooldowns і кешованими snapshots',
       ],
-      metrics: '~21,5k LOC - 3 інтеграції - 2 real-time транспорти',
+      metrics: '~21,5k LOC - 4 інтеграції - 2 real-time транспорти',
       media: [
         { caption: 'Головна сторінка портфоліо' },
         { caption: 'Розділи проєктів і dashboard' },
@@ -417,7 +417,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
       ],
       bullets: [
         'Гібридна real-time архітектура з SignalR і SSE',
-        'Фонові sync workers для GitHub, Hevy і Notion з дедуплікацією та cache-first читанням',
+        'Фонові sync workers для GitHub/GitLab, Hevy і Notion з дедуплікацією та cache-first читанням',
         'Власна issue-система з вкладеними відповідями, реакціями, мітками, проєктами та timeline-історією',
         'Self-hosted Umami відстежує активність користувачів у проєктах, а Beszel і GoAccess покривають стан сервера та логи трафіку',
         'Rate-limited sync triggers, startup migrations, OAuth flows і containerized deployment',
@@ -578,11 +578,11 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
     'personal-website': {
       title: 'Сайт-портфолио',
       description:
-        'Публичный личный сайт, который одновременно служит командным центром в реальном времени для контента портфолио, активности GitHub, данных тренировок, синхронизации задач, отзывов посетителей и self-hosted наблюдаемости.',
+        'Публичный личный сайт, который одновременно служит командным центром в реальном времени для контента портфолио, активности GitHub/GitLab, данных тренировок, синхронизации задач, отзывов посетителей и self-hosted наблюдаемости.',
       longDescription:
-        'Logic Command Center превращает портфолио в живой продукт вместо статичной брошюры. Он объединяет React SPA, ASP.NET Core API, PostgreSQL, SignalR hubs, SSE-уведомления и фоновые sync workers для GitHub, Hevy и Notion в единую персональную операционную систему. Я также подключил все проекты к self-hosted Umami для отслеживания активности пользователей, а self-hosted Beszel и GoAccess покрывают наблюдаемость хоста, контейнеров и трафика.',
+        'Logic Command Center превращает портфолио в живой продукт вместо статичной брошюры. Он объединяет React SPA, ASP.NET Core API, PostgreSQL, SignalR hubs, SSE-уведомления и фоновые sync workers для GitHub/GitLab, Hevy и Notion в единую персональную операционную систему. Я также подключил все проекты к self-hosted Umami для отслеживания активности пользователей, а self-hosted Beszel и GoAccess покрывают наблюдаемость хоста, контейнеров и трафика.',
       features: [
-        'Dashboard в реальном времени для GitHub, тренировок и метрик задач',
+        'Dashboard в реальном времени для GitHub/GitLab, тренировок и метрик задач',
         'Issue tracker в стиле GitHub и guestbook с метками, реакциями и ответами',
         'Live-уведомления через SSE плюс обновления на SignalR',
         'GitHub и Google OAuth с JWT-сессиями',
@@ -590,7 +590,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
         'Интерактивная карта, showcase проектов, достижения и загрузка CV',
         'Ручной sync pipeline с cooldowns и кешированными snapshots',
       ],
-      metrics: '~21,5k LOC - 3 интеграции - 2 real-time транспорта',
+      metrics: '~21,5k LOC - 4 интеграции - 2 real-time транспорта',
       media: [
         { caption: 'Главная страница портфолио' },
         { caption: 'Разделы проектов и dashboard' },
@@ -603,7 +603,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
       ],
       bullets: [
         'Гибридная real-time архитектура с SignalR и SSE',
-        'Фоновые sync workers для GitHub, Hevy и Notion с дедупликацией и cache-first чтением',
+        'Фоновые sync workers для GitHub/GitLab, Hevy и Notion с дедупликацией и cache-first чтением',
         'Собственная issue-система с вложенными ответами, реакциями, метками, проектами и timeline-историей',
         'Self-hosted Umami отслеживает активность пользователей в проектах, а Beszel и GoAccess покрывают состояние сервера и логи трафика',
         'Rate-limited sync triggers, startup migrations, OAuth flows и containerized deployment',

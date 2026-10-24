@@ -55,6 +55,7 @@ public class CodingStreak
 
 public class BuildStatus
 {
+    public string Provider { get; set; } = "github";
     public string Repository { get; set; } = string.Empty;
     public string WorkflowName { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty; // success, failure, pending
@@ -65,6 +66,8 @@ public class BuildStatus
 
 public class RecentActivity
 {
+    public string Id { get; set; } = string.Empty;
+    public string Provider { get; set; } = "github";
     public string Type { get; set; } = string.Empty; // commit, pr_opened, pr_merged, issue_opened, issue_closed
     public string Repository { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;

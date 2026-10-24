@@ -264,6 +264,7 @@ builder.Services.AddSingleton<ISyncTriggerService, SyncTriggerService>();
 
 // Register Background Services
 builder.Services.AddHostedService<HevyBackgroundService>();
+builder.Services.AddHttpClient<DevelopmentProviderClient>(client => client.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddHostedService<GitHubBackgroundService>();
 builder.Services.AddHostedService<NotionSyncStartupService>();
 builder.Services.AddHostedService<BlogSocialMetricsBackgroundService>();

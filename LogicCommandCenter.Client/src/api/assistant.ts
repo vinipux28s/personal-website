@@ -37,7 +37,7 @@ const MOCK_RESPONSES = [
   {
     pattern: /\b(contact|email|meeting|available|opportunity|client)\b/i,
     reply:
-      "Oleksandr is open to full-stack opportunities and client work. The fastest paths are the Quick Contact button, his email link, LinkedIn, GitHub, or the scheduling link on the site.",
+      "Oleksandr is open to full-stack opportunities and client work. The fastest paths are the Quick Contact button, his email link, LinkedIn, GitLab, or the scheduling link on the site.",
   },
 ];
 

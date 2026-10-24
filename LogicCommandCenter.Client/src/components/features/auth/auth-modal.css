@@ -1,0 +1,20 @@
+.auth-dialog { position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:20px;background:transparent;color:var(--portfolio-ink,#f3f4f6); }
+.auth-dialog[open] { display:grid;place-items:center; }
+html:has(.auth-dialog[open]) { overflow:hidden; }
+.auth-dialog::backdrop { background:rgb(0 0 0 / 55%); }
+.auth-panel { position:relative;width:100%;max-width:400px;max-height:100%;overflow:auto;padding:28px;border:1px solid #ffffff1a;border-radius:16px;background:#111318;box-shadow:0 16px 48px #0003;animation:auth-enter 160ms ease-out; }
+.auth-panel h2 { padding-right:36px;font-size:24px;line-height:1.25;font-weight:600;letter-spacing:-.025em; }
+.auth-intro,.auth-account,.auth-privacy { color:var(--portfolio-muted-text,#9ca3af);font-size:14px;line-height:1.6; }
+.auth-intro { margin-top:8px; }
+.auth-close { position:absolute;top:16px;right:16px;display:grid;place-items:center;width:44px;height:44px;border-radius:8px;color:var(--portfolio-muted-text,#9ca3af); }
+.auth-providers { display:grid;gap:10px;margin-top:24px; }
+.auth-providers button { display:flex;align-items:center;gap:12px;min-height:46px;padding:12px 14px;border:1px solid #ffffff26;border-radius:8px;background:transparent;text-align:left;font-size:14px;line-height:1.5;font-weight:500; }
+.auth-providers svg { flex-shrink:0; }
+.auth-account { margin-top:20px;font-size:13px; }
+.auth-privacy { margin-top:16px;padding-top:16px;border-top:1px solid #ffffff1a;font-size:12px; }
+.auth-panel button:focus-visible { outline:2px solid var(--portfolio-accent-text,#83c3ff);outline-offset:3px; }
+html[data-theme='light'] .auth-panel { background:#fff;color:#0f172a;border-color:#e2e8f0; }
+html[data-theme='light'] .auth-providers button,html[data-theme='light'] .auth-privacy { border-color:#e2e8f0; }
+@media (hover:hover) and (pointer:fine) { .auth-panel button:hover { background:#80808012; } }
+@keyframes auth-enter { from { opacity:0;transform:translateY(6px); } to { opacity:1;transform:translateY(0); } }
+@media (prefers-reduced-motion:reduce) { .auth-panel { animation:none; } }

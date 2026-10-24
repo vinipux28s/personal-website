@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Mail, Linkedin, Github, MessageSquare, Copy, Check } from 'lucide-react';
+import { X, Mail, Linkedin, Gitlab, MessageSquare, Copy, Check } from 'lucide-react';
 import { useState } from 'react';
 
 interface ContactModalProps {
@@ -25,10 +25,10 @@ const contactOptions = [
     description: 'Professional networking',
   },
   {
-    icon: Github,
-    label: 'GitHub',
-    value: 'github.com/vinipux28',
-    href: 'https://github.com/vinipux28',
+    icon: Gitlab,
+    label: 'GitLab',
+    value: 'gitlab.com/vinipux28',
+    href: 'https://gitlab.com/vinipux28',
     color: '#6e5494',
     description: 'Check out my code',
   },

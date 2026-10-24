@@ -3,8 +3,14 @@ using LogicCommandCenter.Api.Models;
 
 namespace LogicCommandCenter.Api.Hubs;
 
-public class SystemHealthHub : Hub
+public class SystemHealthHub(LogicCommandCenter.Api.Services.IDashboardCache cache) : Hub
 {
+    public override async Task OnConnectedAsync()
+    {
+        await Clients.Caller.SendAsync("ReceiveDevelopmentDashboard", cache.DevelopmentData);
+        await base.OnConnectedAsync();
+    }
+
     public async Task SendSystemStatus(SystemStatusResponse status)
     {
         await Clients.All.SendAsync("ReceiveSystemStatus", status);

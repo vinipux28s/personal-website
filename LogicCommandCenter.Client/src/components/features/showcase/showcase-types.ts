@@ -11,6 +11,7 @@ export interface ShowcaseMedia {
 
 export interface ShowcaseLinks {
   demo?: string;
+  source?: { url: string; provider: 'github' | 'gitlab' };
   github?: string;
   live?: string;
 }

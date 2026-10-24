@@ -1,5 +1,7 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { ProfileAvatar } from '../ProfileAvatar';
+import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react';
 
 export const Box = ({ children, style, className, leadingVisual, trailingAction, block, sx, ...props }: any) => <div className={className} {...props}>{children}</div>;
 
@@ -31,7 +33,7 @@ export const IconButton = ({ icon: Icon, sx, leadingVisual, trailingAction, bloc
 
 export const Heading = ({ children, as: Component = 'h2', sx, ...props }: any) => <Component className="font-semibold text-white/90" {...props}>{children}</Component>;
 export const Text = ({ children, sx, className, ...props }: any) => <span className={`text-white/80 ${className || ''}`} {...props}>{children}</span>;
-export const Avatar = ({ src, size = 20, sx, className = '', ...props }: any) => <img src={src} width={size} height={size} className={`rounded-full shrink-0 bg-white/10 object-cover ${className}`.trim()} {...props} />;
+export const Avatar = ({ sx, ...props }: any) => <ProfileAvatar size={20} {...props} />;
 export const TextInput = ({ value, onChange, placeholder, sx, leadingVisual, trailingAction, block, className = '', ...props }: any) => (
   <input type="text" value={value} onChange={onChange} placeholder={placeholder} className={`w-full px-3 py-1.5 bg-[#0a0a0f] border border-white/20 rounded-md text-white text-sm placeholder:text-white/30 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 transition-colors ${className}`.trim()} {...props} />
 );
@@ -48,7 +50,11 @@ TextInput.Action = ({ children, icon: Icon, ...props }: any) => (
 export const ThemeProvider = ({ children }: any) => <>{children}</>;
 export const BaseStyles = ({ children }: any) => <>{children}</>;
 
-export const Checkbox = ({ checked, onChange, sx, ...props }: any) => <input type="checkbox" checked={checked} onChange={onChange} className="rounded border-white/20 bg-[#0a0a0f] text-cyan-500" {...props} />;
+export const Checkbox = ({ checked, onChange, indeterminate, sx, ...props }: any) => {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (ref.current) ref.current.indeterminate = Boolean(indeterminate); }, [indeterminate]);
+  return <input ref={ref} type="checkbox" checked={checked} onChange={onChange} aria-checked={indeterminate ? 'mixed' : checked} className="rounded border-white/20 bg-[#0a0a0f] text-cyan-500" {...props} />;
+};
 
 export const FormControl = ({ children }: any) => <div className="space-y-1">{children}</div>;
 FormControl.Label = ({ children, sx, ...props }: any) => <label className="block text-sm font-medium text-white/80" {...props}>{children}</label>;
@@ -70,8 +76,14 @@ export const ActionMenu = ({ children }: any) => {
   }, [open]);
 
   return (
-    <ActionMenuContext.Provider value={{ open, setOpen }}>
-      <div ref={ref} className="relative inline-block text-left">{children}</div>
+    <ActionMenuContext.Provider value={{ open, setOpen, anchor: ref }}>
+      <div ref={ref} className="relative inline-block text-left" onKeyDown={event => {
+        if (event.key === 'Escape' && open) {
+          event.stopPropagation();
+          setOpen(false);
+          ref.current?.querySelector<HTMLButtonElement>('button')?.focus();
+        }
+      }}>{children}</div>
     </ActionMenuContext.Provider>
   );
 };
@@ -80,6 +92,7 @@ ActionMenu.Button = ({ children, leadingVisual, trailingAction, block, onClick, 
   return (
     <Button
       {...props}
+      aria-expanded={ctx?.open ?? false}
       onClick={(event: any) => {
         onClick?.(event);
         ctx?.setOpen((prev: boolean) => !prev);
@@ -95,6 +108,7 @@ ActionMenu.Anchor = ({ children, ...props }: any) => {
     const childProps: any = (children as any).props || {};
     return React.cloneElement(children, {
       ...props,
+      'aria-expanded': ctx?.open ?? false,
       onClick: (event: any) => {
         childProps.onClick?.(event);
         ctx?.setOpen((prev: boolean) => !prev);
@@ -105,17 +119,25 @@ ActionMenu.Anchor = ({ children, ...props }: any) => {
 };
 ActionMenu.Overlay = ({ children, sx, width = 'auto', className = '', ...props }: any) => {
   const ctx = useContext(ActionMenuContext);
+  const reducedMotion = useReducedMotion();
+  const { refs, floatingStyles } = useFloating({
+    open: ctx?.open, placement: 'bottom-end', strategy: 'fixed', transform: false,
+    middleware: [offset(8), flip(), shift({ padding: 12 })], whileElementsMounted: autoUpdate,
+  });
+  useLayoutEffect(() => { refs.setReference(ctx?.anchor?.current); }, [ctx?.open, refs]);
   const widthClass = width === 'small' ? 'w-52' : width === 'medium' ? 'w-72' : width === 'auto' ? 'w-auto min-w-56' : 'w-56';
   return (
     <AnimatePresence>
       {ctx?.open ? (
         <motion.div
-          initial={{ opacity: 0, y: -8, scale: 0.98 }}
+          ref={refs.setFloating}
+          initial={reducedMotion ? false : { opacity: 0, y: -8, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -6, scale: 0.98 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
-          className={`absolute right-0 mt-2 ${widthClass} origin-top-right overflow-hidden rounded-2xl border border-[#30363d] bg-[#161b22] text-[#e6edf3] shadow-[0_12px_32px_rgba(0,0,0,0.45)] z-[100] ${className}`.trim()}
+          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.98 }}
+          transition={{ duration: reducedMotion ? 0 : 0.18, ease: 'easeOut' }}
+          className={`${widthClass} origin-top-right overflow-hidden rounded-2xl border border-[#30363d] bg-[#161b22] text-[#e6edf3] shadow-[0_12px_32px_rgba(0,0,0,0.45)] z-[100] ${className}`.trim()}
           {...props}
+          style={{ ...floatingStyles, right: 'auto', maxWidth: 'calc(100vw - 24px)', maxHeight: 'min(60vh, 400px)', overflowY: 'auto', ...props.style }}
         >
           <div className="relative">{children}</div>
         </motion.div>

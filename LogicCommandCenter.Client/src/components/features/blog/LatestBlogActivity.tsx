@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../lib/exploration';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Layers } from 'lucide-react';
@@ -18,7 +19,7 @@ export function LatestBlogActivity(_props: { isLightTheme: boolean }) {
         if (cancelled) return;
         setPosts(items.filter(post => post.status === 'Published')
           .sort((a, b) => (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0))
-          .slice(0, 3));
+          .slice(0, 2));
       })
       .catch(() => { if (!cancelled) setFailed(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
@@ -40,7 +41,7 @@ export function LatestBlogActivity(_props: { isLightTheme: boolean }) {
         <ul className="space-y-1">
           {posts.map(post => (
             <li key={post.id}>
-              <Link to={`/blog/${post.slug}`} className={`group flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-emerald-400 ${"pf-theme-4-3"}`}>
+              <Link onClick={() => recordExploration('blog.latest')} to={`/blog/${post.slug}`} className={`group flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-emerald-400 ${"pf-theme-4-3"}`}>
                 <span className="min-w-0 flex-1">
                   <span className={`block line-clamp-2 text-[12px] font-medium leading-snug ${"pf-theme-4-4"}`}>{post.title}</span>
                   {post.publishedAt && <time dateTime={post.publishedAt} className={`mt-0.5 block text-[10px] ${"pf-theme-4-5"}`}>

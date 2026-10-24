@@ -1,3 +1,4 @@
+import { recordExploration } from '../../../lib/exploration';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
@@ -349,6 +350,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
       return;
     }
 
+    if (emblaApi.canScrollPrev()) recordExploration('projects.navigate');
     emblaApi.scrollPrev();
     resetAutoplay();
   }, [emblaApi, resetAutoplay]);
@@ -358,6 +360,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
       return;
     }
 
+    if (emblaApi.canScrollNext()) recordExploration('projects.navigate');
     emblaApi.scrollNext();
     resetAutoplay();
   }, [emblaApi, resetAutoplay]);
@@ -367,6 +370,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
       return;
     }
 
+    if (index !== emblaApi.selectedScrollSnap()) recordExploration('projects.navigate');
     emblaApi.scrollTo(index);
     resetAutoplay();
   }, [emblaApi, resetAutoplay]);
@@ -409,10 +413,15 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
     }
 
     onSelect();
+    let startSnap = 0;
+    const pointerDown = () => { startSnap = emblaApi.selectedScrollSnap(); };
+    const pointerUp = () => { if (startSnap !== emblaApi.selectedScrollSnap()) recordExploration('projects.navigate'); };
+    emblaApi.on('pointerDown', pointerDown); emblaApi.on('pointerUp', pointerUp);
     emblaApi.on('select', onSelect);
     emblaApi.on('reInit', onSelect);
 
     return () => {
+      emblaApi.off('pointerDown', pointerDown); emblaApi.off('pointerUp', pointerUp);
       emblaApi.off('select', onSelect);
       emblaApi.off('reInit', onSelect);
     };
@@ -461,7 +470,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setIsAutoscrollEnabled((current) => !current)}
+              onClick={() => { setIsAutoscrollEnabled(current => !current); recordExploration('projects.autoplay'); }}
               className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-all ${controlButtonClass}`}
               aria-pressed={isAutoscrollEnabled}
               aria-label={`${isAutoscrollEnabled ? copy.projects.autoscrollOn : copy.projects.autoscrollOff}: ${isAutoscrollEnabled ? copy.projects.pauseAutoscroll : copy.projects.resumeAutoscroll}`}
@@ -474,7 +483,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
               onClick={scrollPrev}
               aria-label={copy.projects.previous}
               disabled={!canScrollPrev}
-              className={`rounded-lg border p-2 transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
+              className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -483,15 +492,15 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
               onClick={scrollNext}
               aria-label={copy.projects.next}
               disabled={!canScrollNext}
-              className={`rounded-lg border p-2 transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
+              className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
             >
               <ChevronRight className="h-5 w-5" />
             </button>
           </div>
         </div>
 
-        <div className="relative overflow-hidden" ref={emblaRef}>
-          <div className="flex gap-3 px-2 py-4 sm:gap-4 sm:px-4 md:gap-6">
+        <div className="project-gallery-viewport relative overflow-hidden" ref={emblaRef}>
+          <div className="flex gap-3 px-2 py-6 sm:gap-4 sm:px-4 md:gap-6">
             {projectsData.map((project, idx) => (
               <ProjectCardEnhanced
                 key={project.id}
