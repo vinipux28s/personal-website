@@ -2,7 +2,7 @@ import { recordExploration } from '../../../lib/exploration';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, ExternalLink, FileText, Github, Play, X, Tag, Globe, Rocket } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, FileText, Github, Gitlab, Play, X, Tag, Globe, Rocket } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import {
   SiReact,
@@ -287,6 +287,7 @@ export function ShowcaseDetailModal({
   }, [isImageZoomed, onClose]);
 
   useEffect(() => { if (portalTarget) recordExploration(explorationGroup === 'vault' ? 'vault.open' : 'projects.open'); }, [portalTarget, item.id, explorationGroup]);
+  const source = item.links?.source ?? (item.links?.github ? { url: item.links.github, provider: 'github' as const } : undefined);
   const primaryLink = item.links?.live ?? item.links?.demo;
   const activeImage = inferredMedia?.[mediaIndex];
   const shellClass = isLightTheme
@@ -411,7 +412,7 @@ export function ShowcaseDetailModal({
             </div>
           )}
 
-          {(primaryLink || item.links?.github) && (
+          {(primaryLink || source) && (
             <div className="flex gap-4">
               {primaryLink && (
                 <a
@@ -425,16 +426,16 @@ export function ShowcaseDetailModal({
                   {primaryLinkLabel}
                 </a>
               )}
-              {item.links?.github && (
+              {source && (
                 <a
                   onClick={() => recordExploration(explorationGroup === 'vault' ? 'vault.link' : 'projects.link')}
-                  href={item.links.github}
+                  href={source.url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 ${secondaryLinkClass}`}
                 >
-                  <Github className="h-4 w-4" />
-                  {copy.showcase.viewSource}
+                  {source.provider === 'gitlab' ? <Gitlab aria-hidden="true" className="h-4 w-4" /> : <Github aria-hidden="true" className="h-4 w-4" />}
+                  {copy.showcase.viewSource} · {source.provider === 'gitlab' ? 'GitLab' : 'GitHub'}
                 </a>
               )}
             </div>
