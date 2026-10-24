@@ -48,10 +48,12 @@ public class SyncController : ControllerBase
         _logger.LogInformation("🔄 Sync trigger from {ClientIp}", clientIp);
         
         // Default to all sources if not specified
-        var sources = request?.Sources ?? new[] { "hevy", "github" };
+        var sources = request?.Sources ?? new[] { "hevy", "github", "gitlab" };
         
+        sources = sources.Select(source => source.ToLowerInvariant()).Distinct().ToArray();
+
         // Validate sources
-        var validSources = new[] { "hevy", "github", "notion" };
+        var validSources = new[] { "hevy", "github", "gitlab" };
         var invalidSources = sources.Except(validSources, StringComparer.OrdinalIgnoreCase).ToArray();
         
         if (invalidSources.Length > 0)
@@ -118,6 +120,7 @@ public class SyncController : ControllerBase
             SyncInProgress = _syncTriggerService.IsSyncInProgress,
             LastHevySync = _dashboardCache.LastHevySync,
             LastGitHubSync = _dashboardCache.LastGitHubSync,
+            LastGitLabSync = _dashboardCache.LastGitLabSync,
             LastNotionSync = _dashboardCache.LastNotionSync,
             CooldownSeconds = 60,
             Timestamp = DateTime.UtcNow
@@ -131,8 +134,8 @@ public class SyncController : ControllerBase
 public class SyncTriggerRequest
 {
     /// <summary>
-    /// Data sources to sync. Valid values: "hevy", "github", "notion"
-    /// If empty or null, defaults to ["hevy", "github"]
+    /// Data sources to sync. Valid values: "hevy", "github", "gitlab"
+    /// If empty or null, defaults to ["hevy", "github", "gitlab"]
     /// </summary>
     public string[]? Sources { get; set; }
 }
@@ -160,6 +163,7 @@ public class SyncStatusResponse
     public bool SyncInProgress { get; set; }
     public DateTime? LastHevySync { get; set; }
     public DateTime? LastGitHubSync { get; set; }
+    public DateTime? LastGitLabSync { get; set; }
     public DateTime? LastNotionSync { get; set; }
     public int CooldownSeconds { get; set; }
     public DateTime Timestamp { get; set; }
