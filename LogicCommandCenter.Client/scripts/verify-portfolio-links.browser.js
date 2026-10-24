@@ -26,7 +26,7 @@ async page => {
     assert(await target.locator('[data-portfolio-island=projects]').evaluate(element => element.isConnected), 'Project root must be connected before opening its modal.');
     await target.goto('http://127.0.0.1:4173/en/?issue=123&q=label%3Abug#contact');
     await target.getByText('Read only issue fixture', { exact: true }).waitFor();
-    assert(await target.locator('input[placeholder="is:issue label:bug"]').inputValue() === 'label:bug', 'Restore issue search query.');
+    assert(await target.locator('input[name="feedback-search"]').inputValue() === 'label:bug', 'Restore feedback search query.');
     assert(errors.length === 0, errors.join('\n'));
     return 'All five language islands, project modal, issue modal and search deep links passed without hydration warnings.';
   } finally { await context.close(); }
