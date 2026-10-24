@@ -25,7 +25,7 @@ export const normalizeOwnerAvatar = <T extends { name?: string; avatarUrl?: stri
     return value;
   }
 
-  if (value.name?.toLowerCase() !== OWNER_ASSIGNEE_USERNAME.toLowerCase()) {
+  if (![OWNER_ASSIGNEE_USERNAME, 'oleksandr vinichenko'].includes(value.name?.trim().toLowerCase() ?? '')) {
     return value;
   }
 

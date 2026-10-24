@@ -1,9 +1,10 @@
 import { recordExploration } from '../lib/exploration';
-import React, { createContext, lazy, Suspense, startTransition, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, lazy, Suspense, startTransition, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { apiConfig } from '../api/config';
 import type { AuthMode } from '../components/features/auth/AuthModal';
 import { useSiteLocale } from '../i18n/locale-context';
 import { portfolioHref } from '../lib/portfolio-routing';
+import { normalizeOwnerAvatar } from '../types/guestbook';
 
 const AuthModal = lazy(() => import('../components/features/auth/AuthModal').then(module => ({ default: module.AuthModal })));
 
@@ -41,6 +42,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const restoringToken = useRef(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalLoaded, setAuthModalLoaded] = useState(false);
   const [authModalMode, setAuthModalMode] = useState<AuthMode>('login');
@@ -50,10 +52,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const urlParams = new URLSearchParams(window.location.search);
     const urlToken = urlParams.get('token');
     if (!urlToken) {
-      try { const saved = localStorage.getItem('auth_token'); startTransition(() => setToken(saved)); } catch {}
+      try {
+        const saved = localStorage.getItem('auth_token');
+        restoringToken.current = Boolean(saved);
+        startTransition(() => setToken(saved));
+      } catch {}
     }
 
     if (urlToken) {
+      restoringToken.current = true;
       startTransition(() => setToken(urlToken));
       try { localStorage.setItem('auth_token', urlToken); } catch {}
       const targetPath = window.location.pathname.startsWith('/auth/callback') ? portfolioHref(locale) : window.location.pathname;
@@ -66,14 +73,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchUser = async () => {
       if (!token) {
+        if (restoringToken.current) return;
         startTransition(() => { setUser(null); setIsLoading(false); });
         return;
       }
 
+      restoringToken.current = false;
+      setIsLoading(true);
+
       try {
         const response = await fetch(`${apiConfig.baseUrl}/api/auth/me`, {
+          signal: controller.signal,
           headers: {
             'Authorization': `Bearer ${token}`
           }
@@ -81,27 +94,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         if (response.ok) {
           const userData = await response.json();
+          if (controller.signal.aborted) return;
           recordExploration('community.signin', true);
-          startTransition(() => setUser({
+          startTransition(() => setUser(normalizeOwnerAvatar({
             id: userData.id,
             name: userData.name,
             email: userData.email,
             avatarUrl: userData.avatarUrl ?? userData.AvatarUrl ?? '',
             isAdmin: Boolean(userData.isAdmin ?? userData.IsAdmin),
-          }));
+          })));
         } else {
           // Token invalid
           logout();
         }
       } catch (error) {
+        if (controller.signal.aborted) return;
         console.error('Failed to fetch user', error);
         logout();
       } finally {
-        startTransition(() => setIsLoading(false));
+        if (!controller.signal.aborted) startTransition(() => setIsLoading(false));
       }
     };
 
     fetchUser();
+    return () => controller.abort();
   }, [token]);
 
   const login = useCallback((provider: 'github' | 'google') => {

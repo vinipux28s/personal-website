@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
-import { LogIn, LogOut, Github, User as UserIcon } from 'lucide-react';
+import { LogIn, LogOut, Github } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
 import { apiConfig } from '../../api/config';
+import { ProfileAvatar } from './ProfileAvatar';
 
 export function UserMenu() {
   const { user, logout } = useAuth();
@@ -27,16 +28,12 @@ export function UserMenu() {
     return (
       <div className="relative" ref={menuRef}>
         <button
+          aria-label={user.name}
+          aria-expanded={isOpen}
           onClick={() => setIsOpen(!isOpen)}
           className="relative h-8 w-8 rounded-full border border-[#30363d] overflow-hidden hover:border-gray-400 transition-colors focus:outline-none focus:ring-2 focus:ring-[#58a6ff]"
         >
-          {user.avatarUrl ? (
-            <img src={user.avatarUrl} alt={user.name} className="h-full w-full object-cover" />
-          ) : (
-            <div className="h-full w-full bg-[#21262d] flex items-center justify-center">
-              <UserIcon className="h-4 w-4 text-gray-400" />
-            </div>
-          )}
+          <ProfileAvatar src={user.avatarUrl} alt={user.name} size={30} />
         </button>
 
         <AnimatePresence>
