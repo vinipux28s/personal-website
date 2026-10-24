@@ -100,6 +100,14 @@ messages, or verify live third-party availability. Screenshots are generated und
 
 ## Interface refinement, 2026-10-23
 
+The portfolio Feedback section now replaces the standalone Issues pages. Existing
+issue URLs redirect to localized Contact anchors and preserve a discussion ID,
+search, or new-discussion intent. New share links point directly to Feedback.
+Issues and community guide activities scroll to Contact. Other feature activities
+scroll to their owning section before opening their existing panel. Guide closing
+settles before section navigation restores focus, so the guide trigger cannot
+pull the page back to the previous section. Completion IDs remain compatible.
+
 The guide now leads with the next unfinished required activity and a Show unfinished
 filter. Completed activities remain available to revisit, and optional activities
 have one shared heading and explanation per group. The whole activity label opens

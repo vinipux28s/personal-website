@@ -17,7 +17,7 @@ colors:
 typography:
   headline:
     fontFamily: "Geist, Inter, -apple-system, BlinkMacSystemFont, sans-serif"
-    fontSize: "clamp(30px, 3vw, 36px)"
+    fontSize: "36px"
     fontWeight: 500
     lineHeight: 1.2
   title:
@@ -48,6 +48,43 @@ omitted:
 
 # Design System: Oleksandr Vinichenko portfolio
 
+## Portfolio surfaces, sign-in, and source profiles
+
+Keep the approved translucent About surfaces, typography, color roles, and original
+bento arrangement. Project carousel controls use centered 20px chevrons inside
+44px square hit areas. The viewport and track remain transparent. In light mode,
+the existing project palette adapter owns the softer 8px/24px card shadow;
+24px vertical track padding keeps it from becoming a clipped rectangular band.
+Light project cards do not blur their backdrop.
+
+Feedback's scoped stylesheet owns the search field surface, transparent frame
+and toolbar, and subtle rules. Inputs inherit the wrapper's surface; legacy
+GitHub-theme overrides must not add a second background inside the search field.
+Menus retain their opaque surfaces and selected rows retain their state color.
+
+AuthModal is the canonical Google/GitHub sign-in surface. It uses a native modal
+dialog, a restrained 400px panel, 24px heading, 14px body, 46px provider rows,
+44px close control, explicit Tab wrapping, Escape and trigger focus restoration.
+Use the shared portfolio text tokens in both themes. The account-creation
+explanation replaces the presentation-only login/signup toggle. Reduced motion
+disables its short entrance. The portrait replaces the footer monogram.
+
+GitLab is the primary personal source profile. Personal Website and Motion use
+their same-name GitLab repositories; other project repositories retain their
+existing GitHub destinations. Project source metadata owns provider icons and
+labels. One localized Contact note explains the GitHub ban. OAuth providers and
+stable exploration completion IDs keep their established meanings.
+
+The existing Live Status Development panel combines GitHub and GitLab; it does
+not add a second sidebar. Provider availability and last-success timestamps stay
+visible even without metrics. Activity and build rows identify their provider.
+Counts represent recorded platform activity, including possible mirrored commits.
+
+The CV keeps its two-column identity and every role, date, credential and award.
+Its HTML, five-language copy and downloadable English PDF must stay aligned.
+Use concise combined bullets and one skills inventory rather than repeated tag
+rows. Each locale must print as exactly one A4 page at scale 1 with 9mm margins.
+
 ## Overview
 
 The latest user-supplied ExperienceSection, TimelineFilter, stylesheet, and attached TimelineEntry are the authority for Background. This replaces the earlier editorial timeline composition within this section. The rest of the portfolio keeps its existing identity and tokens.
@@ -63,6 +100,9 @@ The header uses the supplied subtle radial ice wash. Active cards blend the card
 ## Typography
 
 Use Geist with existing Inter/system fallbacks. Utility dates, counts, categories, detail numbering, and tags use the supplied mono role with installed fallbacks; no new font dependency is required. Entry titles are 16px mobile and 18px from 640px, weight 500. Body/summary copy uses 14px. Categories are compact uppercase labels; Edu is localized independently from the full Education filter label.
+
+Background's headline scales with `clamp(30px, 3vw, 36px)`; the metadata records
+its 36px maximum because the design linter accepts a single dimension.
 
 ## Layout
 
@@ -188,6 +228,32 @@ motion keeps the halo static.
 
 ## Portfolio keyboard and contrast contract
 
+About retains the compact portrait/map/stack composition and the shared blue/ice
+palette. Its role eyebrow and restrained heading lead the introduction; technology
+names are a wrapping semantic list of static chips with 16px icons and 14px labels.
+Preserve the original bento layout: a 12-column desktop grid with the introduction
+spanning eight columns, the opportunity panel spanning four columns and both rows,
+and equal four-column map/stack cards beneath the introduction. Map and stack keep
+their original 220px minimum height. Mobile order is introduction, opportunities,
+map, then technologies. Keep the refined typography, ice/blue colors, and translucent
+surfaces. The opportunity panel uses a
+neutral surface, an explicit availability label, 32px social targets with 14px icons,
+44px contact action targets, and a
+filled blue Quick Contact action. CV and scheduling are secondary; latest activity
+shows at most two published posts, precedes the bottom-aligned actions, and grows
+naturally; social links form a vertical
+column beside availability. `portfolio-critical.css` owns these scoped
+`about-*` styles and consumes the existing portfolio ink, muted, and accent tokens.
+All copy comes from the existing five-locale sources. No extra fonts are loaded.
+
+Signed-in owner avatars use the local named portrait for the owner's username or
+full name. Shared `ProfileAvatar` reserves square dimensions, requests provider
+photos without a referrer, and shows local initials on missing/failed photos.
+Avatar failures never depend on another external image service.
+The account disclosure fits narrow viewports and closes with Escape. Quick
+Contact uses a native modal dialog for background isolation, focus containment,
+Escape, and focus restoration; its visible labels are bound to their fields.
+
 Section headings have stable IDs and `tabindex=-1`. Explicit navigation focuses
 the heading with `preventScroll`; passive scrolling never steals keyboard focus.
 Hover descriptions never focus the toolbar: header layout changes can emit
@@ -220,8 +286,29 @@ Manually maintained assistant knowledge lives in versioned Markdown files. Publi
 
 ## Website exploration
 
+Feedback is the canonical discussion surface in the Contact section. Retired
+`/issues`, `/issues/new`, and `/issues/:id` pages redirect to the localized
+portfolio with `#contact`, retaining searches, composition, and discussion IDs.
+New shares use `?issue=id#contact`. Feedback data and authorization remain owned
+by the existing comments API, auth provider, and shared issue/detail components.
+
+`feedback-section.css` owns scoped layout tokens, derived from the portfolio and
+feedback theme variables. Use a compact heading/account row, a labelled search
+field with an explicit clear action, a blue create action, wrapped filters, and
+natural-height discussion rows. The document owns scrolling; a sparse list does
+not become an empty viewport-sized table. Loading, no discussions, no matches,
+and service failure have distinct localized states; failures offer Retry.
+Creation and detail dialogs use native modal focus isolation and Escape behavior.
+The shared ActionMenu owns popup collision handling with the existing Floating UI
+dependency, its open state, Escape/focus restoration, and reduced motion.
+
+Explore's issues/community activities target `section:contact`. Closing the guide
+settles before navigation takes focus. Panel/control activities first navigate to
+their owning section, including when entered from a blog route. Progress IDs stay
+stable; visiting the visible Feedback surface records the existing issues visit.
+
 Keep OV's About shortcut and expanding name. A separate Explore button beside it
-opens thirteen grouped challenges, shared with blog and issues headers. Use the
+opens thirteen grouped challenges, shared with blog and portfolio headers. Use the
 existing blue/ice accent, Inter/Geist typography, visible focus, and both document
 themes. The panel uses the native dialog pattern already used by article galleries:
 an anchored desktop surface and a bottom sheet below 640px. Its CSS and complete
