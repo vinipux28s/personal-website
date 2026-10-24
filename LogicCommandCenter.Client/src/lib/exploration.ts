@@ -92,7 +92,7 @@ export function initExploration() {
     const url = new URL(link.href, location.href);
     if (url.origin === location.origin && url.pathname === '/cv.html') recordExploration('contact.cv');
     else if (url.hostname === 'cal.com') recordExploration('contact.schedule');
-    else if (url.protocol === 'mailto:' || (['github.com', 'www.linkedin.com', 'linkedin.com'].includes(url.hostname) && link.closest('#about, #contact, [data-assistant-action-link]'))) recordExploration('contact.social');
+    else if (url.protocol === 'mailto:' || (['github.com', 'gitlab.com', 'www.linkedin.com', 'linkedin.com'].includes(url.hostname) && link.closest('#about, #contact, [data-assistant-action-link]'))) recordExploration('contact.social');
   });
   let timer: ReturnType<typeof setTimeout>;
   let interacted = false;
@@ -125,7 +125,7 @@ export function initExploration() {
       const trigger = el.closest<HTMLElement>('[data-explore-trigger]');
       if (trigger) {
         trigger.dataset.exploreComplete = String(done === total);
-        trigger.setAttribute('aria-label', `${el.previousElementSibling?.textContent} · ${done}/${total}`);
+        trigger.setAttribute('aria-label', `${el.previousElementSibling?.textContent} ${done === total ? '✓ ' : ''}${done}/${total}`);
       }
     });
   };

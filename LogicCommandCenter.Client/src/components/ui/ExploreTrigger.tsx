@@ -16,9 +16,9 @@ export function ExploreTrigger() {
   const done = useSyncExternalStore(subscribeToProgress, completedCount, serverCount);
   const total = requiredSteps.length;
   return <button type="button" className="explore-trigger" data-explore-trigger data-explore-complete={done === total}
-    aria-label={`${exploreLabels[locale]} · ${done}/${total}`} aria-haspopup="dialog" aria-expanded="false"
+    aria-label={`${exploreLabels[locale]} ${done === total ? '✓ ' : ''}${done}/${total}`} aria-haspopup="dialog" aria-expanded="false"
     onClick={event => { event.stopPropagation(); void openExploration(event.currentTarget); }}>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="m3 6 2 2 4-4M12 6h9M3 12l2 2 4-4m3 2h9M3 18l2 2 4-4m3 2h9" /></svg>
-    <span>{exploreLabels[locale]}</span><span data-explore-progress aria-hidden="true">{done === total ? '✓' : `${done}/${total}`}</span>
+    <span>{exploreLabels[locale]}</span>{' '}<span data-explore-progress aria-hidden="true">{done === total ? '✓' : `${done}/${total}`}</span>
   </button>;
 }
