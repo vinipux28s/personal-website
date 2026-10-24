@@ -19,7 +19,7 @@ export function LatestBlogActivity(_props: { isLightTheme: boolean }) {
         if (cancelled) return;
         setPosts(items.filter(post => post.status === 'Published')
           .sort((a, b) => (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0))
-          .slice(0, 3));
+          .slice(0, 2));
       })
       .catch(() => { if (!cancelled) setFailed(true); })
       .finally(() => { if (!cancelled) setLoading(false); });

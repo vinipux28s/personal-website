@@ -3,7 +3,7 @@ import { apiConfig } from '../api/config';
 import type { BlogPostListItem } from '../types/blog';
 
 // Keep the loading shell and natural height; this read-only island needs no
-// React runtime, router or authentication bootstrap to insert three links.
+// React runtime, router or authentication bootstrap to insert two links.
 export async function activateActivity(host: HTMLElement) {
   const section = host.querySelector<HTMLElement>('section')!;
   const status = section.querySelector<HTMLElement>('[role=status]')!;
@@ -12,7 +12,7 @@ export async function activateActivity(host: HTMLElement) {
     if (!response.ok) throw new Error('Published articles unavailable');
     const items: BlogPostListItem[] = await response.json();
     const posts = items.filter(post => post.status === 'Published')
-      .sort((a, b) => (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0)).slice(0, 3);
+      .sort((a, b) => (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0)).slice(0, 2);
     if (!posts.length) status.textContent = section.dataset.emptyLabel!;
     else {
       const list = document.createElement('ul');
