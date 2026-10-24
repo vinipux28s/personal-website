@@ -465,6 +465,7 @@ for (const name of ['projects', 'contact'] as const) {
 }
 window.addEventListener('lcc:exploration-destination', event => {
   const action = (event as CustomEvent<string>).detail;
+  if (!action.startsWith('section:')) requestSelection(action === 'controls' || action === 'panel:status' ? 'about' : 'contact');
   if (action.startsWith('section:')) requestSelection(action.slice(8));
   else if (action === 'controls') { if (!boot.controlsOpen) { expandControls(true); recordExploration('controls.open'); } document.querySelector<HTMLElement>('[data-theme-toggle]')?.focus(); }
   else if (action.startsWith('panel:')) void openPanel(action.slice(6) as 'status' | 'assistant' | 'contact');

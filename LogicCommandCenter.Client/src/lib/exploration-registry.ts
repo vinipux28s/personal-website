@@ -15,8 +15,8 @@ export const explorationSteps = [
   ['contact.open', true, 'panel:contact'], ['contact.cv', false, 'section:contact'], ['contact.schedule', false, 'section:contact'], ['contact.social', false, 'section:contact'], ['contact.message', false, 'panel:contact'],
   ['blog.visit', true, 'route:/blog'], ['blog.search', false, 'route:/blog'], ['blog.tag', false, 'route:/blog'], ['blog.latest', false, 'section:about'], ['blog.article', false, 'route:/blog'],
   ['article.toc', false, 'route:/blog'], ['article.progress', false, 'route:/blog'], ['article.gallery', false, 'route:/blog'], ['article.copy', false, 'route:/blog'], ['article.share', false, 'route:/blog'], ['article.reactions', false, 'route:/blog'],
-  ['issues.visit', true, 'route:/issues'], ['issues.search', false, 'route:/issues'], ['issues.filter', false, 'route:/issues'], ['issues.sort', false, 'route:/issues'], ['issues.detail', false, 'route:/issues'], ['issues.share', false, 'route:/issues'],
-  ['community.signin', false, 'route:/issues'], ['community.react', false, 'route:/issues'], ['community.comment', false, 'route:/issues'], ['community.reply', false, 'route:/issues'], ['community.create', false, 'route:/issues/new'], ['community.manage', false, 'route:/issues'],
+  ['issues.visit', true, 'section:contact'], ['issues.search', false, 'section:contact'], ['issues.filter', false, 'section:contact'], ['issues.sort', false, 'section:contact'], ['issues.detail', false, 'section:contact'], ['issues.share', false, 'section:contact'],
+  ['community.signin', false, 'section:contact'], ['community.react', false, 'section:contact'], ['community.comment', false, 'section:contact'], ['community.reply', false, 'section:contact'], ['community.create', false, 'section:contact'], ['community.manage', false, 'section:contact'],
 ] as const;
 export type ExplorationStep = typeof explorationSteps[number][0];
 export const requiredSteps = explorationSteps.filter(step => step[1]).map(step => step[0]);

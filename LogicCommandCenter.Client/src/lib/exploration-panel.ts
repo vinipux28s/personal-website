@@ -54,11 +54,15 @@ function destination(action: string) {
   const portfolio = !!document.querySelector('.portfolio-page');
   if (!portfolio) {
     // A safe UI-only destination also works when browser storage is blocked.
-    const suffix = action.startsWith('section:') ? `#${action.slice(8)}` : `?explore=${encodeURIComponent(action === 'controls' ? action : action.slice(6))}`;
+    const section = action === 'controls' || action === 'panel:status' ? 'about' : 'contact';
+    const suffix = action.startsWith('section:') ? `#${action.slice(8)}` : `?explore=${encodeURIComponent(action === 'controls' ? action : action.slice(6))}#${section}`;
     location.assign(portfolioHref(exploreLocale()) + suffix);
     return;
   }
-  window.dispatchEvent(new CustomEvent('lcc:exploration-destination', { detail: action }));
+  // Native dialog closing restores focus before section navigation takes focus.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    window.dispatchEvent(new CustomEvent('lcc:exploration-destination', { detail: action }));
+  }));
 }
 function render() {
   if (!dialog?.open) return;
