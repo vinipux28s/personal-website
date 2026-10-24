@@ -16,6 +16,11 @@ public interface IDashboardCache
     GitHubDashboardData? GitHubData { get; }
     void UpdateGitHubData(GitHubDashboardData data);
     
+    DevelopmentDashboard DevelopmentData { get; }
+    DevelopmentProviderData GetDevelopmentProvider(string provider);
+    void UpdateDevelopmentProvider(DevelopmentProviderData data);
+    DateTime? LastGitLabSync { get; }
+
     // GTD/Notion data
     GtdMetrics? GtdMetrics { get; }
     void UpdateGtdMetrics(GtdMetrics metrics);
@@ -43,6 +48,7 @@ public interface IDashboardCache
 /// </summary>
 public record DashboardSnapshot
 {
+    public DevelopmentDashboard? DevelopmentData { get; init; }
     public GymStatus? GymStatus { get; init; }
     public GitHubDashboardData? GitHubData { get; init; }
     public GtdMetrics? GtdMetrics { get; init; }
@@ -73,6 +79,12 @@ public record GitHubDashboardData
 /// </summary>
 public class DashboardCache : IDashboardCache
 {
+    private readonly ConcurrentDictionary<string, DevelopmentProviderData> _development = new();
+    public DevelopmentProviderData GetDevelopmentProvider(string provider) => _development.GetValueOrDefault(provider) ?? new DevelopmentProviderData { Provider = provider };
+    public void UpdateDevelopmentProvider(DevelopmentProviderData data) => _development[data.Provider] = data;
+    public DevelopmentDashboard DevelopmentData => DevelopmentMetrics.Merge(new[] { GetDevelopmentProvider("github"), GetDevelopmentProvider("gitlab") }, DateTime.UtcNow);
+    public DateTime? LastGitLabSync => GetDevelopmentProvider("gitlab").LastSuccessAt;
+
     private readonly ILogger<DashboardCache> _logger;
     private readonly SemaphoreSlim _eventLock = new(1, 1);
     
@@ -188,6 +200,7 @@ public class DashboardCache : IDashboardCache
         {
             "hevy" => KeyLastHevySync,
             "github" => KeyLastGitHubSync,
+            "gitlab" => "last_gitlab_sync",
             "notion" => KeyLastNotionSync,
             _ => throw new ArgumentException($"Unknown source: {source}")
         };
@@ -200,6 +213,7 @@ public class DashboardCache : IDashboardCache
     {
         return new DashboardSnapshot
         {
+            DevelopmentData = DevelopmentData,
             GymStatus = GymStatus,
             GitHubData = GitHubData,
             GtdMetrics = GtdMetrics,
