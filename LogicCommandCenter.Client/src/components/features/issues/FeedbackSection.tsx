@@ -30,13 +30,14 @@ import {
 } from '@primer/octicons-react';
 import '@primer/css/dist/markdown.css';
 import './github-dark-theme.css';
+import './feedback-section.css';
 import { IssueThemeShell } from './IssueThemeShell';
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { MessageSquare, Pin, CircleDot, CheckCircle2 } from 'lucide-react';
 import { apiConfig } from '../../../api';
 import { useAuth } from '../../../context/AuthContext';
@@ -55,6 +56,7 @@ import { useSiteLocale } from '../../../i18n/locale-context';
 import { useThemeMode } from '../../../hooks/useThemeMode';
 import { LabelBadge, getLabelHexColor } from './components/LabelBadge';
 import { LABEL_CONFIG } from '../../../types/guestbook';
+import { feedbackCopy } from '../../../i18n/feedback-copy';
 
 const filterBtnStyles = `
   flex items-center gap-2 
@@ -171,7 +173,7 @@ function getFeedbackChrome(isLightTheme: boolean): FeedbackChrome {
   if (isLightTheme) {
     return {
       frameBg: '#ffffff',
-      toolbarBg: '#f6f8fa',
+      toolbarBg: 'transparent',
       border: '#d0d7de',
       text: '#1f2328',
       muted: '#656d76',
@@ -462,15 +464,17 @@ const collectAvailableAssignees = (_comments: Comment[], _currentUser?: Assignab
 
 export function FeedbackSection() {
   const { locale, copy } = useSiteLocale();
+  const ui = feedbackCopy(locale);
   const { isLightTheme } = useThemeMode();
   const chrome = getFeedbackChrome(isLightTheme);
   const projectsData = getProjectsData(locale);
   const { isAdmin } = useAdmin();
-  const { user, openAuthModal, logout, token } = useAuth();
+  const { user, openAuthModal, logout, token, isLoading: authLoading } = useAuth();
 
   // Initialize query string from URL
   const getInitialQuery = () => {
-    return 'is:open';
+    // Hydrate the same empty field as the prerender; restore URL filters below.
+    return '';
   };
 
   // Form state
@@ -479,6 +483,9 @@ export function FeedbackSection() {
   const [content, setContent] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const [selectedLabels, setSelectedLabels] = useState<CommentLabel[]>(['feedback']);
   const [selectedProjects, setSelectedProjects] = useState<string[]>([]);
@@ -544,7 +551,8 @@ export function FeedbackSection() {
     setSelectedSuggestionIndex(-1);
 
     const url = new URL(window.location.href);
-    url.searchParams.set('q', newQuery);
+    if (newQuery.trim()) url.searchParams.set('q', newQuery);
+    else url.searchParams.delete('q');
     window.history.pushState({}, '', url);
   }, []);
 
@@ -678,20 +686,48 @@ export function FeedbackSection() {
 
   // Load initial comments
   useEffect(() => {
+    const controller = new AbortController();
+    setIsLoading(true);
+    setLoadError(false);
     const loadComments = async () => {
       try {
-        const response = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`);
-        if (response.ok) {
-          const data = await response.json();
-          setComments(normalizeComments(data));
-        }
+        const response = await fetch(`${apiConfig.baseUrl}/api/comments?includeAdmin=${isAdmin}`, { signal: controller.signal });
+        if (!response.ok) throw new Error('Feedback unavailable');
+        const data = await response.json();
+        if (!controller.signal.aborted) setComments(normalizeComments(data));
       } catch (error) {
-        console.error('Failed to load comments:', error);
+        if (!controller.signal.aborted) setLoadError(true);
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     };
 
     loadComments();
-  }, [setComments, isAdmin]);
+    return () => controller.abort();
+  }, [setComments, isAdmin, loadAttempt]);
+
+  useEffect(() => {
+    if (!sectionRef.current) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        recordExploration('issues.visit', true);
+        observer.disconnect();
+      }
+    });
+    observer.observe(sectionRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (authLoading) return;
+    const url = new URL(location.href);
+    if (url.searchParams.get('compose') === 'feedback') {
+      url.searchParams.delete('compose');
+      history.replaceState(history.state, '', url);
+      if (user) setShowForm(true);
+      else openAuthModal('login');
+    }
+  }, [authLoading, user, openAuthModal]);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -802,6 +838,17 @@ export function FeedbackSection() {
       if (!response.ok) {
         throw new Error('Failed to post comment');
       }
+
+      const created = normalizeComments([await response.json()])[0];
+      setComments(previous => {
+        if (effectiveParentId) return previous.map(comment => comment.id === effectiveParentId ? {
+          ...comment,
+          replies: comment.replies?.some(reply => reply.id === created.id)
+            ? mergeCommentCollection(comment.replies, created) : [...(comment.replies ?? []), created],
+        } : comment);
+        return previous.some(comment => comment.id === created.id)
+          ? mergeCommentCollection(previous, created) : [created, ...previous];
+      });
 
       // toast.success(effectiveParentId ? 'Reply posted! ≡ƒÄë' : 'Issue created! ≡ƒÄë');
       recordExploration(effectiveParentId ? 'community.reply' : 'community.create');
@@ -1441,14 +1488,15 @@ export function FeedbackSection() {
   }, [queryString, sortBy, sortOrder]);
 
   return (
-    <>
+    <div className="feedback-section-view" data-feedback-theme={isLightTheme ? 'light' : 'dark'}>
       {/* Feedback Section Header - Outside Primer to avoid style overrides */}
       <motion.div
         initial={false}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true }}
-        className="mb-4"
+        className="feedback-heading"
       >
+        <div className="feedback-heading-copy">
         <div className="feedback-mobile-heading flex items-center gap-4 mb-2">
           <h2 id="contact-heading" data-section-heading tabIndex={-1} className={`text-3xl font-bold md:text-4xl ${isLightTheme ? 'text-slate-950' : 'text-white'}`}>
             {copy.feedback.title}
@@ -1461,6 +1509,65 @@ export function FeedbackSection() {
         <p className={`max-w-2xl text-base ${isLightTheme ? 'text-slate-600' : 'text-gray-400'}`}>
           {copy.feedback.description}
         </p>
+        </div>
+          {/* Account actions share the feedback heading. */}
+          <div className="feedback-mobile-auth-row flex items-center justify-end mb-4">
+            {!user ? (
+              <button type="button" onClick={() => openAuthModal('login')} className="feedback-sign-in-btn" style={getSignInButtonStyle(isLightTheme)}>
+                <PersonIcon size={16} />
+                {copy.feedback.signIn}
+              </button>
+            ) : (
+              <ActionMenu>
+                <ActionMenu.Button
+                  aria-label={`${copy.feedback.signedInAs} ${user.name}`}
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    cursor: 'pointer',
+                    padding: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    boxShadow: 'none',
+                    color: 'var(--fgColor-default)',
+                  }}
+                >
+                  <Avatar
+                    src={user.avatarUrl}
+                    alt={user.name}
+                    size={28}
+                  />
+                  <span className="text-sm font-medium">{user.name}</span>
+                </ActionMenu.Button>
+                <ActionMenu.Overlay width="auto" className="left-0 right-auto w-64 max-w-[calc(100vw-40px)] sm:left-auto sm:right-0">
+                  <div className="w-full overflow-hidden rounded-xl border border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-overlay)] shadow-xl">
+                    <div className="flex items-center gap-3 border-b border-[var(--borderColor-muted)] px-4 py-3">
+                      <Avatar
+                        src={user.avatarUrl}
+                        alt={user.name}
+                        size={32}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs text-[var(--fgColor-muted)]">{copy.feedback.signedInAs}</div>
+                        <div className="truncate text-sm font-semibold text-[var(--fgColor-default)]">{user.name}</div>
+                      </div>
+                    </div>
+
+                    <ActionList selectionVariant="none">
+                      <ActionList.Item variant="danger" onSelect={logout}>
+                        <ActionList.LeadingVisual>
+                          <SignOutIcon size={16} />
+                        </ActionList.LeadingVisual>
+                        {copy.feedback.signOut}
+                      </ActionList.Item>
+                    </ActionList>
+                  </div>
+                </ActionMenu.Overlay>
+              </ActionMenu>
+            )}
+          </div>
+
       </motion.div>
 
     <ThemeProvider preventSSRMismatch colorMode={isLightTheme ? 'day' : 'night'} dayScheme="default" nightScheme="dark_dimmed">
@@ -1491,318 +1598,17 @@ export function FeedbackSection() {
             setSelectedAssigneeId={setSelectedAssigneeId}
             comments={comments}
           />
-          {false && <AnimatePresence>
-            {showForm && (
-              <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-                <motion.div
-                  initial={false}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  className="w-full max-w-5xl"
-                >
-                  <div className="feedback-modal-card flex max-h-[95vh] w-full flex-col overflow-hidden rounded-[32px]">
-                    <div className="feedback-modal-header flex items-center justify-between px-6 py-4">
-                      <Heading as="h3" sx={{ fontSize: '16px', fontWeight: 600, color: '#e6edf3' }}>
-                        {replyingTo ? copy.feedback.replyToIssue : copy.feedback.createIssue}
-                      </Heading>
-                      <IconButton
-                        icon={XIcon}
-                        aria-label="Close"
-                        variant="invisible"
-                        onClick={() => setShowForm(false)}
-                        sx={{ color: '#7d8590' }}
-                      />
-                    </div>
-
-                    <div className="flex-1 overflow-y-auto">
-                      <form onSubmit={(e) => handleSubmitComment(e)} className="p-6">
-                        <div className="flex flex-col lg:flex-row gap-8">
-                          {/* Main Editor */}
-                          <div className="flex-1 space-y-4">
-                            {!replyingTo && (
-                              <div className="space-y-4">
-                                <TextInput
-                                  block
-                                  value={title}
-                                  onChange={(e) => setTitle(e.target.value)}
-                                  placeholder="Title"
-                                  aria-label="Issue Title"
-                                  required
-                                  sx={{
-                                    fontSize: '16px',
-                                    padding: '8px 12px',
-                                    backgroundColor: '#010409',
-                                    borderColor: '#30363d',
-                                    '&:focus-within': {
-                                      borderColor: '#1f6feb',
-                                      boxShadow: '0 0 0 3px rgba(31, 111, 235, 0.3)'
-                                    }
-                                  }}
-                                />
-                              </div>
-                            )}
-
-                            <div className="feedback-panel overflow-hidden rounded-2xl">
-
-                              <div className="p-2">
-                                {formTab === 'write' ? (
-                                  <MarkdownEditor
-                                    value={content}
-                                    onChange={setContent}
-                                    placeholder={`Describe your ${replyingTo ? 'reply' : 'issue'}...`}
-                                    minHeight="300px"
-                                  />
-                                ) : (
-                                  <div className="p-4 prose prose-invert max-w-none min-h-[300px] border border-transparent">
-                                    {content.trim() ? (
-                                      <div className="markdown-body">
-                                        {/* Since we don't have Markdown renderer here directly, we'd ideally use it */}
-                                        {/* But let's assume MarkdownEditor's preview or similar is fine */}
-                                        <Text sx={{ color: '#e6edf3' }}>{content}</Text>
-                                      </div>
-                                    ) : (
-                                      <Text sx={{ color: '#7d8590', fontStyle: 'italic' }}>Nothing to preview</Text>
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                            
-                            <Text sx={{ fontSize: '12px', color: '#7d8590' }}>
-                              <SmileyIcon size={14} className="mr-1 inline align-text-top" />
-                              Styling with Markdown is supported
-                            </Text>
-                          </div>
-
-                          {/* Sidebar - Exact GitHub Copy */}
-                          <div className="w-full lg:w-72 space-y-6">
-                            {/* Assignees */}
-                            <div className="border-b border-white/10 pb-4 [&>div]:w-full">
-                              <div className="flex items-center justify-between group mb-2">
-                                <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>{copy.feedback.assignees}</Text>
-                                <AssigneeSelector
-                                  selectedAssignee={selectedAssigneeId ?? ''}
-                                  onChange={(assigneeId) => setSelectedAssigneeId(assigneeId || undefined)}
-                                  trigger={
-                                    <IconButton 
-                                      icon={GearIcon} 
-                                      variant="invisible" 
-                                      size="small" 
-                                      aria-label="Manage assignees"
-                                      sx={{ color: '#7d8590', '&:hover': { color: '#e6edf3' } }}
-                                    />
-                                  }
-                                />
-                              </div>
-                              {selectedAssigneeId ? (
-                                <div className="flex items-center gap-2">
-                                  <Avatar 
-                                    src={selectedAssigneeId === OWNER_ASSIGNEE.id ? OWNER_ASSIGNEE.avatarUrl : ''} 
-                                    size={20} 
-                                  />
-                                  <Text sx={{ fontSize: '14px', color: '#e6edf3' }}>
-                                    {selectedAssigneeId === OWNER_ASSIGNEE.id ? OWNER_ASSIGNEE.name : 'Selected User'}
-                                  </Text>
-                                </div>
-                              ) : (
-                                <Text sx={{ fontSize: '12px', color: '#7d8590' }}>No one—assign yourself</Text>
-                              )}
-                            </div>
-
-                            {/* Labels */}
-                            <div className="border-b border-white/10 pb-4">
-                              <div className="flex items-center justify-between group mb-2">
-                                <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Labels</Text>
-                                <LabelSelector
-                                  selectedLabels={selectedLabels}
-                                  onChange={setSelectedLabels}
-                                  trigger={
-                                    <IconButton 
-                                      icon={GearIcon} 
-                                      variant="invisible" 
-                                      size="small" 
-                                      aria-label="Manage labels"
-                                      sx={{ color: '#7d8590', '&:hover': { color: '#e6edf3' } }}
-                                    />
-                                  }
-                                />
-                              </div>
-                              <div className="flex flex-wrap gap-1">
-                                {selectedLabels.length > 0 ? selectedLabels.map(label => (
-                                  <span 
-                                    key={label}
-                                    style={{
-                                      backgroundColor: '#23863620',
-                                      color: '#3fb950',
-                                      borderColor: '#3fb95040'
-                                    }}
-                                    className="px-2 py-0.5 rounded-full text-[10px] font-medium border"
-                                  >
-                                    {label}
-                                  </span>
-                                )) : (
-                                  <Text sx={{ fontSize: '12px', color: '#7d8590' }}>None yet</Text>
-                                )}
-                              </div>
-                            </div>
-
-                            {/* Projects */}
-                            <div className="border-b border-white/10 pb-4">
-                              <div className="flex items-center justify-between group mb-2">
-                                <Text sx={{ fontSize: '12px', fontWeight: 600, color: '#7d8590' }}>Projects</Text>
-                                <ProjectSelector
-                                  selectedProjects={selectedProjects}
-                                  onChange={setSelectedProjects}
-                                  trigger={
-                                    <IconButton 
-                                      icon={GearIcon} 
-                                      variant="invisible" 
-                                      size="small" 
-                                      aria-label="Manage projects"
-                                      sx={{ color: '#7d8590', '&:hover': { color: '#e6edf3' } }}
-                                    />
-                                  }
-                                />
-                              </div>
-                              {selectedProjects.length > 0 ? (
-                                <div className="space-y-1">
-                                  {selectedProjects.map(p => (
-                                    <div key={p} className="flex items-center gap-2 text-sm text-[#e6edf3]">
-                                      <div className="w-3 h-3 bg-[#6e7681] rounded-sm" />
-                                      {p}
-                                    </div>
-                                  ))}
-                                </div>
-                              ) : (
-                                <Text sx={{ fontSize: '12px', color: '#7d8590' }}>None yet</Text>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Footer Buttons */}
-                        <div className="mt-8 flex justify-end gap-2 border-t border-white/10 pt-4">
-                          <Button variant="default" onClick={() => setShowForm(false)}>
-                            Cancel
-                          </Button>
-                          <Button
-                            variant="primary"
-                            type="submit"
-                            disabled={isSubmitting || !content.trim() || (!replyingTo && !title.trim())}
-                            sx={{
-                              backgroundColor: '#238636',
-                              color: 'white',
-                              '&:hover:not(:disabled)': { backgroundColor: '#2ea043' }
-                            }}
-                          >
-                            {isSubmitting ? copy.feedback.submitting : replyingTo ? copy.feedback.submitReply : copy.feedback.submitIssue}
-                          </Button>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                </motion.div>
-              </div>
-            )}
-          </AnimatePresence>}
-
-          {/* Login/Avatar - Inside Primer for proper button styling */}
-          <div className="feedback-mobile-auth-row flex items-center justify-end mb-4">
-            {!user ? (
-              <button type="button" onClick={() => openAuthModal('login')} className="feedback-sign-in-btn" style={getSignInButtonStyle(isLightTheme)}>
-                <PersonIcon size={16} />
-                {copy.feedback.signIn}
-              </button>
-            ) : (
-              <ActionMenu>
-                <ActionMenu.Button
-                  style={{
-                    border: 'none',
-                    background: 'transparent',
-                    cursor: 'pointer',
-                    padding: 0,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    boxShadow: 'none',
-                  }}
-                >
-                  <Avatar
-                    src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
-                    alt={user.name}
-                    size={28}
-                  />
-                  <Text className="text-sm font-medium text-[var(--fgColor-default)]">{user.name}</Text>
-                </ActionMenu.Button>
-                <ActionMenu.Overlay width="small">
-                  <div className="min-w-[220px] overflow-hidden rounded-xl border border-[var(--borderColor-muted)] bg-[var(--bgColor-canvas-overlay)] shadow-xl">
-                    <div className="flex items-center gap-3 border-b border-[var(--borderColor-muted)] px-4 py-3">
-                      <Avatar
-                        src={user.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.name)}&background=random`}
-                        alt={user.name}
-                        size={32}
-                      />
-                      <div className="min-w-0">
-                        <div className="text-xs text-[var(--fgColor-muted)]">{copy.feedback.signedInAs}</div>
-                        <div className="truncate text-sm font-semibold text-[var(--fgColor-default)]">{user.name}</div>
-                      </div>
-                    </div>
-
-                    <ActionList selectionVariant="none">
-                      <ActionList.Item variant="danger" onSelect={logout}>
-                        <ActionList.LeadingVisual>
-                          <SignOutIcon size={16} />
-                        </ActionList.LeadingVisual>
-                        {copy.feedback.signOut}
-                      </ActionList.Item>
-                    </ActionList>
-                  </div>
-                </ActionMenu.Overlay>
-              </ActionMenu>
-            )}
-          </div>
-
           {/* Issues Container - GitHub Style */}
           <div className="feedback-issues-shell flex flex-col min-h-0">
             {/* GitHub-Style Search Bar - Outside the bordered table like real GitHub */}
-            <div className="feedback-mobile-searchbar" style={{ padding: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <div className="feedback-mobile-searchbar">
               {/* Search Input */}
               <div className="feedback-mobile-search-input flex-1 relative">
-                <TextInput
-                  ref={searchInputRef}
-                  leadingVisual={SearchIcon}
-                  className="feedback-search-input w-full"
-                  sx={{
-                    ...chrome.searchInputSx,
-                    color: isLightTheme ? '#1f2328' : undefined,
-                    bg: isLightTheme ? '#f6f8fa' : undefined,
-                    borderColor: isLightTheme ? '#d0d7de' : undefined,
-                    '& input': {
-                      color: isLightTheme ? '#1f2328 !important' : undefined,
-                      WebkitTextFillColor: isLightTheme ? '#1f2328 !important' : undefined,
-                      backgroundColor: isLightTheme ? '#f6f8fa !important' : undefined,
-                    },
-                    '& input::placeholder': {
-                      color: isLightTheme ? '#656d76 !important' : undefined,
-                    },
-                  }}
-                  style={{
-                    borderRadius: '6px',
-                    border: isLightTheme ? '1px solid #d0d7de' : undefined,
-                    backgroundColor: isLightTheme ? '#f6f8fa' : 'var(--bgColor-canvas-inset)',
-                    color: isLightTheme ? '#1f2328' : undefined,
-                  }}
-                  trailingAction={
-                    searchInputValue && searchInputValue !== 'is:open' ? (
-                      <TextInput.Action
-                        onClick={() => {
-                          handleSearchInput('is:open');
-                        }}
-                        icon={XIcon}
-                        aria-label="Clear"
-                      />
-                    ) : undefined
-                  }
+                <div className="feedback-search-field">
+                  <SearchIcon size={18} aria-hidden="true" />
+                  <input type="search" name="feedback-search" autoComplete="off"
+                    ref={searchInputRef} className="feedback-search-input"
+                    aria-label={ui.search}
                   value={searchInputValue}
                   onChange={(e) => handleSearchInput(e.target.value)}
                   onFocus={() => {
@@ -1856,8 +1662,13 @@ export function FeedbackSection() {
                       handleSearchInput(searchInputValue);
                     }
                   }}
-                  placeholder="is:issue label:bug"
+                  placeholder={ui.search}
                 />
+                {searchInputValue && <button type="button" className="feedback-search-clear"
+                  aria-label={copy.feedback.clearSearch} onClick={() => { updateQuery(''); searchInputRef.current?.focus(); }}>
+                  <XIcon size={16} aria-hidden="true" />
+                </button>}
+                </div>
 
                 {/* Suggestions Dropdown */}
                 <AnimatePresence>
@@ -1894,6 +1705,7 @@ export function FeedbackSection() {
                 variant="primary"
                 className="feedback-mobile-search-cta"
                 onClick={() => {
+                  if (!user) { openAuthModal('login'); return; }
                   setReplyingTo(null);
                   setTitle('');
                   setContent('');
@@ -1920,20 +1732,11 @@ export function FeedbackSection() {
             </div>
 
             {/* Bordered Issue Table - starts with filter header like GitHub */}
-            <div className="feedback-issues-frame" style={{ borderRadius: '6px', overflow: 'visible', border: `1px solid ${chrome.border}`, backgroundColor: chrome.frameBg, display: 'flex', flexDirection: 'column', flex: '1 1 0', minHeight: 0 }}>
+            <div className="feedback-issues-frame">
 
             {/* Filter Toolbar - GitHub Grey Header */}
             <div
               className="feedback-mobile-toolbar"
-              style={{
-                padding: '12px 16px',
-                display: 'flex',
-                alignItems: 'center',
-                backgroundColor: chrome.toolbarBg,
-                borderBottom: `1px solid ${chrome.border}`,
-                position: 'relative',
-                zIndex: 5,
-              }}
             >
               {/* Selection Checkbox */}
               <div className="flex items-center mr-4">
@@ -2333,16 +2136,25 @@ export function FeedbackSection() {
             )}
 
             {/* Scrollable Content Area */}
-            <div className="feedback-issues-scroll flex-1 overflow-y-auto">
-              {filteredComments.length === 0 ? (
+            <p role="status" className="sr-only">{isLoading ? ui.loading : ''}</p>
+            <div className="feedback-issues-scroll">
+              {isLoading ? (
+                <div className="feedback-list-state" aria-hidden="true">
+                  <span className="feedback-loading-dot" />
+                  <p>{ui.loading}</p>
+                </div>
+              ) : loadError ? (
+                <div className="feedback-list-state" role="alert">
+                  <p>{ui.error}</p>
+                  <button type="button" onClick={() => setLoadAttempt(attempt => attempt + 1)}>{ui.retry}</button>
+                </div>
+              ) : filteredComments.length === 0 ? (
                 /* No Results View - GitHub Style */
-                <div className="flex flex-col items-center py-16 px-8 text-center" style={{ backgroundColor: 'var(--bgColor-canvas-default)' }}>
-                <SearchIcon size={48} className="text-[#484f58] mb-4" />
-                <Heading as="h3" className="text-2xl mb-2 text-[var(--fgColor-default)]">{copy.feedback.noResults}</Heading>
-                <Text sx={{ color: chrome.muted, display: 'block', mb: 6 }}>
-                  {copy.feedback.noResultsHint}
-                </Text>
-                <Button
+                <div className="feedback-list-state">
+                <MessageSquare size={24} aria-hidden="true" />
+                <h3>{comments.length ? copy.feedback.noResults : ui.empty}</h3>
+                <p>{comments.length ? copy.feedback.noResultsHint : ui.emptyHint}</p>
+                {queryString && <Button
                   onClick={() => {
                     handleSearchInput('');
                     setQueryString('');
@@ -2351,10 +2163,10 @@ export function FeedbackSection() {
                   sx={isLightTheme ? { color: '#1f2328', bg: '#f6f8fa', border: '1px solid #d0d7de' } : undefined}
                 >
                   {copy.feedback.clearSearch}
-                </Button>
+                </Button>}
               </div>
             ) : (
-              <div style={{ backgroundColor: 'var(--bgColor-canvas-default)' }}>
+              <div>
                   {displayedComments.map((comment) => (
                     <CommentCard
                       key={comment.id}
@@ -2415,7 +2227,7 @@ export function FeedbackSection() {
         </div>
       </BaseStyles>
     </ThemeProvider>
-    </>
+    </div>
   );
 }
 
@@ -2467,6 +2279,19 @@ function CreateIssueModal({
   const [labelFilter, setLabelFilter] = useState('');
   const [projectFilter, setProjectFilter] = useState('');
 
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const reducedMotion = useReducedMotion();
+  useEffect(() => {
+    if (!isOpen) return;
+    const dialog = dialogRef.current;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      requestAnimationFrame(() => { if (!dialog?.open && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true }); });
+    };
+  }, [isOpen]);
+
   if (!isOpen || typeof document === 'undefined') return null;
 
   const selectedAssignee = selectedAssigneeId === OWNER_ASSIGNEE.id ? OWNER_ASSIGNEE : undefined;
@@ -2480,7 +2305,8 @@ function CreateIssueModal({
   return createPortal(
     <IssueThemeShell>
     <AnimatePresence>
-      <div className="fixed inset-0 z-[100]">
+      <dialog ref={dialogRef} className="feedback-native-dialog" aria-label={f.createIssue}
+        onCancel={event => { event.preventDefault(); onClose(); }}>
         <div
           className="absolute inset-0 bg-black/80 backdrop-blur-sm"
           onMouseDown={(e) => {
@@ -2492,7 +2318,8 @@ function CreateIssueModal({
           <motion.div
             initial={false}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
+            exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+            transition={{ duration: reducedMotion ? 0 : .18 }}
             className="feedback-modal-card flex max-h-[95vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px]"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
@@ -2520,14 +2347,14 @@ function CreateIssueModal({
                 </div>
                 <IconButton
                   icon={XIcon}
-                  aria-label="Close"
+                  aria-label={f.cancel}
                   variant="invisible"
                   onMouseDown={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
                     onClose();
                   }}
-                  onClick={(e) => e.stopPropagation()}
+                  onClick={onClose}
                   sx={{
                     color: chrome.muted,
                     width: 40,
@@ -2768,7 +2595,7 @@ function CreateIssueModal({
             </form>
           </motion.div>
         </div>
-      </div>
+      </dialog>
     </AnimatePresence>
     </IssueThemeShell>,
     document.body
@@ -2793,6 +2620,7 @@ function CommentCard({
   chrome,
 }) {
   const isOpen = comment.status === 'open';
+  const { locale } = useSiteLocale();
   const authoredByAdmin = isAdminAuthor(comment);
 
   const stripMarkdown = (text) => {
@@ -2816,13 +2644,12 @@ function CommentCard({
   };
 
   const getLabelStyle = (label) => {
-    const baseColors = {
-      bug: '#da3633',
-      enhancement: '#1a7f37',
-      feedback: '#0969da',
-      question: '#bf8700',
-      suggestion: '#8250df',
-      feature: '#1a7f37',
+    const baseColors = chrome.text === '#1f2328' ? {
+      bug: '#b42318', enhancement: '#116329', feedback: '#0969da',
+      question: '#7a4a00', suggestion: '#6639ba', feature: '#116329',
+    } : {
+      bug: '#ffaaa5', enhancement: '#7ee787', feedback: '#a5d6ff',
+      question: '#e3b341', suggestion: '#d2a8ff', feature: '#7ee787',
     };
     
     const color = baseColors[label.toLowerCase()] || '#6e7681';
@@ -2836,7 +2663,7 @@ function CommentCard({
 
   return (
     <div
-      className="transition-colors duration-150 relative"
+      className="feedback-discussion-row transition-colors duration-150 relative"
       style={{
         backgroundColor: isSelected ? chrome.rowSelected : chrome.rowBg,
         borderBottom: `1px solid ${chrome.border}`,
@@ -2853,6 +2680,7 @@ function CommentCard({
         <div className="flex-shrink-0 h-[22px] flex items-center">
           <input
             type="checkbox"
+            aria-label={`#${comment.id} ${getDisplayTitle()}`}
             className="cursor-pointer appearance-none w-[14px] h-[14px] m-0 border border-[#7d8590] rounded-[3px] checked:bg-[#58a6ff] checked:border-[#58a6ff]"
             checked={isSelected}
             onChange={(e) => onSelectChange?.(e.target.checked)}
@@ -2918,8 +2746,9 @@ function CommentCard({
           <div className="feedback-mobile-meta flex items-center justify-between flex-wrap mt-1">
             <div className="feedback-mobile-meta-main flex items-center gap-1.5 text-[12px] text-[#7d8590]">
               <span>#{comment.id}</span>
-              <span>opened {formatDate(comment.createdAt)} by</span>
-              <span className="flex items-center gap-1 hover:text-[#58a6ff] cursor-pointer">
+              <time dateTime={comment.createdAt}>{new Date(comment.createdAt).toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' })}</time>
+              <span>{feedbackCopy(locale).by}</span>
+              <span className="flex items-center gap-1">
                 <span className="font-medium">{comment.authorName}</span>
               </span>
 

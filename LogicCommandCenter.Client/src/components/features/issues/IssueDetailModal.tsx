@@ -2,7 +2,7 @@ import { IssueShareButton } from './IssueShareButton';
 import { recordExploration } from '../../../lib/exploration';
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { formatDistanceToNow } from 'date-fns';
 import { OWNER_ASSIGNEE } from '../../../types/guestbook';
 import type { Comment, CommentLabel, IssueTimelineEvent } from '../../../types/guestbook';
@@ -102,6 +102,18 @@ export function IssueDetailModal({
   const [labelFilter, setLabelFilter] = useState('');
   const [projectFilter, setProjectFilter] = useState('');
   const modalRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const reducedMotion = useReducedMotion();
+  useEffect(() => {
+    if (!isOpen) return;
+    const dialog = dialogRef.current;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      requestAnimationFrame(() => { if (!dialog?.open && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true }); });
+    };
+  }, [isOpen]);
 
   const filteredAssignees = [OWNER_ASSIGNEE]
     .filter((assignee) => assignee.name.toLowerCase().includes(assigneeFilter.toLowerCase()))
@@ -272,14 +284,6 @@ export function IssueDetailModal({
     }
   };
 
-  // Close on escape
-  useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [onClose]);
 
   const handleSubmitComment = async () => {
     if (!user) {
@@ -316,7 +320,12 @@ export function IssueDetailModal({
 
   return createPortal(
     <IssueThemeShell>
-          <div data-exploration-blocking className="fixed inset-0 z-50">
+          <dialog ref={dialogRef} data-exploration-blocking className="feedback-native-dialog"
+            aria-label={issue.title || 'Feedback'} onCancel={event => {
+              event.preventDefault();
+              if (showDeleteIssueDialog) setShowDeleteIssueDialog(false);
+              else onClose();
+            }}>
             <div
               className="absolute inset-0 bg-black/80 backdrop-blur-sm"
               onMouseDown={(e) => {
@@ -327,9 +336,10 @@ export function IssueDetailModal({
             <div className="feedback-mobile-modal-scroll relative flex h-full items-center justify-center overflow-y-auto p-4">
               <motion.div
                 ref={modalRef}
-                initial={{ opacity: 0, scale: 0.95 }}
+                initial={reducedMotion ? false : { opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
+                exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+                transition={{ duration: reducedMotion ? 0 : .18 }}
                 className="feedback-modal-card flex max-h-[95vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px]"
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => e.stopPropagation()}
@@ -870,7 +880,6 @@ export function IssueDetailModal({
 
               </motion.div>
             </div>
-          </div>
         <AnimatePresence>
           {showDeleteIssueDialog && (
             <div className="fixed inset-0 z-[80] flex items-center justify-center px-4">
@@ -927,6 +936,7 @@ export function IssueDetailModal({
             </div>
           )}
         </AnimatePresence>
+          </dialog>
     </IssueThemeShell>,
     document.body
   );
