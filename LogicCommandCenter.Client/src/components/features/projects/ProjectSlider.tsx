@@ -483,7 +483,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
               onClick={scrollPrev}
               aria-label={copy.projects.previous}
               disabled={!canScrollPrev}
-              className={`rounded-lg border p-2 transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
+              className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -492,15 +492,15 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
               onClick={scrollNext}
               aria-label={copy.projects.next}
               disabled={!canScrollNext}
-              className={`rounded-lg border p-2 transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
+              className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
             >
               <ChevronRight className="h-5 w-5" />
             </button>
           </div>
         </div>
 
-        <div className="relative overflow-hidden" ref={emblaRef}>
-          <div className="flex gap-3 px-2 py-4 sm:gap-4 sm:px-4 md:gap-6">
+        <div className="project-gallery-viewport relative overflow-hidden" ref={emblaRef}>
+          <div className="flex gap-3 px-2 py-6 sm:gap-4 sm:px-4 md:gap-6">
             {projectsData.map((project, idx) => (
               <ProjectCardEnhanced
                 key={project.id}
