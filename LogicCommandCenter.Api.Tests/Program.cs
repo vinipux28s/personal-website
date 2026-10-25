@@ -35,6 +35,18 @@ internal static class BlogPostHelpersVerification
         Assert(BlogPostService.Slugify("  .NET & React!! ") == "net-react", "Slugify should strip punctuation.");
         Assert(BlogPostService.Slugify("") == "post", "Slugify should fall back to post.");
         Assert(BlogPostService.EstimateReadingTime("short") == 1, "Reading time floor is 1 minute.");
+        DatabaseMigrationRecoveryService.RequireUtf8Encoding("UTF8");
+        DatabaseMigrationRecoveryService.RequireUtf8Encoding("utf8");
+        foreach (var encoding in new[] { "WIN1252", "SQL_ASCII", "LATIN1" })
+        {
+            try
+            {
+                DatabaseMigrationRecoveryService.RequireUtf8Encoding(encoding);
+                throw new Exception("A non-Unicode database encoding was accepted.");
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("docs/database-encoding.md", StringComparison.Ordinal) &&
+                ex.Message.Contains(encoding, StringComparison.Ordinal)) { }
+        }
         Assert(
             BlogPostService.EstimateReadingTime(string.Join(' ', Enumerable.Repeat("word", 450))) >= 3,
             "Longer copy should estimate multiple minutes.");

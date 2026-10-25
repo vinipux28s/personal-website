@@ -8,6 +8,8 @@ import { useAuth } from '../../../context/AuthContext';
 import type { BlogPostDetail, CreateBlogPostPayload, PublishBlogPostResult } from '../../../types/blog';
 import { MarkdownEditor } from '../issues/MarkdownEditor';
 import { BlogShell, useBlogTheme } from './BlogShell';
+import { BlogMarkdown } from './BlogMarkdown';
+import { socialPreviewText } from './blog-social';
 import { SocialProofBadges } from './SocialProofBadges';
 
 const emptyForm: CreateBlogPostPayload = {
@@ -101,7 +103,7 @@ function SocialPreview({
           <div className={`text-[10px] ${theme.quiet}`}>{platform === 'LinkedIn' ? t("Post preview") : t("Post preview · now")}</div>
         </div>
       </div>
-      <p className={`whitespace-pre-wrap px-3 pb-3 text-[13px] leading-relaxed ${theme.muted}`}>{copy}</p>
+      <p className={`blog-social-text whitespace-pre-wrap break-words px-3 pb-3 text-[13px] leading-relaxed ${theme.muted}`}>{copy}</p>
       {imageUrls && imageUrls.length > 0 && (
         <div className={`grid gap-1 border-t border-white/5 p-1 ${imageUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
           {imageUrls.slice(0, 4).map((url, index) => (
@@ -235,6 +237,7 @@ export function BlogAdminPage() {
         ? await blogApi.update(targetId, payload, token)
         : await blogApi.create(payload, token);
       setPost(saved);
+      setForm(current => current.slug === payload.slug ? { ...current, slug: saved.slug } : current);
       toast.success(saved.status === 'Published' ? t("Changes saved") : targetId ? t("Draft saved") : t("Draft created"));
       if (!id && navigateAfterSave) navigate(`/blog/admin/${saved.id}`, { replace: true });
       return saved;
@@ -380,6 +383,17 @@ export function BlogAdminPage() {
   };
   const busy = saving || publishing || repurposing || unpublishing || uploadingImages || refreshingMetrics;
   const canPublish = !busy && Boolean(form.title.trim() && form.contentMarkdown.trim()) && (!id || post?.id === id);
+  const articleUrl = post && (!id || post.id === id) && form.slug?.trim() === post.slug ? post.articleUrl : null;
+  const socialText = socialPreviewText(form, articleUrl);
+  const copyComment = async () => {
+    if (!articleUrl) return;
+    try {
+      await navigator.clipboard.writeText(`Read more @ ${articleUrl}`);
+      toast.success(t('Comment copied'));
+    } catch {
+      toast.error(t('Could not copy comment. Try again.'));
+    }
+  };
 
   return (
     <BlogShell title={t("Admin Editor")}>
@@ -539,6 +553,11 @@ export function BlogAdminPage() {
                 placeholder={t("Write markdown…")}
                 minHeight="360px"
                 maxHeight="720px"
+                renderPreview={content => (
+                  <div className="blog-editor-preview">
+                    <BlogMarkdown content={content} className="blog-article-prose" />
+                  </div>
+                )}
               />
             </div>
           </div>
@@ -656,10 +675,11 @@ export function BlogAdminPage() {
 
             <div>
               <div className="flex items-center justify-between">
-                <label className={`text-xs font-medium ${theme.quiet}`}>LinkedIn</label>
-                <CharCounter value={form.linkedInCopy ?? ''} limit={LINKEDIN_LIMIT} />
+                <label htmlFor="blog-linkedin-copy" className={`text-xs font-medium ${theme.quiet}`}>LinkedIn</label>
+                <CharCounter value={socialText.linkedIn} limit={LINKEDIN_LIMIT} />
               </div>
               <textarea
+                id="blog-linkedin-copy"
                 className={`mt-1 ${fieldClass}`}
                 rows={5}
                 value={form.linkedInCopy}
@@ -669,10 +689,11 @@ export function BlogAdminPage() {
 
             <div>
               <div className="flex items-center justify-between">
-                <label className={`text-xs font-medium ${theme.quiet}`}>X</label>
-                <CharCounter value={form.xCopy ?? ''} limit={X_LIMIT} />
+                <label htmlFor="blog-x-copy" className={`text-xs font-medium ${theme.quiet}`}>X</label>
+                <CharCounter value={socialText.x} limit={X_LIMIT} />
               </div>
               <textarea
+                id="blog-x-copy"
                 className={`mt-1 ${fieldClass}`}
                 rows={3}
                 value={form.xCopy}
@@ -680,20 +701,44 @@ export function BlogAdminPage() {
               />
             </div>
 
+            <p className={`text-xs ${theme.quiet}`} role="status">
+              {articleUrl
+                ? t('Previews and counts include the article link. Social posts use plain text.')
+                : t('Save the draft to confirm its article link. Previews and counts do not include the link yet.')}
+            </p>
+            {(socialText.linkedIn.length > LINKEDIN_LIMIT || socialText.x.length > X_LIMIT) && (
+              <p className="text-xs text-red-400" role="status">
+                {t('Shorten social copy that exceeds its limit. The article can still be published; over-limit social posts will not be sent.')}
+              </p>
+            )}
+            <div className="space-y-2">
+              <button
+                type="button"
+                disabled={!articleUrl}
+                onClick={() => void copyComment()}
+                className={`rounded-md border px-3 py-1.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${theme.ghost}`}
+              >
+                {t('Copy comment')}
+              </button>
+              <p className={`text-xs ${theme.quiet}`}>
+                {t('Add the copied comment manually. Links remain in the main posts.')}
+              </p>
+            </div>
+
             {imageRationale && <p className={`text-[11px] ${theme.quiet}`}>{imageRationale}</p>}
 
-            {(form.linkedInCopy || form.xCopy) && (
+            {form.title.trim() && (
               <div className="space-y-3 border-t border-white/5 pt-3">
                 <h3 className={`text-xs font-semibold uppercase tracking-wider ${theme.quiet}`}>{t("Previews")}</h3>
                 <SocialPreview
                   platform="LinkedIn"
-                  copy={form.linkedInCopy ?? ''}
+                  copy={socialText.linkedIn}
                   imageUrls={form.imageUrls}
                   authorName={user?.name ?? t("You")}
                 />
                 <SocialPreview
                   platform="X"
-                  copy={form.xCopy ?? ''}
+                  copy={socialText.x}
                   imageUrls={form.imageUrls}
                   authorName={user?.name ?? t("You")}
                 />

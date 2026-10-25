@@ -65,7 +65,8 @@ public record BlogPostDetailDto(
     IReadOnlyList<BlogReactionSummaryDto> Reactions,
     IReadOnlyList<BlogSocialMetricDto> SocialMetrics,
     IReadOnlyList<BlogCommentDto> Comments,
-    bool IsPinned = false);
+    bool IsPinned = false,
+    string? ArticleUrl = null);
 
 public record SetBlogPostPinRequest(bool IsPinned);
 

@@ -59,6 +59,7 @@ export interface BlogPostListItem {
 }
 
 export interface BlogPostDetail extends BlogPostListItem {
+  articleUrl?: string | null;
   contentMarkdown: string;
   createdAt: string;
   updatedAt: string;

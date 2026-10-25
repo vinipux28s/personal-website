@@ -77,7 +77,7 @@ public sealed class BufferPublishService : IBufferPublishService
             results.Add(await CreateUpdateAsync(
                 SocialPlatform.LinkedIn,
                 _options.Buffer.LinkedInChannelId,
-                AppendUrl(linkedInText, articleUrl),
+                BlogSocialText.WithArticleUrl(linkedInText, articleUrl),
                 mediaUrls,
                 publishNow,
                 existingPostIds.GetValueOrDefault(SocialPlatform.LinkedIn),
@@ -89,7 +89,7 @@ public sealed class BufferPublishService : IBufferPublishService
             results.Add(await CreateUpdateAsync(
                 SocialPlatform.X,
                 _options.Buffer.XChannelId,
-                AppendUrl(xText, articleUrl),
+                BlogSocialText.WithArticleUrl(xText, articleUrl),
                 mediaUrls,
                 publishNow,
                 existingPostIds.GetValueOrDefault(SocialPlatform.X),
@@ -195,6 +195,9 @@ public sealed class BufferPublishService : IBufferPublishService
     {
         try
         {
+            var textLimit = platform == SocialPlatform.X ? 280 : 3000;
+            if (text.Length > textLimit)
+                return new BufferPlatformResult(platform, false, null, null, $"{platform} post is {text.Length}/{textLimit} characters including the article link. Shorten the social copy before sharing.");
             var imageLimit = platform == SocialPlatform.X ? 4 : 20;
             if (mediaUrls.Count > imageLimit)
                 return new BufferPlatformResult(platform, false, null, null, $"{platform} supports up to {imageLimit} images per post. Select fewer images before sharing.");
@@ -277,16 +280,6 @@ public sealed class BufferPublishService : IBufferPublishService
             _logger.LogError(ex, "Buffer create threw for platform={Platform}", platform);
             return new BufferPlatformResult(platform, false, null, null, ex.Message);
         }
-    }
-
-    private static string AppendUrl(string text, string? articleUrl)
-    {
-        if (string.IsNullOrWhiteSpace(articleUrl) || text.Contains(articleUrl, StringComparison.OrdinalIgnoreCase))
-        {
-            return text;
-        }
-
-        return $"{text.TrimEnd()}\n\n{articleUrl}";
     }
 
     private async Task<HttpResponseMessage> SendGraphQlAsync(string query, object variables, CancellationToken ct)

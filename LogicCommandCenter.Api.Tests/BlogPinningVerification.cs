@@ -45,7 +45,7 @@ internal static class BlogPinningVerification
                 """);
             await db.Database.MigrateAsync();
             Assert(!(await db.BlogPosts.SingleAsync(post => post.Id == legacyId)).IsPinned, "Existing posts must remain unpinned after migration.");
-            var service = new BlogPostService(db, NullLogger<BlogPostService>.Instance);
+            var service = new BlogPostService(db, NullLogger<BlogPostService>.Instance, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             var newer = await service.CreateAsync(new CreateBlogPostRequest { Title = "Newer article", ContentMarkdown = "Newer content" }, author.Id, default);
             await service.SetStatusAsync(newer.Id, BlogPostStatus.Published, default);
             await service.SetPinnedAsync(legacyId, true, default);
@@ -59,6 +59,15 @@ internal static class BlogPinningVerification
             Assert((await service.ListAsync("Newer", null, false, null, default)).Single().Id == newer.Id, "Pinning must preserve search filtering.");
             await service.UpdateAsync(legacyId, new UpdateBlogPostRequest { Title = "Older article", ContentMarkdown = "Edited content" }, default);
             Assert((await service.GetByIdAsync(legacyId, null, default))!.IsPinned, "Editing must preserve a post's pin.");
+            const string unicode = "Non\u2011breaking hyphen; Български; Українська; café; 🧠";
+            await service.UpdateAsync(legacyId, new UpdateBlogPostRequest
+            {
+                Title = "Older article", ContentMarkdown = unicode, LinkedInCopy = unicode, XCopy = unicode
+            }, default);
+            db.ChangeTracker.Clear();
+            var restoredText = (await service.GetByIdAsync(legacyId, null, default))!;
+            Assert(restoredText.LinkedInCopy == unicode && restoredText.XCopy == unicode && restoredText.ContentMarkdown == unicode,
+                "PostgreSQL must round-trip generated punctuation, multilingual text, and emoji without replacement or truncation.");
             await service.SetPinnedAsync(legacyId, false, default);
             visible = await service.ListAsync(null, null, false, null, default);
             Assert(visible[0].Id == newer.Id && !visible.Single(post => post.Id == legacyId).IsPinned, "Unpinning must restore publication-date ordering.");

@@ -172,7 +172,7 @@ internal static class AssistantKnowledgeVerification
                 (await db.AssistantKnowledgeStates.ToListAsync()).All(s => s.LastSyncedAt.HasValue), "Migration and initial Markdown synchronization must succeed.");
             var author = new User { Id = Guid.NewGuid(), Name = "Verification author", Provider = "test", ProviderId = schema, Email = "assistant@example.test" };
             db.Users.Add(author); await db.SaveChangesAsync();
-            var posts = new BlogPostService(db, NullLogger<BlogPostService>.Instance);
+            var posts = new BlogPostService(db, NullLogger<BlogPostService>.Instance, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             var draft = await posts.CreateAsync(new CreateBlogPostRequest { Title = "Verification article", ContentMarkdown = string.Join(' ', Enumerable.Repeat("QuasarLedger uses durable PostgreSQL transactions.", 180)) }, author.Id, default);
             await Sync(db).ReconcileAsync(default);
             Assert((await catalog.ReadAsync(default)).Count == fileCount, "Drafts are never indexed.");

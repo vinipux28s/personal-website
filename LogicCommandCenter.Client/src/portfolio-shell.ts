@@ -86,6 +86,9 @@ function attach(name: IslandName) {
     try { controller = await hydration; } finally { hydrating.delete(hydration); }
     controllers.set(name, controller);
     if (['projects', 'precision', 'map'].includes(name)) controller.update(currentProps(name));
+    // Embla exposes its API in a follow-up render. Intent replay must wait for
+    // that render, including the first click on the prerendered next button.
+    if (name === 'projects') await afterPaint();
   })().catch(error => { pending.delete(name); console.error(`Cannot activate ${name}:`, error); });
   pending.set(name, work);
   return work;
@@ -407,8 +410,6 @@ document.addEventListener('keydown', event => {
   if (!host || host.dataset.islandReady === 'true') return;
   event.preventDefault(); event.stopImmediatePropagation();
   void attach('projects').then(async () => {
-    // Embla publishes its API in a follow-up render after the island commits.
-    await afterPaint();
     if (host.dataset.islandReady === 'true' && element.isConnected && document.activeElement === element) {
       element.dispatchEvent(new KeyboardEvent('keydown', { key: event.key, bubbles: true, cancelable: true }));
     }

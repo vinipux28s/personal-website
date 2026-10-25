@@ -27,11 +27,16 @@ public sealed class BlogPostService : IBlogPostService
 
     private readonly LogicCommandCenterContext _db;
     private readonly ILogger<BlogPostService> _logger;
+    private readonly string _publicSiteBaseUrl;
 
-    public BlogPostService(LogicCommandCenterContext db, ILogger<BlogPostService> logger)
+    public BlogPostService(LogicCommandCenterContext db, ILogger<BlogPostService> logger, IConfiguration configuration)
     {
         _db = db;
         _logger = logger;
+        var configuredBaseUrl = configuration["Blog:PublicSiteBaseUrl"];
+        _publicSiteBaseUrl = string.IsNullOrWhiteSpace(configuredBaseUrl)
+            ? configuration["FrontendUrl"] ?? string.Empty
+            : configuredBaseUrl;
     }
 
     public async Task<IReadOnlyList<BlogPostListItemDto>> ListAsync(
@@ -292,7 +297,7 @@ public sealed class BlogPostService : IBlogPostService
             post.SocialMetrics.Select(MapMetric).ToList(),
             post.IsPinned);
 
-    private static BlogPostDetailDto MapDetail(BlogPost post, Guid? viewerId)
+    private BlogPostDetailDto MapDetail(BlogPost post, Guid? viewerId)
     {
         var topComments = post.Comments
             .Where(c => c.ParentId == null)
@@ -320,7 +325,8 @@ public sealed class BlogPostService : IBlogPostService
             SummarizeReactions(post.Reactions, viewerId),
             post.SocialMetrics.Select(MapMetric).ToList(),
             topComments,
-            post.IsPinned);
+            post.IsPinned,
+            string.IsNullOrWhiteSpace(_publicSiteBaseUrl) ? null : BlogPublishingUrls.ArticleUrl(_publicSiteBaseUrl, post.Slug));
     }
 
     internal static BlogCommentDto MapComment(BlogComment comment, Guid? viewerId) =>

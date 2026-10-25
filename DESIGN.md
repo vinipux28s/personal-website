@@ -57,6 +57,13 @@ the existing project palette adapter owns the softer 8px/24px card shadow;
 24px vertical track padding keeps it from becoming a clipped rectangular band.
 Light project cards do not blur their backdrop.
 
+The critical carousel styles own responsive slide widths and track padding.
+Before hydration, the track uses the same first centered snap as Embla; Embla's
+inline transform then takes ownership without moving the cards. Deferred CSS
+must not override slide geometry or animate initialization from a left-aligned
+layout. The initial next button reflects the rendered project's availability.
+First clicks and arrow-key events replay after Embla's API becomes available.
+
 Feedback's scoped stylesheet owns the search field surface, transparent frame
 and toolbar, and subtle rules. Inputs inherit the wrapper's surface; legacy
 GitHub-theme overrides must not add a second background inside the search field.
@@ -283,6 +290,20 @@ Toolbar expansion, chat visibility, messages, the unsent draft, and conversation
 Changing language updates the current page and its URL without restarting the document or replaying page entrances. Retain the active section, document reading position, filters, disclosures, open panels, and drafts. Direct visits still use prerendered language pages; cold widgets inside deferred section templates receive translated markup before attachment. Keep the current content visible while translations load, commit only the latest language request, and let failed requests be retried. Back/Forward restores the language without remounting widgets or scrolling a retained section back to its heading. Rebind cold map preview activation after translating its markup while retaining its quiet-period behavior.
 
 Manually maintained assistant knowledge lives in versioned Markdown files. Published blog content is synchronized from the running API's database, with separate managed namespaces for each environment. Drafts and stale or deleted revisions cannot enter a managed-index answer. Sync status uses the existing authenticated admin policy and adds no separate editing screen.
+
+## Blog editing and social previews
+
+BlogMarkdown owns article, comment, and blog editor Markdown rendering. The editor
+uses the article prose typography in both themes; feedback retains IssueMarkdown.
+Tailwind Typography supplies prose spacing, lists, and tables. Dark code panels
+preserve whitespace with or without a language label; only the code/table region
+scrolls horizontally. Keep code-copy controls visible to touch and keyboard users.
+
+Social previews show plain text, normalized line endings, and the canonical article
+URL returned by the API. Counts include that URL using the existing character
+limits. Unsaved drafts or changed slugs require saving before the link is final.
+Keep links in the main LinkedIn/X posts. Copy comment supplies an English
+`Read more @ <articleUrl>` for manual posting; it does not publish a comment.
 
 ## Website exploration
 

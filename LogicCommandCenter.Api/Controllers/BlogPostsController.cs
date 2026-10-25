@@ -188,13 +188,26 @@ public class BlogPostsController : ControllerBase
     [Authorize]
     [AdminOnly]
     [ProducesResponseType(typeof(SocialRepurposeResultDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status502BadGateway)]
     public async Task<ActionResult<SocialRepurposeResultDto>> Repurpose(
         Guid id,
         [FromBody] RepurposeSocialCopyRequest? request,
         CancellationToken ct)
     {
-        var result = await _publish.RepurposeAsync(id, request ?? new RepurposeSocialCopyRequest(), ct);
-        return Ok(result);
+        try
+        {
+            var result = await _publish.RepurposeAsync(id, request ?? new RepurposeSocialCopyRequest(), ct);
+            return Ok(result);
+        }
+        catch (HttpRequestException)
+        {
+            _logger.LogWarning("Social repurposing provider failed for post {PostId}", id);
+            return StatusCode(StatusCodes.Status502BadGateway, new
+            {
+                error = "social_repurpose_failed",
+                message = "Social copy could not be generated. Try again; your saved draft was kept."
+            });
+        }
     }
 
     /// <summary>
