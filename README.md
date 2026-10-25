@@ -144,6 +144,7 @@ npm run dev
 - The dashboard reads cached snapshots instead of blocking on every external API call.
 - The feedback system models issues, replies, reactions, assignees, labels, and timeline events as real backend data.
 - The API applies EF Core migrations on startup.
+- PostgreSQL databases must use UTF8 server encoding. See [database encoding repair](docs/database-encoding.md) for existing Windows databases.
 
 ## AI Assistant Backend Setup
 

@@ -58,6 +58,11 @@ public sealed class DatabaseMigrationRecoveryService : IDatabaseMigrationRecover
                 return;
             }
 
+            var encoding = await context.Database
+                .SqlQueryRaw<string>("SELECT current_setting('server_encoding') AS \"Value\"")
+                .SingleAsync(cancellationToken);
+            RequireUtf8Encoding(encoding);
+
             await UpgradeLegacyGuestbookSchemaAsync(context, cancellationToken);
             await context.Database.MigrateAsync(cancellationToken);
         }
@@ -65,6 +70,15 @@ public sealed class DatabaseMigrationRecoveryService : IDatabaseMigrationRecover
         {
             MigrationLock.Release();
         }
+    }
+
+    internal static void RequireUtf8Encoding(string encoding)
+    {
+        if (!string.Equals(encoding, "UTF8", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                $"PostgreSQL database encoding is {encoding}; UTF8 is required for blog text, multilingual content, and emoji. " +
+                "Back up and restore the database into a UTF8 database using template0. " +
+                "Changing client_encoding does not convert the database. See docs/database-encoding.md.");
     }
 
     public async Task<bool> TryRecoverAsync(Exception exception, CancellationToken cancellationToken = default)
