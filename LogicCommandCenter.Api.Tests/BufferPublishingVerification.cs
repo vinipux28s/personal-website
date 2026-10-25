@@ -70,6 +70,29 @@ internal static class BufferPublishingVerification
 
         handler.Reject = false;
         handler.Requests.Clear();
+        var fallback = BlogSocialText.FromPost(new BlogPost { Title = "Article title", Excerpt = "First paragraph.\r\n\r\nSecond paragraph.", LinkedInCopy = " \r\n ", XCopy = null });
+        await service.DispatchAsync(fallback.LinkedIn, fallback.X, [], articleUrl, true, new Dictionary<SocialPlatform, string>(), CancellationToken.None);
+        Assert(handler.Requests[0].GetProperty("variables").GetProperty("input").GetProperty("text").GetString() == "Article title\n\nFirst paragraph.\n\nSecond paragraph.\n\n" + articleUrl, "Empty LinkedIn copy must use the title and excerpt with paragraphs intact.");
+        Assert(handler.Requests[1].GetProperty("variables").GetProperty("input").GetProperty("text").GetString() == "Article title\n\n" + articleUrl, "Empty X copy must use the title and article link.");
+
+        handler.Requests.Clear();
+        const string editedCopy = "  First line.\r\nSecond line.\r\n\r\n- Keep  two spaces\r- Second item\n\n  indented text  ";
+        await service.DispatchAsync(editedCopy, "Already linked\r\n\r\n" + articleUrl, [], articleUrl, false, new Dictionary<SocialPlatform, string>(), CancellationToken.None);
+        var normalized = handler.Requests[0].GetProperty("variables").GetProperty("input").GetProperty("text").GetString();
+        Assert(normalized == "First line.\nSecond line.\n\n- Keep  two spaces\n- Second item\n\n  indented text\n\n" + articleUrl, "Manual copy must normalize CRLF/CR without flattening paragraphs, lists, or interior spacing.");
+        Assert(handler.Requests[1].GetProperty("variables").GetProperty("input").GetProperty("text").GetString() == "Already linked\n\n" + articleUrl, "Normalization must not duplicate the article link.");
+
+        handler.Requests.Clear();
+        await service.DispatchAsync(new string('l', 3000 - articleUrl.Length - 2), new string('x', 280 - articleUrl.Length - 2), [], articleUrl, true, new Dictionary<SocialPlatform, string>(), CancellationToken.None);
+        Assert(handler.Requests.Select(request => request.GetProperty("variables").GetProperty("input").GetProperty("text").GetString()!.Length).SequenceEqual([3000, 280]), "Exactly-at-limit outgoing posts must be accepted without truncation.");
+
+        handler.Requests.Clear();
+        var overLimit = await service.DispatchAsync(new string('l', 3001 - articleUrl.Length - 2), new string('x', 281 - articleUrl.Length - 2), [], articleUrl, true, existing, CancellationToken.None);
+        Assert(handler.Requests.Count == 0 && overLimit.Results.All(result => !result.Success && result.Error!.Contains("including the article link")), "Over-limit new and existing posts must fail before any Buffer request.");
+        var partial = await service.DispatchAsync("Short LinkedIn copy", new string('x', 280), [], articleUrl, false, new Dictionary<SocialPlatform, string>(), CancellationToken.None);
+        Assert(handler.Requests.Count == 1 && partial.Results.Single(result => result.Platform == SocialPlatform.LinkedIn).Success && !partial.Results.Single(result => result.Platform == SocialPlatform.X).Success, "A long X post must not prevent a valid LinkedIn post from being queued.");
+
+        handler.Requests.Clear();
         var tooMany = await service.DispatchAsync("LinkedIn images", "X images", [..media, "https://images.test/five.png"], articleUrl, true, new Dictionary<SocialPlatform, string>(), CancellationToken.None);
         Assert(tooMany.Results.Single(result => result.Platform == SocialPlatform.X).Success == false && handler.Requests.Count == 1, "X's four-image limit must be reported rather than silently truncating the gallery.");
         using var metadata = JsonDocument.Parse("""

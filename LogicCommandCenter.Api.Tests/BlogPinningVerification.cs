@@ -45,7 +45,7 @@ internal static class BlogPinningVerification
                 """);
             await db.Database.MigrateAsync();
             Assert(!(await db.BlogPosts.SingleAsync(post => post.Id == legacyId)).IsPinned, "Existing posts must remain unpinned after migration.");
-            var service = new BlogPostService(db, NullLogger<BlogPostService>.Instance);
+            var service = new BlogPostService(db, NullLogger<BlogPostService>.Instance, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
             var newer = await service.CreateAsync(new CreateBlogPostRequest { Title = "Newer article", ContentMarkdown = "Newer content" }, author.Id, default);
             await service.SetStatusAsync(newer.Id, BlogPostStatus.Published, default);
             await service.SetPinnedAsync(legacyId, true, default);

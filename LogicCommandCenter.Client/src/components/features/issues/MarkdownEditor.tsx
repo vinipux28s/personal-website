@@ -20,6 +20,7 @@ interface MarkdownEditorProps {
   showFooter?: boolean;
   showTabs?: boolean;
   translate?: (text: string) => string;
+  renderPreview?: (content: string) => React.ReactNode;
 }
 
 export function MarkdownEditor({ 
@@ -34,6 +35,7 @@ export function MarkdownEditor({
   showFooter = true,
   showTabs = true,
   translate = text => text,
+  renderPreview,
 }: MarkdownEditorProps) {
   const [showPreview, setShowPreview] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -202,7 +204,7 @@ export function MarkdownEditor({
             className="w-full bg-transparent px-4 py-4 text-sm text-[var(--fgColor-default)] placeholder-[var(--fgColor-muted)] focus:outline-none resize-y font-mono"
           />
         </>
-      ) : (
+      ) : renderPreview && value ? renderPreview(value) : (
         <IssueMarkdown
           content={value}
           className="p-5 max-w-none text-sm leading-relaxed"

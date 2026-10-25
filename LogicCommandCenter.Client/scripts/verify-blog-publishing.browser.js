@@ -1,5 +1,5 @@
 // Run with Playwright browser_run_code_unsafe(filename). All API writes are mocked.
-async (page) => {
+async (page, { baseURL = 'http://localhost:5173' } = {}) => {
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   let post = {
     id: '00000000-0000-0000-0000-000000000001', slug: 'publish-check', title: 'Publishing check', excerpt: 'A short article.',
@@ -9,6 +9,7 @@ async (page) => {
   };
   let failSave = false;
   let failBuffer = false;
+  let failRepurpose = false;
   let creates = 0;
   let adminAccess = true;
   const publishing = [];
@@ -30,7 +31,9 @@ async (page) => {
       post.socialMetrics = [{platform:'LinkedIn', externalUrl:'https://www.linkedin.com/posts/example', reactionCount:13, commentCount:1, repostCount:null, lastSyncedAt:'2026-10-07T08:00:00Z'}];
       return route.fulfill({json:post});
     }
-    if (path.endsWith('/repurpose')) return route.fulfill({json:{linkedInCopy:'A source-based LinkedIn suggestion.', xCopy:'A distinct X suggestion.', suggestedImageUrl:null, imageRationale:'Use the article images.'}});
+    if (path.endsWith('/repurpose')) return route.fulfill(failRepurpose
+      ? { status: 502, json: { error: 'social_repurpose_failed', message: 'Social copy could not be generated. Try again; your saved draft was kept.' } }
+      : {json:{linkedInCopy:'A source-based LinkedIn suggestion.', xCopy:'A distinct X suggestion.', suggestedImageUrl:null, imageRationale:'Use the article images.'}});
     const body = route.request().postDataJSON();
     requests.push({ path, method, body });
     if (path.endsWith('/publish')) {
@@ -55,7 +58,7 @@ async (page) => {
   // Exercise the real production hostname using the local Vite assets.
   const productionHandler = async (route) => {
     const url = new URL(route.request().url());
-    const response = await page.request.get(`http://127.0.0.1:5173${url.pathname}${url.search}`);
+    const response = await page.request.get(`${baseURL}${url.pathname}${url.search}`);
     await route.fulfill({ response });
   };
   await page.route('https://oleksandr-vinichenko.xyz/**', productionHandler);
@@ -84,6 +87,16 @@ async (page) => {
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
     await page.getByText('Draft saved', { exact: true }).waitFor();
     assert(publishing.length === 0, 'Saving a draft must not publish it.');
+    failRepurpose = true;
+    await page.getByRole('button', { name: 'Suggest LinkedIn & X copy', exact: true }).click();
+    await page.getByText('Social copy could not be generated. Try again; your saved draft was kept.', { exact: true }).waitFor();
+    assert(await page.getByLabel('LinkedIn', { exact: true }).inputValue() === 'LinkedIn copy.' &&
+      await page.getByLabel('X', { exact: true }).inputValue() === 'X copy.', 'Failed repurposing must keep both editable social drafts.');
+    assert(publishing.length === 0 && post.status === 'Draft', 'Failed repurposing must not publish the article.');
+    failRepurpose = false;
+    await page.getByRole('button', { name: 'Suggest LinkedIn & X copy', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('#blog-linkedin-copy').value === 'A source-based LinkedIn suggestion.');
+    assert(await page.getByLabel('X', { exact: true }).inputValue() === 'A distinct X suggestion.', 'A failed repurpose must remain retryable.');
     await page.getByPlaceholder('Post title').fill('Latest edits are included');
     await publishNow.click();
     await page.getByRole('status').filter({ hasText: 'submitted for immediate publishing' }).waitFor();
@@ -111,7 +124,7 @@ async (page) => {
     await page.getByRole('status').filter({ hasText: /^Article published\.$/ }).waitFor();
     assert(publishing.at(-1).dispatchToBuffer === false, 'Website-only publishing must not dispatch social posts.');
 
-    await page.goto('http://127.0.0.1:5173/blog/admin');
+    await page.goto(`${baseURL}/blog/admin`);
     await page.getByRole('heading', { name: 'New post', exact: true }).waitFor();
     assert(await publishNow.isDisabled(), 'Empty articles cannot be published.');
     await page.getByRole('button', { name: 'Load test post' }).click();
@@ -127,7 +140,7 @@ async (page) => {
     await page.goto('https://oleksandr-vinichenko.xyz/blog/admin');
     await page.getByRole('heading', { name: 'Sign in to write', exact: true }).waitFor();
     assert(await page.getByRole('button', { name: 'Publish now', exact: true }).count() === 0, 'Production publishing must remain restricted to signed-in admins.');
-    return 'Passed: production blog routes, draft management, visible mobile publishing, separate save, failed-save guard, immediate/queued/website-only publishing, saved content, single creation, visible Buffer failures, and protected editor access.';
+    return 'Passed: production blog routes, draft management, repurpose failure/retry and draft preservation, visible mobile publishing, separate save, failed-save guard, immediate/queued/website-only publishing, saved content, single creation, visible Buffer failures, and protected editor access.';
   } finally {
     await page.unroute('**/api/**', apiHandler);
     await page.unroute('https://oleksandr-vinichenko.xyz/**', productionHandler);

@@ -291,6 +291,20 @@ Changing language updates the current page and its URL without restarting the do
 
 Manually maintained assistant knowledge lives in versioned Markdown files. Published blog content is synchronized from the running API's database, with separate managed namespaces for each environment. Drafts and stale or deleted revisions cannot enter a managed-index answer. Sync status uses the existing authenticated admin policy and adds no separate editing screen.
 
+## Blog editing and social previews
+
+BlogMarkdown owns article, comment, and blog editor Markdown rendering. The editor
+uses the article prose typography in both themes; feedback retains IssueMarkdown.
+Tailwind Typography supplies prose spacing, lists, and tables. Dark code panels
+preserve whitespace with or without a language label; only the code/table region
+scrolls horizontally. Keep code-copy controls visible to touch and keyboard users.
+
+Social previews show plain text, normalized line endings, and the canonical article
+URL returned by the API. Counts include that URL using the existing character
+limits. Unsaved drafts or changed slugs require saving before the link is final.
+Keep links in the main LinkedIn/X posts. Copy comment supplies an English
+`Read more @ <articleUrl>` for manual posting; it does not publish a comment.
+
 ## Website exploration
 
 Feedback is the canonical discussion surface in the Contact section. Retired

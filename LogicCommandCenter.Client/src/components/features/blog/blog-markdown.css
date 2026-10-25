@@ -5,6 +5,60 @@
   margin: 0;
 }
 
+.blog-markdown {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.blog-markdown :not(pre) > code {
+  border-radius: 4px;
+  padding: 0.125em 0.375em;
+  background: var(--blog-rule);
+  color: var(--blog-ink);
+  font-size: 0.9em;
+}
+
+.blog-markdown :not(pre) > code::before,
+.blog-markdown :not(pre) > code::after {
+  content: none;
+}
+
+.blog-markdown pre,
+.blog-markdown pre code {
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+  color: #e6edf3;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+.blog-markdown pre code {
+  display: block;
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+.blog-markdown-table {
+  margin-block: 1.5em;
+}
+
+.blog-markdown-table table {
+  margin: 0;
+  min-width: 100%;
+  width: max-content;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.blog-markdown .contains-task-list {
+  list-style: none;
+}
+
+.blog-markdown .task-list-item input {
+  margin-inline-end: 0.5em;
+}
+
 .blog-markdown .hljs {
   color: #e6edf3;
   background: transparent;

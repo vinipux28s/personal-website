@@ -112,8 +112,7 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
 
         if (request.DispatchToBuffer)
         {
-            var li = string.IsNullOrWhiteSpace(post.LinkedInCopy) ? $"{post.Title}\n\n{post.Excerpt}" : post.LinkedInCopy;
-            var x = string.IsNullOrWhiteSpace(post.XCopy) ? post.Title : post.XCopy;
+            var (li, x) = BlogSocialText.FromPost(post);
             try
             {
                 var media = BlogPublishingUrls.MediaUrls(post.ImageUrls, _options.MediaPublicBaseUrl);

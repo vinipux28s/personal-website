@@ -13,7 +13,7 @@ public interface ISocialRepurposeService
 {
     /// <summary>
     /// Uses Groq to generate LinkedIn/X hooks and a suggested image URL.
-    /// Failures are surfaced as InvalidOperationException so local editing remains usable.
+    /// Provider failures are surfaced as HttpRequestException; invalid copy as InvalidOperationException.
     /// </summary>
     Task<SocialRepurposeResultDto> RepurposeAsync(string title, string markdown, string? firstImageUrl, CancellationToken ct, int xCopyLimit = 180);
 }
@@ -116,30 +116,49 @@ public sealed class GroqSocialRepurposeService : ISocialRepurposeService
 
         _logger.LogInformation("Invoking Groq social repurpose for title length={TitleLen}", title.Length);
 
-        var candidateModels = GroqModelSelection.BuildCandidateModels(groq);
-        string body = string.Empty;
-        HttpStatusCode? lastStatusCode = null;
+        var candidateModels = GroqModelSelection.BuildCandidateModels(groq)
+            .Where(model => model is not "groq/compound" and not "groq/compound-mini")
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
 
         for (var index = 0; index < candidateModels.Length; index++)
         {
+            ct.ThrowIfCancellationRequested();
             var model = candidateModels[index];
             using var request = CreateRequest(groq, model, systemPrompt, userPrompt);
             using var response = await _httpClient.SendAsync(request, ct);
-            body = await response.Content.ReadAsStringAsync(ct);
-            lastStatusCode = response.StatusCode;
+            var body = await response.Content.ReadAsStringAsync(ct);
+            ct.ThrowIfCancellationRequested();
 
             if (response.IsSuccessStatusCode)
             {
+                SocialRepurposeResultDto result;
+                try
+                {
+                    result = ReadCompletion(body, firstImageUrl, xCopyLimit);
+                }
+                catch (JsonException ex)
+                {
+                    _logger.LogWarning(
+                        "Groq model {Model} returned unusable social copy: {Reason}. Trying fallback model.",
+                        model, ex.Message);
+                    continue;
+                }
+
                 if (!string.Equals(model, groq.Model, StringComparison.Ordinal))
                 {
                     _logger.LogInformation("Groq social repurpose fell back from model {ConfiguredModel} to {Model}.", groq.Model, model);
                 }
 
-                break;
+                _logger.LogInformation(
+                    "Groq social repurpose succeeded linkedInChars={Li} xChars={X}",
+                    result.LinkedInCopy.Length, result.XCopy.Length);
+                return result;
             }
 
             var shouldRetry = index < candidateModels.Length - 1 &&
-                GroqModelSelection.ShouldRetryWithNextModel(response.StatusCode, body);
+                    (GroqModelSelection.ShouldRetryWithNextModel(response.StatusCode, body) ||
+                     IsJsonGenerationFailure(response.StatusCode, body));
 
             if (shouldRetry)
             {
@@ -150,56 +169,80 @@ public sealed class GroqSocialRepurposeService : ISocialRepurposeService
                 continue;
             }
 
-            _logger.LogWarning("Groq social repurpose failed {StatusCode}: {Body}", response.StatusCode, body);
+            _logger.LogWarning("Groq social repurpose failed {StatusCode}", response.StatusCode);
             throw new HttpRequestException($"Groq social repurpose failed with {(int)response.StatusCode}.");
         }
 
-        if (string.IsNullOrWhiteSpace(body))
-        {
-            throw new HttpRequestException(
-                $"Groq social repurpose failed before a response body was returned. Last status={(lastStatusCode.HasValue ? (int)lastStatusCode.Value : null)}.");
-        }
+        throw new HttpRequestException("Groq returned no usable social copy. Try generating again. Your saved draft was kept.");
+    }
 
+    private static SocialRepurposeResultDto ReadCompletion(string body, string? firstImageUrl, int xCopyLimit)
+    {
         using var doc = JsonDocument.Parse(body);
-        var content = doc.RootElement
-            .GetProperty("choices")[0]
-            .GetProperty("message")
-            .GetProperty("content")
-            .GetString() ?? string.Empty;
+        if (doc.RootElement.ValueKind != JsonValueKind.Object ||
+            !doc.RootElement.TryGetProperty("choices", out var choices) ||
+            choices.ValueKind != JsonValueKind.Array || choices.GetArrayLength() == 0 ||
+            choices[0].ValueKind != JsonValueKind.Object)
+            throw new JsonException("Groq returned no completion choices.");
 
+        var choice = choices[0];
+        if (choice.TryGetProperty("finish_reason", out var finishReason) &&
+            finishReason.ValueKind == JsonValueKind.String && finishReason.GetString() == "length")
+            throw new JsonException("Groq reached the completion token limit.");
+
+        if (!choice.TryGetProperty("message", out var message) || message.ValueKind != JsonValueKind.Object)
+            throw new JsonException("Groq returned no completion message.");
+
+        var content = ReadRequiredString(message, "content");
         var parsed = ParseJsonPayload(content);
-        var result = new SocialRepurposeResultDto(
-            LinkedInCopy: CleanCopy(parsed.GetProperty("linkedInCopy").GetString(), 1800),
-            XCopy: CleanCopy(parsed.GetProperty("xCopy").GetString(), xCopyLimit),
+        return new SocialRepurposeResultDto(
+            LinkedInCopy: CleanCopy(ReadRequiredString(parsed, "linkedInCopy"), 1800),
+            XCopy: CleanCopy(ReadRequiredString(parsed, "xCopy"), xCopyLimit),
             SuggestedImageUrl: firstImageUrl,
-            ImageRationale: parsed.TryGetProperty("imageRationale", out var rationale)
-                ? rationale.GetString() ?? "Using the first post image for social publishing."
+            ImageRationale: parsed.TryGetProperty("imageRationale", out var rationale) && rationale.ValueKind == JsonValueKind.String
+                ? rationale.GetString()!
                 : "Using the first post image for social publishing.");
+    }
 
-        _logger.LogInformation(
-            "Groq social repurpose succeeded linkedInChars={Li} xChars={X}",
-            result.LinkedInCopy.Length,
-            result.XCopy.Length);
+    private static string ReadRequiredString(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString()!
+            : throw new JsonException($"Groq returned a missing or non-text {name} field.");
 
-        return result;
+    private static bool IsJsonGenerationFailure(HttpStatusCode status, string body)
+    {
+        if (status != HttpStatusCode.BadRequest) return false;
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            return doc.RootElement.ValueKind == JsonValueKind.Object &&
+                doc.RootElement.TryGetProperty("error", out var error) && error.ValueKind == JsonValueKind.Object &&
+                error.TryGetProperty("code", out var code) && code.ValueKind == JsonValueKind.String &&
+                code.GetString() == "json_validate_failed";
+        }
+        catch (JsonException) { return false; }
     }
 
     private HttpRequestMessage CreateRequest(GroqOptions groq, string model, string systemPrompt, string userPrompt)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, $"{groq.BaseUrl.TrimEnd('/')}/chat/completions");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", groq.ApiKey);
-        request.Content = new StringContent(JsonSerializer.Serialize(new
+        var payload = new Dictionary<string, object>
         {
-            model,
-            temperature = 0.5,
-            max_tokens = 900,
-            stream = false,
-            messages = new[]
+            ["model"] = model,
+            ["temperature"] = 0.5,
+            ["max_completion_tokens"] = 4096,
+            ["stream"] = false,
+            ["response_format"] = new { type = "json_object" },
+            ["messages"] = new[]
             {
                 new { role = "system", content = systemPrompt },
                 new { role = "user", content = userPrompt }
             }
-        }, JsonOptions), Encoding.UTF8, "application/json");
+        };
+        if (model is "openai/gpt-oss-120b" or "openai/gpt-oss-20b")
+            payload["reasoning_effort"] = "low";
+        request.Content = new StringContent(JsonSerializer.Serialize(payload, JsonOptions), Encoding.UTF8, "application/json");
 
         return request;
     }
@@ -207,6 +250,7 @@ public sealed class GroqSocialRepurposeService : ISocialRepurposeService
     private static JsonElement ParseJsonPayload(string content)
     {
         var trimmed = content.Trim();
+        if (trimmed.Length == 0) throw new JsonException("Groq returned empty social copy.");
         var fence = Regex.Match(trimmed, @"```(?:json)?\s*([\s\S]*?)```", RegexOptions.IgnoreCase);
         if (fence.Success)
         {
@@ -214,13 +258,15 @@ public sealed class GroqSocialRepurposeService : ISocialRepurposeService
         }
 
         using var doc = JsonDocument.Parse(trimmed);
+        if (doc.RootElement.ValueKind != JsonValueKind.Object)
+            throw new JsonException("Groq social copy must be a JSON object.");
         return doc.RootElement.Clone();
     }
 
     private static string CleanCopy(string? copy, int limit)
     {
-        var text = Regex.Replace(copy ?? "", @"(?m)^#{1,6}\s+", "");
-        text = Regex.Replace(text, @"\*\*(.+?)\*\*", "$1").Replace("\r\n", "\n").Trim();
+        var text = Regex.Replace(BlogSocialText.Normalize(copy ?? ""), @"(?m)^#{1,6}\s+", "");
+        text = BlogSocialText.Normalize(Regex.Replace(text, @"\*\*(.+?)\*\*", "$1"));
         if (text.Length == 0 || text.Length > limit || Regex.IsMatch(text, @"https?://", RegexOptions.IgnoreCase))
             throw new InvalidOperationException($"Generated social copy must be plain text, contain no URLs, and fit within {limit} characters. Regenerate or edit the draft.");
         return text;
