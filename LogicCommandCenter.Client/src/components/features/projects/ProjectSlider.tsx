@@ -182,7 +182,7 @@ function ProjectCardEnhanced({
         y: 0,
       }}
       transition={{ duration: 0.3 }}
-      className="embla__slide group relative w-[350px] shrink-0 cursor-pointer"
+      className="embla__slide group relative shrink-0 cursor-pointer"
       role="button" tabIndex={isActive ? 0 : -1}
       aria-hidden={!isActive} aria-haspopup="dialog"
       onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick(); } }}
@@ -260,7 +260,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
   const selectedProject = projectsData.find((project) => project.id === projectId);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [canScrollPrev, setCanScrollPrev] = useState(false);
-  const [canScrollNext, setCanScrollNext] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(projectsData.length > 1);
   const [isAutoscrollEnabled, setIsAutoscrollEnabled] = useState(true);
   const [autoscrollRestored, setAutoscrollRestored] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -500,7 +500,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
         </div>
 
         <div className="project-gallery-viewport relative overflow-hidden" ref={emblaRef}>
-          <div className="flex gap-3 px-2 py-6 sm:gap-4 sm:px-4 md:gap-6">
+          <div className="project-gallery-track flex gap-3 py-6 sm:gap-4 md:gap-6">
             {projectsData.map((project, idx) => (
               <ProjectCardEnhanced
                 key={project.id}

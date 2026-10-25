@@ -212,4 +212,10 @@ html[data-theme='light'] .portfolio-map-interactive .map-side-overlay { backgrou
 @media (prefers-reduced-motion:reduce) { .portfolio-map-interactive .marker-pulse { animation:none; } }
 
 .project-gallery-viewport,.project-gallery-viewport > div { background:transparent; }
+.project-gallery { --project-slide-width:280px;--project-track-padding:8px; }
+.project-gallery .embla__slide { flex:0 0 var(--project-slide-width);width:var(--project-slide-width); }
+/* Match Embla's first center snap before its inline transform takes ownership. */
+.project-gallery-track { padding-inline:var(--project-track-padding);transform:translate3d(calc((100% - var(--project-slide-width)) / 2 - var(--project-track-padding)),0,0); }
+@media (min-width:640px) { .project-gallery { --project-slide-width:320px;--project-track-padding:16px; } }
+@media (min-width:768px) { .project-gallery { --project-slide-width:350px; } }
 html[data-theme="light"] .project-gallery .pf-theme-3-1 { backdrop-filter:none; }

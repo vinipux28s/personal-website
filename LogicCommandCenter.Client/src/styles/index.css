@@ -203,34 +203,5 @@ html, body, * {
   background: rgba(0, 112, 243, 0.18);
 }
 
-/* ==================== Embla Carousel Class Names ==================== */
-/* Styles for slides based on their position */
-
-.embla__slide {
-  flex: 0 0 auto;
-  width: 280px;
-  transform: scale(0.85);
-  opacity: 0.5;
-  visibility: visible;
-  transition: transform 0.3s ease-out, opacity 0.3s ease-out;
-}
-
-@media (min-width: 640px) {
-  .embla__slide {
-    width: 320px;
-  }
-}
-
-@media (min-width: 768px) {
-  .embla__slide {
-    width: 350px;
-  }
-}
-
-.embla__slide {
-  /* Styles handled by Framer Motion in component */
-}
-
-.embla__slide.is-snapped {
-  /* Styles handled by Framer Motion in component */
-}
+/* Carousel geometry lives in portfolio-critical.css so deferred widgets do not
+   change size or position when this stylesheet arrives. Motion owns card scale. */

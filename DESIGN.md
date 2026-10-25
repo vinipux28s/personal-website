@@ -57,6 +57,13 @@ the existing project palette adapter owns the softer 8px/24px card shadow;
 24px vertical track padding keeps it from becoming a clipped rectangular band.
 Light project cards do not blur their backdrop.
 
+The critical carousel styles own responsive slide widths and track padding.
+Before hydration, the track uses the same first centered snap as Embla; Embla's
+inline transform then takes ownership without moving the cards. Deferred CSS
+must not override slide geometry or animate initialization from a left-aligned
+layout. The initial next button reflects the rendered project's availability.
+First clicks and arrow-key events replay after Embla's API becomes available.
+
 Feedback's scoped stylesheet owns the search field surface, transparent frame
 and toolbar, and subtle rules. Inputs inherit the wrapper's surface; legacy
 GitHub-theme overrides must not add a second background inside the search field.
