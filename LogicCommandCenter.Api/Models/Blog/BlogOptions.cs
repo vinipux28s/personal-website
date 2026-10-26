@@ -29,5 +29,5 @@ public class DevToOptions
 public class SocialMetricsOptions
 {
     /// <summary>How often the background poller refreshes external counters.</summary>
-    public int PollIntervalMinutes { get; set; } = 30;
+    public int PollIntervalMinutes { get; set; } = 1440;
 }
