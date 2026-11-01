@@ -1,0 +1,16 @@
+# Oleksandr Vinichenko
+
+> Personal portfolio with software projects, technical skills, education, achievements, and contact information.
+
+## Portfolio
+
+- [English portfolio](https://oleksandr-vinichenko.xyz/en/): About, projects, background, achievements, and contact details.
+- [Bulgarian portfolio](https://oleksandr-vinichenko.xyz/bg/): Bulgarian version.
+- [German portfolio](https://oleksandr-vinichenko.xyz/de/): German version.
+- [Ukrainian portfolio](https://oleksandr-vinichenko.xyz/uk/): Ukrainian version.
+- [Russian portfolio](https://oleksandr-vinichenko.xyz/ru/): Russian version.
+
+## Resume
+
+- [Resume](https://oleksandr-vinichenko.xyz/cv.html): Resume in HTML format.
+- [Resume PDF](https://oleksandr-vinichenko.xyz/cv.pdf): Downloadable resume.
