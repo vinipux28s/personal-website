@@ -8,6 +8,8 @@ import { useBlogAuth } from './BlogViewContext';
 import type { BlogPostListItem } from '../../../types/blog';
 import { useBlogCopy } from '../../../i18n/blog-copy';
 import { BlogShell, useBlogTheme } from './BlogShell';
+import { takeInitialBlogPosts } from '../../../lib/blog-startup';
+import { BlogCoverImage } from './BlogCoverImage';
 
 function PostCard({ post, featured = false, onPin, pinning = false }: {
   post: BlogPostListItem;
@@ -22,7 +24,7 @@ function PostCard({ post, featured = false, onPin, pinning = false }: {
     <article className={featured ? 'blog-featured-card' : 'blog-post-entry'}>
       <Link to={`/blog/${post.slug}`} className="blog-post-link">
         <div className={`blog-card-cover ${image ? '' : 'blog-cover-typeset'}`}>
-          {image ? <img src={image} alt="" loading={featured ? 'eager' : 'lazy'} /> : <>
+          {image ? <BlogCoverImage src={image} featured={featured} /> : <>
             <span className="blog-eyebrow">{post.tags.slice(0, 3).join(' / ') || t('Engineering notes')}</span>
             <span className="blog-cover-title">{post.title}</span>
             <span className="blog-eyebrow">Oleksandr Vinichenko</span>
@@ -74,7 +76,8 @@ export function BlogIndexPage() {
     let cancelled = false;
     setLoading(true);
     const timer = window.setTimeout(() => {
-      blogApi.listPosts({search: search || undefined, tag: tag || undefined, includeDrafts: Boolean(user?.isAdmin), token})
+      const request = !search && !tag && !user?.isAdmin && !token ? takeInitialBlogPosts() : undefined;
+      (request?.catch(() => blogApi.listPosts()) ?? blogApi.listPosts({search: search || undefined, tag: tag || undefined, includeDrafts: Boolean(user?.isAdmin), token}))
         .then(data => { if (!cancelled) { setPosts(data); setError(null); } })
         .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load posts'); })
         .finally(() => { if (!cancelled) setLoading(false); });

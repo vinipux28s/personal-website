@@ -412,8 +412,12 @@ export function ShowcaseDetailModal({
             </div>
           )}
 
-          {(primaryLink || source) && (
-            <div className="flex gap-4">
+          {(primaryLink || source || item.links?.audit) && (
+            <div className="flex flex-wrap gap-4">
+              {item.links?.audit && <a href={item.links.audit} target="_blank" rel="noopener noreferrer"
+                className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 ${secondaryLinkClass}`}>
+                <ExternalLink aria-hidden="true" className="h-4 w-4" /> PageSpeed Insights
+              </a>}
               {primaryLink && (
                 <a
                   onClick={() => recordExploration(explorationGroup === 'vault' ? 'vault.link' : 'projects.link')}

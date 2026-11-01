@@ -207,6 +207,7 @@ function ProjectCardEnhanced({
           </div>
 
           <h3 className={`mb-2 text-lg ${titleClass}`}>{project.title}</h3>
+          {project.links?.audit && <p className={`mb-3 text-xs leading-relaxed ${bodyClass}`}>{project.metrics}</p>}
           <p className={`mb-4 line-clamp-2 text-sm leading-relaxed ${bodyClass}`}>
             {project.description}
           </p>

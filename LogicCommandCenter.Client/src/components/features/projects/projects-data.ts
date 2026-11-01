@@ -26,7 +26,7 @@ export const projectsData: ProjectData[] = [
       'Manual sync pipeline with cooldowns and cached snapshots',
     ],
     icon: 'zap',
-    metrics: '~21.5k LOC - 4 integrations - 2 real-time transports',
+    metrics: 'Mobile PageSpeed: Performance 100 · Accessibility 100 · Best Practices 100 · SEO 100 · Agentic 3/3 · /en/ · Nov 2026',
     media: [
       { id: 'portfolio-1', type: 'image', src: '/portfolio_screenshot.png', caption: 'Portfolio landing experience' },
       { id: 'portfolio-2', type: 'image', src: '/portfolio_screenshot2.png', caption: 'Project and dashboard sections' },
@@ -47,6 +47,7 @@ export const projectsData: ProjectData[] = [
     ],
     tags: ['React', 'TypeScript', '.NET', 'ASP.NET Core', 'PostgreSQL', 'SignalR', 'SSE', 'OAuth', 'Docker', 'GitHub Actions', 'Umami', 'Beszel', 'GoAccess'],
     links: {
+      audit: 'https://pagespeed.web.dev/analysis/https-oleksandr-vinichenko-xyz-en/x9c8dz3ur5?form_factor=mobile',
       source: { url: 'https://gitlab.com/vinipux28/personal-website', provider: 'gitlab' },
       live: 'https://oleksandr-vinichenko.xyz',
     },

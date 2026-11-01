@@ -4,6 +4,12 @@ using LogicCommandCenter.Api.Services.Blog;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
+if (args.Contains("--blog-media"))
+{
+    await BlogMediaVerification.RunAsync();
+    return;
+}
+
 if (args.Contains("--development-metrics"))
 {
     await DevelopmentMetricsVerification.RunAsync();

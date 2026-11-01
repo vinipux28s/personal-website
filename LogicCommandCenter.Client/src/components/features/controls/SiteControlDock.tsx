@@ -102,6 +102,7 @@ export function SiteControlDock({
           transition={panelTransition}
           className={`h-11 bg-transparent sm:h-12 ${isExpanded ? 'overflow-visible pointer-events-auto' : 'overflow-hidden pointer-events-none'}`}
           aria-hidden={!isExpanded}
+          inert={!isExpanded}
         >
           <div ref={panelContentRef} className="flex h-full w-max items-center bg-transparent">
             <button

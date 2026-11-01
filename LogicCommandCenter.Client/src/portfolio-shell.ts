@@ -258,7 +258,9 @@ function expandControls(open: boolean, persist = true) {
   const trigger = document.querySelector<HTMLElement>('[data-site-controls-trigger]')!;
   trigger.setAttribute('aria-expanded', String(open));
   trigger.setAttribute('aria-label', trigger.dataset[open ? 'collapseLabel' : 'openLabel']!);
-  document.querySelector('[data-native-controls-panel]')!.setAttribute('aria-hidden', String(!open));
+  const panel = document.querySelector<HTMLElement>('[data-native-controls-panel]')!;
+  panel.setAttribute('aria-hidden', String(!open));
+  panel.inert = !open;
 }
 const panels = new Map<string, { controller: { update: (props: IslandProps) => void }; ref?: { current: any }; props: IslandProps }>();
 const panelWork = new Map<string, Promise<void>>();
