@@ -5,7 +5,7 @@
 
   var translations = {
     en: {
-      "sections.experience.atomity.context": "Sovereign cloud startup; 2-10 employees (LinkedIn).",
+      "sections.experience.atomity.context": "Sovereign cloud startup; 10 employees.",
       "sections.experience.codingKids.context": "Summer programme by Burgas Municipality and VSCPI.",
       "sections.experience.items.0.context": "Startup developing a collaborative browser-based AI IDE.",
       "sections.experience.technologica.context": "Enterprise software and IT consulting; 200+ specialists. VSCPI dual-education placement.",
@@ -103,7 +103,7 @@
       'sections.languages.german': '<strong>German</strong> (B1 - Goethe-Zertifikat)'
     },
     bg: {
-      "sections.experience.atomity.context": "Стартъп за суверенен облак; 2-10 служители (LinkedIn).",
+      "sections.experience.atomity.context": "Стартъп за суверенен облак; 10 служители.",
       "sections.experience.codingKids.context": "Лятна програма на Община Бургас и ПГКПИ.",
       "sections.experience.items.0.context": "Стартъп за съвместна работа в браузърна AI IDE.",
       "sections.experience.technologica.context": "Бизнес софтуер и IT консултации; над 200 специалисти. Дуално обучение в ПГКПИ.",
@@ -201,7 +201,7 @@
       'sections.languages.german': '<strong>Немски</strong> (B1 - Goethe-Zertifikat)'
     },
     de: {
-      "sections.experience.atomity.context": "Startup für souveräne Cloud-Infrastruktur; 2-10 Mitarbeitende (LinkedIn).",
+      "sections.experience.atomity.context": "Startup für souveräne Cloud-Infrastruktur; 10 Mitarbeitende.",
       "sections.experience.codingKids.context": "Sommerprogramm der Stadt Burgas und VSCPI.",
       "sections.experience.items.0.context": "Startup für eine kollaborative, browserbasierte AI-IDE.",
       "sections.experience.technologica.context": "Unternehmenssoftware und IT-Beratung; über 200 Fachkräfte. VSCPI-Praxisphase.",
@@ -299,7 +299,7 @@
       'sections.languages.german': '<strong>Deutsch</strong> (B1 - Goethe-Zertifikat)'
     },
     uk: {
-      "sections.experience.atomity.context": "Стартап суверенної хмарної інфраструктури; 2-10 працівників (LinkedIn).",
+      "sections.experience.atomity.context": "Стартап суверенної хмарної інфраструктури; 10 працівників.",
       "sections.experience.codingKids.context": "Літня програма муніципалітету Бургаса та VSCPI.",
       "sections.experience.items.0.context": "Стартап спільної роботи у браузерній AI IDE.",
       "sections.experience.technologica.context": "Корпоративне ПЗ та IT-консалтинг; понад 200 фахівців. Дуальне навчання VSCPI.",
@@ -397,7 +397,7 @@
       'sections.languages.german': '<strong>Німецька</strong> (B1 - Goethe-Zertifikat)'
     },
     ru: {
-      "sections.experience.atomity.context": "Стартап суверенной облачной инфраструктуры; 2-10 сотрудников (LinkedIn).",
+      "sections.experience.atomity.context": "Стартап суверенной облачной инфраструктуры; 10 сотрудников.",
       "sections.experience.codingKids.context": "Летняя программа муниципалитета Бургаса и VSCPI.",
       "sections.experience.items.0.context": "Стартап совместной работы в браузерной AI IDE.",
       "sections.experience.technologica.context": "Корпоративное ПО и IT-консалтинг; более 200 специалистов. Дуальное обучение VSCPI.",

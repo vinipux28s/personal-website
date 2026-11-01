@@ -19,6 +19,16 @@ try {
     const content = await page.locator('body').innerText();
     for (const name of ['Atomity', 'Coding Kids', 'Technologica', 'Motion', 'DotLink']) assert(content.includes(name), `${locale}: preserve ${name}`);
     assert(!content.includes('&amp;'), `${locale}: HTML entities must render correctly`);
+    const atomityContext = await page.locator('[data-i18n="sections.experience.atomity.context"]').innerText();
+    assert(atomityContext.includes('10 ') && !atomityContext.includes('LinkedIn'), `${locale}: Atomity context should show a 10-person company without a source label`);
+    const companyLinks = await page.locator('.entry-org').evaluateAll(links => links.map(link => ({ href: link.href, target: link.target, rel: link.rel })));
+    assert.deepEqual(companyLinks, [
+      { href: 'https://atomity.de/', target: '_blank', rel: 'noopener noreferrer' },
+      { href: 'https://www.codingburgas.bg/', target: '_blank', rel: 'noopener noreferrer' },
+      { href: 'https://vectant.dev/', target: '_blank', rel: 'noopener noreferrer' },
+      { href: 'https://technologica.com/en/', target: '_blank', rel: 'noopener noreferrer' },
+      { href: 'https://technologica.com/en/', target: '_blank', rel: 'noopener noreferrer' }
+    ], `${locale}: company links should be complete and safe`);
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, scale: 1 });
     const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length;
     assert.equal(pages, 1, `${locale}: exactly one A4 page at normal scale`);
