@@ -316,7 +316,14 @@ app.UseRateLimiter();
 
 app.UseHttpsRedirection();
 
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context =>
+    {
+        if (context.Context.Request.Path.StartsWithSegments("/blog-images"))
+            context.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+    }
+});
 
 // Map controllers
 app.MapControllers();

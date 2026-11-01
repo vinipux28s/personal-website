@@ -24,7 +24,7 @@ export const preferenceBootstrap = String.raw`(()=>{
   if(button.hasAttribute('data-explore-trigger')){boot.explore=true;boot.start?.();return}
   if(button.hasAttribute('data-site-controls-trigger')){
    boot.controlsOpen=!boot.controlsOpen;if(boot.controlsOpen)boot.exploration.push('controls.open');persistControls();root.dataset.controlsOpen=String(boot.controlsOpen);button.setAttribute('aria-expanded',String(boot.controlsOpen));button.setAttribute('aria-label',button.dataset[boot.controlsOpen?'collapseLabel':'openLabel']);
-   const panel=document.querySelector('[data-native-controls-panel]');panel?.setAttribute('aria-hidden',String(!boot.controlsOpen));panel?.classList.toggle('overflow-visible',boot.controlsOpen);panel?.classList.toggle('overflow-hidden',!boot.controlsOpen);panel?.classList.toggle('pointer-events-auto',boot.controlsOpen);panel?.classList.toggle('pointer-events-none',!boot.controlsOpen);return;
+   const panel=document.querySelector('[data-native-controls-panel]');if(panel)panel.inert=!boot.controlsOpen;panel?.setAttribute('aria-hidden',String(!boot.controlsOpen));panel?.classList.toggle('overflow-visible',boot.controlsOpen);panel?.classList.toggle('overflow-hidden',!boot.controlsOpen);panel?.classList.toggle('pointer-events-auto',boot.controlsOpen);panel?.classList.toggle('pointer-events-none',!boot.controlsOpen);return;
   }
   if(button.hasAttribute('data-assistant-toggle')){boot.assistantOpen=!boot.assistantOpen;persistControls();button.setAttribute('aria-pressed',String(boot.assistantOpen));boot.start?.();return}
   if(button.hasAttribute('data-theme-toggle')){
