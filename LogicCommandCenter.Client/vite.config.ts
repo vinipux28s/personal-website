@@ -22,6 +22,18 @@ export default defineConfig({
       configurePreviewServer(server) {
         server.middlewares.use(async (request, response, next) => {
           const pathname = new URL(request.url || '/', 'http://localhost').pathname
+          // Match production: absent discovery manifests are not SPA routes.
+          if (['/.well-known/ard.json', '/.well-known/ai-catalog.json'].includes(pathname)) {
+            try {
+              const body = await fs.readFile(path.resolve(__dirname, 'dist', pathname.slice(1)))
+              response.setHeader('Content-Type', 'application/json')
+              response.end(body)
+            } catch {
+              response.statusCode = 404
+              response.end('Not found')
+            }
+            return
+          }
           if (pathname.startsWith('/assets/') || /\.[a-z0-9]+$/i.test(pathname)) return next()
           const match = /^\/(en|bg|de|uk|ru)\/?$/.exec(pathname)
           const file = pathname === '/' ? 'index.html' : match ? `${match[1]}/index.html` : 'spa.html'
