@@ -32,7 +32,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
         'Интерактивна карта, showcase на проекти, постижения и CV изтегляне',
         'Ръчен sync pipeline с cooldowns и кеширани snapshots',
       ],
-      metrics: '~21.5k LOC - 4 интеграции - 2 real-time транспорта',
+      metrics: 'Мобилен PageSpeed: производителност 100 · достъпност 100 · добри практики 100 · SEO 100 · Agentic browsing 3/3 · /en/ · ное. 2026',
       media: [
         { caption: 'Начално портфолио изживяване' },
         { caption: 'Секции за проекти и dashboard' },
@@ -218,7 +218,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
         'Interaktive Karte, Projekt-Showcase, Erfolge und CV-Download',
         'Manuelle Sync-Pipeline mit Cooldowns und gecachten Snapshots',
       ],
-      metrics: '~21,5k LOC - 4 Integrationen - 2 Echtzeit-Transports',
+      metrics: 'Mobiler PageSpeed: Leistung 100 · Barrierefreiheit 100 · Best Practices 100 · SEO 100 · Agentic Browsing 3/3 · /en/ · Nov. 2026',
       media: [
         { caption: 'Portfolio-Landing-Erlebnis' },
         { caption: 'Projekt- und Dashboard-Bereiche' },
@@ -404,7 +404,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
         'Інтерактивна карта, showcase проєктів, досягнення та завантаження CV',
         'Ручний sync pipeline з cooldowns і кешованими snapshots',
       ],
-      metrics: '~21,5k LOC - 4 інтеграції - 2 real-time транспорти',
+      metrics: 'Мобільний PageSpeed: продуктивність 100 · доступність 100 · найкращі практики 100 · SEO 100 · Agentic browsing 3/3 · /en/ · лист. 2026',
       media: [
         { caption: 'Головна сторінка портфоліо' },
         { caption: 'Розділи проєктів і dashboard' },
@@ -590,7 +590,7 @@ const projectTranslations: Record<Exclude<SiteLocale, 'en'>, Record<string, Proj
         'Интерактивная карта, showcase проектов, достижения и загрузка CV',
         'Ручной sync pipeline с cooldowns и кешированными snapshots',
       ],
-      metrics: '~21,5k LOC - 4 интеграции - 2 real-time транспорта',
+      metrics: 'Мобильный PageSpeed: производительность 100 · доступность 100 · лучшие практики 100 · SEO 100 · Agentic browsing 3/3 · /en/ · нояб. 2026',
       media: [
         { caption: 'Главная страница портфолио' },
         { caption: 'Разделы проектов и dashboard' },

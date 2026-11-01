@@ -48,6 +48,14 @@ omitted:
 
 # Design System: Oleksandr Vinichenko portfolio
 
+## Measured project results
+
+The portfolio project card shows its dated mobile PageSpeed results as quiet
+supporting text using the existing card text palette. Name each category, retain
+the tested `/en/` scope, and keep the test date visible. The detail view owns the
+external report link; do not nest a focusable report link inside the card's button.
+These are recorded results, not live scores or claims about every site route.
+
 ## Portfolio surfaces, sign-in, and source profiles
 
 Keep the approved translucent About surfaces, typography, color roles, and original

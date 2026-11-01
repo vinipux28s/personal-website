@@ -10,6 +10,7 @@ export interface ShowcaseMedia {
 }
 
 export interface ShowcaseLinks {
+  audit?: string;
   demo?: string;
   source?: { url: string; provider: 'github' | 'gitlab' };
   github?: string;
