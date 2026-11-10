@@ -2,6 +2,7 @@ import { recordExploration } from '../../../lib/exploration';
 import * as React from 'react';
 import { motion } from 'motion/react';
 import { Globe, MessageCircle, Monitor, Moon, SlidersHorizontal, Sun, X } from 'lucide-react';
+import { Dock, DockIcon, DockItem, DockLabel } from '../../ui/dock';
 import { getNextLocale, type SiteLocale } from '../../../i18n/site-copy';
 import type { ResolvedThemeMode, ThemePreference } from '../../../lib/theme-preference';
 import { readSiteControlState, writeSiteControlState } from '../../../lib/site-control-state';
@@ -26,9 +27,6 @@ interface SiteControlDockProps {
   };
 }
 
-const baseButtonClass =
-  'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition duration-200 sm:h-11 sm:w-11';
-
 const panelTransition = { duration: 0.24, ease: [0.2, 0.9, 0.25, 1] as const };
 const spinTransition = { duration: 0.24, ease: 'linear' as const };
 
@@ -43,41 +41,21 @@ export function SiteControlDock({
 }: SiteControlDockProps) {
   const [isExpanded, setIsExpanded] = React.useState(() => readSiteControlState().expanded);
   const [triggerSpin, setTriggerSpin] = React.useState(0);
-  const [panelWidth, setPanelWidth] = React.useState(0);
-  const panelContentRef = React.useRef<HTMLDivElement>(null);
-
-  const idleButtonClass = "pf-theme-5-1";
-
-  const activeThemeClass = "pf-theme-5-2";
-
-  const dividerClass = "pf-theme-5-3";
-
-  const triggerClass = "pf-theme-5-4";
-
-  const themeAriaLabel =
-    themePreference === 'system'
-      ? labels.themeSystem
-      : themePreference === 'light'
-        ? labels.themeLight
-        : labels.themeDark;
-
-
-  React.useEffect(() => {
-    if (!panelContentRef.current) {
-      return;
-    }
-
-    const observer = new ResizeObserver(([entry]) => setPanelWidth(entry.contentRect.width));
-    observer.observe(panelContentRef.current);
-    return () => observer.disconnect();
-  }, []);
+  const idleButtonClass = 'pf-theme-5-1';
+  const activeButtonClass = 'pf-theme-5-2';
+  const triggerClass = 'pf-theme-5-4';
+  const themeAriaLabel = themePreference === 'system'
+    ? labels.themeSystem
+    : themePreference === 'light'
+      ? labels.themeLight
+      : labels.themeDark;
 
   const toggleExpanded = () => {
     const next = !isExpanded;
     writeSiteControlState({ expanded: next });
     setIsExpanded(next);
     if (next) recordExploration('controls.open');
-    setTriggerSpin(spin => spin + (next ? 360 : -360));
+    setTriggerSpin((spin) => spin + (next ? 360 : -360));
   };
 
   React.useEffect(() => {
@@ -88,85 +66,87 @@ export function SiteControlDock({
     return () => window.removeEventListener('pageshow', restore);
   }, []);
 
-  const handleLocaleToggle = () => {
-    onLocaleChange(getNextLocale(locale));
-  };
-
   return (
-    <div data-site-controls role="toolbar" aria-label={labels.open} className="pointer-events-none fixed bottom-4 right-4 z-40 flex items-end justify-end sm:bottom-5 sm:right-5">
-      <div className="pointer-events-auto flex h-11 items-center justify-end sm:h-12">
+    <div className="pointer-events-none fixed right-4 bottom-4 z-40 sm:right-5 sm:bottom-5" data-site-controls>
+      <Dock
+        ariaLabel={labels.open}
+        className="gap-0 rounded-2xl border border-[var(--pf-theme-5-4-0)] bg-[var(--pf-theme-5-4-2)] p-2 shadow-[0_12px_36px_rgba(0,0,0,0.22)] backdrop-blur-xl"
+        distance={110}
+        magnification={68}
+        panelHeight={60}
+        spring={{ mass: 0.12, stiffness: 180, damping: 16 }}
+      >
         <motion.div
-          data-native-controls-panel
-          initial={false}
-          animate={{ width: isExpanded ? panelWidth || 'auto' : 0 }}
-          transition={panelTransition}
-          className={`h-11 bg-transparent sm:h-12 ${isExpanded ? 'overflow-visible pointer-events-auto' : 'overflow-hidden pointer-events-none'}`}
+          animate={{ width: isExpanded ? 156 : 0 }}
           aria-hidden={!isExpanded}
+          className={isExpanded ? 'overflow-visible pointer-events-auto' : 'overflow-hidden pointer-events-none'}
+          data-native-controls-panel
           inert={!isExpanded}
+          initial={false}
+          transition={panelTransition}
         >
-          <div ref={panelContentRef} className="flex h-full w-max items-center bg-transparent">
-            <button
-              type="button"
-              data-theme-toggle
-              data-label-system={labels.themeSystem}
-              data-label-light={labels.themeLight}
-              data-label-dark={labels.themeDark}
-              onClick={onThemeCycle}
-              className={`${baseButtonClass} ${idleButtonClass}`}
+          <div className="flex h-11 w-[156px] items-center gap-2 pr-2">
+            <DockItem
               aria-label={themeAriaLabel}
+              className={`h-11 rounded-xl border ${idleButtonClass}`}
+              data-label-dark={labels.themeDark}
+              data-label-light={labels.themeLight}
+              data-label-system={labels.themeSystem}
+              data-theme-toggle
+              onClick={onThemeCycle}
             >
-              <Monitor className="theme-system-icon h-4 w-4" />
-              <Sun className="theme-light-icon h-4 w-4" />
-              <Moon className="theme-dark-icon h-4 w-4" />
-            </button>
+              <DockLabel>{themeAriaLabel}</DockLabel>
+              <DockIcon>
+                <Monitor className="theme-system-icon h-full w-full" />
+                <Sun className="theme-light-icon h-full w-full" />
+                <Moon className="theme-dark-icon h-full w-full" />
+              </DockIcon>
+            </DockItem>
 
-            <div className={`mx-1.5 h-6 w-px shrink-0 ${dividerClass}`} aria-hidden="true" />
-
-            <button
-              type="button"
-              onClick={handleLocaleToggle}
-              data-locale-toggle
-              className={`${baseButtonClass} ${idleButtonClass}`}
+            <DockItem
               aria-label={labels.language}
+              className={`h-11 rounded-xl border ${idleButtonClass}`}
+              data-locale-toggle
+              onClick={() => onLocaleChange(getNextLocale(locale))}
             >
-              <div className="flex flex-col items-center leading-none">
-                <Globe className="h-4 w-4" />
-                <span className="mt-0.5 text-[8px] font-semibold uppercase tracking-[0.18em]">{locale}</span>
-              </div>
-            </button>
+              <DockLabel>{labels.language}</DockLabel>
+              <DockIcon className="flex-col leading-none">
+                <Globe className="h-full w-full" />
+                <span className="mt-0.5 text-[7px] font-semibold uppercase tracking-[0.14em]">{locale}</span>
+              </DockIcon>
+            </DockItem>
 
-            <div className={`mx-1.5 h-6 w-px shrink-0 ${dividerClass}`} aria-hidden="true" />
-
-            <button
-              type="button"
-              onClick={onAssistantToggle}
-              data-assistant-toggle
-              className={`${baseButtonClass} ${isAssistantOpen ? activeThemeClass : idleButtonClass}`}
+            <DockItem
               aria-label={labels.assistant}
               aria-pressed={isAssistantOpen}
+              className={`h-11 rounded-xl border ${isAssistantOpen ? activeButtonClass : idleButtonClass}`}
+              data-assistant-toggle
+              onClick={onAssistantToggle}
             >
-              <MessageCircle className="h-4 w-4" />
-            </button>
-
-            <div className={`mx-1.5 h-6 w-px shrink-0 ${dividerClass}`} aria-hidden="true" />
+              <DockLabel>{labels.assistant}</DockLabel>
+              <DockIcon><MessageCircle className="h-full w-full" /></DockIcon>
+            </DockItem>
           </div>
         </motion.div>
 
-        <motion.button
-          data-site-controls-trigger
-          data-open-label={labels.open}
-          data-collapse-label={labels.collapse}
-          type="button"
-          onClick={toggleExpanded}
+        <DockItem
           animate={{ rotate: triggerSpin }}
-          transition={spinTransition}
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border transition hover:-translate-y-0.5 sm:h-12 sm:w-12 ${triggerClass}`}
-          aria-label={isExpanded ? labels.collapse : labels.open}
           aria-expanded={isExpanded}
+          aria-label={isExpanded ? labels.collapse : labels.open}
+          className={`h-11 rounded-xl border ${triggerClass}`}
+          data-collapse-label={labels.collapse}
+          data-open-label={labels.open}
+          data-site-controls-trigger
+          onClick={toggleExpanded}
+          transition={spinTransition}
         >
-          <X className="control-collapse-icon h-4 w-4" /><SlidersHorizontal className="control-open-icon h-4 w-4" />
-        </motion.button>
-      </div>
+          <DockLabel>{isExpanded ? labels.collapse : labels.open}</DockLabel>
+          <DockIcon>
+            <X className="control-collapse-icon h-full w-full" />
+            <SlidersHorizontal className="control-open-icon h-full w-full" />
+          </DockIcon>
+        </DockItem>
+      </Dock>
     </div>
   );
 }

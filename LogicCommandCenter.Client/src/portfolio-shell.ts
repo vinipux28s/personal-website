@@ -246,7 +246,10 @@ function syncTheme() {
   const preference = readThemePreference();
   applyResolvedThemeToDocument(resolveThemeMode(preference, readSystemThemeMode()), preference);
   const button = document.querySelector<HTMLElement>('[data-theme-toggle]')!;
-  button.setAttribute('aria-label', button.dataset[`label${preference[0].toUpperCase()}${preference.slice(1)}`]!);
+  const label = button.dataset[`label${preference[0].toUpperCase()}${preference.slice(1)}`]!;
+  button.setAttribute('aria-label', label);
+  const tooltip = button.querySelector<HTMLElement>('[data-dock-label]');
+  if (tooltip) tooltip.textContent = label;
   window.dispatchEvent(new CustomEvent('lcc:theme-change', { detail: { themeMode: document.documentElement.dataset.theme, themePreference: preference } }));
   const assistant = panels.get('assistant');
   if (assistant) { assistant.props.themeMode = document.documentElement.dataset.theme; assistant.controller.update(assistant.props); }
@@ -256,8 +259,11 @@ function expandControls(open: boolean, persist = true) {
   if (persist) writeSiteControlState({ expanded: open });
   document.documentElement.dataset.controlsOpen = String(open);
   const trigger = document.querySelector<HTMLElement>('[data-site-controls-trigger]')!;
+  const triggerLabel = trigger.dataset[open ? 'collapseLabel' : 'openLabel']!;
   trigger.setAttribute('aria-expanded', String(open));
-  trigger.setAttribute('aria-label', trigger.dataset[open ? 'collapseLabel' : 'openLabel']!);
+  trigger.setAttribute('aria-label', triggerLabel);
+  const tooltip = trigger.querySelector<HTMLElement>('[data-dock-label]');
+  if (tooltip) tooltip.textContent = triggerLabel;
   const panel = document.querySelector<HTMLElement>('[data-native-controls-panel]')!;
   panel.setAttribute('aria-hidden', String(!open));
   panel.inert = !open;

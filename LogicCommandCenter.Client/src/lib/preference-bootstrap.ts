@@ -23,12 +23,12 @@ export const preferenceBootstrap = String.raw`(()=>{
   const button=event.target.closest?.('[data-explore-trigger],[data-theme-toggle],[data-portfolio-action],[data-site-controls-trigger],[data-assistant-toggle]');if(!button)return;
   if(button.hasAttribute('data-explore-trigger')){boot.explore=true;boot.start?.();return}
   if(button.hasAttribute('data-site-controls-trigger')){
-   boot.controlsOpen=!boot.controlsOpen;if(boot.controlsOpen)boot.exploration.push('controls.open');persistControls();root.dataset.controlsOpen=String(boot.controlsOpen);button.setAttribute('aria-expanded',String(boot.controlsOpen));button.setAttribute('aria-label',button.dataset[boot.controlsOpen?'collapseLabel':'openLabel']);
+   boot.controlsOpen=!boot.controlsOpen;if(boot.controlsOpen)boot.exploration.push('controls.open');persistControls();root.dataset.controlsOpen=String(boot.controlsOpen);const label=button.dataset[boot.controlsOpen?'collapseLabel':'openLabel'];button.setAttribute('aria-expanded',String(boot.controlsOpen));button.setAttribute('aria-label',label);const tooltip=button.querySelector('[data-dock-label]');if(tooltip)tooltip.textContent=label;
    const panel=document.querySelector('[data-native-controls-panel]');if(panel)panel.inert=!boot.controlsOpen;panel?.setAttribute('aria-hidden',String(!boot.controlsOpen));panel?.classList.toggle('overflow-visible',boot.controlsOpen);panel?.classList.toggle('overflow-hidden',!boot.controlsOpen);panel?.classList.toggle('pointer-events-auto',boot.controlsOpen);panel?.classList.toggle('pointer-events-none',!boot.controlsOpen);return;
   }
   if(button.hasAttribute('data-assistant-toggle')){boot.assistantOpen=!boot.assistantOpen;persistControls();button.setAttribute('aria-pressed',String(boot.assistantOpen));boot.start?.();return}
   if(button.hasAttribute('data-theme-toggle')){
-   preference=preference==='system'?'light':preference==='light'?'dark':'system';apply();boot.exploration.push('controls.theme');try{localStorage.setItem('lcc-theme-mode',preference)}catch{}
+   preference=preference==='system'?'light':preference==='light'?'dark':'system';apply();const key='label'+preference[0].toUpperCase()+preference.slice(1),label=button.dataset[key];button.setAttribute('aria-label',label);const tooltip=button.querySelector('[data-dock-label]');if(tooltip)tooltip.textContent=label;boot.exploration.push('controls.theme');try{localStorage.setItem('lcc-theme-mode',preference)}catch{}
   }else{boot.action=button.dataset.portfolioAction;document.querySelectorAll('[data-portfolio-action="'+boot.action+'"]').forEach(el=>el.setAttribute('aria-busy','true'));boot.start?.()}
  },true);
 })()`;
