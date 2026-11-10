@@ -2,7 +2,7 @@ import { recordExploration } from '../../../lib/exploration';
 import { useState } from 'react';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { getBackgroundTimelineItems } from '../../../i18n/localized-data';
-import { TimelineEntry } from './TimelineEntry';
+import Timeline, { type TimelineExperience } from '../../ui/timeline-01';
 import { TimelineFilter, type TimelineFilterValue } from './TimelineFilter';
 import './background.css';
 
@@ -14,6 +14,16 @@ export function ExperienceEducation() {
   const workCount = items.filter((entry) => entry.category === 'work').length;
   const educationCount = items.length - workCount;
   const visible = filter === 'all' ? items : items.filter((entry) => entry.category === filter);
+  const experiences: TimelineExperience[] = visible.map((entry) => ({
+    id: entry.id,
+    title: entry.title,
+    company: entry.organization,
+    period: entry.date,
+    description: entry.summary,
+    technologies: entry.skills,
+    category: entry.category,
+    details: entry.details,
+  }));
 
   return (
     <section className="background-panel" aria-labelledby="background-heading">
@@ -32,11 +42,13 @@ export function ExperienceEducation() {
           { value: 'education', label: copy.background.educationTitle, count: educationCount },
         ]} />
       </header>
-      <ol key={filter} id="background-timeline" className="background-timeline" role="list" aria-live="polite" aria-label={copy.background.title}>
-        {visible.map((entry, index) => <li className="background-list-item" key={entry.id}>
-          <TimelineEntry entry={entry} open={openId === entry.id} onToggle={() => { if (openId !== entry.id) recordExploration('background.open'); setOpenId(id => id === entry.id ? null : entry.id); }} isLast={index === visible.length - 1} locale={locale} copy={copy.background} />
-        </li>)}
-      </ol>
+      <Timeline
+        ariaLabel={copy.background.title}
+        experiences={experiences}
+        id="background-timeline"
+        onToggle={(id) => { if (openId !== id) recordExploration('background.open'); setOpenId(current => current === id ? null : id); }}
+        openId={openId}
+      />
       {visible.length === 0 && <p className="background-empty" role="status">{copy.background.empty}</p>}
     </section>
   );
