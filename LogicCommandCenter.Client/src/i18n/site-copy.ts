@@ -60,9 +60,7 @@ export type SiteCopy = {
   };
   controls: {
     open: string;
-    collapse: string;
     theme: string;
-    themeSystem: string;
     themeLight: string;
     themeDark: string;
     language: string;
@@ -118,10 +116,8 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       rights: 'All rights reserved.',
     },
     controls: {
-      open: 'Open site controls',
-      collapse: 'Collapse site controls',
+      open: 'Site controls',
       theme: 'Toggle theme',
-      themeSystem: 'Use system theme',
       themeLight: 'Use light theme',
       themeDark: 'Use dark theme',
       language: 'Change language',
@@ -175,10 +171,8 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       rights: 'Всички права запазени.',
     },
     controls: {
-      open: 'Отвори контролите',
-      collapse: 'Скрий контролите',
+      open: 'Контроли на сайта',
       theme: 'Смени темата',
-      themeSystem: 'Системна тема',
       themeLight: 'Светла тема',
       themeDark: 'Тъмна тема',
       language: 'Смени езика',
@@ -232,10 +226,8 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       rights: 'Alle Rechte vorbehalten.',
     },
     controls: {
-      open: 'Website-Steuerung öffnen',
-      collapse: 'Website-Steuerung schließen',
+      open: 'Website-Steuerung',
       theme: 'Theme wechseln',
-      themeSystem: 'System-Theme verwenden',
       themeLight: 'Helles Theme verwenden',
       themeDark: 'Dunkles Theme verwenden',
       language: 'Sprache wechseln',
@@ -289,10 +281,8 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       rights: 'Усі права захищено.',
     },
     controls: {
-      open: 'Відкрити керування сайтом',
-      collapse: 'Згорнути керування сайтом',
+      open: 'Керування сайтом',
       theme: 'Змінити тему',
-      themeSystem: 'Системна тема',
       themeLight: 'Світла тема',
       themeDark: 'Темна тема',
       language: 'Змінити мову',
@@ -346,10 +336,8 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       rights: 'Все права защищены.',
     },
     controls: {
-      open: 'Открыть управление сайтом',
-      collapse: 'Свернуть управление сайтом',
+      open: 'Управление сайтом',
       theme: 'Сменить тему',
-      themeSystem: 'Системная тема',
       themeLight: 'Светлая тема',
       themeDark: 'Тёмная тема',
       language: 'Сменить язык',

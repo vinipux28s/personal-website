@@ -5,7 +5,7 @@ import type { RenderState } from './render-state';
 import type { IslandName } from './portfolio-island';
 
 const documents = new Map<SiteLocale, Promise<Document>>();
-const attributes = ['aria-label', 'title', 'href', 'data-description', 'data-open-label', 'data-collapse-label', 'data-label-system', 'data-label-light', 'data-label-dark'];
+const attributes = ['aria-label', 'title', 'href', 'data-description', 'data-open-label', 'data-collapse-label', 'data-label-light', 'data-label-dark'];
 
 export function loadPortfolioLocale(locale: SiteLocale) {
   let document = documents.get(locale);

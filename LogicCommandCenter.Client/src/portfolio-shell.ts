@@ -169,7 +169,6 @@ motionPreference.addEventListener('change', () => {
   if (!motionPreference.matches) return;
   highlightAnimation?.cancel();
   description?.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
-  document.querySelector('[data-site-controls-trigger]')?.getAnimations().forEach(animation => animation.cancel());
 });
 let description: HTMLElement | undefined;
 function describe(index: number) {
@@ -246,27 +245,14 @@ function syncTheme() {
   const preference = readThemePreference();
   applyResolvedThemeToDocument(resolveThemeMode(preference, readSystemThemeMode()), preference);
   const button = document.querySelector<HTMLElement>('[data-theme-toggle]')!;
-  const label = button.dataset[`label${preference[0].toUpperCase()}${preference.slice(1)}`]!;
+  const nextTheme = document.documentElement.dataset.theme === 'light' ? 'Dark' : 'Light';
+  const label = button.dataset[`label${nextTheme}`]!;
   button.setAttribute('aria-label', label);
   const tooltip = button.querySelector<HTMLElement>('[data-dock-label]');
   if (tooltip) tooltip.textContent = label;
   window.dispatchEvent(new CustomEvent('lcc:theme-change', { detail: { themeMode: document.documentElement.dataset.theme, themePreference: preference } }));
   const assistant = panels.get('assistant');
   if (assistant) { assistant.props.themeMode = document.documentElement.dataset.theme; assistant.controller.update(assistant.props); }
-}
-function expandControls(open: boolean, persist = true) {
-  boot.controlsOpen = open;
-  if (persist) writeSiteControlState({ expanded: open });
-  document.documentElement.dataset.controlsOpen = String(open);
-  const trigger = document.querySelector<HTMLElement>('[data-site-controls-trigger]')!;
-  const triggerLabel = trigger.dataset[open ? 'collapseLabel' : 'openLabel']!;
-  trigger.setAttribute('aria-expanded', String(open));
-  trigger.setAttribute('aria-label', triggerLabel);
-  const tooltip = trigger.querySelector<HTMLElement>('[data-dock-label]');
-  if (tooltip) tooltip.textContent = triggerLabel;
-  const panel = document.querySelector<HTMLElement>('[data-native-controls-panel]')!;
-  panel.setAttribute('aria-hidden', String(!open));
-  panel.inert = !open;
 }
 const panels = new Map<string, { controller: { update: (props: IslandProps) => void }; ref?: { current: any }; props: IslandProps }>();
 const panelWork = new Map<string, Promise<void>>();
@@ -294,7 +280,6 @@ async function changeLocale(next: typeof state.locale, push = true) {
       history.pushState(null, '', portfolioHref(next) + suffix);
       window.dispatchEvent(new PopStateEvent('popstate'));
     }
-    expandControls(boot.controlsOpen, false);
     syncTheme();
     if (description?.dataset.open === 'true') describe(chosen);
     moveHighlight(highlightIndex, false);
@@ -375,18 +360,9 @@ document.addEventListener('click', event => {
     const next = getNextThemePreference(readThemePreference());
     try { localStorage.setItem(THEME_STORAGE_KEY, next); } catch {}
     document.documentElement.dataset.themePreference = next;
-    target.setAttribute('aria-label', target.dataset[`label${next[0].toUpperCase()}${next.slice(1)}`]!);
     // Give the changed icon/label a frame before the palette needs raster work.
     void afterPaint().then(() => { syncTheme(); recordExploration('controls.theme'); });
-  } else if (target.matches('[data-site-controls-trigger]')) {
-    expandControls(!boot.controlsOpen);
-    if (boot.controlsOpen) recordExploration('controls.open');
-    if (!motionPreference.matches) {
-      target.getAnimations().forEach(animation => animation.cancel());
-      target.animate([{ rotate: '0deg' }, { rotate: boot.controlsOpen ? '360deg' : '-360deg' }], { duration: 240, easing: 'linear' });
-    }
-  }
-  else if (target.matches('[data-locale-toggle]')) {
+  } else if (target.matches('[data-locale-toggle]')) {
     void changeLocale(portfolioLocales[(portfolioLocales.indexOf(requestedLocale) + 1) % portfolioLocales.length]);
   } else if (target.matches('[data-assistant-toggle]')) {
     if (readSiteControlState().assistantOpen) setAssistantVisibility(false);
@@ -450,12 +426,10 @@ for (const step of boot.exploration ?? []) recordExploration(step);
 boot.exploration = [];
 if (boot.explore) { boot.explore = false; void openExploration(document.querySelector<HTMLElement>('[data-explore-trigger]')!); }
 document.documentElement.dataset.hydrated = 'true';
-expandControls(boot.controlsOpen, false);
 if (boot.assistantOpen) void openPanel('assistant');
 window.addEventListener('pageshow', event => {
   if (!event.persisted) return;
   const saved = readSiteControlState();
-  expandControls(saved.expanded, false);
   if (saved.assistantOpen) void openPanel('assistant');
   else setAssistantVisibility(false);
   syncTheme();
@@ -476,7 +450,7 @@ window.addEventListener('lcc:exploration-destination', event => {
   const action = (event as CustomEvent<string>).detail;
   if (!action.startsWith('section:')) requestSelection(action === 'controls' || action === 'panel:status' ? 'about' : 'contact');
   if (action.startsWith('section:')) requestSelection(action.slice(8));
-  else if (action === 'controls') { if (!boot.controlsOpen) { expandControls(true); recordExploration('controls.open'); } document.querySelector<HTMLElement>('[data-theme-toggle]')?.focus(); }
+  else if (action === 'controls') document.querySelector<HTMLElement>('[data-theme-toggle]')?.focus();
   else if (action.startsWith('panel:')) void openPanel(action.slice(6) as 'status' | 'assistant' | 'contact');
 });
 window.dispatchEvent(new Event('lcc:portfolio-ready'));

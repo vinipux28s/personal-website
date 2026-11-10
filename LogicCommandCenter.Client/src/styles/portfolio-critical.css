@@ -107,15 +107,9 @@ html[data-theme='light'] .map-preview-muted { color:#64748b; }
 [data-portfolio-action][aria-busy='true'] { position:relative; }
 [data-portfolio-action][aria-busy='true']::after { content:'';position:absolute;right:6px;top:50%;width:10px;height:10px;margin-top:-5px;border:1px solid currentColor;border-right-color:transparent;border-radius:50%;animation:portfolio-spin .6s linear infinite; }
 @keyframes portfolio-spin { to { transform:rotate(360deg); } }
-html:not([data-hydrated])[data-controls-open='true'] [data-native-controls-panel] { width:auto!important;overflow:visible!important;pointer-events:auto!important; }
-[data-site-controls-trigger] .control-collapse-icon { display:none; }
-[data-site-controls-trigger][aria-expanded='true'] .control-open-icon { display:none; }
-[data-site-controls-trigger][aria-expanded='true'] .control-collapse-icon { display:block; }
 [data-theme-toggle] .theme-light-icon,[data-theme-toggle] .theme-dark-icon { display:none; }
-html[data-theme-preference='light'] [data-theme-toggle] .theme-system-icon,
-html[data-theme-preference='dark'] [data-theme-toggle] .theme-system-icon { display:none; }
-html[data-theme-preference='light'] [data-theme-toggle] .theme-light-icon,
-html[data-theme-preference='dark'] [data-theme-toggle] .theme-dark-icon { display:block; }
+html[data-theme='light'] [data-theme-toggle] .theme-light-icon,
+html[data-theme='dark'] [data-theme-toggle] .theme-dark-icon { display:block; }
 
 /* Sections stay connected in normal document flow in both portfolio shells. */
 .portfolio-page { min-height:100svh; }
@@ -151,14 +145,6 @@ html[data-portfolio-native] .portfolio-native-description {
 html[data-portfolio-native] .portfolio-native-description[data-open='true'] { opacity:1;visibility:visible;transform:translate3d(0,0,0) scale(1); }
 html[data-portfolio-native] .portfolio-wordmark-name { width:auto!important;max-width:160px;opacity:1!important;transition:max-width 180ms ease,opacity 180ms ease; }
 html[data-portfolio-native] [data-wordmark-expanded='false'] .portfolio-wordmark-name { max-width:0;opacity:0!important; }
-html[data-portfolio-native] [data-native-controls-panel] {
-  position:absolute;right:100%;bottom:0;width:auto!important;overflow:visible!important;
-  opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(8px,0,0) scale(.98);
-  transition:opacity 160ms ease,transform 160ms ease,visibility 160ms;
-}
-html[data-portfolio-native][data-controls-open='true'] [data-native-controls-panel] {
-  opacity:1;visibility:visible;pointer-events:auto;transform:translate3d(0,0,0) scale(1);
-}
 html[data-portfolio-native] .portfolio-page { transition-property:background-color,color; }
 /* These server-rendered controls intentionally have no React owner. Their
    Motion props cannot run, so native CSS supplies the same hover/tap feedback. */
