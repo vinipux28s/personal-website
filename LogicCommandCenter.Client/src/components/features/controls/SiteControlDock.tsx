@@ -45,7 +45,7 @@ export function SiteControlDock({
       >
         <DockItem
           aria-label={themeAriaLabel}
-          className={`h-11 rounded-xl border ${idleButtonClass}`}
+          className={`aspect-square rounded-xl border ${idleButtonClass}`}
           data-label-dark={labels.themeDark}
           data-label-light={labels.themeLight}
           data-theme-toggle
@@ -60,7 +60,7 @@ export function SiteControlDock({
 
         <DockItem
           aria-label={labels.language}
-          className={`h-11 rounded-xl border ${idleButtonClass}`}
+          className={`aspect-square rounded-xl border ${idleButtonClass}`}
           data-locale-toggle
           onClick={() => onLocaleChange(getNextLocale(locale))}
         >
@@ -74,7 +74,7 @@ export function SiteControlDock({
         <DockItem
           aria-label={labels.assistant}
           aria-pressed={isAssistantOpen}
-          className={`h-11 rounded-xl border ${isAssistantOpen ? activeButtonClass : idleButtonClass}`}
+          className={`aspect-square rounded-xl border ${isAssistantOpen ? activeButtonClass : idleButtonClass}`}
           data-assistant-toggle
           onClick={onAssistantToggle}
         >

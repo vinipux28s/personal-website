@@ -177,7 +177,7 @@ particle positions through resizing and pauses outside the viewport.
 These effects do not change the compact bento dimensions or reserve activity height.
 
 The native navigation retains its moving shared highlight, animated descriptions,
-pressed feedback and bottom-right controls dock. The theme, language, and assistant actions remain permanently visible at 44px targets without a separate opener. Fine pointers get restrained spring magnification with neighboring-item response, keyboard focus reveals the same localized labels, and reduced motion keeps fixed target sizes. The server-rendered shell supplies CSS parity before hydration. Content stays visible throughout scrolling. The initial theme follows the operating system; after an explicit choice, the dock alternates only between light and dark. Theme colors retain their CSS transitions.
+pressed feedback and bottom-right controls dock. The theme, language, and assistant actions remain permanently visible as square 44px targets without a separate opener. Fine pointers let each square grow in both axes beyond the panel height with restrained spring magnification and neighboring-item response; keyboard focus reveals the same localized labels, and reduced motion keeps fixed target sizes. The server-rendered shell supplies CSS parity before hydration. Content stays visible throughout scrolling. The initial theme follows the operating system; after an explicit choice, the dock alternates only between light and dark. Theme colors retain their CSS transitions.
 Main-section navigation uses browser-native document scrolling without snapping,
 wheel/touch interception, or viewport transforms. Native and React use the same
 controller. Section and heading scroll margins follow the measured fixed header's
