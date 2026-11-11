@@ -10,6 +10,7 @@ export interface AssistantMessage {
   content: string;
   createdAt: number;
   status: AssistantMessageStatus;
+  attachments?: string[];
 }
 
 export type AssistantUiActionType =
@@ -41,6 +42,7 @@ export interface AssistantChatRequest {
   message: string;
   conversationId?: string;
   layoutLocale?: 'bg' | 'de' | 'uk' | 'ru' | 'en';
+  files?: File[];
 }
 
 export type AssistantStreamErrorCode = 'rate_limited' | 'timeout' | 'guardrail' | 'server_error';

@@ -5,7 +5,10 @@ public sealed class AssistantChatRequest
     public string Message { get; set; } = string.Empty;
     public string? ConversationId { get; set; }
     public string? LayoutLocale { get; set; }
+    public IReadOnlyList<AssistantAttachment> Attachments { get; set; } = [];
 }
+
+public sealed record AssistantAttachment(string FileName, string Content);
 
 public sealed class AssistantStreamToken
 {

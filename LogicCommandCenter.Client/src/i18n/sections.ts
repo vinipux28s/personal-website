@@ -179,6 +179,11 @@ export type ExtendedSiteCopy = {
     open: string;
     close: string;
     send: string;
+    reset: string;
+    attach: string;
+    removeAttachment: string;
+    attachmentInvalid: string;
+    attachmentLimit: string;
   };
   showcase: {
     about: string;
@@ -424,6 +429,11 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Open Vini jr. assistant',
       close: 'Close Vini jr. assistant',
       send: 'Send message to Vini jr.',
+      reset: 'Reset conversation',
+      attach: 'Attach a text file',
+      removeAttachment: 'Remove {name}',
+      attachmentInvalid: 'Only non-empty .txt and .md files up to 100 KB are supported.',
+      attachmentLimit: 'Attach no more than two files.',
       browseBlog: 'Browse blog',
       readArticle: 'Read {title}',
     },
@@ -663,6 +673,11 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Отвори асистента Vini jr.',
       close: 'Затвори асистента Vini jr.',
       send: 'Изпрати съобщение до Vini jr.',
+      reset: 'Нулирай разговора',
+      attach: 'Прикачи текстов файл',
+      removeAttachment: 'Премахни {name}',
+      attachmentInvalid: 'Поддържат се само непразни .txt и .md файлове до 100 KB.',
+      attachmentLimit: 'Прикачи най-много два файла.',
       browseBlog: 'Разгледай блога',
       readArticle: 'Прочети {title}',
     },
@@ -902,6 +917,11 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Vini jr. Assistent öffnen',
       close: 'Vini jr. Assistent schließen',
       send: 'Nachricht an Vini jr. senden',
+      reset: 'Unterhaltung zurücksetzen',
+      attach: 'Textdatei anhängen',
+      removeAttachment: '{name} entfernen',
+      attachmentInvalid: 'Nur nicht leere .txt- und .md-Dateien bis 100 KB werden unterstützt.',
+      attachmentLimit: 'Hänge höchstens zwei Dateien an.',
       browseBlog: 'Blog ansehen',
       readArticle: '{title} lesen',
     },
@@ -1141,6 +1161,11 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Відкрити асистента Vini jr.',
       close: 'Закрити асистента Vini jr.',
       send: 'Надіслати повідомлення Vini jr.',
+      reset: 'Скинути розмову',
+      attach: 'Прикріпити текстовий файл',
+      removeAttachment: 'Видалити {name}',
+      attachmentInvalid: 'Підтримуються лише непорожні файли .txt і .md розміром до 100 КБ.',
+      attachmentLimit: 'Прикріпи не більше двох файлів.',
       browseBlog: 'Переглянути блог',
       readArticle: 'Прочитати {title}',
     },
@@ -1380,6 +1405,11 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Открыть ассистента Vini jr.',
       close: 'Закрыть ассистента Vini jr.',
       send: 'Отправить сообщение Vini jr.',
+      reset: 'Сбросить разговор',
+      attach: 'Прикрепить текстовый файл',
+      removeAttachment: 'Удалить {name}',
+      attachmentInvalid: 'Поддерживаются только непустые файлы .txt и .md размером до 100 КБ.',
+      attachmentLimit: 'Прикрепи не более двух файлов.',
       browseBlog: 'Открыть блог',
       readArticle: 'Прочитать {title}',
     },
