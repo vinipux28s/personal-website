@@ -6,9 +6,12 @@ public sealed class AssistantChatRequest
     public string? ConversationId { get; set; }
     public string? LayoutLocale { get; set; }
     public IReadOnlyList<AssistantAttachment> Attachments { get; set; } = [];
+    public IReadOnlyList<AssistantImageAttachment> ImageAttachments { get; set; } = [];
 }
 
 public sealed record AssistantAttachment(string FileName, string Content);
+
+public sealed record AssistantImageAttachment(string FileName, string MediaType, string Base64Data);
 
 public sealed class AssistantStreamToken
 {
@@ -26,7 +29,10 @@ public sealed class AssistantStreamError
     public string Message { get; set; } = "The assistant is unavailable right now. Please try again shortly.";
 }
 
-public sealed record AssistantChatMessage(string Role, string Content);
+public sealed record AssistantChatMessage(
+    string Role,
+    string Content,
+    IReadOnlyList<AssistantImageAttachment>? Images = null);
 
 public sealed record AssistantContextDocument(
     string Content,
@@ -83,7 +89,7 @@ public sealed class GroqOptions
 {
     public string ApiKey { get; set; } = string.Empty;
     public string BaseUrl { get; set; } = "https://api.groq.com/openai/v1";
-    public string Model { get; set; } = "openai/gpt-oss-120b";
+    public string Model { get; set; } = "qwen/qwen3.8-27b";
     public string[] FallbackModels { get; set; } = [];
     public double Temperature { get; set; } = 0.2;
     public int MaxTokens { get; set; } = 700;

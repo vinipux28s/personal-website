@@ -2,7 +2,7 @@ import { beginAssistantExploration, recordExploration } from '../../../lib/explo
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Activity, Award, Calendar, Download, FileText, Hourglass, Languages, Layers, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Sun, X } from 'lucide-react';
+import { Activity, Award, Calendar, Download, FileText, Hourglass, Image as ImageIcon, Languages, Layers, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Sun, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
@@ -13,8 +13,12 @@ import { useSiteLocale } from '../../../i18n/locale-context';
 import type { ResolvedThemeMode } from '../../../lib/theme-preference';
 import { AIChatCard } from '@/components/ui/ai-chat-card';
 
-const MAX_ATTACHMENT_COUNT = 2;
-const MAX_ATTACHMENT_BYTES = 100 * 1024;
+const MAX_ATTACHMENT_COUNT = 3;
+const MAX_TEXT_ATTACHMENT_BYTES = 100 * 1024;
+const MAX_TOTAL_MEDIA_BYTES = 14 * 1024 * 1024;
+const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const isImageFileName = (fileName: string) => /\.(?:jpe?g|png|webp)$/i.test(fileName);
+const isPdfFileName = (fileName: string) => /\.pdf$/i.test(fileName);
 
 const createInitialMessage = (welcome: string): AssistantMessage => ({
   id: 'assistant-welcome',
@@ -364,7 +368,10 @@ export function ViniJrWidget({
     const nextFiles = Array.from(fileList);
     const invalid = nextFiles.find((file) => {
       const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
-      return file.size <= 0 || file.size > MAX_ATTACHMENT_BYTES || !['.txt', '.md'].includes(extension);
+      const isText = ['.txt', '.md'].includes(extension) && file.size <= MAX_TEXT_ATTACHMENT_BYTES;
+      const isPdf = extension === '.pdf' && file.type === 'application/pdf' && file.size <= MAX_TOTAL_MEDIA_BYTES;
+      const isImage = IMAGE_TYPES.has(file.type) && isImageFileName(file.name);
+      return file.size <= 0 || (!isText && !isPdf && !isImage);
     });
 
     if (invalid) {
@@ -377,6 +384,15 @@ export function ViniJrWidget({
     );
     if (uniqueFiles.length > MAX_ATTACHMENT_COUNT) {
       setAttachmentError(copy.assistant.attachmentLimit);
+      return;
+    }
+
+    const totalMediaBytes = uniqueFiles
+      .filter((file) => IMAGE_TYPES.has(file.type) || isPdfFileName(file.name))
+      .reduce((total, file) => total + file.size, 0);
+    const userImageCount = uniqueFiles.filter((file) => IMAGE_TYPES.has(file.type)).length;
+    if (totalMediaBytes > MAX_TOTAL_MEDIA_BYTES || userImageCount > 3) {
+      setAttachmentError(copy.assistant.attachmentInvalid);
       return;
     }
 
@@ -434,7 +450,7 @@ export function ViniJrWidget({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".txt,.md,text/plain,text/markdown"
+              accept=".txt,.md,.pdf,text/plain,text/markdown,application/pdf,image/jpeg,image/png,image/webp"
               multiple
               className="hidden"
               tabIndex={-1}
@@ -442,10 +458,10 @@ export function ViniJrWidget({
               onChange={(event) => handleFilesSelected(event.target.files)}
             />
             {attachments.length > 0 ? (
-              <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Attached files">
+              <div className="mt-1 flex flex-wrap gap-1.5" aria-label="Attached files">
                 {attachments.map((file) => (
                   <span key={`${file.name}-${file.size}`} className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-background px-2 py-1 text-[11px] text-muted-foreground">
-                    <FileText className="h-3 w-3 shrink-0" />
+                    {IMAGE_TYPES.has(file.type) ? <ImageIcon className="h-3 w-3 shrink-0" /> : <FileText className="h-3 w-3 shrink-0" />}
                     <span className="max-w-36 truncate">{file.name}</span>
                     <button
                       type="button"
@@ -459,7 +475,7 @@ export function ViniJrWidget({
                 ))}
               </div>
             ) : null}
-            {attachmentError ? <p className="mt-2 text-xs text-red-600 dark:text-red-400" role="alert">{attachmentError}</p> : null}
+            {attachmentError ? <p className="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">{attachmentError}</p> : null}
           </>
         }
       >
@@ -570,10 +586,10 @@ export function ViniJrWidget({
                     <>
                       <p className="break-words">{message.content}</p>
                       {message.attachments?.length ? (
-                        <div className="mt-2 flex flex-wrap gap-1" aria-label="Message attachments">
+                        <div className="mt-1 flex flex-wrap gap-1" aria-label="Message attachments">
                           {message.attachments.map((fileName) => (
                             <span key={fileName} className="inline-flex max-w-full items-center gap-1 rounded-full bg-white/15 px-2 py-1 text-[10px]">
-                              <FileText className="h-3 w-3 shrink-0" />
+                              {isImageFileName(fileName) ? <ImageIcon className="h-3 w-3 shrink-0" /> : <FileText className="h-3 w-3 shrink-0" />}
                               <span className="truncate">{fileName}</span>
                             </span>
                           ))}

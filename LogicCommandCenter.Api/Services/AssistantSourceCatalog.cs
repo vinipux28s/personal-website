@@ -5,6 +5,7 @@ using LogicCommandCenter.Api.Data;
 using LogicCommandCenter.Api.Models;
 using LogicCommandCenter.Api.Models.Blog;
 using Microsoft.EntityFrameworkCore;
+using UglyToad.PdfPig;
 
 namespace LogicCommandCenter.Api.Services;
 
@@ -48,6 +49,9 @@ public sealed record AssistantKnowledgeSource(
 
 public sealed class AssistantSourceCatalog(LogicCommandCenterContext db, IWebHostEnvironment environment)
 {
+    private const int MaxKnowledgePdfPages = 30;
+    private const int MaxKnowledgePdfCharacters = 100_000;
+
     public static IReadOnlyList<AssistantKnowledgeSource> ReadMarkdown(string directory)
     {
         if (!Directory.Exists(directory)) throw new InvalidDataException("The assistant Knowledge directory is missing.");
@@ -70,9 +74,38 @@ public sealed class AssistantSourceCatalog(LogicCommandCenterContext db, IWebHos
         return sources;
     }
 
+    public static IReadOnlyList<AssistantKnowledgeSource> ReadSources(string directory)
+    {
+        var sources = ReadMarkdown(directory).ToList();
+        foreach (var path in Directory.EnumerateFiles(directory, "*.pdf", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            var relative = Path.GetRelativePath(directory, path).Replace('\\', '/');
+            using var document = PdfDocument.Open(path);
+            if (document.NumberOfPages > MaxKnowledgePdfPages)
+                throw new InvalidDataException($"Knowledge PDF {relative} exceeds {MaxKnowledgePdfPages} pages.");
+
+            var body = string.Join("\n\n", document.GetPages().Select(page => page.Text)).Trim();
+            if (body.Length == 0)
+                throw new InvalidDataException($"Knowledge PDF {relative} contains no extractable text.");
+            if (body.Length > MaxKnowledgePdfCharacters)
+                body = body[..MaxKnowledgePdfCharacters];
+
+            sources.Add(AssistantKnowledgeSource.Create("pdf:" + relative, Path.GetFileNameWithoutExtension(relative), body));
+        }
+
+        return sources;
+    }
+
+    public AssistantImageAttachment ReadProfileImage()
+    {
+        var path = Path.Combine(environment.ContentRootPath, "Knowledge", "profile-432.webp");
+        var bytes = File.ReadAllBytes(path);
+        return new AssistantImageAttachment("Oleksandr's profile photo", "image/webp", Convert.ToBase64String(bytes));
+    }
+
     public async Task<IReadOnlyDictionary<string, AssistantKnowledgeSource>> ReadAsync(CancellationToken ct)
     {
-        var sources = ReadMarkdown(Path.Combine(environment.ContentRootPath, "Knowledge")).ToDictionary(s => s.SourceId);
+        var sources = ReadSources(Path.Combine(environment.ContentRootPath, "Knowledge")).ToDictionary(s => s.SourceId);
         var posts = await db.BlogPosts.AsNoTracking().Where(p => p.Status == BlogPostStatus.Published).ToListAsync(ct);
         foreach (var post in posts)
         {
