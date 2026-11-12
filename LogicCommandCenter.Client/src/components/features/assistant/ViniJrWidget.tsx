@@ -363,9 +363,10 @@ export function ViniJrWidget({
     }
   };
 
-  const handleFilesSelected = (fileList: FileList | null) => {
+  const handleFilesSelected = (fileList: FileList | File[] | null) => {
     if (!fileList) return;
     const nextFiles = Array.from(fileList);
+    if (fileInputRef.current) fileInputRef.current.value = '';
     const invalid = nextFiles.find((file) => {
       const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
       const isText = ['.txt', '.md'].includes(extension) && file.size <= MAX_TEXT_ATTACHMENT_BYTES;
@@ -398,7 +399,6 @@ export function ViniJrWidget({
 
     setAttachments(uniqueFiles);
     setAttachmentError('');
-    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const resetConversation = () => {
@@ -432,12 +432,14 @@ export function ViniJrWidget({
         onSend={(message) => void handleSubmit(message)}
         onReset={resetConversation}
         onAttach={() => fileInputRef.current?.click()}
+        onFilesAdded={handleFilesSelected}
         onClose={() => setWidgetOpen(false)}
         sendDisabled={!canSend}
         busy={isStreaming}
         placeholder={copy.assistant.placeholder}
         resetLabel={copy.assistant.reset}
         attachLabel={copy.assistant.attach}
+        dropFilesLabel={copy.assistant.dropFiles}
         closeLabel={copy.assistant.close}
         sendLabel={copy.assistant.send}
         contentRef={scrollContainerRef}
@@ -458,7 +460,7 @@ export function ViniJrWidget({
               onChange={(event) => handleFilesSelected(event.target.files)}
             />
             {attachments.length > 0 ? (
-              <div className="mt-1 flex flex-wrap gap-1.5" aria-label="Attached files">
+              <div className="flex flex-wrap gap-1.5" aria-label="Attached files">
                 {attachments.map((file) => (
                   <span key={`${file.name}-${file.size}`} className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-background px-2 py-1 text-[11px] text-muted-foreground">
                     {IMAGE_TYPES.has(file.type) ? <ImageIcon className="h-3 w-3 shrink-0" /> : <FileText className="h-3 w-3 shrink-0" />}
@@ -475,7 +477,7 @@ export function ViniJrWidget({
                 ))}
               </div>
             ) : null}
-            {attachmentError ? <p className="mt-1 text-xs text-red-600 dark:text-red-400" role="alert">{attachmentError}</p> : null}
+            {attachmentError ? <p className="text-xs text-red-600 dark:text-red-400" role="alert">{attachmentError}</p> : null}
           </>
         }
       >
@@ -586,7 +588,7 @@ export function ViniJrWidget({
                     <>
                       <p className="break-words">{message.content}</p>
                       {message.attachments?.length ? (
-                        <div className="mt-1 flex flex-wrap gap-1" aria-label="Message attachments">
+                        <div className="mt-0.5 flex flex-wrap gap-1" aria-label="Message attachments">
                           {message.attachments.map((fileName) => (
                             <span key={fileName} className="inline-flex max-w-full items-center gap-1 rounded-full bg-white/15 px-2 py-1 text-[10px]">
                               {isImageFileName(fileName) ? <ImageIcon className="h-3 w-3 shrink-0" /> : <FileText className="h-3 w-3 shrink-0" />}

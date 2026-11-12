@@ -21,6 +21,7 @@ export interface AIChatCardProps {
   onSend?: (message: string) => void;
   onReset?: () => void;
   onAttach?: () => void;
+  onFilesAdded?: (files: File[]) => void;
   onClose?: () => void;
   sendDisabled?: boolean;
   busy?: boolean;
@@ -28,6 +29,7 @@ export interface AIChatCardProps {
   attachLabel?: string;
   closeLabel?: string;
   sendLabel?: string;
+  dropFilesLabel?: string;
   attachments?: React.ReactNode;
   children?: React.ReactNode;
   contentRef?: React.Ref<HTMLDivElement>;
@@ -56,6 +58,7 @@ export function AIChatCard({
   onSend,
   onReset,
   onAttach,
+  onFilesAdded,
   onClose,
   sendDisabled = false,
   busy = false,
@@ -63,6 +66,7 @@ export function AIChatCard({
   attachLabel = 'Add text file',
   closeLabel = 'Close chat',
   sendLabel = 'Send message',
+  dropFilesLabel = 'Drop files to attach',
   attachments,
   children,
   contentRef,
@@ -77,11 +81,19 @@ export function AIChatCard({
   const [draft, setDraft] = React.useState('');
   const [userActive, setUserActive] = React.useState(false);
   const [spins, setSpins] = React.useState(0);
+  const [isDraggingFiles, setIsDraggingFiles] = React.useState(false);
   const { text: typedMessage, phase } = useTypewriter(prompts, {
     enabled: autoType && inView && !userActive && !reduceMotion && !controlled,
   });
 
   const message = controlled ? value : userActive || !autoType ? draft : typedMessage;
+  React.useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = 'auto';
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 112)}px`;
+  }, [message]);
+
   const updateMessage = (nextValue: string) => {
     if (controlled) onValueChange?.(nextValue);
     else setDraft(nextValue);
@@ -174,13 +186,54 @@ export function AIChatCard({
         </div>
       )}
 
-      <form onSubmit={submit} className="px-5 pb-5 pt-3">
-        <div className="rounded-[18px] bg-neutral-200/50 p-3 transition-colors focus-within:bg-neutral-200/70 dark:bg-neutral-800/50 dark:focus-within:bg-neutral-800/70">
+      <form
+        onSubmit={submit}
+        onDragOver={(event) => {
+          if (!Array.from(event.dataTransfer.types).includes('Files')) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'copy';
+          setIsDraggingFiles(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsDraggingFiles(false);
+        }}
+        onDrop={(event) => {
+          const files = Array.from(event.dataTransfer.files);
+          if (!files.length) return;
+          event.preventDefault();
+          setIsDraggingFiles(false);
+          onFilesAdded?.(files);
+        }}
+        className="px-5 pb-5 pt-2"
+      >
+        <div className={cn(
+          'relative rounded-[18px] bg-neutral-200/50 p-3 transition-colors focus-within:bg-neutral-200/70 dark:bg-neutral-800/50 dark:focus-within:bg-neutral-800/70',
+          isDraggingFiles && 'ring-2 ring-primary/50 bg-primary/5',
+        )}>
           {controlled || userActive || !autoType ? (
             <textarea
               ref={textareaRef}
               value={message}
               onChange={(event) => updateMessage(event.target.value)}
+              onPaste={(event) => {
+                const clipboardItems = Array.from(event.clipboardData.items);
+                const clipboardFiles = clipboardItems
+                  .filter((item) => item.kind === 'file')
+                  .map((item) => item.getAsFile())
+                  .filter((file): file is File => file !== null)
+                  .map((file) => {
+                    const extension = file.type === 'image/png' ? 'png'
+                      : file.type === 'image/jpeg' ? 'jpg'
+                        : file.type === 'image/webp' ? 'webp' : null;
+                    if (!extension || new RegExp(`\\.${extension}$`, 'i').test(file.name)) return file;
+                    return new File([file], `pasted-image.${extension}`, { type: file.type, lastModified: file.lastModified });
+                  });
+                const files = clipboardFiles.length ? clipboardFiles : Array.from(event.clipboardData.files);
+                if (files.length) {
+                  event.preventDefault();
+                  onFilesAdded?.(files);
+                }
+              }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                   event.preventDefault();
@@ -188,11 +241,11 @@ export function AIChatCard({
                 }
               }}
               placeholder={placeholder}
-              rows={2}
+              rows={1}
               maxLength={700}
               disabled={busy}
               aria-label={placeholder}
-              className="max-h-28 w-full resize-none bg-transparent text-sm leading-5 text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
+              className="min-h-5 max-h-28 w-full resize-none overflow-y-auto bg-transparent text-sm leading-5 text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
             />
           ) : (
             <button type="button" onClick={takeOver} className="min-h-10 w-full cursor-text text-left text-sm leading-5 text-foreground">
@@ -207,7 +260,7 @@ export function AIChatCard({
             </button>
           )}
           {attachments}
-          <div className="mt-2 flex items-center justify-between">
+          <div className="mt-1 flex items-center justify-between">
             <motion.button
               type="button"
               onClick={onAttach}
@@ -232,6 +285,11 @@ export function AIChatCard({
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-px" />}
             </motion.button>
           </div>
+          {isDraggingFiles ? (
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-[18px] border-2 border-dashed border-primary/60 bg-background/90 px-4 text-center text-sm font-medium text-foreground" aria-live="polite">
+              {dropFilesLabel}
+            </div>
+          ) : null}
         </div>
       </form>
     </div>
