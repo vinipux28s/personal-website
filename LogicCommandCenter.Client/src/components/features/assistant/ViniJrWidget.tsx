@@ -146,8 +146,8 @@ export function ViniJrWidget({
 
   const mutedTextClass = isLightTheme ? 'text-slate-500' : 'text-gray-400';
   const assistantBubbleClass = isLightTheme
-    ? 'border-slate-200/80 bg-slate-950/[0.03] text-slate-800'
-    : 'border-white/10 bg-white/[0.07] text-white/85';
+    ? 'pf-theme-0-3 border !bg-[color-mix(in_srgb,var(--portfolio-page-bg)_90%,var(--portfolio-accent-text)_10%)] backdrop-blur-sm'
+    : 'pf-theme-0-3 border !bg-[color-mix(in_srgb,var(--portfolio-page-bg)_84%,var(--portfolio-accent-text)_16%)] backdrop-blur-sm';
   const assistantErrorBubbleClass = isLightTheme
     ? 'border-red-300 bg-red-50 text-red-800'
     : 'border border-red-400/25 bg-red-500/12 text-red-50';
@@ -427,6 +427,9 @@ export function ViniJrWidget({
       <AIChatCard
         title="Vini jr."
         subtitle={statusLabel}
+        subtitleClassName={phase === 'idle'
+          ? "before:mr-1.5 before:inline-block before:h-2 before:w-2 before:align-middle before:rounded-full before:bg-emerald-400 before:shadow-[0_0_12px_rgba(52,211,153,0.6)] before:content-['']"
+          : undefined}
         value={inputValue}
         onValueChange={setInputValue}
         onSend={(message) => void handleSubmit(message)}
@@ -462,7 +465,7 @@ export function ViniJrWidget({
             {attachments.length > 0 ? (
               <div className="flex flex-wrap gap-1.5" aria-label="Attached files">
                 {attachments.map((file) => (
-                  <span key={`${file.name}-${file.size}`} className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-background px-2 py-1 text-[11px] text-muted-foreground">
+                  <span key={`${file.name}-${file.size}`} className="pf-theme-0-10 !text-[var(--portfolio-muted-text)] inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-1 text-[11px]">
                     {IMAGE_TYPES.has(file.type) ? <ImageIcon className="h-3 w-3 shrink-0" /> : <FileText className="h-3 w-3 shrink-0" />}
                     <span className="max-w-36 truncate">{file.name}</span>
                     <button
@@ -494,7 +497,7 @@ export function ViniJrWidget({
                       ? message.status === 'error'
                         ? assistantErrorBubbleClass
                         : assistantBubbleClass
-                      : 'bg-[#0070f3] text-white shadow-[0_8px_24px_rgba(0,112,243,0.28)]'
+                      : 'about-primary border text-white shadow-[0_8px_24px_rgba(0,112,243,0.28)]'
                   }`}
                 >
                   {isAssistant ? (
@@ -628,11 +631,7 @@ export function ViniJrWidget({
             transition={chatSpring}
             style={{ transformOrigin: '100% 100%' }}
             onClick={() => setWidgetOpen(true)}
-            className={`pointer-events-auto ml-auto flex h-11 w-11 items-center justify-center rounded-2xl border backdrop-blur-xl transition hover:-translate-y-0.5 sm:h-12 sm:w-12 ${
-              isLightTheme
-                ? 'border-slate-200/80 bg-white/90 text-[#0070f3] shadow-[0_18px_54px_rgba(15,23,42,0.12)]'
-                : 'border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] text-[#66b3ff] shadow-[0_18px_54px_rgba(0,0,0,0.45)]'
-            }`}
+            className="pf-theme-0-2 pointer-events-auto ml-auto flex h-11 w-11 items-center justify-center rounded-2xl border backdrop-blur-xl text-[var(--portfolio-accent-text)] shadow-[0_20px_50px_rgba(0,0,0,0.6)] transition hover:-translate-y-0.5 sm:h-12 sm:w-12"
             aria-label={copy.assistant.open}
           >
             <MessageCircle className="h-4 w-4" />

@@ -10,6 +10,7 @@ import { useTypewriter } from '@/components/ui/ai-chat-card-utils/use-typewriter
 export interface AIChatCardProps {
   title?: string;
   subtitle?: string;
+  subtitleClassName?: string;
   greeting?: string;
   prompt?: string;
   prompts?: string[];
@@ -47,6 +48,7 @@ const DEFAULT_PROMPTS = [
 export function AIChatCard({
   title = 'New Chat',
   subtitle = 'How can I help you today?',
+  subtitleClassName,
   greeting = 'Hi, I am Vini jr.!',
   prompt = 'Ask about Oleksandr’s work, projects, or technical background.',
   prompts = DEFAULT_PROMPTS,
@@ -115,16 +117,16 @@ export function AIChatCard({
     <div
       ref={rootRef}
       className={cn(
-        'flex w-full flex-col overflow-hidden rounded-[24px] border border-border bg-white text-foreground',
-        'shadow-[0_0_16.4px_1px_rgba(10,10,10,0.05),0_18px_54px_rgba(15,23,42,0.14)]',
-        'dark:bg-neutral-950 dark:shadow-[0_0_0_1px_rgba(255,255,255,0.08),0_24px_70px_rgba(0,0,0,0.5)]',
+        'flex w-full flex-col overflow-hidden rounded-[24px] border border-[color-mix(in_srgb,var(--portfolio-muted-text)_20%,transparent)] text-foreground',
+        'pf-theme-0-2 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.6)]',
+        '!bg-[color-mix(in_srgb,var(--portfolio-page-bg)_90%,transparent)]',
         className,
       )}
     >
-      <header className="flex items-start justify-between gap-4 border-b border-border px-5 pb-4 pt-5">
+      <header className="flex items-start justify-between gap-4 border-b border-[color-mix(in_srgb,var(--portfolio-muted-text)_20%,transparent)] px-5 pb-4 pt-5">
         <div className="min-w-0">
           <h2 className="truncate text-[16px] font-medium leading-6 text-foreground">{title}</h2>
-          <p className="mt-0.5 truncate text-sm leading-5 text-muted-foreground">{subtitle}</p>
+          <p className={cn('mt-0.5 truncate text-sm leading-5 text-muted-foreground', subtitleClassName)}>{subtitle}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {onReset ? (
@@ -139,7 +141,7 @@ export function AIChatCard({
               whileTap={reduceMotion ? undefined : { scale: 0.9 }}
               aria-label={resetLabel}
               title={resetLabel}
-              className="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="pf-theme-0-10 !text-[var(--portfolio-muted-text)] flex h-[30px] w-[30px] items-center justify-center rounded-full border transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <motion.span
                 animate={reduceMotion ? undefined : { rotate: spins * 360 }}
@@ -156,7 +158,7 @@ export function AIChatCard({
               onClick={onClose}
               aria-label={closeLabel}
               title={closeLabel}
-              className="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="pf-theme-0-10 !text-[var(--portfolio-muted-text)] flex h-[30px] w-[30px] items-center justify-center rounded-full border transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <X className="h-4 w-4" />
             </button>
@@ -204,11 +206,11 @@ export function AIChatCard({
           setIsDraggingFiles(false);
           onFilesAdded?.(files);
         }}
-        className="px-5 pb-5 pt-2"
+        className="border-t border-[color-mix(in_srgb,var(--portfolio-muted-text)_20%,transparent)] px-5 pb-5 pt-2"
       >
         <div className={cn(
-          'relative rounded-[18px] bg-neutral-200/50 p-3 transition-colors focus-within:bg-neutral-200/70 dark:bg-neutral-800/50 dark:focus-within:bg-neutral-800/70',
-          isDraggingFiles && 'ring-2 ring-primary/50 bg-primary/5',
+          'pf-theme-0-3 relative rounded-[18px] border border-[color-mix(in_srgb,var(--portfolio-muted-text)_20%,transparent)] !bg-[color-mix(in_srgb,var(--portfolio-page-bg)_84%,var(--portfolio-accent-text)_16%)] p-3 transition-colors backdrop-blur-sm focus-within:ring-1 focus-within:ring-[var(--portfolio-accent-text)]',
+          isDraggingFiles && 'ring-2 ring-[var(--portfolio-accent-text)]',
         )}>
           {controlled || userActive || !autoType ? (
             <textarea
@@ -268,7 +270,7 @@ export function AIChatCard({
               whileTap={reduceMotion ? undefined : { scale: 0.88 }}
               aria-label={attachLabel}
               title={attachLabel}
-              className="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-border bg-background text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+              className="pf-theme-0-10 !text-[var(--portfolio-muted-text)] flex h-[30px] w-[30px] items-center justify-center rounded-full border transition-colors hover:bg-[color-mix(in_srgb,var(--portfolio-accent-text)_10%,transparent)] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Plus className="h-4 w-4" />
             </motion.button>
@@ -280,13 +282,13 @@ export function AIChatCard({
               transition={{ duration: 0.4, ease: 'easeInOut' }}
               aria-label={sendLabel}
               title={sendLabel}
-              className="group flex h-[30px] w-[30px] items-center justify-center rounded-full bg-black text-white disabled:cursor-not-allowed disabled:opacity-35 dark:bg-white dark:text-neutral-950"
+              className="about-primary group flex h-[30px] w-[30px] items-center justify-center rounded-full text-white disabled:cursor-not-allowed disabled:opacity-35"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-px" />}
             </motion.button>
           </div>
           {isDraggingFiles ? (
-            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-[18px] border-2 border-dashed border-primary/60 bg-background/90 px-4 text-center text-sm font-medium text-foreground" aria-live="polite">
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-[18px] border-2 border-dashed border-[var(--portfolio-accent-text)] bg-[color-mix(in_srgb,var(--portfolio-page-bg)_90%,transparent)] px-4 text-center text-sm font-medium text-foreground backdrop-blur-md" aria-live="polite">
               {dropFilesLabel}
             </div>
           ) : null}
