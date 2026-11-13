@@ -14,8 +14,14 @@
 
 .blog-shell-nav,
 .blog-wide-container { margin-inline: auto; max-width: 1480px; padding-inline: 32px; }
-.blog-shell-nav { min-height: 72px; flex-wrap: wrap; padding-block: 12px; }
-.blog-wordmark { display: flex; align-items: baseline; gap: 16px; font-size: 24px; font-weight: 650; letter-spacing: -0.05em; }
+.blog-shell-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; min-height: 72px; padding-block: 10px; }
+.blog-shell-nav-brand, .blog-shell-nav-actions { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.blog-shell-nav-actions { justify-content: flex-end; flex-wrap: wrap; }
+.blog-shell-nav-explore { display: flex; justify-content: center; }
+.blog-nav-link { min-height: 40px; white-space: nowrap; }
+.blog-shell-nav .explore-trigger { border-radius: 999px; }
+.blog-shell-nav .explore-trigger [data-explore-progress] { min-width: 0; }
+.blog-wordmark { display: flex; align-items: baseline; gap: 10px; font-size: 24px; font-weight: 650; letter-spacing: -0.05em; white-space: nowrap; }
 .blog-wordmark-label { font-size: 13px; font-weight: 400; letter-spacing: 0; }
 .blog-eyebrow { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; font-weight: 500; line-height: 1.7; letter-spacing: 0.09em; text-transform: uppercase; }
 .blog-reading-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr) 190px; align-items: start; }
@@ -166,7 +172,11 @@
 
 @media (max-width: 767px) {
   .blog-shell-nav, .blog-wide-container { padding-inline: 20px; }
-  .blog-shell-nav { min-height: 64px; }
+  .blog-shell-nav { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; min-height: 64px; }
+  .blog-shell-nav-brand { gap: 8px; }
+  .blog-shell-nav-actions { grid-column: 1 / -1; justify-content: flex-end; gap: 8px; }
+  .blog-nav-link { min-height: 40px; }
+  .blog-shell-nav .explore-trigger { min-height: 40px; }
   .blog-wordmark-label { display: none; }
   .blog-reading-layout { display: flex; flex-direction: column; }
   .blog-toc { width: 100%; padding: 24px 0 0; }
@@ -180,4 +190,12 @@
   .blog-shell .blog-article-prose { font-size: 18px; line-height: 1.8; }
   .blog-article-prose h2 { font-size: 26px; }
   .blog-article-prose h3 { font-size: 21px; }
+}
+
+@media (max-width: 359px) {
+  .blog-shell-nav, .blog-wide-container { padding-inline: 16px; }
+  .blog-shell-nav { column-gap: 8px; }
+  .blog-shell-nav-brand { gap: 6px; }
+  .blog-nav-link { gap: 5px; padding-inline: 9px; }
+  .blog-shell-nav .explore-trigger { padding-inline: 7px; }
 }

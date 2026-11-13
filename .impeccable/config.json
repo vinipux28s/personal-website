@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "georgia",
+        "files": [
+          "LogicCommandCenter.Client/src/components/features/blog/blog-layout.css"
+        ],
+        "createdAt": "2026-11-13T08:22:51.823Z",
+        "reason": "Existing editorial serif for blog article prose, retained by this navbar-only change; documented under DESIGN.md Blog editing and social previews and already used by blog-layout.css."
+      }
+    ]
+  }
+}
