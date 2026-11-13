@@ -226,7 +226,7 @@ internal static class AssistantChatServiceVerification
             CancellationToken.None));
 
         var systemPrompt = chatCompletion.LastMessages.Single(message => message.Role == "system").Content;
-        Assert(systemPrompt.Contains("using ONLY the provided context blocks below.", StringComparison.Ordinal),
+        Assert(systemPrompt.Contains("using ONLY the provided context blocks and attached images.", StringComparison.Ordinal),
             "System prompt should strictly force context-only answers.");
         Assert(systemPrompt.Contains("Do not hallucinate projects, tools, or experience not present in the context.", StringComparison.Ordinal),
             "System prompt should explicitly forbid hallucinated project details.");
