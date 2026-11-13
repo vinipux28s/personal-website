@@ -130,14 +130,17 @@ async function* streamAssistantResponseFromApi(
   let response: Response;
 
   try {
-    response = await fetch(apiConfig.endpoints.assistantChatStream, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+    const hasFiles = Boolean(request.files?.length);
+    const body = hasFiles ? buildAssistantFormData(request) : JSON.stringify(request);
+    response = await fetch(
+      hasFiles ? apiConfig.endpoints.assistantChatStreamWithFiles : apiConfig.endpoints.assistantChatStream,
+      {
+        method: 'POST',
+        headers: hasFiles ? undefined : { 'Content-Type': 'application/json' },
+        body,
+        signal: options.signal,
       },
-      body: JSON.stringify(request),
-      signal: options.signal,
-    });
+    );
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw error;
@@ -253,6 +256,15 @@ async function* streamAssistantResponseFromApi(
         : 'The assistant returned an empty response. Please try again.',
     };
   }
+}
+
+function buildAssistantFormData(request: AssistantChatRequest) {
+  const formData = new FormData();
+  formData.append('message', request.message);
+  if (request.conversationId) formData.append('conversationId', request.conversationId);
+  if (request.layoutLocale) formData.append('layoutLocale', request.layoutLocale);
+  request.files?.forEach((file) => formData.append('files', file, file.name));
+  return formData;
 }
 
 function buildNetworkErrorMessage(error: unknown): string {

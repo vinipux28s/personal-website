@@ -102,19 +102,19 @@ rows. Each locale must print as exactly one A4 page at scale 1 with 9mm margins.
 
 ## Overview
 
-The latest user-supplied ExperienceSection, TimelineFilter, stylesheet, and attached TimelineEntry are the authority for Background. This replaces the earlier editorial timeline composition within this section. The rest of the portfolio keeps its existing identity and tokens.
+The shadcn-style `timeline-01` component is the authority for Background's entries. The established Trajectory header, counters, segmented TimelineFilter, localized dataset, and disclosure state remain the surrounding feature contract. The rest of the portfolio keeps its existing identity and tokens.
 
-Preserve the supplied Trajectory heading with ordinal 02, work/education counters, animated segmented filter, ice accent, compact entry typography, ringed nodes, subtle entry cards, plus controls, numbered details, and visible tags. The user explicitly supplied Geist and these visual details; generic skill warnings about familiar fonts, section labels, or glow effects do not override the request.
+Preserve the Trajectory heading with ordinal 02, work/education counters, animated segmented filter, continuous vertical rail, ringed nodes, company/category icons, plus controls, expandable details, and visible technology badges.
 
 ## Colors
 
 Background's scoped stylesheet owns the frontmatter palette through --background-ground, --background-ink, --background-surface, --background-muted, --background-rule, and --background-ice. The root html[data-theme='light'] preference supplies the light adaptation immediately, before hydration. All connected sections follow the document theme. These are local variables, not replacements for the global theme.css palette.
 
-The header uses the supplied subtle radial ice wash. Active cards blend the card surface at 70%, with a thin ice highlight. Selected filters use an ice tint and border. Small text retains readable contrast in both themes.
+The header uses the supplied subtle radial ice wash. Selected filters use an ice tint and border. Timeline entries use the maintained shadcn semantic background, border, muted, accent, primary, and ring tokens in both themes.
 
 ## Typography
 
-Use Geist with existing Inter/system fallbacks. Utility dates, counts, categories, detail numbering, and tags use the supplied mono role with installed fallbacks; no new font dependency is required. Entry titles are 16px mobile and 18px from 640px, weight 500. Body/summary copy uses 14px. Categories are compact uppercase labels; Edu is localized independently from the full Education filter label.
+Use Geist with existing Inter/system fallbacks. Filter counts use the supplied mono role with installed fallbacks; no new font dependency is required. Entry titles are 20px at weight 500, organizations are 16px, and summary/detail copy is 14px with summaries increasing to 16px from 640px.
 
 Background's headline scales with `clamp(30px, 3vw, 36px)`; the metadata records
 its 36px maximum because the design linter accepts a single dimension.
@@ -123,15 +123,15 @@ its 36px maximum because the design linter accepts a single dimension.
 
 Use the supplied standalone section: maximum 1024px, 20px mobile/32px larger horizontal padding, and 80px mobile/112px desktop vertical padding. The App wrapper contributes no duplicate padding. The header stacks below 768px and becomes a row above it; the filter fills the available mobile width.
 
-Entries use rail/content columns on mobile and 160px date / 24px rail / remaining content from 768px, with 24px gaps. Desktop dates align right and split known start/end months into two lines. Mobile shows the original localized date label above the title. Rail segments join through row heights and the last ends at its node. The document scroller owns the growing history.
+Entries sit in a centered `sm`-width column with a continuous rail on the left, 32px content indentation, and 48px vertical separation. The localized period stays directly below each title at every viewport. The document scroller owns the growing history.
 
 ## Elevation & Depth
 
-There is no outer panel border or nested surrounding card. Each entry has the supplied subtle active/hover card treatment, ringed node, thin highlight, and tag outlines. Keep the rest of the site's depth treatments unchanged.
+There is no outer panel border or per-entry card. Accent icon circles, ringed rail nodes, restrained disclosure focus rings, and secondary badges provide hierarchy without added elevation. Keep the rest of the site's depth treatments unchanged.
 
 ## Shapes
 
-Work is a filled diamond and education an outlined circle, matching the supplied code. Active nodes and plus controls use the ice accent. The filter has an inset sliding rectangle; active plus controls rotate 45 degrees into a close glyph.
+All entries use a round ringed rail node. Building and graduation-cap icons distinguish work from education. The filter has an inset sliding rectangle; active plus controls rotate 45 degrees into a close glyph.
 
 ## Components
 
@@ -144,11 +144,11 @@ The title, organization, and always-visible summary form one semantic button. Da
 
 Entries are immediately visible; filter movement and disclosure transitions take 300ms. Reduced motion disables the section's animations and transitions. Focus and selected state retain forced-colors equivalents.
 
-Actual data supplies all copy, counts, and tags across five languages. Existing descriptions are retained as numbered details. Known work start/end months produce a calendar-month interval; no education start date, duration, work location, or current-employment claim is invented. Expected/graduated date labels remain explicit. Sorting still uses locale-independent end/completion keys, newest first.
+Actual data supplies all copy, counts, details, and tags across five languages. Existing details remain available as an expanded bullet list. Localized period labels are shown verbatim; no date, duration, location, technology, or current-employment claim is invented. Expected/graduated date labels remain explicit. Sorting still uses locale-independent end/completion keys, newest first.
 
 ## Do's and Don'ts
 
-- Do reproduce the supplied section and accordion behavior rather than restoring the old layout.
+- Do use `timeline-01` for entry rendering and preserve the filter and accordion behavior.
 - Do keep the palette scoped, labels localized, and facts grounded in the existing dataset.
 - Do keep long entries reachable through document scrolling.
 - Don't import Next.js infrastructure, global shadcn resets, or new dependencies for this Vite adaptation.
@@ -177,7 +177,7 @@ particle positions through resizing and pauses outside the viewport.
 These effects do not change the compact bento dimensions or reserve activity height.
 
 The native navigation retains its moving shared highlight, animated descriptions,
-pressed feedback and rotating controls trigger. Content stays visible throughout scrolling. Theme colors retain their CSS transitions.
+pressed feedback and bottom-right controls dock. The theme, language, and assistant actions remain permanently visible as square 44px targets without a separate opener. Fine pointers let each square grow in both axes beyond the panel height with restrained spring magnification and neighboring-item response; keyboard focus reveals the same localized labels, and reduced motion keeps fixed target sizes. The server-rendered shell supplies CSS parity before hydration. Content stays visible throughout scrolling. The initial theme follows the operating system; after an explicit choice, the dock alternates only between light and dark. Theme colors retain their CSS transitions.
 Main-section navigation uses browser-native document scrolling without snapping,
 wheel/touch interception, or viewport transforms. Native and React use the same
 controller. Section and heading scroll margins follow the measured fixed header's
@@ -292,6 +292,8 @@ primary cyan actions use darker shades to meet text contrast without changing hu
 ## Assistant knowledge and toolbar state
 
 Maintain the shared ViniJrWidget across the static portfolio and React routes. Blog actions use canonical same-tab links, localized reading labels, wrapped titles, and visible keyboard focus. Source article titles retain their published language. Preserve the existing five-language copy and light/dark controls.
+
+The assistant uses the shared 24px-radius AI chat card for its header, scrollable conversation, and composer. Existing streamed Markdown and validated action buttons remain the conversation contract. The composer may attach up to three files by picker, drag and drop, or pasting clipboard files: non-empty UTF-8 `.txt` or `.md` files of 100 KB each, selectable-text PDFs up to 30 pages, plus JPEG, PNG, or WebP images. PDFs and images total at most 14 MB. Oleksandr's portfolio portrait is sent for questions about his photo or appearance and counts toward Qwen's three-image request limit. Files are removable before send, displayed on the submitted message, transmitted only with that request, treated as untrusted model context, and never persisted or allowed to authorize UI actions. Keep chips/errors directly under the auto-growing draft field and the attach/send row 4px below it. The API indexes the current public CV PDF and curated Markdown career, education, awards, project, and preference facts; refresh the copied `Knowledge/cv-current-*.pdf` when the public CV changes.
 
 Toolbar expansion, chat visibility, messages, the unsent draft, and conversation ID persist for the current browser tab across portfolio, blog, and article navigation, reloads, and browser history. Closing the assistant preserves its closed state while retaining the conversation for reopening. Both shells use the shared tab-state owner; theme and language keep their existing preference storage.
 

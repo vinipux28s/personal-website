@@ -45,7 +45,10 @@ public sealed class GroqChatCompletionService : IChatCompletionService
                 StatusCodes.Status500InternalServerError);
         }
 
-        var candidateModels = GroqModelSelection.BuildCandidateModels(groq);
+        var hasImages = messages.Any(message => message.Images is { Count: > 0 });
+        var candidateModels = hasImages
+            ? GroqModelSelection.BuildCandidateModels(groq).Take(1).ToArray()
+            : GroqModelSelection.BuildCandidateModels(groq);
         HttpStatusCode? lastStatusCode = null;
         string? lastErrorBody = null;
 
@@ -150,7 +153,7 @@ public sealed class GroqChatCompletionService : IChatCompletionService
             messages = messages.Select(message => new
             {
                 role = message.Role,
-                content = message.Content
+                content = BuildMessageContent(message)
             }),
             temperature = groq.Temperature,
             max_tokens = groq.MaxTokens,
@@ -158,6 +161,25 @@ public sealed class GroqChatCompletionService : IChatCompletionService
         });
 
         return request;
+    }
+
+    private static object BuildMessageContent(AssistantChatMessage message)
+    {
+        if (message.Images is not { Count: > 0 })
+        {
+            return message.Content;
+        }
+
+        var content = new List<object>
+        {
+            new { type = "text", text = message.Content }
+        };
+        content.AddRange(message.Images.Select(image => (object)new
+        {
+            type = "image_url",
+            image_url = new { url = $"data:{image.MediaType};base64,{image.Base64Data}" }
+        }));
+        return content;
     }
 
     private static AssistantException CreateAssistantException(HttpStatusCode? statusCode)

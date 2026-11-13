@@ -15,7 +15,7 @@ const ViniJrWidget = lazy(() => import('../assistant/ViniJrWidget').then(module 
 
 export function SiteControls() {
   const { locale, setLocale, copy } = useSiteLocale();
-  const { themePreference, themeMode } = useThemeMode();
+  const { themeMode } = useThemeMode();
   const { applyThemePreference } = useThemePreferenceWriter();
   const [assistantOpen, setAssistantOpen] = useState(() => readSiteControlState().assistantOpen);
   const [assistantLoaded, setAssistantLoaded] = useState(() => readSiteControlState().assistantOpen);
@@ -113,7 +113,7 @@ export function SiteControls() {
 
   return <>
     {assistantLoaded && <Suspense fallback={null}><ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantVisibility} showLauncher={false} themeMode={themeMode} /></Suspense>}
-    <SiteControlDock locale={locale} themePreference={themePreference} resolvedTheme={themeMode} isAssistantOpen={assistantOpen}
+    <SiteControlDock locale={locale} resolvedTheme={themeMode} isAssistantOpen={assistantOpen}
       onLocaleChange={changeLocale} onThemeCycle={() => { applyThemePreference(getNextThemePreference(readThemePreference())); recordExploration('controls.theme'); }}
       onAssistantToggle={() => setAssistantVisibility(!assistantOpen)} labels={copy.controls} />
   </>;

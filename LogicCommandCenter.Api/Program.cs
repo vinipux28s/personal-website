@@ -26,7 +26,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 if (args.Contains("--validate-assistant-knowledge"))
 {
-    var sources = AssistantSourceCatalog.ReadMarkdown(Path.Combine(builder.Environment.ContentRootPath, "Knowledge"));
+    var sources = AssistantSourceCatalog.ReadSources(Path.Combine(builder.Environment.ContentRootPath, "Knowledge"));
     Console.WriteLine($"Validated {sources.Count} assistant knowledge files.");
     return;
 }

@@ -37,14 +37,10 @@ export function resolveThemeMode(preference: ThemePreference, systemTheme: Resol
 
 export function getNextThemePreference(current: ThemePreference): ThemePreference {
   if (current === 'system') {
-    return 'light';
+    return readSystemThemeMode() === 'light' ? 'dark' : 'light';
   }
 
-  if (current === 'light') {
-    return 'dark';
-  }
-
-  return 'system';
+  return current === 'light' ? 'dark' : 'light';
 }
 
 export function applyResolvedThemeToDocument(resolvedTheme: ResolvedThemeMode, preference: ThemePreference) {
