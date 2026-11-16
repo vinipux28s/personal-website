@@ -162,7 +162,8 @@ html[data-portfolio-native] [data-site-controls] button { transition:transform 1
 html[data-portfolio-native] [data-dock-item] { width:44px;transform:translate3d(0,0,0) scale(1);transition:transform 220ms cubic-bezier(.16,1,.3,1),background-color 180ms ease,border-color 180ms ease,color 180ms ease; }
 @media (hover:hover) and (pointer:fine) {
   html[data-portfolio-native] :is(.portfolio-live-status,[data-site-controls] button):hover:not(:active) { scale:1.03; }
-  html[data-portfolio-native] [data-dock-item]:hover { transform:translate3d(0,-4px,0) scale(1.55);scale:none!important; }
+  html[data-portfolio-native] [data-dock-item]:hover { --dock-hover-scale:1.55;transform:translate3d(0,-4px,0) scale(var(--dock-hover-scale));scale:none!important; }
+  html[data-portfolio-native] [data-dock-item]:hover [data-dock-label] { scale:calc(1 / var(--dock-hover-scale));translate:-50% 5px; }
   html[data-portfolio-native] [data-dock-item]:has(+ [data-dock-item]:hover) { transform:translate3d(-8px,-2px,0) scale(1.27);scale:none!important; }
   html[data-portfolio-native] [data-dock-item]:hover + [data-dock-item] { transform:translate3d(8px,-2px,0) scale(1.27);scale:none!important; }
 }
@@ -171,6 +172,7 @@ html[data-portfolio-native] [data-dock-item] { width:44px;transform:translate3d(
   html[data-portfolio-native] .portfolio-page { transition:none; }
   html[data-portfolio-native] :is(.portfolio-navigation-dock,[data-site-controls]) * { transition:none!important;scale:none!important; }
   html[data-portfolio-native] [data-dock-item] { transform:none!important; }
+  html[data-portfolio-native] [data-dock-item]:hover [data-dock-label] { translate:-50% -4px; }
 }
 
 /* Stable Leaflet rules: a theme switch never replaces a global stylesheet. */
