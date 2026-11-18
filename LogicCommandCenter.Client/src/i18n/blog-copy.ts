@@ -4,6 +4,14 @@ import type { SiteLocale } from './site-copy';
 
 const translations: Record<SiteLocale, Record<string, string>> = {
   "en": {
+    "Automatic article link off. Links in your text are kept.": "Automatic article link off. Links in your text are kept.",
+    "Article link included in this preview.": "Article link included in this preview.",
+    "Save to preview the article link. It will be added when publishing.": "Save to preview the article link. It will be added when publishing.",
+    "Move image {index} earlier": "Move image {index} earlier",
+    "Move image {index} later": "Move image {index} later",
+    "Include article link in LinkedIn / X posts": "Include article link in LinkedIn / X posts",
+    "Previews and counts exclude the automatic article link. Social posts use plain text.": "Previews and counts exclude the automatic article link. Social posts use plain text.",
+    "Add the copied comment manually. The checkbox controls links added to the main posts.": "Add the copied comment manually. The checkbox controls links added to the main posts.",
     "Blog": "Blog",
     "Writing": "Writing",
     "Portfolio": "Portfolio",
@@ -206,6 +214,14 @@ const translations: Record<SiteLocale, Record<string, string>> = {
     "Nothing to preview": "Nothing to preview"
   },
   "bg": {
+    "Automatic article link off. Links in your text are kept.": "Автоматичната връзка към статията е изключена. Връзките в текста се запазват.",
+    "Article link included in this preview.": "Връзката към статията е включена в този преглед.",
+    "Save to preview the article link. It will be added when publishing.": "Запази, за да видиш връзката към статията. Тя ще бъде добавена при публикуване.",
+    "Move image {index} earlier": "Премести изображение {index} напред",
+    "Move image {index} later": "Премести изображение {index} назад",
+    "Include article link in LinkedIn / X posts": "Добави връзка към статията в публикациите в LinkedIn / X",
+    "Previews and counts exclude the automatic article link. Social posts use plain text.": "Прегледите и броят знаци не включват автоматична връзка към статията. Публикациите използват обикновен текст.",
+    "Add the copied comment manually. The checkbox controls links added to the main posts.": "Добави копирания коментар ръчно. Отметката контролира добавянето на връзки в основните публикации.",
     "Blog": "Блог",
     "Writing": "Статии",
     "Portfolio": "Портфолио",
@@ -408,6 +424,14 @@ const translations: Record<SiteLocale, Record<string, string>> = {
     "Nothing to preview": "Няма съдържание за преглед"
   },
   "de": {
+    "Automatic article link off. Links in your text are kept.": "Automatischer Artikellink aus. Links in deinem Text bleiben erhalten.",
+    "Article link included in this preview.": "Der Artikellink ist in dieser Vorschau enthalten.",
+    "Save to preview the article link. It will be added when publishing.": "Speichere, um den Artikellink zu sehen. Er wird beim Veröffentlichen hinzugefügt.",
+    "Move image {index} earlier": "Bild {index} nach vorne verschieben",
+    "Move image {index} later": "Bild {index} nach hinten verschieben",
+    "Include article link in LinkedIn / X posts": "Artikellink in LinkedIn-/X-Beiträge einfügen",
+    "Previews and counts exclude the automatic article link. Social posts use plain text.": "Vorschau und Zeichenzähler enthalten keinen automatischen Artikellink. Beiträge verwenden Klartext.",
+    "Add the copied comment manually. The checkbox controls links added to the main posts.": "Füge den kopierten Kommentar manuell hinzu. Das Kontrollkästchen steuert das Hinzufügen von Links zu den Hauptbeiträgen.",
     "Blog": "Blog",
     "Writing": "Artikel",
     "Portfolio": "Portfolio",
@@ -610,6 +634,14 @@ const translations: Record<SiteLocale, Record<string, string>> = {
     "Nothing to preview": "Keine Vorschau verfügbar"
   },
   "uk": {
+    "Automatic article link off. Links in your text are kept.": "Автоматичне посилання на статтю вимкнено. Посилання у вашому тексті зберігаються.",
+    "Article link included in this preview.": "Посилання на статтю включено до цього попереднього перегляду.",
+    "Save to preview the article link. It will be added when publishing.": "Збережіть, щоб побачити посилання на статтю. Його буде додано під час публікації.",
+    "Move image {index} earlier": "Перемістити зображення {index} раніше",
+    "Move image {index} later": "Перемістити зображення {index} пізніше",
+    "Include article link in LinkedIn / X posts": "Додати посилання на статтю до дописів у LinkedIn / X",
+    "Previews and counts exclude the automatic article link. Social posts use plain text.": "Попередній перегляд і лічильники не включають автоматичне посилання на статтю. Дописи використовують звичайний текст.",
+    "Add the copied comment manually. The checkbox controls links added to the main posts.": "Додайте скопійований коментар вручну. Прапорець керує додаванням посилань до основних дописів.",
     "Blog": "Блог",
     "Writing": "Статті",
     "Portfolio": "Портфоліо",
@@ -812,6 +844,14 @@ const translations: Record<SiteLocale, Record<string, string>> = {
     "Nothing to preview": "Немає вмісту для перегляду"
   },
   "ru": {
+    "Automatic article link off. Links in your text are kept.": "Автоматическая ссылка на статью отключена. Ссылки в вашем тексте сохраняются.",
+    "Article link included in this preview.": "Ссылка на статью включена в этот предпросмотр.",
+    "Save to preview the article link. It will be added when publishing.": "Сохраните, чтобы увидеть ссылку на статью. Она будет добавлена при публикации.",
+    "Move image {index} earlier": "Переместить изображение {index} раньше",
+    "Move image {index} later": "Переместить изображение {index} позже",
+    "Include article link in LinkedIn / X posts": "Добавить ссылку на статью в публикации LinkedIn / X",
+    "Previews and counts exclude the automatic article link. Social posts use plain text.": "Предпросмотр и счётчики не включают автоматическую ссылку на статью. Публикации используют обычный текст.",
+    "Add the copied comment manually. The checkbox controls links added to the main posts.": "Добавьте скопированный комментарий вручную. Флажок управляет добавлением ссылок в основные публикации.",
     "Blog": "Блог",
     "Writing": "Статьи",
     "Portfolio": "Портфолио",

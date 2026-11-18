@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-13T10:59:38.390Z",
+  "generatedAt": "2026-11-18T21:55:16.671397Z",
   "title": "Design System: Oleksandr Vinichenko portfolio",
   "extensions": {
     "colorMeta": {
@@ -66,7 +66,25 @@
       "utility": {
         "displayName": "Dates, counts, categories and tags"
       }
-    }
+    },
+    "motion": [
+      {
+        "name": "project-preview-images",
+        "value": "transform and opacity 280ms cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Retarget the permanently spread image stack when the active project changes; immediate with reduced motion."
+      },
+      {
+        "name": "project-preview-copy",
+        "value": "transform and opacity 240ms cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Transition the separate localized project title and description; immediate with reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "project-preview-columns",
+        "value": "1024px"
+      }
+    ]
   },
   "components": [
     {
@@ -86,7 +104,13 @@
       "First entry open and only one entry open at a time",
       "Five-locale factual content and precise date handling"
     ],
-    "rules": [],
+    "rules": [
+      {
+        "name": "Active project preview",
+        "body": "Featured Work pairs the existing carousel with a separate screenshot stack and localized project copy. The active project is frontmost; the next two projects stay visible behind it without hover. Desktop places the preview beside the carousel; mobile places it below. Use existing project media. The preview opens the existing project detail view. From 1024px, the section has a 1400px maximum width, 390px carousel slides, and 48px reserved for the image spread.",
+        "section": "components"
+      }
+    ],
     "dos": [
       "Honor the supplied layout and behavior",
       "Scope palette changes to Background",

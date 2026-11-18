@@ -142,6 +142,9 @@ public class PublishBlogPostRequest
     public bool BufferPublishNow { get; set; } = true;
     public bool CreateNewSocialPosts { get; set; }
 
+    /// <summary>Append the article URL to nonempty LinkedIn/X posts.</summary>
+    public bool IncludeArticleLink { get; set; } = true;
+
     /// <summary>When true, also cross-post to DEV.to.</summary>
     public bool DispatchToDevTo { get; set; }
 

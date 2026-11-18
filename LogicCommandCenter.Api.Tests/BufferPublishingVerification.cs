@@ -46,6 +46,12 @@ internal static class BufferPublishingVerification
         var localDispatch = await service.DispatchAsync("Local development post", "", [], localArticleUrl, true, existing, CancellationToken.None);
         Assert(localDispatch.Results.Single().Success && handler.Requests.Single().GetProperty("variables").GetProperty("input").GetProperty("text").GetString()!.EndsWith(localArticleUrl, StringComparison.Ordinal), "Posting from localhost must forward the development link to Buffer without a public-site restriction.");
 
+        Assert(new PublishBlogPostRequest().IncludeArticleLink, "Existing clients must keep article links by default.");
+        handler.Requests.Clear();
+        await service.DispatchAsync("LinkedIn without a link", new string('x', 280), [], null, true, existing, CancellationToken.None);
+        Assert(handler.Requests.Count == 2 && handler.Requests[0].GetProperty("variables").GetProperty("input").GetProperty("text").GetString() == "LinkedIn without a link", "Opting out must send text without an appended article URL.");
+        Assert(handler.Requests[1].GetProperty("variables").GetProperty("input").GetProperty("text").GetString()!.Length == 280, "X's full limit must be available without the article link.");
+
         existing[SocialPlatform.LinkedIn] = "existing-buffer-post";
         handler.Requests.Clear();
         var queued = await service.DispatchAsync("Already linked\n\n" + articleUrl, "", [], articleUrl, false, existing, CancellationToken.None);
@@ -70,10 +76,16 @@ internal static class BufferPublishingVerification
 
         handler.Reject = false;
         handler.Requests.Clear();
-        var fallback = BlogSocialText.FromPost(new BlogPost { Title = "Article title", Excerpt = "First paragraph.\r\n\r\nSecond paragraph.", LinkedInCopy = " \r\n ", XCopy = null });
+        var fallback = BlogSocialText.FromPost(new BlogPost { Title = "Article title", Excerpt = "First paragraph.\r\n\r\nSecond paragraph.", LinkedInCopy = null, XCopy = null });
         await service.DispatchAsync(fallback.LinkedIn, fallback.X, [], articleUrl, true, new Dictionary<SocialPlatform, string>(), CancellationToken.None);
-        Assert(handler.Requests[0].GetProperty("variables").GetProperty("input").GetProperty("text").GetString() == "Article title\n\nFirst paragraph.\n\nSecond paragraph.\n\n" + articleUrl, "Empty LinkedIn copy must use the title and excerpt with paragraphs intact.");
-        Assert(handler.Requests[1].GetProperty("variables").GetProperty("input").GetProperty("text").GetString() == "Article title\n\n" + articleUrl, "Empty X copy must use the title and article link.");
+        Assert(handler.Requests[0].GetProperty("variables").GetProperty("input").GetProperty("text").GetString() == "Article title\n\nFirst paragraph.\n\nSecond paragraph.\n\n" + articleUrl, "Legacy null LinkedIn copy must use the title and excerpt with paragraphs intact.");
+        Assert(handler.Requests[1].GetProperty("variables").GetProperty("input").GetProperty("text").GetString() == "Article title\n\n" + articleUrl, "Legacy null X copy must use the title and article link.");
+
+        handler.Requests.Clear();
+        var cleared = BlogSocialText.FromPost(new BlogPost { Title = "Article title", Excerpt = "Excerpt", LinkedInCopy = "", XCopy = " \r\n " });
+        var skipped = await service.DispatchAsync(cleared.LinkedIn, cleared.X, [], articleUrl, true, existing, CancellationToken.None);
+        Assert(handler.Requests.Count == 0 && skipped.Results.Count == 0, "Cleared social drafts must not publish hidden title/excerpt fallbacks.");
+        Assert(BlogSocialText.WithArticleUrl(cleared.X, articleUrl) == "", "A blank social draft must not become a link-only post.");
 
         handler.Requests.Clear();
         const string editedCopy = "  First line.\r\nSecond line.\r\n\r\n- Keep  two spaces\r- Second item\n\n  indented text  ";

@@ -56,6 +56,24 @@ the tested `/en/` scope, and keep the test date visible. The detail view owns th
 external report link; do not nest a focusable report link inside the card's button.
 These are recorded results, not live scores or claims about every site route.
 
+## Active project preview
+
+Featured Work pairs the existing carousel with a separate image stack and project
+copy. On desktop the preview sits beside the carousel; below 1024px it follows
+it in document flow. From 1024px, Featured Work uses a 1400px maximum container
+and 390px carousel slides; the preview image stack reserves 48px of horizontal
+space for its spread. The active project's first screenshot is frontmost, with the
+next two projects' screenshots permanently spread behind it. Use existing project
+media and localized descriptions, with no stock photography or text inside the
+image cards. The preview image opens the existing project detail dialog.
+
+The supplied 21st.dev StackedCardsInteraction is adapted in
+`src/components/ui/stacked-cards-interaction.tsx` using the installed `motion/react`
+package. Stable project IDs retarget the image transforms over 280ms; separate
+copy fades and shifts over 240ms. Reduced motion makes changes immediate. The
+project palette adapter in `portfolio-theme.css` owns image borders, surfaces,
+and text, while `portfolio-critical.css` owns the reserved media geometry.
+
 ## Portfolio surfaces, sign-in, and source profiles
 
 Keep the approved translucent About surfaces, typography, color roles, and original
@@ -258,6 +276,7 @@ Escape, and focus restoration; its visible labels are bound to their fields.
 
 Section headings have stable IDs and `tabindex=-1`. Explicit navigation focuses
 the heading with `preventScroll`; passive scrolling never steals keyboard focus.
+Heading focus uses a visible underline with `:focus-visible` instead of a box outline.
 Hover descriptions never focus the toolbar: header layout changes can emit
 pointer-entry events while the pointer stays still.
 The localized skip link bypasses the navigation. Forward and reverse Tab entry
@@ -290,6 +309,11 @@ Manually maintained assistant knowledge lives in versioned Markdown files. Publi
 
 ## Blog editing and social previews
 
+The blog editor offers always-visible move-earlier, move-later, and remove
+buttons on each image. Native buttons provide keyboard and touch access; boundary
+moves are disabled. The array order drives previews, saved galleries, and Buffer
+media. Reordering is available before the first save and when editing drafts.
+
 BlogMarkdown owns article, comment, and blog editor Markdown rendering. The editor
 uses the article prose typography in both themes; feedback retains IssueMarkdown.
 Tailwind Typography supplies prose spacing, lists, and tables. Dark code panels
@@ -297,9 +321,12 @@ preserve whitespace with or without a language label; only the code/table region
 scrolls horizontally. Keep code-copy controls visible to touch and keyboard users.
 
 Social previews show plain text, normalized line endings, and the canonical article
-URL returned by the API. Counts include that URL using the existing character
-limits. Unsaved drafts or changed slugs require saving before the link is final.
-Keep links in the main LinkedIn/X posts. Copy comment supplies an English
+URL returned by the API. Counts include that URL when the Include article link checkbox is checked, using
+the existing character limits. Cleared social fields count as zero and skip that
+platform when publishing. Unsaved drafts or changed slugs require saving before the link is final.
+The checkbox defaults to checked and controls automatic link appending to both
+LinkedIn/X posts; manually entered links remain editable copy. Each social preview
+labels whether the automatic link is included, switched off, or awaiting a save. Copy comment supplies an English
 `Read more @ <articleUrl>` for manual posting; it does not publish a comment.
 
 ## Website exploration

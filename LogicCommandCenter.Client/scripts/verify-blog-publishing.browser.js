@@ -2,7 +2,7 @@
 async (page, { baseURL = 'http://localhost:5173' } = {}) => {
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   let post = {
-    id: '00000000-0000-0000-0000-000000000001', slug: 'publish-check', title: 'Publishing check', excerpt: 'A short article.',
+    id: '00000000-0000-0000-0000-000000000001', slug: 'publish-check', articleUrl: 'https://oleksandr-vinichenko.xyz/blog/publish-check', title: 'Publishing check', excerpt: 'A short article.',
     contentMarkdown: '## A heading\n\nThe article body.', imageUrls: [1, 2, 3].map(index => `https://images.test/${index}.png`), tags: [], status: 'Draft', readingTimeMinutes: 1,
     author: { id: 'author', name: 'Test admin' }, comments: [], reactions: [], socialMetrics: [{platform:'LinkedIn', externalUrl:null, reactionCount:null, commentCount:null, repostCount:null, lastSyncedAt:null}], commentCount: 0, reactionCount: 0,
     linkedInCopy: 'LinkedIn copy.', xCopy: 'X copy.', createdAt: '2026-10-07T08:00:00Z', updatedAt: '2026-10-07T08:00:00Z',
@@ -97,10 +97,26 @@ async (page, { baseURL = 'http://localhost:5173' } = {}) => {
     await page.getByRole('button', { name: 'Suggest LinkedIn & X copy', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('#blog-linkedin-copy').value === 'A source-based LinkedIn suggestion.');
     assert(await page.getByLabel('X', { exact: true }).inputValue() === 'A distinct X suggestion.', 'A failed repurpose must remain retryable.');
+    await page.getByLabel('LinkedIn', { exact: true }).fill('');
+    await page.getByLabel('X', { exact: true }).fill('');
+    for (const [field, limit] of [['blog-linkedin-copy', 3000], ['blog-x-copy', 280]]) {
+      assert((await page.locator(`label[for=${field}]`).locator('..').textContent()).includes(`0/${limit}`), 'Deleting generated text must reset the counter immediately.');
+    }
+    await Promise.all([
+      page.waitForResponse(response => response.request().method() === 'PUT' && response.url().includes('/api/blog/posts/') && response.status() === 200),
+      page.getByRole('button', { name: 'Save draft', exact: true }).click(),
+    ]);
+    await page.reload();
+    await page.getByLabel('LinkedIn', { exact: true }).waitFor();
+    assert(await page.getByLabel('LinkedIn', { exact: true }).inputValue() === '' && await page.locator('.blog-social-text').count() === 0, 'Cleared generated text must stay empty after reopening.');
+    await page.getByLabel('LinkedIn', { exact: true }).fill('Reviewed LinkedIn draft');
+    await page.getByLabel('X', { exact: true }).fill('Reviewed X draft');
+    await page.getByRole('checkbox', { name: 'Include article link in LinkedIn / X posts', exact: true }).uncheck();
     await page.getByPlaceholder('Post title').fill('Latest edits are included');
     await publishNow.click();
     await page.getByRole('status').filter({ hasText: 'submitted for immediate publishing' }).waitFor();
     assert(publishing[0].bufferPublishNow === true && publishing[0].dispatchToBuffer === true, 'Publish now must request immediate social publishing.');
+    assert(publishing[0].includeArticleLink === false, 'The link opt-out must reach the publish request.');
     assert(publishing[0].createNewSocialPosts === false, 'Existing queued posts should be updated by default.');
     const publishIndex = requests.findIndex(request => request.path.endsWith('/publish'));
     assert(requests[publishIndex - 1].body.title === 'Latest edits are included', 'Publish must save the latest editor content first.');
@@ -110,9 +126,11 @@ async (page, { baseURL = 'http://localhost:5173' } = {}) => {
     await page.getByRole('button',{name:'Refresh publication links & engagement'}).click();
     await page.locator('[aria-label="13 reactions on LinkedIn"]').waitFor();
     await page.getByRole('link',{name:'View publication on LinkedIn',exact:true}).waitFor();
+    await page.getByRole('checkbox', { name: 'Include article link in LinkedIn / X posts', exact: true }).check();
     await page.getByRole('checkbox',{name:/Create new social publications/}).check();
     await publishNow.click();
     await page.getByRole('status').filter({hasText:'submitted for immediate publishing'}).waitFor();
+    assert(publishing.at(-1).includeArticleLink === true, 'Re-enabling article links must reach the publish request.');
     assert(publishing.at(-1).createNewSocialPosts === true, 'Replacing already-sent images must require an explicit new-publication choice.');
     await page.waitForFunction(() => !Array.from(document.querySelectorAll('input[type=checkbox]')).find(input => input.parentElement.textContent.includes('Create new social publications')).checked);
     await page.getByRole('combobox', { name: 'Social publishing' }).selectOption('queue');

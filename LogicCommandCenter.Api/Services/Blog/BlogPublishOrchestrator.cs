@@ -89,12 +89,12 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
             string.IsNullOrWhiteSpace(_options.PublicSiteBaseUrl) ? publicSiteBaseUrl : _options.PublicSiteBaseUrl,
             post.Slug);
 
-        if (!string.IsNullOrWhiteSpace(request.LinkedInCopyOverride))
+        if (request.LinkedInCopyOverride is not null)
         {
             post.LinkedInCopy = request.LinkedInCopyOverride;
         }
 
-        if (!string.IsNullOrWhiteSpace(request.XCopyOverride))
+        if (request.XCopyOverride is not null)
         {
             post.XCopy = request.XCopyOverride;
         }
@@ -120,7 +120,7 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
                     .Where(metric => !string.IsNullOrWhiteSpace(metric.BufferUpdateId))
                     .ToDictionary(metric => metric.Platform, metric => metric.BufferUpdateId!);
                 if (request.CreateNewSocialPosts) existingPostIds.Clear();
-                var dispatch = await _buffer.DispatchAsync(li, x, media, articleUrl, request.BufferPublishNow, existingPostIds, ct);
+                var dispatch = await _buffer.DispatchAsync(li, x, media, request.IncludeArticleLink ? articleUrl : null, request.BufferPublishNow, existingPostIds, ct);
                 bufferOk = dispatch.Attempted && dispatch.Results.Count > 0 && dispatch.Results.All(r => r.Success);
 
                 foreach (var platformResult in dispatch.Results)
