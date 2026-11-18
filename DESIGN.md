@@ -290,6 +290,11 @@ Manually maintained assistant knowledge lives in versioned Markdown files. Publi
 
 ## Blog editing and social previews
 
+The blog editor offers always-visible move-earlier, move-later, and remove
+buttons on each image. Native buttons provide keyboard and touch access; boundary
+moves are disabled. The array order drives previews, saved galleries, and Buffer
+media. Reordering is available before the first save and when editing drafts.
+
 BlogMarkdown owns article, comment, and blog editor Markdown rendering. The editor
 uses the article prose typography in both themes; feedback retains IssueMarkdown.
 Tailwind Typography supplies prose spacing, lists, and tables. Dark code panels

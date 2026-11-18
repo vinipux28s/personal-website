@@ -2,7 +2,7 @@ import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useRef, useEffect, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArchiveRestore, Loader2, LogIn, RefreshCw, Rocket, Save, Sparkles, TestTube2, Trash2, UploadCloud, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArchiveRestore, Loader2, LogIn, RefreshCw, Rocket, Save, Sparkles, TestTube2, Trash2, UploadCloud, X } from 'lucide-react';
 import { blogApi } from '../../../api/blog';
 import { useAuth } from '../../../context/AuthContext';
 import type { BlogPostDetail, CreateBlogPostPayload, PublishBlogPostResult } from '../../../types/blog';
@@ -222,6 +222,16 @@ export function BlogAdminPage() {
 
   const removeImage = (url: string) => {
     setForm((prev) => ({ ...prev, imageUrls: (prev.imageUrls ?? []).filter((imageUrl) => imageUrl !== url) }));
+  };
+
+  const moveImage = (index: number, direction: -1 | 1) => {
+    setForm(current => {
+      const imageUrls = [...(current.imageUrls ?? [])];
+      const target = index + direction;
+      if (target < 0 || target >= imageUrls.length) return current;
+      [imageUrls[index], imageUrls[target]] = [imageUrls[target], imageUrls[index]];
+      return { ...current, imageUrls };
+    });
   };
 
   const save = async (navigateAfterSave = true): Promise<BlogPostDetail | null> => {
@@ -514,7 +524,7 @@ export function BlogAdminPage() {
               <p className={`mt-1 text-xs ${theme.quiet}`}>{t("PNG, JPG, GIF, or WebP. Order is the order used in the post and Buffer.")}</p>
             </div>
             {(form.imageUrls?.length ?? 0) > 0 && (
-              <div className="mt-2 grid gap-2 sm:grid-cols-3">
+              <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
                 {form.imageUrls?.map((url, index) => (
                   <div key={url} className={`group relative overflow-hidden rounded-xl border ${theme.border}`}>
                     <img
@@ -528,17 +538,38 @@ export function BlogAdminPage() {
                     <div className="absolute left-2 top-2 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white">
                       {index + 1}
                     </div>
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        removeImage(url);
-                      }}
-                      className="absolute right-2 top-2 rounded-full bg-black/70 p-1 text-white opacity-0 transition-opacity hover:bg-red-500 group-hover:opacity-100"
-                      aria-label={t("Remove image {index}", { index: index + 1 })}
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
+                    <div className={`flex items-center justify-between gap-1 border-t p-1 ${theme.border}`}>
+                      <button
+                        type="button"
+                        disabled={busy || index === 0}
+                        onClick={() => moveImage(index, -1)}
+                        className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0070f3] disabled:opacity-40 ${theme.ghost}`}
+                        aria-label={t('Move image {index} earlier', { index: index + 1 })}
+                        title={t('Move image {index} earlier', { index: index + 1 })}
+                      >
+                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || index === (form.imageUrls?.length ?? 0) - 1}
+                        onClick={() => moveImage(index, 1)}
+                        className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0070f3] disabled:opacity-40 ${theme.ghost}`}
+                        aria-label={t('Move image {index} later', { index: index + 1 })}
+                        title={t('Move image {index} later', { index: index + 1 })}
+                      >
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => removeImage(url)}
+                        className={`inline-flex h-11 w-11 items-center justify-center rounded-lg border focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0070f3] disabled:opacity-40 ${theme.ghost}`}
+                        aria-label={t("Remove image {index}", { index: index + 1 })}
+                        title={t("Remove image {index}", { index: index + 1 })}
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
                     <div className={`truncate px-2 py-1 text-[10px] ${theme.quiet}`}>{url}</div>
                   </div>
                 ))}
