@@ -1,13 +1,19 @@
 // Prerendered HTML owns the first paint; React then hydrates the same DOM.
 // Ordinary SPA routes start directly.
 import { prefetchBlogIndex } from './lib/blog-startup'
+import { preparePortfolioStyles } from './lib/portfolio-styles'
 if (/^\/blog\/?$/.test(location.pathname) && !location.search) prefetchBlogIndex()
 
 let started = false
 const start = () => {
   if (started) return
   started = true
-  import('./entry-client')
+  // Fetch CSS and React together after paint. The client waits for the CSS
+  // before mounting components whose runtime classes are absent from critical CSS.
+  void Promise.all([preparePortfolioStyles(), import('./entry-client')]).catch(error => {
+    started = false
+    console.error('Portfolio startup failed:', error)
+  })
 }
 const boot = (window as any).__portfolioBoot
 if (boot) boot.start = start

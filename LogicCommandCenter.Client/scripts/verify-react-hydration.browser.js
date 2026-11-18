@@ -18,6 +18,10 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
       await target.route('**/hubs/**', route => route.fulfill({ status: 503, body: '' }));
       await target.goto(`${baseURL}/${locale}/`);
       await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
+      assert(await target.locator('link[data-portfolio-full-styles]').evaluate(link => Boolean(link.sheet)), 'Complete component CSS must load before hydration');
+      await target.waitForSelector('.leaflet-map-pane', { state: 'attached' });
+      assert(await target.locator('.leaflet-map-pane').evaluate(node => getComputedStyle(node).position === 'absolute'), 'Leaflet runtime panes require full CSS, not just critical CSS');
+      assert(await target.locator('.leaflet-tile').first().evaluate(node => getComputedStyle(node).position === 'absolute'), 'Map tiles must not enter normal layout and stretch the hero');
       await target.waitForTimeout(300);
       assert(await target.evaluate(() => window.__hydrationHero === document.querySelector('h1')), `${locale}: retain the prerendered hero`);
       assert(!errors.length, `${locale}: ${errors.join('\n')}`);
