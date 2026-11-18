@@ -119,6 +119,8 @@ export function initExploration() {
   document.addEventListener('visibilitychange', observeSection);
   observeSection();
   const updateTriggers = () => {
+    // React owns its trigger text, including still-hydrating Suspense content.
+    if (!document.documentElement.hasAttribute('data-portfolio-native')) return;
     const { done, total } = explorationCount();
     document.querySelectorAll<HTMLElement>('[data-explore-progress]').forEach(el => {
       el.textContent = done === total ? '✓' : `${done}/${total}`;

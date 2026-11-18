@@ -54,7 +54,6 @@ export function LatestBlogActivity(_props: { isLightTheme: boolean }) {
           ))}
         </ul>
       )}
-      <template data-activity-arrow><ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-emerald-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></template>
     </section>
   );
 }

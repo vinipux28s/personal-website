@@ -1,16 +1,15 @@
 export const SITE_CONTROL_STATE_KEY = 'lcc-site-controls';
 
 interface SiteControlState {
-  expanded: boolean;
   assistantOpen: boolean;
 }
 
 export function readSiteControlState(): SiteControlState {
   try {
     const saved = JSON.parse(window.sessionStorage.getItem(SITE_CONTROL_STATE_KEY) ?? 'null');
-    return { expanded: saved?.expanded === true, assistantOpen: saved?.assistantOpen === true };
+    return { assistantOpen: saved?.assistantOpen === true };
   } catch {
-    return { expanded: false, assistantOpen: false };
+    return { assistantOpen: false };
   }
 }
 

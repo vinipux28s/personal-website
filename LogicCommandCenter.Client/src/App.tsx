@@ -105,7 +105,7 @@ export default function App() {
       else if (action === 'panel:status') openSystemStatus();
       else if (action === 'panel:contact') openQuickContact();
       else if (action === 'panel:assistant') window.dispatchEvent(new Event('lcc:assistant-open'));
-      else if (action === 'controls') { const trigger = document.querySelector<HTMLButtonElement>('[data-site-controls-trigger]'); if (trigger?.getAttribute('aria-expanded') !== 'true') trigger?.click(); }
+      else if (action === 'controls') document.querySelector<HTMLButtonElement>('[data-theme-toggle]')?.focus();
     };
     window.addEventListener('lcc:exploration-destination', go);
     const url = new URL(location.href);
@@ -176,8 +176,6 @@ export default function App() {
   useEffect(() => {
     const boot = (window as any).__portfolioBoot;
     if (boot) {
-      boot.ready = true;
-      document.documentElement.dataset.hydrated = 'true';
       if (boot.action === 'contact') openQuickContact();
       if (boot.action === 'status') openSystemStatus();
       boot.action = null;

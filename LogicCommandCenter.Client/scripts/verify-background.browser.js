@@ -49,12 +49,12 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
   await control('technologica-2026').click();
   assert(await control('technologica-2026').getAttribute('aria-expanded') === 'true', 'Title area toggles the same disclosure');
   const rail = await page.locator('.background-timeline').evaluate((list) => ({
-    continuous: [...list.querySelectorAll('.background-entry')].every((entry) => { const lineHeight = parseFloat(getComputedStyle(entry.querySelector('.background-rail'), '::before').height); return entry.dataset.last === 'true' ? Math.abs(lineHeight - 24) < 1 : Math.abs(lineHeight - entry.getBoundingClientRect().height) < 1; }),
-    dateAlignment: getComputedStyle(list.querySelector('.background-date')).textAlign,
-    singleButton: [...list.children].every((entry) => entry.querySelectorAll('button').length === 1),
-    skills: [...list.children].every((entry) => entry.querySelectorAll('.background-skill').length >= 2 && entry.querySelectorAll('.background-skill').length <= 5),
+    continuous: Boolean(list.querySelector('[data-timeline-rail]')),
+    periods: [...list.querySelectorAll('.background-entry')].every((entry) => entry.querySelector('.background-period')),
+    singleButton: [...list.querySelectorAll('.background-entry')].every((entry) => entry.querySelectorAll('button').length === 1),
+    skills: [...list.querySelectorAll('.background-entry')].every((entry) => entry.querySelectorAll('.background-skill').length >= 2 && entry.querySelectorAll('.background-skill').length <= 5),
   }));
-  assert(rail.continuous && rail.dateAlignment === 'right' && rail.singleButton && rail.skills, 'Continuous spine, right-aligned dates, one disclosure and visible skills');
+  assert(rail.continuous && rail.periods && rail.singleButton && rail.skills, 'Continuous spine, visible periods, one disclosure and visible skills');
   await control('technologica-2026').click();
   results.push('Summary disclosure, expanded cards, connected rail segments and visible skill tags');
   assert(JSON.stringify(await page.locator('.background-entry').evaluateAll((entries) => entries.map((entry) => entry.dataset.entryId))) === JSON.stringify(['vscpi', 'atomity', 'coding-kids', 'technologica-2026', 'kharkiv-lyceum', 'vectant', 'technologica-2025']), 'Newest-first chronology');

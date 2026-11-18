@@ -179,6 +179,12 @@ export type ExtendedSiteCopy = {
     open: string;
     close: string;
     send: string;
+    reset: string;
+    attach: string;
+    dropFiles: string;
+    removeAttachment: string;
+    attachmentInvalid: string;
+    attachmentLimit: string;
   };
   showcase: {
     about: string;
@@ -424,6 +430,12 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Open Vini jr. assistant',
       close: 'Close Vini jr. assistant',
       send: 'Send message to Vini jr.',
+      reset: 'Reset conversation',
+      attach: 'Attach, paste, or drop files',
+      dropFiles: 'Drop files to attach',
+      removeAttachment: 'Remove {name}',
+      attachmentInvalid: 'Use .txt or .md up to 100 KB, selectable-text PDFs, or JPEG, PNG, and WebP images. PDFs and images must total 14 MB or less.',
+      attachmentLimit: 'Attach no more than three files.',
       browseBlog: 'Browse blog',
       readArticle: 'Read {title}',
     },
@@ -663,6 +675,12 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Отвори асистента Vini jr.',
       close: 'Затвори асистента Vini jr.',
       send: 'Изпрати съобщение до Vini jr.',
+      reset: 'Нулирай разговора',
+      attach: 'Прикачи, постави или пусни файл',
+      dropFiles: 'Пусни файловете тук, за да ги прикачиш',
+      removeAttachment: 'Премахни {name}',
+      attachmentInvalid: 'Използвай .txt или .md до 100 KB, PDF с избираем текст или JPEG, PNG и WebP изображения. PDF файловете и изображенията трябва да са общо до 14 MB.',
+      attachmentLimit: 'Прикачи най-много три файла.',
       browseBlog: 'Разгледай блога',
       readArticle: 'Прочети {title}',
     },
@@ -902,6 +920,12 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Vini jr. Assistent öffnen',
       close: 'Vini jr. Assistent schließen',
       send: 'Nachricht an Vini jr. senden',
+      reset: 'Unterhaltung zurücksetzen',
+      attach: 'Dateien anhängen, einfügen oder ablegen',
+      dropFiles: 'Dateien hier ablegen, um sie anzuhängen',
+      removeAttachment: '{name} entfernen',
+      attachmentInvalid: 'Nutze .txt oder .md bis 100 KB, PDFs mit auswählbarem Text oder JPEG-, PNG- und WebP-Bilder. PDFs und Bilder dürfen zusammen höchstens 14 MB groß sein.',
+      attachmentLimit: 'Hänge höchstens drei Dateien an.',
       browseBlog: 'Blog ansehen',
       readArticle: '{title} lesen',
     },
@@ -1141,6 +1165,12 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Відкрити асистента Vini jr.',
       close: 'Закрити асистента Vini jr.',
       send: 'Надіслати повідомлення Vini jr.',
+      reset: 'Скинути розмову',
+      attach: 'Прикріпити, вставити або перетягнути файл',
+      dropFiles: 'Перетягни файли сюди, щоб прикріпити',
+      removeAttachment: 'Видалити {name}',
+      attachmentInvalid: 'Використовуй .txt або .md до 100 КБ, PDF із виділюваним текстом або зображення JPEG, PNG і WebP. PDF і зображення мають бути загальним розміром до 14 МБ.',
+      attachmentLimit: 'Прикріпи не більше трьох файлів.',
       browseBlog: 'Переглянути блог',
       readArticle: 'Прочитати {title}',
     },
@@ -1380,6 +1410,12 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       open: 'Открыть ассистента Vini jr.',
       close: 'Закрыть ассистента Vini jr.',
       send: 'Отправить сообщение Vini jr.',
+      reset: 'Сбросить разговор',
+      attach: 'Прикрепить, вставить или перетащить файл',
+      dropFiles: 'Перетащите файлы сюда, чтобы прикрепить',
+      removeAttachment: 'Удалить {name}',
+      attachmentInvalid: 'Используй .txt или .md до 100 КБ, PDF с выделяемым текстом или изображения JPEG, PNG и WebP. PDF и изображения должны занимать не более 14 МБ.',
+      attachmentLimit: 'Прикрепи не более трёх файлов.',
       browseBlog: 'Открыть блог',
       readArticle: 'Прочитать {title}',
     },

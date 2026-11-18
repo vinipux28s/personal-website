@@ -13,22 +13,17 @@ export const preferenceBootstrap = String.raw`(()=>{
  root.lang=locale;
  const apply=()=>{const theme=preference==='light'||preference==='dark'?preference:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';root.dataset.theme=theme;root.dataset.themePreference=preference;root.classList.toggle('dark',theme==='dark');root.style.colorScheme=theme};
  apply();matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(!window.__portfolioBoot?.ready&&preference==='system')apply()});
- let controls={expanded:false,assistantOpen:false};
+ let controls={assistantOpen:false};
  try{controls=JSON.parse(sessionStorage.getItem('${SITE_CONTROL_STATE_KEY}')||'null')||controls}catch{}
- const boot=window.__portfolioBoot={ready:false,action:null,start:null,explore:false,exploration:[],controlsOpen:controls.expanded===true,assistantOpen:controls.assistantOpen===true};
- root.dataset.controlsOpen=String(boot.controlsOpen);
- const persistControls=()=>{try{sessionStorage.setItem('${SITE_CONTROL_STATE_KEY}',JSON.stringify({expanded:boot.controlsOpen,assistantOpen:boot.assistantOpen}))}catch{}};
+ const boot=window.__portfolioBoot={ready:false,action:null,start:null,explore:false,exploration:[],assistantOpen:controls.assistantOpen===true};
+ // Capture intent during module loading; replay once React handlers are mounted.
+ boot.clicks=[];
  document.addEventListener('click',event=>{
-  if(boot.ready)return;
-  const button=event.target.closest?.('[data-explore-trigger],[data-theme-toggle],[data-portfolio-action],[data-site-controls-trigger],[data-assistant-toggle]');if(!button)return;
-  if(button.hasAttribute('data-explore-trigger')){boot.explore=true;boot.start?.();return}
-  if(button.hasAttribute('data-site-controls-trigger')){
-   boot.controlsOpen=!boot.controlsOpen;if(boot.controlsOpen)boot.exploration.push('controls.open');persistControls();root.dataset.controlsOpen=String(boot.controlsOpen);button.setAttribute('aria-expanded',String(boot.controlsOpen));button.setAttribute('aria-label',button.dataset[boot.controlsOpen?'collapseLabel':'openLabel']);
-   const panel=document.querySelector('[data-native-controls-panel]');if(panel)panel.inert=!boot.controlsOpen;panel?.setAttribute('aria-hidden',String(!boot.controlsOpen));panel?.classList.toggle('overflow-visible',boot.controlsOpen);panel?.classList.toggle('overflow-hidden',!boot.controlsOpen);panel?.classList.toggle('pointer-events-auto',boot.controlsOpen);panel?.classList.toggle('pointer-events-none',!boot.controlsOpen);return;
-  }
-  if(button.hasAttribute('data-assistant-toggle')){boot.assistantOpen=!boot.assistantOpen;persistControls();button.setAttribute('aria-pressed',String(boot.assistantOpen));boot.start?.();return}
-  if(button.hasAttribute('data-theme-toggle')){
-   preference=preference==='system'?'light':preference==='light'?'dark':'system';apply();boot.exploration.push('controls.theme');try{localStorage.setItem('lcc-theme-mode',preference)}catch{}
-  }else{boot.action=button.dataset.portfolioAction;document.querySelectorAll('[data-portfolio-action="'+boot.action+'"]').forEach(el=>el.setAttribute('aria-busy','true'));boot.start?.()}
+  if(boot.ready||event.defaultPrevented||event.button!==0)return;
+  const target=event.target.closest?.('button,[role="button"],input,select,textarea');
+  if(!target||!target.closest('#root'))return;
+  event.preventDefault();event.stopImmediatePropagation();
+  boot.clicks.push(target);boot.start?.();
  },true);
+ for(const type of ['pointerover','focusin','pointerdown','keydown'])document.addEventListener(type,()=>{if(!boot.ready)boot.start?.()},{capture:true,passive:true});
 })()`;

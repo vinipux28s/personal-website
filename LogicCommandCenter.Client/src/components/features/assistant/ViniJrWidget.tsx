@@ -1,17 +1,24 @@
 import { beginAssistantExploration, recordExploration } from '../../../lib/exploration';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Activity, Award, Calendar, Download, Hourglass, Languages, Layers, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Send, Sun, X } from 'lucide-react';
+import { Activity, Award, Calendar, Download, FileText, Hourglass, Image as ImageIcon, Languages, Layers, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Sun, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
 import type { AssistantMessage, AssistantPhase, AssistantUiAction } from '../../../types/assistant';
-import { assistantBlogHref, parseAssistantContent, readAssistantNavigation, saveAssistantNavigation } from './assistant-actions';
+import { assistantBlogHref, clearAssistantNavigation, parseAssistantContent, readAssistantNavigation, saveAssistantNavigation } from './assistant-actions';
 import { readSiteControlState } from '../../../lib/site-control-state';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import type { ResolvedThemeMode } from '../../../lib/theme-preference';
+import { AIChatCard } from '@/components/ui/ai-chat-card';
+
+const MAX_ATTACHMENT_COUNT = 3;
+const MAX_TEXT_ATTACHMENT_BYTES = 100 * 1024;
+const MAX_TOTAL_MEDIA_BYTES = 14 * 1024 * 1024;
+const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const isImageFileName = (fileName: string) => /\.(?:jpe?g|png|webp)$/i.test(fileName);
+const isPdfFileName = (fileName: string) => /\.pdf$/i.test(fileName);
 
 const createInitialMessage = (welcome: string): AssistantMessage => ({
   id: 'assistant-welcome',
@@ -93,7 +100,10 @@ export function ViniJrWidget({
   const [phase, setPhase] = useState<AssistantPhase>('idle');
   const [conversationId, setConversationId] = useState<string | undefined>(restoredNavigation?.conversationId);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [attachments, setAttachments] = useState<File[]>([]);
+  const [attachmentError, setAttachmentError] = useState('');
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const idleTimeoutRef = useRef<number | null>(null);
   const navigationStateRef = useRef({ messages, inputValue, conversationId });
@@ -134,31 +144,16 @@ export function ViniJrWidget({
     return () => window.removeEventListener('pageshow', restore);
   }, [isControlled]);
 
-  const panelClass = isLightTheme
-    ? 'border-slate-200/80 bg-white/95 text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.14)]'
-    : 'border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] text-white shadow-[0_24px_90px_rgba(0,0,0,0.55)]';
-
-  const headerBorderClass = isLightTheme ? 'border-slate-200/80' : 'border-white/10';
   const mutedTextClass = isLightTheme ? 'text-slate-500' : 'text-gray-400';
   const assistantBubbleClass = isLightTheme
-    ? 'border-slate-200/80 bg-slate-950/[0.03] text-slate-800'
-    : 'border-white/10 bg-white/[0.07] text-white/85';
+    ? 'pf-theme-0-3 border !bg-[color-mix(in_srgb,var(--portfolio-page-bg)_90%,var(--portfolio-accent-text)_10%)] backdrop-blur-sm'
+    : 'pf-theme-0-3 border !bg-[color-mix(in_srgb,var(--portfolio-page-bg)_84%,var(--portfolio-accent-text)_16%)] backdrop-blur-sm';
   const assistantErrorBubbleClass = isLightTheme
     ? 'border-red-300 bg-red-50 text-red-800'
     : 'border border-red-400/25 bg-red-500/12 text-red-50';
   const actionButtonClass = isLightTheme
     ? 'border-[#0070f3]/25 bg-[#0070f3]/8 text-[#0070f3] hover:border-[#0070f3]/40 hover:bg-[#0070f3]/14'
     : 'border-[#0070f3]/25 bg-[#0070f3]/10 text-[#66b3ff] hover:border-[#0070f3]/45 hover:bg-[#0070f3]/16';
-  const inputWrapperClass = isLightTheme
-    ? 'border-slate-200/80 bg-slate-950/[0.02] focus-within:border-[#0070f3]/45 focus-within:ring-2 focus-within:ring-[#0070f3]/15'
-    : 'border-white/10 bg-black/20 focus-within:border-[#0070f3]/45 focus-within:ring-2 focus-within:ring-[#0070f3]/15';
-  const inputClass = isLightTheme
-    ? 'text-slate-900 placeholder:text-slate-400'
-    : 'text-white placeholder:text-white/35';
-  const closeButtonClass = isLightTheme
-    ? 'border-slate-200/80 bg-slate-950/[0.03] text-slate-500 hover:bg-slate-950/[0.06] hover:text-slate-800'
-    : 'border-white/10 bg-white/5 text-white/55 hover:bg-white/10 hover:text-white';
-
   useEffect(() => {
     setMessages((current) => {
       const welcome = current.find((message) => message.id === 'assistant-welcome');
@@ -254,13 +249,13 @@ export function ViniJrWidget({
     );
   };
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    const messageText = inputValue.trim();
+  const handleSubmit = async (submittedMessage: string) => {
+    const messageText = submittedMessage.trim();
     if (!messageText || isStreaming) {
       return;
     }
+
+    const submittedAttachments = attachments;
 
     const userMessage: AssistantMessage = {
       id: createMessageId(),
@@ -268,6 +263,7 @@ export function ViniJrWidget({
       content: messageText,
       createdAt: Date.now(),
       status: 'complete',
+      attachments: submittedAttachments.map((file) => file.name),
     };
     const assistantMessageId = createMessageId();
     const assistantMessage: AssistantMessage = {
@@ -297,7 +293,7 @@ export function ViniJrWidget({
 
     try {
       for await (const streamEvent of streamAssistantResponse(
-        { message: messageText, conversationId, layoutLocale: locale },
+        { message: messageText, conversationId, layoutLocale: locale, files: submittedAttachments },
         { signal: abortController.signal },
       )) {
         if (streamEvent.type === 'token') {
@@ -343,7 +339,11 @@ export function ViniJrWidget({
         }));
       }
     } finally {
-      if (receivedDone && responseText.trim() && !didError && !abortController.signal.aborted) recordExploration('assistant.reply');
+      if (receivedDone && responseText.trim() && !didError && !abortController.signal.aborted) {
+        recordExploration('assistant.reply');
+        setAttachments([]);
+        setAttachmentError('');
+      }
       abortControllerRef.current = null;
       setIsStreaming(false);
 
@@ -363,58 +363,127 @@ export function ViniJrWidget({
     }
   };
 
+  const handleFilesSelected = (fileList: FileList | File[] | null) => {
+    if (!fileList) return;
+    const nextFiles = Array.from(fileList);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    const invalid = nextFiles.find((file) => {
+      const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+      const isText = ['.txt', '.md'].includes(extension) && file.size <= MAX_TEXT_ATTACHMENT_BYTES;
+      const isPdf = extension === '.pdf' && file.type === 'application/pdf' && file.size <= MAX_TOTAL_MEDIA_BYTES;
+      const isImage = IMAGE_TYPES.has(file.type) && isImageFileName(file.name);
+      return file.size <= 0 || (!isText && !isPdf && !isImage);
+    });
+
+    if (invalid) {
+      setAttachmentError(copy.assistant.attachmentInvalid);
+      return;
+    }
+
+    const uniqueFiles = [...attachments, ...nextFiles].filter(
+      (file, index, files) => files.findIndex((candidate) => candidate.name === file.name && candidate.size === file.size) === index,
+    );
+    if (uniqueFiles.length > MAX_ATTACHMENT_COUNT) {
+      setAttachmentError(copy.assistant.attachmentLimit);
+      return;
+    }
+
+    const totalMediaBytes = uniqueFiles
+      .filter((file) => IMAGE_TYPES.has(file.type) || isPdfFileName(file.name))
+      .reduce((total, file) => total + file.size, 0);
+    const userImageCount = uniqueFiles.filter((file) => IMAGE_TYPES.has(file.type)).length;
+    if (totalMediaBytes > MAX_TOTAL_MEDIA_BYTES || userImageCount > 3) {
+      setAttachmentError(copy.assistant.attachmentInvalid);
+      return;
+    }
+
+    setAttachments(uniqueFiles);
+    setAttachmentError('');
+  };
+
+  const resetConversation = () => {
+    abortControllerRef.current?.abort();
+    setMessages([createInitialMessage(copy.assistant.welcome)]);
+    setInputValue('');
+    setConversationId(undefined);
+    setAttachments([]);
+    setAttachmentError('');
+    setIsStreaming(false);
+    setPhase('idle');
+    clearAssistantNavigation();
+  };
+
   const chatPanel = (
-    <motion.section
+    <motion.div
       key="assistant-chat"
       initial={{ opacity: 0, scale: 0.72, y: 28 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.72, y: 28 }}
       transition={chatSpring}
       style={{ transformOrigin: '100% 100%' }}
-      className={`pointer-events-auto ml-auto flex max-h-[min(500px,calc(100svh-8rem))] min-h-[360px] w-[min(calc(100vw-2rem),372px)] flex-col overflow-hidden rounded-2xl border backdrop-blur-xl sm:w-[388px] ${panelClass}`}
+      className="pointer-events-auto ml-auto w-[min(calc(100vw-2rem),372px)] sm:w-[388px]"
       aria-label="Vini jr. assistant chat"
     >
-        {!isLightTheme && (
-          <div className="pointer-events-none absolute -top-16 -right-16 h-32 w-32 rounded-full bg-[#0070f3]/15 blur-3xl" aria-hidden="true" />
-        )}
-
-        <header className={`relative flex items-center justify-between border-b px-4 py-3.5 ${headerBorderClass}`}>
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0070f3]/10 ring-1 ring-[#0070f3]/20">
-              <MessageCircle className="h-4 w-4 text-[#0070f3]" />
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold">Vini jr.</h2>
-              <div className="mt-0.5 flex items-center gap-1.5">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    phase === 'error'
-                      ? 'bg-red-400'
-                      : phase === 'thinking' || phase === 'speaking'
-                        ? 'bg-[#66b3ff] animate-pulse'
-                        : 'bg-emerald-400'
-                  }`}
-                />
-                <p className={`text-[11px] ${mutedTextClass}`}>{statusLabel}</p>
+      <AIChatCard
+        title="Vini jr."
+        subtitle={statusLabel}
+        subtitleClassName={phase === 'idle'
+          ? "before:mr-1.5 before:inline-block before:h-2 before:w-2 before:align-middle before:rounded-full before:bg-emerald-400 before:shadow-[0_0_12px_rgba(52,211,153,0.6)] before:content-['']"
+          : undefined}
+        value={inputValue}
+        onValueChange={setInputValue}
+        onSend={(message) => void handleSubmit(message)}
+        onReset={resetConversation}
+        onAttach={() => fileInputRef.current?.click()}
+        onFilesAdded={handleFilesSelected}
+        onClose={() => setWidgetOpen(false)}
+        sendDisabled={!canSend}
+        busy={isStreaming}
+        placeholder={copy.assistant.placeholder}
+        resetLabel={copy.assistant.reset}
+        attachLabel={copy.assistant.attach}
+        dropFilesLabel={copy.assistant.dropFiles}
+        closeLabel={copy.assistant.close}
+        sendLabel={copy.assistant.send}
+        contentRef={scrollContainerRef}
+        contentClassName={`space-y-3 px-4 py-4 scrollbar-thin scrollbar-track-transparent ${
+          isLightTheme ? 'scrollbar-thumb-slate-300' : 'scrollbar-thumb-white/10'
+        }`}
+        className="h-[min(560px,calc(100svh-7rem))] min-h-[400px]"
+        attachments={
+          <>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".txt,.md,.pdf,text/plain,text/markdown,application/pdf,image/jpeg,image/png,image/webp"
+              multiple
+              className="hidden"
+              tabIndex={-1}
+              aria-hidden="true"
+              onChange={(event) => handleFilesSelected(event.target.files)}
+            />
+            {attachments.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5" aria-label="Attached files">
+                {attachments.map((file) => (
+                  <span key={`${file.name}-${file.size}`} className="pf-theme-0-10 !text-[var(--portfolio-muted-text)] inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-1 text-[11px]">
+                    {IMAGE_TYPES.has(file.type) ? <ImageIcon className="h-3 w-3 shrink-0" /> : <FileText className="h-3 w-3 shrink-0" />}
+                    <span className="max-w-36 truncate">{file.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => setAttachments((current) => current.filter((candidate) => candidate !== file))}
+                      className="rounded-full p-0.5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                      aria-label={copy.assistant.removeAttachment.replace('{name}', file.name)}
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
               </div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setWidgetOpen(false)}
-            className={`flex h-8 w-8 items-center justify-center rounded-lg border transition ${closeButtonClass}`}
-            aria-label={copy.assistant.close}
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </header>
-
-        <div
-          ref={scrollContainerRef}
-          className={`relative flex-1 space-y-3 overflow-y-auto px-4 py-4 scrollbar-thin scrollbar-track-transparent ${
-            isLightTheme ? 'scrollbar-thumb-slate-300' : 'scrollbar-thumb-white/10'
-          }`}
-        >
+            ) : null}
+            {attachmentError ? <p className="text-xs text-red-600 dark:text-red-400" role="alert">{attachmentError}</p> : null}
+          </>
+        }
+      >
           {messages.map((message) => {
             const isAssistant = message.role === 'assistant';
             const parsedMessage = isAssistant ? parseAssistantContent(message.content) : null;
@@ -428,7 +497,7 @@ export function ViniJrWidget({
                       ? message.status === 'error'
                         ? assistantErrorBubbleClass
                         : assistantBubbleClass
-                      : 'bg-[#0070f3] text-white shadow-[0_8px_24px_rgba(0,112,243,0.28)]'
+                      : 'about-primary border text-white shadow-[0_8px_24px_rgba(0,112,243,0.28)]'
                   }`}
                 >
                   {isAssistant ? (
@@ -519,7 +588,19 @@ export function ViniJrWidget({
                     </>
                     )
                   ) : (
-                    <p className="break-words">{message.content}</p>
+                    <>
+                      <p className="break-words">{message.content}</p>
+                      {message.attachments?.length ? (
+                        <div className="mt-0.5 flex flex-wrap gap-1" aria-label="Message attachments">
+                          {message.attachments.map((fileName) => (
+                            <span key={fileName} className="inline-flex max-w-full items-center gap-1 rounded-full bg-white/15 px-2 py-1 text-[10px]">
+                              {isImageFileName(fileName) ? <ImageIcon className="h-3 w-3 shrink-0" /> : <FileText className="h-3 w-3 shrink-0" />}
+                              <span className="truncate">{fileName}</span>
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </>
                   )}
                   {message.status === 'streaming' && message.content.length === 0 && (
                     <span className={`inline-flex items-center gap-2 ${mutedTextClass}`}>
@@ -531,36 +612,8 @@ export function ViniJrWidget({
               </div>
             );
           })}
-        </div>
-
-        <form onSubmit={handleSubmit} className={`border-t p-3 ${headerBorderClass}`}>
-          <div className={`flex items-end gap-2 rounded-xl border p-2 transition ${inputWrapperClass}`}>
-            <textarea
-              value={inputValue}
-              onChange={(event) => setInputValue(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter' && !event.shiftKey) {
-                  event.preventDefault();
-                  event.currentTarget.form?.requestSubmit();
-                }
-              }}
-              rows={1}
-              maxLength={500}
-              placeholder={copy.assistant.placeholder}
-              className={`max-h-28 min-h-10 flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none ${inputClass}`}
-              disabled={isStreaming}
-            />
-            <button
-              type="submit"
-              disabled={!canSend}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0070f3] text-white transition hover:bg-[#0060d3] hover:shadow-[0_0_20px_rgba(0,112,243,0.35)] disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30 disabled:shadow-none"
-              aria-label={copy.assistant.send}
-            >
-              {isStreaming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            </button>
-          </div>
-        </form>
-    </motion.section>
+      </AIChatCard>
+    </motion.div>
   );
 
   return (
@@ -578,11 +631,7 @@ export function ViniJrWidget({
             transition={chatSpring}
             style={{ transformOrigin: '100% 100%' }}
             onClick={() => setWidgetOpen(true)}
-            className={`pointer-events-auto ml-auto flex h-11 w-11 items-center justify-center rounded-2xl border backdrop-blur-xl transition hover:-translate-y-0.5 sm:h-12 sm:w-12 ${
-              isLightTheme
-                ? 'border-slate-200/80 bg-white/90 text-[#0070f3] shadow-[0_18px_54px_rgba(15,23,42,0.12)]'
-                : 'border-white/10 bg-gradient-to-br from-[#0a0a0f] to-[#14141c] text-[#66b3ff] shadow-[0_18px_54px_rgba(0,0,0,0.45)]'
-            }`}
+            className="pf-theme-0-2 pointer-events-auto ml-auto flex h-11 w-11 items-center justify-center rounded-2xl border backdrop-blur-xl text-[var(--portfolio-accent-text)] shadow-[0_20px_50px_rgba(0,0,0,0.6)] transition hover:-translate-y-0.5 sm:h-12 sm:w-12"
             aria-label={copy.assistant.open}
           >
             <MessageCircle className="h-4 w-4" />

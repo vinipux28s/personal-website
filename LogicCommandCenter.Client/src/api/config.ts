@@ -11,6 +11,7 @@ export const apiConfig = {
     syncTrigger: `${API_BASE_URL}/api/sync/trigger`,
     syncStatus: `${API_BASE_URL}/api/sync/status`,
     assistantChatStream: `${API_BASE_URL}/api/assistant/chat/stream`,
+    assistantChatStreamWithFiles: `${API_BASE_URL}/api/assistant/chat/stream-with-files`,
   },
   signalR: {
     logicHub: `${API_BASE_URL}/hubs/logic`,

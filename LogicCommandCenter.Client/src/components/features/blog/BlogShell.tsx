@@ -63,12 +63,12 @@ export function BlogShell({
         color: theme.pageFg,
       }}
     >
-      <header className={`sticky top-0 z-30 border-b backdrop-blur-xl ${theme.border}`} style={{ backgroundColor: theme.isLight ? 'rgba(247,250,252,0.85)' : 'rgba(10,10,15,0.85)' }}>
-        <div className="blog-shell-nav flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+      <header className={`blog-shell-header sticky top-0 z-30 border-b backdrop-blur-xl ${theme.border}`} style={{ backgroundColor: theme.isLight ? 'rgba(247,250,252,0.9)' : 'rgba(10,10,15,0.9)' }}>
+        <nav className="blog-shell-nav" aria-label={t('Blog')}>
+          <div className="blog-shell-nav-brand">
             <a
               href={portfolioHref(locale)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
+              className={`blog-nav-link inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {t('Portfolio')}
@@ -77,9 +77,9 @@ export function BlogShell({
               <span>OV<span className="text-[#0070f3]">.</span></span>
               <span className={`blog-wordmark-label ${theme.quiet}`}>{t('Writing')}</span>
             </Link>
-            <ExploreTrigger />
           </div>
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <div className="blog-shell-nav-explore"><ExploreTrigger /></div>
+          <div className="blog-shell-nav-actions">
             {admin?.isAdmin && (
               <button
                 type="button"
@@ -88,7 +88,7 @@ export function BlogShell({
                   setVisitorView(!visitorView);
                   if (pathname.startsWith('/blog/admin')) navigate('/blog');
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
+                className={`blog-nav-link inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
               >
                 <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 {t(visitorView ? 'Return to admin view' : 'View as visitor')}
@@ -98,7 +98,7 @@ export function BlogShell({
             {user?.isAdmin && (
               <Link
                 to="/blog/admin"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#0070f3] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0060d3]"
+                className="blog-nav-link inline-flex items-center gap-1.5 rounded-full bg-[#0070f3] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0060d3]"
               >
                 <PenSquare className="h-3.5 w-3.5" />
                 {t('Editor')}
@@ -108,7 +108,7 @@ export function BlogShell({
               <button
                 type="button"
                 onClick={() => openAuthModal('login')}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
+                className={`blog-nav-link inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
               >
                 <LogIn className="h-3.5 w-3.5" />
                 {t('Sign in')}
@@ -117,14 +117,14 @@ export function BlogShell({
               <button
                 type="button"
                 onClick={logout}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
+                className={`blog-nav-link inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
               >
                 <LogOut className="h-3.5 w-3.5" />
                 {t('Sign out')}
               </button>
             )}
           </div>
-        </div>
+        </nav>
       </header>
       <main className={`${wide ? 'blog-wide-container' : `${sectionContainerClass} py-8 sm:py-14`} ${className}`}>{children}</main>
     </div>

@@ -7,6 +7,7 @@ import { isPortfolioPath } from './lib/portfolio-routing'
 import { preparePortfolioSections } from './lib/portfolio-sections'
 import './styles/index.css'
 import { loadSiteAnalytics } from './lib/site-analytics'
+import { preparePortfolioStyles } from './lib/portfolio-styles'
 
 const loadPortfolio = async () => {
   const module = await import('./App')
@@ -19,6 +20,7 @@ const App = lazy(() => portfolioPromise ?? loadPortfolio())
 loadSiteAnalytics()
 
 async function mount() {
+  await preparePortfolioStyles()
   const state = readRenderState()
   // Resolve the portfolio graph before hydrating its completed server boundary.
   // Provider restoration effects must not update a still-dehydrated boundary,
