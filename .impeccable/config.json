@@ -20,6 +20,12 @@
         ],
         "createdAt": "2026-11-13T08:27:32.728Z",
         "reason": "Existing portfolio typography token uses Inter with Geist fallbacks; navbar-only change preserves this established identity, documented in DESIGN.md Typography."
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-11-18T20:36:15.563Z",
+        "reason": "Agent reviewed: DESIGN.md lines 117 and 330 explicitly retain existing Inter/Geist typography; index.css toast font follows that established design."
       }
     ]
   }
