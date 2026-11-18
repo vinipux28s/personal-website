@@ -56,6 +56,24 @@ the tested `/en/` scope, and keep the test date visible. The detail view owns th
 external report link; do not nest a focusable report link inside the card's button.
 These are recorded results, not live scores or claims about every site route.
 
+## Active project preview
+
+Featured Work pairs the existing carousel with a separate image stack and project
+copy. On desktop the preview sits beside the carousel; below 1024px it follows
+it in document flow. From 1024px, Featured Work uses a 1400px maximum container
+and 390px carousel slides; the preview image stack reserves 48px of horizontal
+space for its spread. The active project's first screenshot is frontmost, with the
+next two projects' screenshots permanently spread behind it. Use existing project
+media and localized descriptions, with no stock photography or text inside the
+image cards. The preview image opens the existing project detail dialog.
+
+The supplied 21st.dev StackedCardsInteraction is adapted in
+`src/components/ui/stacked-cards-interaction.tsx` using the installed `motion/react`
+package. Stable project IDs retarget the image transforms over 280ms; separate
+copy fades and shifts over 240ms. Reduced motion makes changes immediate. The
+project palette adapter in `portfolio-theme.css` owns image borders, surfaces,
+and text, while `portfolio-critical.css` owns the reserved media geometry.
+
 ## Portfolio surfaces, sign-in, and source profiles
 
 Keep the approved translucent About surfaces, typography, color roles, and original

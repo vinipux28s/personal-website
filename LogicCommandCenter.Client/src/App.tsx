@@ -460,7 +460,7 @@ export default function App() {
 
         {/* Projects Section */}
         <section id="projects" className={`relative min-h-screen flex items-center justify-center border-b overflow-hidden py-12 sm:py-16 md:py-10 ${pageBorderClass}`}>
-          <div className={sectionContainerClass}>
+          <div className={`${sectionContainerClass} project-section-container`}>
             <motion.div
               initial={false}
               whileInView={{ opacity: 1, y: 0 }}

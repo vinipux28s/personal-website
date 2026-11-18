@@ -1,3 +1,4 @@
+import { StackedCardsInteraction } from '../../ui/stacked-cards-interaction';
 import { recordExploration } from '../../../lib/exploration';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -441,6 +442,13 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
     };
   }, [emblaApi, resetAutoplay]);
 
+  const activeProject = projectsData[selectedIndex];
+  const previewCards = [0, 1, 2].slice(0, projectsData.length).flatMap(offset => {
+    const project = projectsData[(selectedIndex + offset) % projectsData.length];
+    const image = project.media?.find(media => media.type === 'image' && media.src);
+    return image?.src ? [{ id: project.id, image: image.src, title: project.title }] : [];
+  });
+
   const controlButtonClass = "pf-theme-3-10";
   const dotInactiveClass = "pf-theme-3-11";
 
@@ -455,64 +463,89 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
           if (event.key === 'ArrowLeft') { event.preventDefault(); scrollPrev(); }
           if (event.key === 'ArrowRight') { event.preventDefault(); scrollNext(); }
         }}>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap">
-            {projectsData.map((_, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => scrollTo(idx)}
-                className="project-gallery-dot"
-                aria-label={`${copy.projects.showProject}: ${projectsData[idx].title}`}
-                aria-current={idx === selectedIndex ? 'true' : undefined}
-              ><span aria-hidden="true" className={`h-2 rounded-full transition-all ${idx === selectedIndex ? 'w-8 bg-[#0070f3]' : `w-2 ${dotInactiveClass}`}`} /></button>
-            ))}
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => { setIsAutoscrollEnabled(current => !current); recordExploration('projects.autoplay'); }}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-all ${controlButtonClass}`}
-              aria-pressed={isAutoscrollEnabled}
-              aria-label={`${isAutoscrollEnabled ? copy.projects.autoscrollOn : copy.projects.autoscrollOff}: ${isAutoscrollEnabled ? copy.projects.pauseAutoscroll : copy.projects.resumeAutoscroll}`}
-            >
-              {isAutoscrollEnabled ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-              {isAutoscrollEnabled ? copy.projects.autoscrollOn : copy.projects.autoscrollOff}
-            </button>
-            <button
-              type="button"
-              onClick={scrollPrev}
-              aria-label={copy.projects.previous}
-              disabled={!canScrollPrev}
-              className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
-            >
-              <ChevronLeft className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              onClick={scrollNext}
-              aria-label={copy.projects.next}
-              disabled={!canScrollNext}
-              className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
-            >
-              <ChevronRight className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
+        <div className="project-gallery-layout">
+          <div className="project-gallery-carousel">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap">
+                {projectsData.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => scrollTo(idx)}
+                    className="project-gallery-dot"
+                    aria-label={`${copy.projects.showProject}: ${projectsData[idx].title}`}
+                    aria-current={idx === selectedIndex ? 'true' : undefined}
+                  ><span aria-hidden="true" className={`h-2 rounded-full transition-all ${idx === selectedIndex ? 'w-8 bg-[#0070f3]' : `w-2 ${dotInactiveClass}`}`} /></button>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setIsAutoscrollEnabled(current => !current); recordExploration('projects.autoplay'); }}
+                  className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs transition-all ${controlButtonClass}`}
+                  aria-pressed={isAutoscrollEnabled}
+                  aria-label={`${isAutoscrollEnabled ? copy.projects.autoscrollOn : copy.projects.autoscrollOff}: ${isAutoscrollEnabled ? copy.projects.pauseAutoscroll : copy.projects.resumeAutoscroll}`}
+                >
+                  {isAutoscrollEnabled ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                  {isAutoscrollEnabled ? copy.projects.autoscrollOn : copy.projects.autoscrollOff}
+                </button>
+                <button
+                  type="button"
+                  onClick={scrollPrev}
+                  aria-label={copy.projects.previous}
+                  disabled={!canScrollPrev}
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={scrollNext}
+                  aria-label={copy.projects.next}
+                  disabled={!canScrollNext}
+                  className={`grid h-11 w-11 shrink-0 place-items-center rounded-lg border transition-all disabled:cursor-not-allowed disabled:opacity-30 ${controlButtonClass} disabled:hover:bg-inherit disabled:hover:text-inherit`}
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
 
-        <div className="project-gallery-viewport relative overflow-hidden" ref={emblaRef}>
-          <div className="project-gallery-track flex gap-3 py-6 sm:gap-4 md:gap-6">
-            {projectsData.map((project, idx) => (
-              <ProjectCardEnhanced
-                key={project.id}
-                project={project}
-                onClick={() => setProjectId(project.id)}
-                isActive={idx === selectedIndex}
-                moreFeaturesLabel={copy.projects.moreFeatures}
-                isLightTheme={isLightTheme}
-              />
-            ))}
+            <div className="project-gallery-viewport relative overflow-hidden" ref={emblaRef}>
+              <div className="project-gallery-track flex gap-3 py-6 sm:gap-4 md:gap-6">
+                {projectsData.map((project, idx) => (
+                  <ProjectCardEnhanced
+                    key={project.id}
+                    project={project}
+                    onClick={() => setProjectId(project.id)}
+                    isActive={idx === selectedIndex}
+                    moreFeaturesLabel={copy.projects.moreFeatures}
+                    isLightTheme={isLightTheme}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
+          {activeProject && (
+            <div className="project-preview" data-active-project={activeProject.id}>
+              <button type="button" className="project-preview-image-button"
+                onClick={() => setProjectId(activeProject.id)}
+                aria-label={`${copy.projects.showProject}: ${activeProject.title}`} aria-haspopup="dialog">
+                <StackedCardsInteraction cards={previewCards} />
+              </button>
+              <div className="project-preview-copy">
+                <AnimatePresence initial={false}>
+                  <motion.div key={activeProject.id} className="project-preview-description"
+                    initial={{ opacity: 0, transform: 'translateY(8px)' }}
+                    animate={{ opacity: 1, transform: 'translateY(0px)' }}
+                    exit={{ opacity: 0, transform: 'translateY(-8px)' }}
+                    transition={{ duration: reducedMotion ? 0 : 0.24, ease: [0.23, 1, 0.32, 1] }}>
+                    <h3 className="pf-theme-3-2">{activeProject.title}</h3>
+                    <p className="pf-theme-3-3">{activeProject.description}</p>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
