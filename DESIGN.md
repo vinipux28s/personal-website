@@ -297,9 +297,11 @@ preserve whitespace with or without a language label; only the code/table region
 scrolls horizontally. Keep code-copy controls visible to touch and keyboard users.
 
 Social previews show plain text, normalized line endings, and the canonical article
-URL returned by the API. Counts include that URL using the existing character
-limits. Unsaved drafts or changed slugs require saving before the link is final.
-Keep links in the main LinkedIn/X posts. Copy comment supplies an English
+URL returned by the API. Counts include that URL when the Include article link checkbox is checked, using
+the existing character limits. Cleared social fields count as zero and skip that
+platform when publishing. Unsaved drafts or changed slugs require saving before the link is final.
+The checkbox defaults to checked and controls automatic link appending to both
+LinkedIn/X posts; manually entered links remain editable copy. Copy comment supplies an English
 `Read more @ <articleUrl>` for manual posting; it does not publish a comment.
 
 ## Website exploration

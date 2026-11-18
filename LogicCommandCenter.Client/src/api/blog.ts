@@ -119,6 +119,7 @@ export const blogApi = {
     options: {
       dispatchToBuffer?: boolean;
       bufferPublishNow?: boolean;
+      includeArticleLink?: boolean;
       createNewSocialPosts?: boolean;
       dispatchToDevTo?: boolean;
       linkedInCopyOverride?: string;
@@ -131,6 +132,7 @@ export const blogApi = {
       body: JSON.stringify({
         dispatchToBuffer: options.dispatchToBuffer ?? true,
         bufferPublishNow: options.bufferPublishNow ?? true,
+        includeArticleLink: options.includeArticleLink ?? true,
         createNewSocialPosts: options.createNewSocialPosts ?? false,
         dispatchToDevTo: options.dispatchToDevTo ?? false,
         linkedInCopyOverride: options.linkedInCopyOverride,

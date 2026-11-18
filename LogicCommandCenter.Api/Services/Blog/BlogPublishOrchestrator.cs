@@ -120,7 +120,7 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
                     .Where(metric => !string.IsNullOrWhiteSpace(metric.BufferUpdateId))
                     .ToDictionary(metric => metric.Platform, metric => metric.BufferUpdateId!);
                 if (request.CreateNewSocialPosts) existingPostIds.Clear();
-                var dispatch = await _buffer.DispatchAsync(li, x, media, articleUrl, request.BufferPublishNow, existingPostIds, ct);
+                var dispatch = await _buffer.DispatchAsync(li, x, media, request.IncludeArticleLink ? articleUrl : null, request.BufferPublishNow, existingPostIds, ct);
                 bufferOk = dispatch.Attempted && dispatch.Results.Count > 0 && dispatch.Results.All(r => r.Success);
 
                 foreach (var platformResult in dispatch.Results)

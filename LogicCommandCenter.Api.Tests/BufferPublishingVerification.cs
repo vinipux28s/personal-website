@@ -46,6 +46,12 @@ internal static class BufferPublishingVerification
         var localDispatch = await service.DispatchAsync("Local development post", "", [], localArticleUrl, true, existing, CancellationToken.None);
         Assert(localDispatch.Results.Single().Success && handler.Requests.Single().GetProperty("variables").GetProperty("input").GetProperty("text").GetString()!.EndsWith(localArticleUrl, StringComparison.Ordinal), "Posting from localhost must forward the development link to Buffer without a public-site restriction.");
 
+        Assert(new PublishBlogPostRequest().IncludeArticleLink, "Existing clients must keep article links by default.");
+        handler.Requests.Clear();
+        await service.DispatchAsync("LinkedIn without a link", new string('x', 280), [], null, true, existing, CancellationToken.None);
+        Assert(handler.Requests.Count == 2 && handler.Requests[0].GetProperty("variables").GetProperty("input").GetProperty("text").GetString() == "LinkedIn without a link", "Opting out must send text without an appended article URL.");
+        Assert(handler.Requests[1].GetProperty("variables").GetProperty("input").GetProperty("text").GetString()!.Length == 280, "X's full limit must be available without the article link.");
+
         existing[SocialPlatform.LinkedIn] = "existing-buffer-post";
         handler.Requests.Clear();
         var queued = await service.DispatchAsync("Already linked\n\n" + articleUrl, "", [], articleUrl, false, existing, CancellationToken.None);

@@ -140,6 +140,7 @@ export function BlogAdminPage() {
   const [unpublishing, setUnpublishing] = useState(false);
   const [dispatchBuffer, setDispatchBuffer] = useState(true);
   const [bufferPublishNow, setBufferPublishNow] = useState(true);
+  const [includeArticleLink, setIncludeArticleLink] = useState(true);
   const [createNewSocialPosts, setCreateNewSocialPosts] = useState(false);
   const [dispatchDevTo, setDispatchDevTo] = useState(false);
   const [imageRationale, setImageRationale] = useState<string | null>(null);
@@ -288,6 +289,7 @@ export function BlogAdminPage() {
       const result = await blogApi.publish(saved.id, token, {
         dispatchToBuffer: dispatchBuffer,
         bufferPublishNow,
+        includeArticleLink,
         createNewSocialPosts,
         dispatchToDevTo: dispatchDevTo,
         linkedInCopyOverride: form.linkedInCopy,
@@ -384,7 +386,7 @@ export function BlogAdminPage() {
   const busy = saving || publishing || repurposing || unpublishing || uploadingImages || refreshingMetrics;
   const canPublish = !busy && Boolean(form.title.trim() && form.contentMarkdown.trim()) && (!id || post?.id === id);
   const articleUrl = post && (!id || post.id === id) && form.slug?.trim() === post.slug ? post.articleUrl : null;
-  const socialText = socialPreviewText(form, articleUrl);
+  const socialText = socialPreviewText(form, includeArticleLink ? articleUrl : null);
   const copyComment = async () => {
     if (!articleUrl) return;
     try {
@@ -673,6 +675,17 @@ export function BlogAdminPage() {
               </button>
             </div>
 
+            <label className={`flex items-start gap-2 text-sm ${theme.muted}`}>
+              <input
+                type="checkbox"
+                checked={includeArticleLink}
+                disabled={busy}
+                onChange={event => setIncludeArticleLink(event.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-[#0070f3]"
+              />
+              <span>{t('Include article link in LinkedIn / X posts')}</span>
+            </label>
+
             <div>
               <div className="flex items-center justify-between">
                 <label htmlFor="blog-linkedin-copy" className={`text-xs font-medium ${theme.quiet}`}>LinkedIn</label>
@@ -702,7 +715,9 @@ export function BlogAdminPage() {
             </div>
 
             <p className={`text-xs ${theme.quiet}`} role="status">
-              {articleUrl
+              {!includeArticleLink
+                ? t('Previews and counts exclude the automatic article link. Social posts use plain text.')
+                : articleUrl
                 ? t('Previews and counts include the article link. Social posts use plain text.')
                 : t('Save the draft to confirm its article link. Previews and counts do not include the link yet.')}
             </p>
@@ -721,7 +736,7 @@ export function BlogAdminPage() {
                 {t('Copy comment')}
               </button>
               <p className={`text-xs ${theme.quiet}`}>
-                {t('Add the copied comment manually. Links remain in the main posts.')}
+                {t('Add the copied comment manually. The checkbox controls links added to the main posts.')}
               </p>
             </div>
 

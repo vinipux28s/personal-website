@@ -124,6 +124,17 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     await page.getByLabel('LinkedIn', { exact: true }).waitFor();
     assert(await page.getByLabel('LinkedIn', { exact: true }).inputValue() === '' && await page.getByLabel('X', { exact: true }).inputValue() === '', 'Saved empty social drafts must remain empty after reopening.');
     assert(await page.locator('.blog-social-text').count() === 0, 'Reopened empty drafts must keep zero-length previews.');
+    await page.getByLabel('LinkedIn', { exact: true }).fill('LinkedIn draft');
+    await page.getByLabel('X', { exact: true }).fill('x'.repeat(280));
+    const includeLink = page.getByRole('checkbox', { name: 'Include article link in LinkedIn / X posts', exact: true });
+    assert(await includeLink.isChecked(), 'Automatic article links should be enabled by default.');
+    await includeLink.focus();
+    await page.keyboard.press('Space');
+    assert((await page.locator('label[for=blog-x-copy]').locator('..').textContent()).includes('280/280'), 'Opting out must restore the full X character limit.');
+    assert(await page.getByText('Shorten social copy that exceeds its limit.', { exact: false }).count() === 0, 'Opting out must clear the link-related over-limit warning.');
+    assert(JSON.stringify(await page.locator('.blog-social-text').allTextContents()) === JSON.stringify(['LinkedIn draft', 'x'.repeat(280)]), 'Unchecked links must be absent from both previews.');
+    await includeLink.check();
+    assert((await page.locator('.blog-social-text').first().textContent()).endsWith(post.articleUrl), 'Checking the option must restore the canonical article link.');
     await page.getByLabel('LinkedIn', { exact: true }).fill('Already linked\n\n' + post.articleUrl);
     assert((await page.locator('.blog-social-text').first().textContent()).split(post.articleUrl).length === 2, 'Previews must not append the URL twice.');
     await page.getByLabel('X', { exact: true }).fill('x'.repeat(280));
