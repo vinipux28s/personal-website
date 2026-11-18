@@ -114,10 +114,16 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     await page.getByLabel('LinkedIn', { exact: true }).waitFor();
     await page.getByLabel('LinkedIn', { exact: true }).fill('');
     await page.getByLabel('X', { exact: true }).fill('');
-    assert(JSON.stringify(await page.locator('.blog-social-text').allTextContents()) === JSON.stringify([
-      post.title + '\n\n' + post.excerpt + '\n\n' + post.articleUrl,
-      post.title + '\n\n' + post.articleUrl,
-    ]), 'Empty social fields must preview the same title/excerpt fallbacks as publishing.');
+    assert(await page.locator('.blog-social-text').count() === 0, 'Cleared fields must not preview hidden fallback copy or a link-only post.');
+    for (const [field, limit] of [['blog-linkedin-copy', 3000], ['blog-x-copy', 280]]) {
+      assert((await page.locator(`label[for=${field}]`).locator('..').textContent()).includes(`0/${limit}`), 'Cleared fields must count as zero.');
+    }
+    await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+    await page.getByText('Draft saved', { exact: true }).waitFor();
+    await page.reload();
+    await page.getByLabel('LinkedIn', { exact: true }).waitFor();
+    assert(await page.getByLabel('LinkedIn', { exact: true }).inputValue() === '' && await page.getByLabel('X', { exact: true }).inputValue() === '', 'Saved empty social drafts must remain empty after reopening.');
+    assert(await page.locator('.blog-social-text').count() === 0, 'Reopened empty drafts must keep zero-length previews.');
     await page.getByLabel('LinkedIn', { exact: true }).fill('Already linked\n\n' + post.articleUrl);
     assert((await page.locator('.blog-social-text').first().textContent()).split(post.articleUrl).length === 2, 'Previews must not append the URL twice.');
     await page.getByLabel('X', { exact: true }).fill('x'.repeat(280));

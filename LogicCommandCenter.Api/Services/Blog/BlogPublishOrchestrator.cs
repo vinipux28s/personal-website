@@ -89,12 +89,12 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
             string.IsNullOrWhiteSpace(_options.PublicSiteBaseUrl) ? publicSiteBaseUrl : _options.PublicSiteBaseUrl,
             post.Slug);
 
-        if (!string.IsNullOrWhiteSpace(request.LinkedInCopyOverride))
+        if (request.LinkedInCopyOverride is not null)
         {
             post.LinkedInCopy = request.LinkedInCopyOverride;
         }
 
-        if (!string.IsNullOrWhiteSpace(request.XCopyOverride))
+        if (request.XCopyOverride is not null)
         {
             post.XCopy = request.XCopyOverride;
         }
