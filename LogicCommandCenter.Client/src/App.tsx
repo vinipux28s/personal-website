@@ -176,8 +176,6 @@ export default function App() {
   useEffect(() => {
     const boot = (window as any).__portfolioBoot;
     if (boot) {
-      boot.ready = true;
-      document.documentElement.dataset.hydrated = 'true';
       if (boot.action === 'contact') openQuickContact();
       if (boot.action === 'status') openSystemStatus();
       boot.action = null;

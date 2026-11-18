@@ -27,8 +27,15 @@ export function Providers({ state, children, sections }: { state: RenderState | 
 export function Shell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const boot = (window as any).__portfolioBoot;
-    if (boot) boot.ready = true;
-    document.documentElement.dataset.hydrated = 'true';
+    // Allow all child effects to install their handlers before replaying intent.
+    const ready = setTimeout(() => {
+      if (boot) {
+        boot.ready = true;
+        for (const target of boot.clicks.splice(0)) if (target.isConnected) target.click();
+      }
+      document.documentElement.dataset.hydrated = 'true';
+    }, 0);
+    return () => clearTimeout(ready);
   }, []);
   useEffect(() => { initExploration(); }, []);
   return <BlogViewProvider><ThemeToaster /><SiteControls />{children}</BlogViewProvider>;

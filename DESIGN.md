@@ -168,16 +168,15 @@ The supplied portrait is stored as `public/oleksandr-vinichenko-portrait.jpg`.
 Generate the existing 144/288/432px WebP hero variants from that source; blog bylines
 and owner avatars reference the named public portrait. Preserve reserved image dimensions.
 
-The native portfolio shell owns document navigation. Server-rendered social links,
-actions, and tech chips use CSS hover/tap feedback through `data-portfolio-hover`;
-they must not require React hydration. Keep hero text immediately visible and all
+Prerendered links support native document navigation before hydration. React then
+owns navigation, social links, actions, and tech-chip interactions. Keep hero text immediately visible and all
 sections ready when selected. Availability pulses run only while their sections and the page are visible.
 Reduced motion removes decorative movement. The canvas mesh preserves relative
 particle positions through resizing and pauses outside the viewport.
 These effects do not change the compact bento dimensions or reserve activity height.
 
-The native navigation retains its moving shared highlight, animated descriptions,
-pressed feedback and bottom-right controls dock. The theme, language, and assistant actions remain permanently visible as square 44px targets without a separate opener. Fine pointers let each square grow in both axes beyond the panel height with restrained spring magnification and neighboring-item response; keyboard focus reveals the same localized labels, and reduced motion keeps fixed target sizes. The server-rendered shell supplies CSS parity before hydration. Content stays visible throughout scrolling. The initial theme follows the operating system; after an explicit choice, the dock alternates only between light and dark. Theme colors retain their CSS transitions.
+The React navigation retains its moving shared highlight, animated descriptions,
+pressed feedback and bottom-right controls dock. The theme, language, and assistant actions remain permanently visible as square 44px targets without a separate opener. Fine pointers let each square grow in both axes beyond the panel height with restrained spring magnification and neighboring-item response; keyboard focus reveals the same localized labels, and reduced motion keeps fixed target sizes. Hydration activates the same Motion implementation used in development. Content stays visible throughout scrolling. The initial theme follows the operating system; after an explicit choice, the dock alternates only between light and dark. Theme colors retain their CSS transitions.
 Main-section navigation uses browser-native document scrolling without snapping,
 wheel/touch interception, or viewport transforms. Native and React use the same
 controller. Section and heading scroll margins follow the measured fixed header's
@@ -201,32 +200,20 @@ it between dimension changes. Initial responsive header clearance matches the
 prerendered dock; skip identical inherited-property writes to avoid a second
 startup style/layout pass.
 
-The production shell keeps non-hero bodies in native templates with 800px minimum
-wrappers and live accessible headings. A 600px IntersectionObserver margin attaches
-them ahead of viewport entry once browsing starts. Direct anchors and keyboard
-entry attach synchronously; nodes remain connected after attachment. No-JavaScript
-documents expose the complete noscript content with containment disabled.
-Explicit navigation attaches the sections along its path and temporarily renders
-them without automatic skipping. Restore skipping on arrival or interruption so
-long native jumps cannot cross an unprepared section between observer updates.
-The hero, navigation, and section headings are never deferred. Static shell icons
-use HTML spans with deduplicated CSS masks in place of repeated SVG path nodes.
-Each unique icon uses a small image shared across its instances, avoiding SVG
-shadow-tree style/layout work. React islands retain matching SVG markup.
-Static mask derivatives are lossless 96px PNGs for icons displayed at up to 24px.
-The build uses content hashes and retains a vector fallback for new icons until
-the optional derivative generator runs. Theme colors still come from currentColor.
-Closed timeline details and unrequested dialogs do not create detailed DOM trees.
-Interactive islands hydrate once on visibility or intent; animation/timers pause offscreen.
-In the native shell, passive visibility hydration waits for 1000ms without scroll,
-wheel, or touch-move input.
-Prerendered content remains visible during gestures; pointer and focus intent still
-activate widgets immediately. Shared widget styles remain deferred with hydration.
-The native map preview stays immediately visible; its interactive engine activates
-on sustained hover (500ms), focus, or after 1000ms without scrolling, without loading React/Leaflet
-during idle startup. Check actual visibility when that quiet period ends.
-Wheel/touch/scroll input cancels pending hover activation. Critical CSS includes
-the rendered theme classes; activated widgets load their complete stylesheet.
+Production prerenders the complete React tree in all five locales. Preserve its
+SVGs, Suspense boundaries and identifier namespace: the first client render must
+hydrate that DOM, never recreate it or replace it with native approximations.
+Critical CSS and the high-priority responsive portrait remain in the document.
+React starts after the first contentful paint, or immediately on pointer/keyboard
+intent. Early control clicks are captured and replayed once child handlers are
+installed, retaining their order and avoiding duplicate actions.
+
+The React shell owns navigation, the Motion dock, locale changes and section
+interactions in development and deployment. Non-hero content retains the existing
+content-visibility containment. Heavy map engines and assistant/contact/status
+panels stay dynamically imported. Do not run the legacy native portfolio controller
+or DOM packing on these documents; its template/mask rewrites and transform-only
+dock animation cannot preserve React hydration or interaction parity.
 The project gallery retains its separate carousel. TOC labels stay above the shared
 highlight, including while pressed, and descriptions animate independently.
 Widget presence boundaries suppress the first prerendered entrance, then animate
@@ -297,7 +284,7 @@ The assistant uses the shared 24px-radius AI chat card for its header, scrollabl
 
 Toolbar expansion, chat visibility, messages, the unsent draft, and conversation ID persist for the current browser tab across portfolio, blog, and article navigation, reloads, and browser history. Closing the assistant preserves its closed state while retaining the conversation for reopening. Both shells use the shared tab-state owner; theme and language keep their existing preference storage.
 
-Changing language updates the current page and its URL without restarting the document or replaying page entrances. Retain the active section, document reading position, filters, disclosures, open panels, and drafts. Direct visits still use prerendered language pages; cold widgets inside deferred section templates receive translated markup before attachment. Keep the current content visible while translations load, commit only the latest language request, and let failed requests be retried. Back/Forward restores the language without remounting widgets or scrolling a retained section back to its heading. Rebind cold map preview activation after translating its markup while retaining its quiet-period behavior.
+Changing language updates the current page and its URL without restarting the document or replaying page entrances. Retain the active section, document reading position, filters, disclosures, open panels, and drafts. Direct visits still use prerendered language pages; React locale state updates the retained component tree. Keep the current content visible while translations load, commit only the latest language request, and let failed requests be retried. Back/Forward restores the language without remounting widgets or scrolling a retained section back to its heading. Rebind cold map preview activation after translating its markup while retaining its quiet-period behavior.
 
 Manually maintained assistant knowledge lives in versioned Markdown files. Published blog content is synchronized from the running API's database, with separate managed namespaces for each environment. Drafts and stale or deleted revisions cannot enter a managed-index answer. Sync status uses the existing authenticated admin policy and adds no separate editing screen.
 

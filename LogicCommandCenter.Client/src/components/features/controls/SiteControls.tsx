@@ -10,15 +10,22 @@ import type { AssistantUiAction } from '../../../types/assistant';
 import { isPortfolioPath, portfolioHref, portfolioLocale } from '../../../lib/portfolio-routing';
 import { preparePortfolioSections } from '../../../lib/portfolio-sections';
 import { readSiteControlState, writeSiteControlState } from '../../../lib/site-control-state';
+import { useHydrated } from '../../../lib/render-state';
 
 const ViniJrWidget = lazy(() => import('../assistant/ViniJrWidget').then(module => ({ default: module.ViniJrWidget })));
 
 export function SiteControls() {
+  const hydrated = useHydrated();
   const { locale, setLocale, copy } = useSiteLocale();
   const { themeMode } = useThemeMode();
   const { applyThemePreference } = useThemePreferenceWriter();
-  const [assistantOpen, setAssistantOpen] = useState(() => readSiteControlState().assistantOpen);
-  const [assistantLoaded, setAssistantLoaded] = useState(() => readSiteControlState().assistantOpen);
+  const [assistantOpen, setAssistantOpen] = useState(() => hydrated && readSiteControlState().assistantOpen);
+  const [assistantLoaded, setAssistantLoaded] = useState(() => hydrated && readSiteControlState().assistantOpen);
+  useEffect(() => {
+    const open = readSiteControlState().assistantOpen;
+    setAssistantOpen(open);
+    if (open) setAssistantLoaded(true);
+  }, []);
   useEffect(() => {
     const open = () => { writeSiteControlState({ assistantOpen: true }); setAssistantOpen(true); setAssistantLoaded(true); };
     window.addEventListener('lcc:assistant-open', open);

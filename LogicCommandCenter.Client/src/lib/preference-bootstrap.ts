@@ -16,14 +16,14 @@ export const preferenceBootstrap = String.raw`(()=>{
  let controls={assistantOpen:false};
  try{controls=JSON.parse(sessionStorage.getItem('${SITE_CONTROL_STATE_KEY}')||'null')||controls}catch{}
  const boot=window.__portfolioBoot={ready:false,action:null,start:null,explore:false,exploration:[],assistantOpen:controls.assistantOpen===true};
- const persistControls=()=>{try{sessionStorage.setItem('${SITE_CONTROL_STATE_KEY}',JSON.stringify({assistantOpen:boot.assistantOpen}))}catch{}};
+ // Capture intent during module loading; replay once React handlers are mounted.
+ boot.clicks=[];
  document.addEventListener('click',event=>{
-  if(boot.ready)return;
-  const button=event.target.closest?.('[data-explore-trigger],[data-theme-toggle],[data-portfolio-action],[data-assistant-toggle]');if(!button)return;
-  if(button.hasAttribute('data-explore-trigger')){boot.explore=true;boot.start?.();return}
-  if(button.hasAttribute('data-assistant-toggle')){boot.assistantOpen=!boot.assistantOpen;persistControls();button.setAttribute('aria-pressed',String(boot.assistantOpen));boot.start?.();return}
-  if(button.hasAttribute('data-theme-toggle')){
-   const current=preference==='system'?root.dataset.theme:preference;preference=current==='light'?'dark':'light';apply();const next=preference==='light'?'Dark':'Light',label=button.dataset['label'+next];button.setAttribute('aria-label',label);const tooltip=button.querySelector('[data-dock-label]');if(tooltip)tooltip.textContent=label;boot.exploration.push('controls.theme');try{localStorage.setItem('lcc-theme-mode',preference)}catch{}
-  }else{boot.action=button.dataset.portfolioAction;document.querySelectorAll('[data-portfolio-action="'+boot.action+'"]').forEach(el=>el.setAttribute('aria-busy','true'));boot.start?.()}
+  if(boot.ready||event.defaultPrevented||event.button!==0)return;
+  const target=event.target.closest?.('button,[role="button"],input,select,textarea');
+  if(!target||!target.closest('#root'))return;
+  event.preventDefault();event.stopImmediatePropagation();
+  boot.clicks.push(target);boot.start?.();
  },true);
+ for(const type of ['pointerover','focusin','pointerdown','keydown'])document.addEventListener(type,()=>{if(!boot.ready)boot.start?.()},{capture:true,passive:true});
 })()`;

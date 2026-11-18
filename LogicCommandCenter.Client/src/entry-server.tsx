@@ -7,23 +7,17 @@ import { AchievementVault } from './components/features/dashboard/AchievementVau
 import { ExperienceEducation } from './components/features/background/ExperienceEducation';
 import { FeedbackSection } from './components/features/issues/FeedbackSection';
 import { ProjectsSection } from './components/features/projects/ProjectSlider';
-import { IslandTree, PortfolioIsland, PrerenderIslandContext, type IslandName, type IslandProps } from './lib/portfolio-island';
-import type { ComponentType } from 'react';
 export { preferenceBootstrap } from './lib/preference-bootstrap';
 
 export function render(state: RenderState) {
   const location = `/${state.locale}/`;
-  const island = (name: IslandName, Component: ComponentType<any>, props: IslandProps) => renderToString(
-    <StaticRouter location={location}><IslandTree state={state} Component={Component} props={props} /></StaticRouter>,
-    { identifierPrefix: `${state.identifierPrefix}${name}-` },
-  );
   const sections = {
-    AchievementVault: () => <PortfolioIsland name="achievements" Component={AchievementVault} />,
-    ExperienceEducation: () => <PortfolioIsland name="background" Component={ExperienceEducation} />,
-    FeedbackSection: () => <PortfolioIsland name="contact" Component={FeedbackSection} />,
-    ProjectsSection: (props: { active?: boolean; requestedProject?: { target: string } }) => <PortfolioIsland name="projects" Component={ProjectsSection} props={props} />,
+    AchievementVault,
+    ExperienceEducation,
+    FeedbackSection,
+    ProjectsSection,
   };
-  return renderToString(<PrerenderIslandContext.Provider value={island}><Providers state={state} sections={sections}><StaticRouter location={location}>
+  return renderToString(<Providers state={state} sections={sections}><StaticRouter location={location}>
     <Shell><ApplicationRoutes Portfolio={App} /></Shell>
-  </StaticRouter></Providers></PrerenderIslandContext.Provider>, { identifierPrefix: state.identifierPrefix });
+  </StaticRouter></Providers>, { identifierPrefix: state.identifierPrefix });
 }

@@ -1,5 +1,5 @@
-// Static CSS and the bootstrap already provide the first usable frame. Keep
-// controller evaluation behind that paint; ordinary SPA routes start directly.
+// Prerendered HTML owns the first paint; React then hydrates the same DOM.
+// Ordinary SPA routes start directly.
 import { prefetchBlogIndex } from './lib/blog-startup'
 if (/^\/blog\/?$/.test(location.pathname) && !location.search) prefetchBlogIndex()
 
@@ -7,8 +7,7 @@ let started = false
 const start = () => {
   if (started) return
   started = true
-  if (document.getElementById('portfolio-state')) import('./portfolio-shell')
-  else import('./entry-client')
+  import('./entry-client')
 }
 const boot = (window as any).__portfolioBoot
 if (boot) boot.start = start
