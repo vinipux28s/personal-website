@@ -306,7 +306,8 @@ URL returned by the API. Counts include that URL when the Include article link c
 the existing character limits. Cleared social fields count as zero and skip that
 platform when publishing. Unsaved drafts or changed slugs require saving before the link is final.
 The checkbox defaults to checked and controls automatic link appending to both
-LinkedIn/X posts; manually entered links remain editable copy. Copy comment supplies an English
+LinkedIn/X posts; manually entered links remain editable copy. Each social preview
+labels whether the automatic link is included, switched off, or awaiting a save. Copy comment supplies an English
 `Read more @ <articleUrl>` for manual posting; it does not publish a comment.
 
 ## Website exploration

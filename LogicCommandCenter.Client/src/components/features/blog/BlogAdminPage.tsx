@@ -77,11 +77,13 @@ function SocialPreview({
   copy,
   imageUrls,
   authorName,
+  articleLinkNote,
 }: {
   platform: 'LinkedIn' | 'X';
   copy: string;
   imageUrls?: string[];
   authorName: string;
+  articleLinkNote: string;
 }) {
   const theme = useBlogTheme();
   const { t } = useBlogCopy();
@@ -103,6 +105,7 @@ function SocialPreview({
           <div className={`text-[10px] ${theme.quiet}`}>{platform === 'LinkedIn' ? t("Post preview") : t("Post preview · now")}</div>
         </div>
       </div>
+      <p className={`blog-social-link-note px-3 pb-2 text-[11px] ${theme.quiet}`}>{articleLinkNote}</p>
       <p className={`blog-social-text whitespace-pre-wrap break-words px-3 pb-3 text-[13px] leading-relaxed ${theme.muted}`}>{copy}</p>
       {imageUrls && imageUrls.length > 0 && (
         <div className={`grid gap-1 border-t border-white/5 p-1 ${imageUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
@@ -397,6 +400,11 @@ export function BlogAdminPage() {
   const canPublish = !busy && Boolean(form.title.trim() && form.contentMarkdown.trim()) && (!id || post?.id === id);
   const articleUrl = post && (!id || post.id === id) && form.slug?.trim() === post.slug ? post.articleUrl : null;
   const socialText = socialPreviewText(form, includeArticleLink ? articleUrl : null);
+  const articleLinkNote = !includeArticleLink
+    ? t('Automatic article link off. Links in your text are kept.')
+    : articleUrl
+    ? t('Article link included in this preview.')
+    : t('Save to preview the article link. It will be added when publishing.');
   const copyComment = async () => {
     if (!articleUrl) return;
     try {
@@ -781,12 +789,14 @@ export function BlogAdminPage() {
                   copy={socialText.linkedIn}
                   imageUrls={form.imageUrls}
                   authorName={user?.name ?? t("You")}
+                  articleLinkNote={articleLinkNote}
                 />
                 <SocialPreview
                   platform="X"
                   copy={socialText.x}
                   imageUrls={form.imageUrls}
                   authorName={user?.name ?? t("You")}
+                  articleLinkNote={articleLinkNote}
                 />
               </div>
             )}

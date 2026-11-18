@@ -55,6 +55,8 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     } });
   });
   await page.route('**/api/**', apiHandler);
+  const imageHandler = route => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"/>' });
+  await page.route('https://images.unsplash.com/**', imageHandler);
   const proseStyles = locator => locator.evaluate(root => {
     const style = selector => {
       const value = getComputedStyle(root.querySelector(selector));
@@ -128,21 +130,27 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     await page.getByLabel('X', { exact: true }).fill('x'.repeat(280));
     const includeLink = page.getByRole('checkbox', { name: 'Include article link in LinkedIn / X posts', exact: true });
     assert(await includeLink.isChecked(), 'Automatic article links should be enabled by default.');
+    assert(await page.getByText('Article link included in this preview.', { exact: true }).count() === 2, 'Both saved previews must identify the included article link.');
     await includeLink.focus();
     await page.keyboard.press('Space');
     assert((await page.locator('label[for=blog-x-copy]').locator('..').textContent()).includes('280/280'), 'Opting out must restore the full X character limit.');
     assert(await page.getByText('Shorten social copy that exceeds its limit.', { exact: false }).count() === 0, 'Opting out must clear the link-related over-limit warning.');
     assert(JSON.stringify(await page.locator('.blog-social-text').allTextContents()) === JSON.stringify(['LinkedIn draft', 'x'.repeat(280)]), 'Unchecked links must be absent from both previews.');
+    assert(await page.getByText('Automatic article link off. Links in your text are kept.', { exact: true }).count() === 2, 'Both previews must identify the link opt-out.');
     await includeLink.check();
     assert((await page.locator('.blog-social-text').first().textContent()).endsWith(post.articleUrl), 'Checking the option must restore the canonical article link.');
     await page.getByLabel('LinkedIn', { exact: true }).fill('Already linked\n\n' + post.articleUrl);
     assert((await page.locator('.blog-social-text').first().textContent()).split(post.articleUrl).length === 2, 'Previews must not append the URL twice.');
+    await includeLink.uncheck();
+    assert((await page.locator('.blog-social-text').first().textContent()).split(post.articleUrl).length === 2, 'Opting out must preserve an article link entered manually.');
+    await includeLink.check();
     await page.getByLabel('X', { exact: true }).fill('x'.repeat(280));
     await page.getByText('Shorten social copy that exceeds its limit.', { exact: false }).waitFor();
     await page.getByLabel('X', { exact: true }).fill('Edited copy');
     await page.getByPlaceholder('auto-generated when empty').fill('new slug');
     assert(await page.getByRole('button', { name: 'Copy comment', exact: true }).isDisabled(), 'Changed slugs must disable copying a stale link.');
     await page.getByText('Save the draft to confirm its article link.', { exact: false }).waitFor();
+    assert(await page.getByText('Save to preview the article link. It will be added when publishing.', { exact: true }).count() === 2, 'Changed slugs must explain the pending link in both previews.');
     assert(!(await page.locator('.blog-social-text').last().textContent()).includes(canonicalBase), 'Changed slugs must not preview the previous URL.');
     await page.getByRole('button', { name: 'Save draft', exact: true }).click();
     await page.getByText('Previews and counts include the article link.', { exact: false }).waitFor();
@@ -155,11 +163,17 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
 
     await page.goto(baseURL + '/blog/admin');
     await page.getByRole('heading', { name: 'New post', exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Load test post', exact: true }).click();
+    assert(await page.getByText('Save to preview the article link. It will be added when publishing.', { exact: true }).count() === 2, 'Unsaved previews must explain that publishing adds the link.');
+    assert(!(await page.locator('.blog-social-text').first().textContent()).includes(canonicalBase), 'Unsaved previews must not invent an article URL.');
+    await includeLink.uncheck();
+    assert(await page.getByText('Automatic article link off. Links in your text are kept.', { exact: true }).count() === 2, 'Unsaved previews must also reflect opting out.');
     assert(await page.getByRole('button', { name: 'Copy comment', exact: true }).isDisabled(), 'New drafts must not fabricate a canonical link.');
     await page.getByRole('button', { name: 'Preview', exact: true }).click();
-    await page.getByText('Nothing to preview', { exact: true }).waitFor();
-    return 'Passed: matching editor/article typography, GFM, code whitespace/copy/overflow, both themes and widths, final social text/counts/fallbacks, duplicate links, slug saving, and clipboard failure.';
+    await page.locator('.blog-editor-preview h2').first().waitFor();
+    return 'Passed: matching editor/article typography, GFM, code whitespace/copy/overflow, both themes and widths, final social text/counts, empty drafts, link opt-in/out labels, manual links, pending links for unsaved/changed slugs, duplicate links, slug saving, and clipboard failure.';
   } finally {
     await page.unroute('**/api/**', apiHandler);
+    await page.unroute('https://images.unsplash.com/**', imageHandler);
   }
 }
