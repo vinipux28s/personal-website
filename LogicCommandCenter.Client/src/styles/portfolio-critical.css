@@ -125,7 +125,8 @@ html[data-theme='dark'] [data-theme-toggle] .theme-dark-icon { display:block; }
 @media (max-width:767px) { .portfolio-page { --portfolio-nav-offset:64px; } }
 @media (max-width:540px) { .portfolio-page { --portfolio-nav-offset:114px; } }
 .portfolio-section,.portfolio-section-content > :is(section,footer),.portfolio-page :is([data-section-heading],a,button,input,select,textarea,[tabindex]) { scroll-margin-top:var(--portfolio-nav-offset); }
-.portfolio-page [data-section-heading]:focus-visible { outline:2px solid var(--portfolio-ink);outline-offset:5px; }
+.portfolio-page [data-section-heading]:focus { outline:none; }
+.portfolio-page [data-section-heading]:focus-visible { text-decoration:underline;text-underline-offset:.2em; }
 .portfolio-page :is(button,a,[role=button],input,select,textarea):focus-visible { outline:2px solid #0070f3;outline-offset:3px; }
 .portfolio-skip-link { position:fixed;left:12px;top:12px;z-index:60;padding:12px 16px;background:var(--portfolio-page-bg);color:var(--portfolio-ink);transform:translateY(-150%); }
 .portfolio-skip-link:focus { transform:none; }

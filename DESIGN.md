@@ -276,6 +276,7 @@ Escape, and focus restoration; its visible labels are bound to their fields.
 
 Section headings have stable IDs and `tabindex=-1`. Explicit navigation focuses
 the heading with `preventScroll`; passive scrolling never steals keyboard focus.
+Heading focus uses a visible underline with `:focus-visible` instead of a box outline.
 Hover descriptions never focus the toolbar: header layout changes can emit
 pointer-entry events while the pointer stays still.
 The localized skip link bypasses the navigation. Forward and reverse Tab entry
