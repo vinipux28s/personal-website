@@ -1,4 +1,7 @@
-import { Building2, Calendar, GraduationCap, Plus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { motion, useScroll, useSpring } from "motion/react";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
+import { Building2, ChevronDown, GraduationCap, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export type TimelineExperience = {
@@ -48,15 +51,87 @@ export default function Timeline({
   id,
   onToggle,
   openId,
+  scrollHint,
 }: {
   ariaLabel?: string;
   experiences?: TimelineExperience[];
   id?: string;
   onToggle?: (id: string) => void;
   openId?: string | null;
+  scrollHint?: string;
 }) {
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const [rail, setRail] = useState("");
+  const reducedMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: timelineRef, offset: ["start 75%", "end 70%"] });
+  const progress = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
+
+  useEffect(() => {
+    const timeline = timelineRef.current;
+    if (!timeline) return;
+    let frame = 0;
+    const measure = () => {
+      const origin = timeline.getBoundingClientRect();
+      const nodes = Array.from(timeline.querySelectorAll<HTMLElement>(".background-entry-node"), node => {
+        const box = node.getBoundingClientRect();
+        return { x: box.left + box.width / 2 - origin.left, y: box.top + box.height / 2 - origin.top };
+      });
+      let path = nodes.length ? `M ${nodes[0].x} ${nodes[0].y}` : "";
+      nodes.forEach((node, index) => {
+        if (!index) return;
+        const previous = nodes[index - 1];
+        if (Math.abs(previous.y - node.y) < 1 || (Math.abs(previous.x - node.x) < 1 && origin.width < 576)) {
+          path += ` L ${node.x} ${node.y}`;
+          return;
+        }
+        // A shared outside lane keeps the turn clear of every card, even when details grow.
+        const right = previous.x > origin.width / 2;
+        const lane = right ? origin.width - 2 : 2;
+        const direction = right ? 1 : -1;
+        const radius = Math.min(48, (node.y - previous.y) / 2, Math.abs(lane - previous.x) / 2);
+        path += ` H ${lane - direction * radius} Q ${lane} ${previous.y} ${lane} ${previous.y + radius}`;
+        path += ` V ${node.y - radius} Q ${lane} ${node.y} ${lane - direction * radius} ${node.y} H ${node.x}`;
+      });
+      setRail(path);
+    };
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
+    observer.observe(timeline);
+    timeline.querySelectorAll(".background-entry").forEach(entry => observer.observe(entry));
+    measure();
+    const entrances: Animation[] = [];
+    const visibility = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) return;
+        const card = entry.target as HTMLElement;
+        visibility.unobserve(card);
+        if (card.dataset.revealed) return;
+        card.dataset.revealed = "true";
+        if (!reducedMotion) entrances.push(card.animate(
+          [{ opacity: 0.65, transform: "translateY(12px)" }, { opacity: 1, transform: "translateY(0)" }],
+          { duration: 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+        ));
+      });
+    }, { rootMargin: "0px 0px -32px 0px" });
+    timeline.querySelectorAll(".background-entry-card").forEach(card => visibility.observe(card));
+    return () => {
+      observer.disconnect(); visibility.disconnect(); cancelAnimationFrame(frame);
+      entrances.forEach(animation => animation.cancel());
+    };
+  }, [items, reducedMotion]);
+
   return (
-    <div className="background-timeline" id={id}>
+    <div className="background-timeline" id={id} ref={timelineRef}>
+      {scrollHint && items.length > 1 && <p className="background-scroll-hint">
+        <span aria-hidden="true" className="background-scroll-track"><span /></span>
+        {scrollHint}<ChevronDown aria-hidden="true" size={14} />
+      </p>}
+      <svg aria-hidden="true" className="background-timeline-rail" width="100%" height="100%" focusable="false">
+        <path d={rail} data-timeline-rail />
+        <motion.path className="background-timeline-progress" d={rail} style={{ pathLength: reducedMotion ? 1 : progress }} />
+      </svg>
       <ol aria-label={ariaLabel} aria-live="polite" className="background-timeline-list">
           {items.map(({ category, company, description, details, id: itemId, period, technologies, title }) => {
           const Icon = category === "education" ? GraduationCap : Building2;
@@ -76,10 +151,6 @@ export default function Timeline({
                   <Plus className={`h-4 w-4 transition-transform ${isOpen ? "rotate-45" : ""}`} />
                 </span>}
               </div>
-              <div className="background-period mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-                <Calendar aria-hidden="true" className="h-4 w-4" />
-                <span>{period}</span>
-              </div>
             </div>
             <p className="background-entry-summary text-pretty text-muted-foreground text-sm sm:text-base">{description}</p>
           </>;
@@ -92,13 +163,16 @@ export default function Timeline({
               data-expanded={isOpen}
               key={itemId}
             >
-              <span aria-hidden="true" className="background-entry-rail" data-timeline-rail />
-              <span aria-hidden="true" className="background-entry-node rounded-full border-2 border-primary bg-background ring-8 ring-background" />
-              <div className="space-y-3">
+              <div className="background-entry-marker">
+                <p className="background-period" id={`background-period-${itemId}`}>{period}</p>
+                <span aria-hidden="true" className="background-entry-node" />
+              </div>
+              <div className="background-entry-card space-y-3">
                 {hasDetails ? (
                   <button
                     aria-controls={`background-description-${itemId}`}
                     aria-expanded={isOpen}
+                    aria-describedby={`background-period-${itemId}`}
                     className="background-disclosure block min-h-11 w-full cursor-pointer space-y-3 rounded-lg bg-transparent p-0 text-left text-inherit outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
                     id={`background-trigger-${itemId}`}
                     onClick={() => onToggle?.(itemId)}

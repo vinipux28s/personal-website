@@ -20,7 +20,8 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
   };
   const filter = (index) => page.locator('.background-filters button').nth(index);
   const control = (id) => page.locator(`[data-entry-id="${id}"] .background-disclosure`);
-  const geometry = async () => page.locator('.background-panel').evaluate((panel) => {
+  const geometry = async () => page.locator('.background-panel').evaluate(async (panel) => {
+    for (let frame = 0; frame < 4; frame++) await new Promise(resolve => requestAnimationFrame(resolve));
     const entries = [...panel.querySelectorAll('.background-entry')];
     const width = panel.querySelector('.background-timeline').clientWidth;
     const columns = width >= 864 ? 3 : width >= 576 ? 2 : 1;
@@ -32,26 +33,27 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
       if (index % columns === 0) return box.top > previous.top && Math.abs(box.left - previous.left) < 1;
       return Math.abs(box.top - previous.top) < 1 && (row % 2 === 0 ? box.left > previous.right : box.right < previous.left);
     });
-    const connected = entries.every((entry, index) => {
-      const rail = entry.querySelector('[data-timeline-rail]');
-      if (index === entries.length - 1) return getComputedStyle(rail).display === 'none';
-      if (columns === 1) return true;
-      const line = rail.getBoundingClientRect();
-      const dot = entries[index + 1].querySelector('.background-entry-node').getBoundingClientRect();
-      const row = Math.floor(index / columns);
-      if ((index + 1) % columns === 0) {
-        const style = getComputedStyle(rail);
-        const rightTurn = row % 2 === 0;
-        return Math.abs(line.bottom - 1 - (dot.top + 6)) < 1
-          && Math.abs((rightTurn ? line.left : line.right) - (dot.left + 6)) < 1
-          && parseFloat(rightTurn ? style.borderTopRightRadius : style.borderTopLeftRadius) === 24;
-      }
-      return Math.abs((row % 2 === 0 ? line.right - dot.left : line.left - dot.right)) < 1
-        && Math.abs(line.top + 1 - dot.top - 6) < 1;
+    const timeline = panel.querySelector('.background-timeline');
+    const origin = timeline.getBoundingClientRect();
+    const path = timeline.querySelector('[data-timeline-rail]');
+    const length = path.getTotalLength();
+    const points = Array.from({length: Math.ceil(length / 2) + 1}, (_, i) => path.getPointAtLength(Math.min(i * 2, length)));
+    const connected = entries.every(entry => {
+      const node = entry.querySelector('.background-entry-node').getBoundingClientRect();
+      const x = node.left + node.width / 2 - origin.left;
+      const y = node.top + node.height / 2 - origin.top;
+      const date = entry.querySelector('.background-period').getBoundingClientRect();
+      return points.some(point => Math.hypot(point.x - x, point.y - y) < 2)
+        && (columns === 1 || date.bottom <= node.top && node.top - date.bottom <= 16);
+    });
+    const clearOfCards = entries.every(entry => {
+      const card = entry.querySelector('.background-entry-card').getBoundingClientRect();
+      return points.every(point => point.x + origin.left <= card.left || point.x + origin.left >= card.right
+        || point.y + origin.top <= card.top || point.y + origin.top >= card.bottom);
     });
     return {
       noOverflow: panel.scrollWidth <= panel.clientWidth + 1,
-      aligned: flowing && connected,
+      aligned: flowing && connected && clearOfCards,
       targets: [...panel.querySelectorAll('button')].every((el) => el.getBoundingClientRect().height >= 44),
     };
   });
@@ -120,7 +122,18 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
   await control('technologica-2026').click();
   await page.waitForFunction(() => document.querySelector('#background-description-technologica-2026').getBoundingClientRect().height === 0);
   await control('vscpi').click();
+  assert(await page.locator('.background-scroll-hint').innerText() === 'Scroll to follow the timeline', 'Localized scroll cue');
+  const scrollToProgress = async end => page.locator('.background-timeline').evaluate((timeline, end) => {
+    const box = timeline.getBoundingClientRect();
+    window.scrollTo({ top: window.scrollY + (end ? box.bottom - innerHeight * 0.7 : box.top - innerHeight * 0.75), behavior: 'instant' });
+  }, end);
+  await scrollToProgress(false);
+  await page.waitForFunction(() => parseFloat(document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray')) < 0.02);
+  await scrollToProgress(true);
+  await page.waitForFunction(() => parseFloat(document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray')) > 0.98);
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(() => document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray') === '1px 1px');
+  results.push('Scroll-driven path draws from start to finish; reduced motion immediately completes the path');
   await action({ type: 'scroll_to_section', target: 'about' });
   await openBackground();
   assert(await control('vscpi').getAttribute('aria-expanded') === 'true', 'Section navigation retains disclosure state');

@@ -142,17 +142,20 @@ its 36px maximum because the design linter accepts a single dimension.
 Use the supplied standalone section: maximum 1024px, 20px mobile/32px larger horizontal padding, and 80px mobile/112px desktop vertical padding. The App wrapper contributes no duplicate padding. The header stacks below 768px and becomes a row above it; the filter fills the available mobile width.
 
 Entries fill the section in a newest-first horizontal timeline, reading left to right
-then right to left on alternating rows. Rounded 24px turns connect each row
+then right to left on alternating rows. A measured SVG path with 48px rounded turns connects each row
 to the next, preserving one continuous path and chronological DOM/focus order. The timeline container owns the breakpoints:
-two columns from 36rem and three from 54rem, with 32px column gaps and 48px
-row gaps and 24px side clearance for the turns. Ringed dots connect above
-the entry content; the rail stops only at the final entry. Below 36rem, a continuous left rail connects the
-single-column entries with 36px indentation and 40px gaps. The localized period
-stays directly below each title. The document scroller owns the growing history.
+two columns from 36rem and three from 54rem, with 32px column gaps and 56px
+row gaps and 40px side clearance for the turns. Full localized dates sit directly
+above centered ringed dots; short stems link each dot to its card. The rail stops
+at the final entry. Below 36rem, the dots and continuous rail move to the left,
+with 32px content indentation and gaps; dates remain beside their dots. The document scroller owns the growing history.
 
 ## Elevation & Depth
 
-There is no outer panel border or per-entry card. Accent icon circles, ringed rail nodes, restrained disclosure focus rings, and secondary badges provide hierarchy without added elevation. Keep the rest of the site's depth treatments unchanged.
+There is no outer panel border. Each entry has a quiet token-based surface, a
+1px border, 12px radius, and 20px padding. Accent icon circles, ringed rail nodes,
+restrained disclosure focus rings, and secondary badges provide hierarchy. Keep
+the rest of the site's depth treatments unchanged.
 
 ## Shapes
 
@@ -160,14 +163,20 @@ All entries use a round ringed rail node. Building and graduation-cap icons dist
 
 ## Components
 
-Timeline rows appear fully visible as soon as their section enters view. Hover, filter,
-and disclosure transitions remain; entering the section does not fade in its text.
+Timeline text remains visible in prerendered HTML. Cards receive a one-time
+280ms entrance as they enter the viewport (opacity 0.65 to 1 and 12px upward
+settling, using the existing strong ease-out). The muted continuous SVG rail
+receives an ice accent drawn in response to document scroll, smoothed with the
+installed Motion spring (stiffness 100, damping 30). ResizeObserver recomputes
+the path after resizing, filtering, translation, or disclosure changes, keeping
+its curves outside the cards. A localized mouse/chevron cue introduces scrolling.
+Reduced motion skips entrances and displays the complete accent without motion.
 
 The first chronologically sorted entry starts open. A single open ID implements one-open-at-a-time accordion behavior; it can be collapsed to leave none open. Filters and locale/theme changes preserve that ID. Reloading resets it to the first entry. This expressly replaces the prior independent-disclosure behavior.
 
 The title, organization, and always-visible summary form one semantic button. Dates and tags sit outside that button as supplied. Details are a labelled region with aria-expanded/controls, aria-hidden, and inert collapsed content. Native Enter/Space activation and visible keyboard focus remain. Filter counts reflect the complete dataset; the list announces filter changes politely.
 
-Entries are immediately visible; filter movement and disclosure transitions take 300ms. Reduced motion disables the section's animations and transitions. Focus and selected state retain forced-colors equivalents.
+Entries are readable immediately; filter movement and disclosure transitions take 300ms. Reduced motion disables the section's animations and transitions. Focus and selected state retain forced-colors equivalents.
 
 Actual data supplies all copy, counts, details, and tags across five languages. Existing details remain available as an expanded bullet list. Localized period labels are shown verbatim; no date, duration, location, technology, or current-employment claim is invented. Expected/graduated date labels remain explicit. Sorting still uses locale-independent end/completion keys, newest first.
 

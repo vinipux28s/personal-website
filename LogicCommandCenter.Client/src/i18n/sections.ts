@@ -21,6 +21,7 @@ export type ExtendedSiteCopy = {
     allFilter: string;
     filtersLabel: string;
     timelineSubtitle: string;
+    scrollHint: string;
     empty: string;
     badge: string;
     title: string;
@@ -283,6 +284,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       allFilter: 'All',
       filtersLabel: 'Filter background entries',
       timelineSubtitle: 'Work and education, most recent first.',
+      scrollHint: 'Scroll to follow the timeline',
       empty: 'No entries in this category yet.',
       badge: 'Background',
       title: 'Experience & Education',
@@ -528,6 +530,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       allFilter: 'Всички',
       filtersLabel: 'Филтриране на опита и образованието',
       timelineSubtitle: 'Работа и образование, от най-новите към най-старите.',
+      scrollHint: 'Превъртете, за да проследите пътя',
       empty: 'Все още няма записи в тази категория.',
       badge: 'Опит',
       title: 'Опит и образование',
@@ -773,6 +776,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       allFilter: 'Alle',
       filtersLabel: 'Werdegang filtern',
       timelineSubtitle: 'Arbeit und Ausbildung, das Neueste zuerst.',
+      scrollHint: 'Scrollen, um dem Werdegang zu folgen',
       empty: 'Noch keine Einträge in dieser Kategorie.',
       badge: 'Werdegang',
       title: 'Erfahrung & Ausbildung',
@@ -1018,6 +1022,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       allFilter: 'Усі',
       filtersLabel: 'Фільтрувати досвід та освіту',
       timelineSubtitle: 'Робота й освіта, від найновіших до найдавніших.',
+      scrollHint: 'Гортайте, щоб простежити шлях',
       empty: 'У цій категорії ще немає записів.',
       badge: 'Досвід',
       title: 'Досвід і освіта',
@@ -1263,6 +1268,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       allFilter: 'Все',
       filtersLabel: 'Фильтровать опыт и образование',
       timelineSubtitle: 'Работа и образование, от новых к более ранним.',
+      scrollHint: 'Прокрутите, чтобы проследить путь',
       empty: 'В этой категории пока нет записей.',
       badge: 'Опыт',
       title: 'Опыт и образование',
