@@ -164,11 +164,12 @@ All entries use a round ringed rail node. Building and graduation-cap icons dist
 ## Components
 
 Cards initially wait at opacity 0 with a 20px downward offset, then fade and
-settle over 480ms using the existing strong ease-out. Reveal waits until 90% of
-the card is inside a viewport inset by 96px at the top and 64px at the bottom;
-for unusually tall cards, 75% of that usable viewport is sufficient. A single
-queue staggers newly visible cards by 180ms in chronological order. On each
-first reveal, its details open and the previous entry closes, with an ice border
+settle over 480ms using the existing strong ease-out. Each card reveals exactly
+when the drawn accent reaches its dot. The measured SVG path supplies cumulative
+length thresholds for the dots; the same spring value drives line drawing and
+card reveals. Pausing between dots leaves the next card hidden, even if the whole
+row is in view. There is no separate viewport observer or timed reveal queue. On
+each first reveal, its details open and the previous entry closes, with an ice border
 indicating the active card. This does not move keyboard focus. Seen IDs survive
 filters, language changes, and resizing; scrolling back does not reopen them.
 Keyboard focus exposes a waiting card, and the no-JavaScript fallback exposes

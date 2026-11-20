@@ -67,6 +67,7 @@ export default function Timeline({
   const revealedIds = useRef(new Set<string>());
   const onRevealRef = useRef(onReveal);
   const itemKey = items.map(item => item.id).join(",");
+  const revealStops = useRef<{ id: string; progress: number }[]>([]);
   useEffect(() => { onRevealRef.current = onReveal; }, [onReveal]);
   const reducedMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: timelineRef, offset: ["start 35%", "end 70%"] });
@@ -80,24 +81,30 @@ export default function Timeline({
       const origin = timeline.getBoundingClientRect();
       const nodes = Array.from(timeline.querySelectorAll<HTMLElement>(".background-entry-node"), node => {
         const box = node.getBoundingClientRect();
-        return { x: box.left + box.width / 2 - origin.left, y: box.top + box.height / 2 - origin.top };
+        return { id: node.closest<HTMLElement>("[data-entry-id]")!.dataset.entryId!, x: box.left + box.width / 2 - origin.left, y: box.top + box.height / 2 - origin.top };
       });
       let path = nodes.length ? `M ${nodes[0].x} ${nodes[0].y}` : "";
+      const distances = [0];
+      const ruler = document.createElementNS("http://www.w3.org/2000/svg", "path");
       nodes.forEach((node, index) => {
         if (!index) return;
         const previous = nodes[index - 1];
         if (Math.abs(previous.y - node.y) < 1 || (Math.abs(previous.x - node.x) < 1 && origin.width < 576)) {
           path += ` L ${node.x} ${node.y}`;
-          return;
+        } else {
+          // A shared outside lane keeps the turn clear of every card, even when details grow.
+          const right = previous.x > origin.width / 2;
+          const lane = right ? origin.width - 2 : 2;
+          const direction = right ? 1 : -1;
+          const radius = Math.min(48, (node.y - previous.y) / 2, Math.abs(lane - previous.x) / 2);
+          path += ` H ${lane - direction * radius} Q ${lane} ${previous.y} ${lane} ${previous.y + radius}`;
+          path += ` V ${node.y - radius} Q ${lane} ${node.y} ${lane - direction * radius} ${node.y} H ${node.x}`;
         }
-        // A shared outside lane keeps the turn clear of every card, even when details grow.
-        const right = previous.x > origin.width / 2;
-        const lane = right ? origin.width - 2 : 2;
-        const direction = right ? 1 : -1;
-        const radius = Math.min(48, (node.y - previous.y) / 2, Math.abs(lane - previous.x) / 2);
-        path += ` H ${lane - direction * radius} Q ${lane} ${previous.y} ${lane} ${previous.y + radius}`;
-        path += ` V ${node.y - radius} Q ${lane} ${node.y} ${lane - direction * radius} ${node.y} H ${node.x}`;
+        ruler.setAttribute("d", path);
+        distances.push(ruler.getTotalLength());
       });
+      const length = distances.at(-1) || 1;
+      revealStops.current = nodes.map((node, index) => ({ id: node.id, progress: distances[index] / length }));
       setRail(path);
     };
     const observer = new ResizeObserver(() => {
@@ -114,42 +121,34 @@ export default function Timeline({
     const timeline = timelineRef.current;
     if (!timeline) return;
     const cards = Array.from(timeline.querySelectorAll<HTMLElement>(".background-entry-card"));
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    let nextRevealAt = 0;
+
     cards.forEach(card => {
       const id = card.closest<HTMLElement>("[data-entry-id]")!.dataset.entryId!;
       if (reducedMotion || revealedIds.current.has(id)) {
-        card.dataset.revealed = "true";
+        if (card.dataset.revealed !== "true") card.dataset.revealed = "true";
         revealedIds.current.add(id);
       }
     });
     if (reducedMotion) return;
 
-    const visibility = new IntersectionObserver(entries => {
-      const ready = entries.filter(entry => entry.isIntersecting
-        && entry.intersectionRect.height >= Math.min(entry.boundingClientRect.height * 0.9, (entry.rootBounds?.height ?? innerHeight) * 0.75));
-      // Observer callbacks are not guaranteed to arrive in chronological DOM order.
-      ready.sort((a, b) => cards.indexOf(a.target as HTMLElement) - cards.indexOf(b.target as HTMLElement));
-      ready.forEach(entry => {
-        const card = entry.target as HTMLElement;
-        visibility.unobserve(card);
-        const id = card.closest<HTMLElement>("[data-entry-id]")!.dataset.entryId!;
-        if (revealedIds.current.has(id)) return;
-        const delay = Math.max(0, nextRevealAt - performance.now());
-        nextRevealAt = performance.now() + delay + 180;
-        timers.push(setTimeout(() => {
-          if (revealedIds.current.has(id)) return;
-          revealedIds.current.add(id);
-          card.dataset.revealed = "true";
-          onRevealRef.current?.(id);
-        }, delay));
+    const cardsById = new Map(cards.map(card => [card.closest<HTMLElement>("[data-entry-id]")!.dataset.entryId!, card]));
+    const reveal = (value: number) => {
+      // The first dot is at path length zero, but must still wait for scrolling into the timeline.
+      if (scrollYProgress.get() <= 0) return;
+      revealStops.current.forEach(stop => {
+        if (value < stop.progress || revealedIds.current.has(stop.id)) return;
+        const card = cardsById.get(stop.id);
+        if (!card) return;
+        revealedIds.current.add(stop.id);
+        card.dataset.revealed = "true";
+        onRevealRef.current?.(stop.id);
       });
-    }, { rootMargin: "-96px 0px -64px 0px", threshold: [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1] });
-    cards.forEach(card => {
-      if (card.dataset.revealed !== "true") visibility.observe(card);
-    });
-    return () => { visibility.disconnect(); timers.forEach(clearTimeout); };
-  }, [itemKey, reducedMotion]);
+    };
+    // Subscribe to the same spring that draws the accent, so the card and line cannot drift apart.
+    const unsubscribe = progress.on("change", reveal);
+    reveal(progress.get());
+    return unsubscribe;
+  }, [itemKey, rail, reducedMotion, progress, scrollYProgress]);
 
   return (
     <div className="background-timeline" id={id} ref={timelineRef}>

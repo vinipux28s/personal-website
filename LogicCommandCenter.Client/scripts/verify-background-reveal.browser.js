@@ -21,28 +21,55 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
         if (record.target.dataset.revealed === 'true') window.__timelineReveals.push(record.target.closest('[data-entry-id]').dataset.entryId);
       })).observe(document.querySelector('.background-timeline-list'), { subtree: true, attributes: true, attributeFilter: ['data-revealed'] });
     });
-    const columns = await page.locator('.background-timeline-list').evaluate(list => getComputedStyle(list).gridTemplateColumns.split(' ').length);
     const ids = await page.locator('.background-entry').evaluateAll(entries => entries.map(entry => entry.dataset.entryId));
-    const moveTo = async index => cards.nth(index).evaluate(card => window.scrollTo({ top: card.getBoundingClientRect().top + scrollY - 160, behavior: 'instant' }));
-    await moveTo(0);
-    await page.waitForFunction(count => window.__timelineReveals.length >= count, columns);
-    assert(JSON.stringify(await page.evaluate(() => window.__timelineReveals.slice(0, 3))) === JSON.stringify(ids.slice(0, columns)), `${width}: row reveals in chronology`);
-    await page.waitForFunction(id => document.querySelector('.background-entry[data-expanded=true]')?.dataset.entryId === id, ids[columns - 1]);
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('.background-entry-card')).opacity === '1');
-    assert(await page.locator('.background-disclosure[aria-expanded=true]').count() === 1, `${width}: one automatic expansion`);
-    assert(await page.locator('[data-entry-id="' + ids[columns] + '"] .background-entry-card').getAttribute('data-revealed') !== 'true', `${width}: next row still waits`);
-    await moveTo(columns);
-    await page.waitForFunction(count => window.__timelineReveals.length >= count, columns * 2);
-    await page.waitForFunction(id => document.querySelector('.background-entry[data-expanded=true]')?.dataset.entryId === id, ids[columns * 2 - 1]);
+    const settle = async () => page.waitForFunction(() => !document.querySelector('.background-timeline').getAnimations({subtree: true}).some(animation => animation.playState === 'running'));
+    const moveLine = async (index, before = false) => {
+      const target = await page.locator('.background-timeline').evaluate((timeline, {index, before}) => {
+        const origin = timeline.getBoundingClientRect();
+        const path = timeline.querySelector('[data-timeline-rail]');
+        const nodes = timeline.querySelectorAll('.background-entry-node');
+        const length = path.getTotalLength();
+        const distanceTo = index => {
+          const node = nodes[index].getBoundingClientRect();
+          const x = node.left + node.width / 2 - origin.left;
+          const y = node.top + node.height / 2 - origin.top;
+          let nearest = Infinity, distance = 0;
+          for (let offset = 0; offset <= length; offset += 1) {
+            const point = path.getPointAtLength(offset);
+            const error = Math.hypot(point.x - x, point.y - y);
+            if (error < nearest) { nearest = error; distance = offset; }
+          }
+          return distance / length;
+        };
+        const ratio = before ? (distanceTo(index - 1) + distanceTo(index)) / 2 : Math.min(1, distanceTo(index) + 0.005);
+        const start = origin.top + scrollY - innerHeight * 0.35;
+        const end = origin.bottom + scrollY - innerHeight * 0.7;
+        window.scrollTo({ top: start + (end - start) * ratio, behavior: 'instant' });
+        return ratio;
+      }, {index, before});
+      await page.waitForFunction(target => Math.abs(parseFloat(document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray')) - target) < 0.003, target);
+    };
+    await page.waitForFunction(() => document.querySelector('[data-timeline-rail]')?.getAttribute('d')?.length > 5);
+    for (let index = 0; index < ids.length; index++) {
+      if (index) {
+        await moveLine(index, true);
+        assert(await cards.nth(index).getAttribute('data-revealed') !== 'true', `${width}/${ids[index]}: waits while line is between dots`);
+      }
+      await moveLine(index);
+      await page.waitForFunction(id => document.querySelector(`[data-entry-id="${id}"] .background-entry-card`).dataset.revealed === 'true', ids[index]);
+      await page.waitForFunction(id => document.querySelector('.background-entry[data-expanded=true]')?.dataset.entryId === id, ids[index]);
+      await settle();
+      assert(JSON.stringify(await page.evaluate(() => window.__timelineReveals)) === JSON.stringify(ids.slice(0, index + 1)), `${width}/${ids[index]}: exactly one reveal per dot`);
+      if (index + 1 < ids.length) assert(await cards.nth(index + 1).getAttribute('data-revealed') !== 'true', `${width}: next item stays hidden after focus expansion`);
+    }
     const before = await page.evaluate(() => window.__timelineReveals.length);
-    await moveTo(0);
-    await page.waitForFunction(() => document.querySelector('.background-entry-card').getBoundingClientRect().top >= 95);
-    assert(await page.locator('.background-entry[data-expanded=true]').getAttribute('data-entry-id') === ids[columns * 2 - 1], `${width}: scrolling back does not reopen old cards`);
+    await moveLine(0);
+    assert(await page.locator('.background-entry[data-expanded=true]').getAttribute('data-entry-id') === ids.at(-1), `${width}: scrolling back does not reopen old cards`);
     await cards.first().locator('button').click();
     assert(await page.locator('.background-entry[data-expanded=true]').getAttribute('data-entry-id') === ids[0], `${width}: manual expansion remains available`);
     assert(await page.evaluate(() => window.__timelineReveals.length) === before, `${width}: manual expansion does not replay entrance`);
     assert(await page.locator('.background-timeline-progress').evaluate(path => getComputedStyle(path).strokeWidth === '3px'), `${width}: accent is thicker`);
-    results.push(`${width}px: hidden start, later trigger, ordered fades, one-time automatic expansion, manual control`);
+    results.push(`${width}px: hidden start, exact path-driven reveals one dot at a time, one-time focus, manual control`);
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(baseURL);
