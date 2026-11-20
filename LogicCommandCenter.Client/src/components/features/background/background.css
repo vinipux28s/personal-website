@@ -45,14 +45,18 @@ html[data-theme='light'] [data-section-id='background']:not([data-palette='dark'
 .background-scroll-track { display: inline-flex; justify-content: center; width: 14px; height: 22px; padding-top: 4px; border: 1px solid var(--background-rule); border-radius: 8px; }
 .background-scroll-track > span { width: 2px; height: 6px; background: var(--background-ice); border-radius: 2px; }
 .background-timeline-rail { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
-.background-timeline-rail path { fill: none; stroke: color-mix(in oklch, var(--background-ice) 20%, var(--background-rule)); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.background-timeline-rail .background-timeline-progress { stroke: var(--background-ice); stroke-opacity: 0.65; }
+.background-timeline-rail path { fill: none; stroke: color-mix(in oklch, var(--background-ice) 20%, var(--background-rule)); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.background-timeline-rail .background-timeline-progress { stroke: var(--background-ice); stroke-opacity: 0.9; stroke-width: 3; }
 .background-timeline-list { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; margin: 0; padding: 0; list-style: none; }
 .background-entry { position: relative; min-width: 0; padding-left: 32px; }
 .background-entry-marker { position: relative; min-height: 38px; }
 .background-period { margin: 0; padding: 0 0 16px; color: var(--background-ice); font: 11px/1.7 var(--background-mono); letter-spacing: 0.02em; overflow-wrap: anywhere; }
 .background-entry-node { position: absolute; top: 4px; left: -32px; width: 12px; height: 12px; border: 2px solid var(--background-ice); border-radius: 50%; background: var(--background-ground); box-shadow: 0 0 0 5px var(--background-ground); }
 .background-entry-card { position: relative; padding: 20px; border: 1px solid var(--background-rule); border-radius: 12px; background: color-mix(in oklch, var(--background-surface) 40%, var(--background-ground)); }
+.background-entry-card { pointer-events: none; opacity: 0; transform: translateY(20px); transition: opacity 480ms cubic-bezier(0.23, 1, 0.32, 1), transform 480ms cubic-bezier(0.23, 1, 0.32, 1), border-color 280ms ease, box-shadow 280ms ease; }
+.background-entry-card[data-revealed='true'], .background-entry-card:focus-within { pointer-events: auto; opacity: 1; transform: none; }
+.background-entry-card:focus-within { transition: none; }
+.background-entry[data-expanded='true'] .background-entry-card { border-color: color-mix(in oklch, var(--background-ice) 45%, var(--background-rule)); box-shadow: 0 0 0 1px color-mix(in oklch, var(--background-ice) 8%, transparent); }
 .background-disclosure:hover .background-entry-title { color: var(--background-ice); }
 .background-disclosure:active { opacity: 0.8; }
 /* Alternate rows follow the connected path; DOM and keyboard order stay chronological. */
@@ -85,6 +89,7 @@ html[data-theme='light'] [data-section-id='background']:not([data-palette='dark'
   .background-filters { align-self: end; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .background-entry-card { pointer-events: auto; opacity: 1; transform: none; }
   .background-panel *, .background-panel { animation: none !important; transition: none !important; }
 }
 @media (forced-colors: active) {

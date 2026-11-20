@@ -163,11 +163,20 @@ All entries use a round ringed rail node. Building and graduation-cap icons dist
 
 ## Components
 
-Timeline text remains visible in prerendered HTML. Cards receive a one-time
-280ms entrance as they enter the viewport (opacity 0.65 to 1 and 12px upward
-settling, using the existing strong ease-out). The muted continuous SVG rail
-receives an ice accent drawn in response to document scroll, smoothed with the
-installed Motion spring (stiffness 100, damping 30). ResizeObserver recomputes
+Cards initially wait at opacity 0 with a 20px downward offset, then fade and
+settle over 480ms using the existing strong ease-out. Reveal waits until 90% of
+the card is inside a viewport inset by 96px at the top and 64px at the bottom;
+for unusually tall cards, 75% of that usable viewport is sufficient. A single
+queue staggers newly visible cards by 180ms in chronological order. On each
+first reveal, its details open and the previous entry closes, with an ice border
+indicating the active card. This does not move keyboard focus. Seen IDs survive
+filters, language changes, and resizing; scrolling back does not reopen them.
+Keyboard focus exposes a waiting card, and the no-JavaScript fallback exposes
+all cards. Reduced motion shows all content immediately without automatic
+reveal expansion. Dates and dots always remain visible. The 2.5px muted SVG
+rail receives a 3px ice accent at 90% opacity, drawn in response to document
+scroll starting when the timeline reaches 35% of the viewport, smoothed with
+the installed Motion spring (stiffness 100, damping 30). ResizeObserver recomputes
 the path after resizing, filtering, translation, or disclosure changes, keeping
 its curves outside the cards. A localized mouse/chevron cue introduces scrolling.
 Reduced motion skips entrances and displays the complete accent without motion.
@@ -176,7 +185,7 @@ The first chronologically sorted entry starts open. A single open ID implements 
 
 The title, organization, and always-visible summary form one semantic button. Dates and tags sit outside that button as supplied. Details are a labelled region with aria-expanded/controls, aria-hidden, and inert collapsed content. Native Enter/Space activation and visible keyboard focus remain. Filter counts reflect the complete dataset; the list announces filter changes politely.
 
-Entries are readable immediately; filter movement and disclosure transitions take 300ms. Reduced motion disables the section's animations and transitions. Focus and selected state retain forced-colors equivalents.
+Waiting entries fade in once; filter movement and disclosure transitions take 300ms. Reduced motion disables the section's animations and transitions. Focus and selected state retain forced-colors equivalents.
 
 Actual data supplies all copy, counts, details, and tags across five languages. Existing details remain available as an expanded bullet list. Localized period labels are shown verbatim; no date, duration, location, technology, or current-employment claim is invented. Expected/graduated date labels remain explicit. Sorting still uses locale-independent end/completion keys, newest first.
 

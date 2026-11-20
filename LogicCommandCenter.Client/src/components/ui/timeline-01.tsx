@@ -50,6 +50,7 @@ export default function Timeline({
   experiences: items = experiences,
   id,
   onToggle,
+  onReveal,
   openId,
   scrollHint,
 }: {
@@ -57,13 +58,18 @@ export default function Timeline({
   experiences?: TimelineExperience[];
   id?: string;
   onToggle?: (id: string) => void;
+  onReveal?: (id: string) => void;
   openId?: string | null;
   scrollHint?: string;
 }) {
   const timelineRef = useRef<HTMLDivElement>(null);
   const [rail, setRail] = useState("");
+  const revealedIds = useRef(new Set<string>());
+  const onRevealRef = useRef(onReveal);
+  const itemKey = items.map(item => item.id).join(",");
+  useEffect(() => { onRevealRef.current = onReveal; }, [onReveal]);
   const reducedMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: timelineRef, offset: ["start 75%", "end 70%"] });
+  const { scrollYProgress } = useScroll({ target: timelineRef, offset: ["start 35%", "end 70%"] });
   const progress = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
 
   useEffect(() => {
@@ -101,29 +107,53 @@ export default function Timeline({
     observer.observe(timeline);
     timeline.querySelectorAll(".background-entry").forEach(entry => observer.observe(entry));
     measure();
-    const entrances: Animation[] = [];
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [items]);
+
+  useEffect(() => {
+    const timeline = timelineRef.current;
+    if (!timeline) return;
+    const cards = Array.from(timeline.querySelectorAll<HTMLElement>(".background-entry-card"));
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let nextRevealAt = 0;
+    cards.forEach(card => {
+      const id = card.closest<HTMLElement>("[data-entry-id]")!.dataset.entryId!;
+      if (reducedMotion || revealedIds.current.has(id)) {
+        card.dataset.revealed = "true";
+        revealedIds.current.add(id);
+      }
+    });
+    if (reducedMotion) return;
+
     const visibility = new IntersectionObserver(entries => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
+      const ready = entries.filter(entry => entry.isIntersecting
+        && entry.intersectionRect.height >= Math.min(entry.boundingClientRect.height * 0.9, (entry.rootBounds?.height ?? innerHeight) * 0.75));
+      // Observer callbacks are not guaranteed to arrive in chronological DOM order.
+      ready.sort((a, b) => cards.indexOf(a.target as HTMLElement) - cards.indexOf(b.target as HTMLElement));
+      ready.forEach(entry => {
         const card = entry.target as HTMLElement;
         visibility.unobserve(card);
-        if (card.dataset.revealed) return;
-        card.dataset.revealed = "true";
-        if (!reducedMotion) entrances.push(card.animate(
-          [{ opacity: 0.65, transform: "translateY(12px)" }, { opacity: 1, transform: "translateY(0)" }],
-          { duration: 280, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
-        ));
+        const id = card.closest<HTMLElement>("[data-entry-id]")!.dataset.entryId!;
+        if (revealedIds.current.has(id)) return;
+        const delay = Math.max(0, nextRevealAt - performance.now());
+        nextRevealAt = performance.now() + delay + 180;
+        timers.push(setTimeout(() => {
+          if (revealedIds.current.has(id)) return;
+          revealedIds.current.add(id);
+          card.dataset.revealed = "true";
+          onRevealRef.current?.(id);
+        }, delay));
       });
-    }, { rootMargin: "0px 0px -32px 0px" });
-    timeline.querySelectorAll(".background-entry-card").forEach(card => visibility.observe(card));
-    return () => {
-      observer.disconnect(); visibility.disconnect(); cancelAnimationFrame(frame);
-      entrances.forEach(animation => animation.cancel());
-    };
-  }, [items, reducedMotion]);
+    }, { rootMargin: "-96px 0px -64px 0px", threshold: [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1] });
+    cards.forEach(card => {
+      if (card.dataset.revealed !== "true") visibility.observe(card);
+    });
+    return () => { visibility.disconnect(); timers.forEach(clearTimeout); };
+  }, [itemKey, reducedMotion]);
 
   return (
     <div className="background-timeline" id={id} ref={timelineRef}>
+      <noscript><style>{".background-entry-card { pointer-events: auto !important; opacity: 1 !important; transform: none !important; }"}</style></noscript>
       {scrollHint && items.length > 1 && <p className="background-scroll-hint">
         <span aria-hidden="true" className="background-scroll-track"><span /></span>
         {scrollHint}<ChevronDown aria-hidden="true" size={14} />
@@ -167,7 +197,10 @@ export default function Timeline({
                 <p className="background-period" id={`background-period-${itemId}`}>{period}</p>
                 <span aria-hidden="true" className="background-entry-node" />
               </div>
-              <div className="background-entry-card space-y-3">
+              <div className="background-entry-card space-y-3" onFocusCapture={event => {
+                revealedIds.current.add(itemId);
+                if (event.currentTarget.dataset.revealed !== "true") event.currentTarget.dataset.revealed = "true";
+              }}>
                 {hasDetails ? (
                   <button
                     aria-controls={`background-description-${itemId}`}
