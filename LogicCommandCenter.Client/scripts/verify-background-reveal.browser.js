@@ -34,7 +34,13 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
           const x = node.left + node.width / 2 - origin.left;
           const y = node.top + node.height / 2 - origin.top;
           let nearest = Infinity, distance = 0;
-          for (let offset = 0; offset <= length; offset += 1) {
+          for (let offset = 0; offset <= length; offset += 4) {
+            const point = path.getPointAtLength(offset);
+            const error = Math.hypot(point.x - x, point.y - y);
+            if (error < nearest) { nearest = error; distance = offset; }
+          }
+          const approximate = distance;
+          for (let offset = Math.max(0, approximate - 4); offset <= Math.min(length, approximate + 4); offset += 0.25) {
             const point = path.getPointAtLength(offset);
             const error = Math.hypot(point.x - x, point.y - y);
             if (error < nearest) { nearest = error; distance = offset; }
@@ -50,6 +56,7 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
       await page.waitForFunction(target => Math.abs(parseFloat(document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray')) - target) < 0.003, target);
     };
     await page.waitForFunction(() => document.querySelector('[data-timeline-rail]')?.getAttribute('d')?.length > 5);
+    const originalLength = await page.locator('[data-timeline-rail]').evaluate(path => path.getTotalLength());
     for (let index = 0; index < ids.length; index++) {
       if (index) {
         await moveLine(index, true);
@@ -59,6 +66,8 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
       await page.waitForFunction(id => document.querySelector(`[data-entry-id="${id}"] .background-entry-card`).dataset.revealed === 'true', ids[index]);
       await page.waitForFunction(id => document.querySelector('.background-entry[data-expanded=true]')?.dataset.entryId === id, ids[index]);
       await settle();
+      const currentLength = await page.locator('[data-timeline-rail]').evaluate(path => path.getTotalLength());
+      assert(Math.abs(currentLength - originalLength) < 2, `${width}/${ids[index]}: focus expansion preserves path length`);
       assert(JSON.stringify(await page.evaluate(() => window.__timelineReveals)) === JSON.stringify(ids.slice(0, index + 1)), `${width}/${ids[index]}: exactly one reveal per dot`);
       if (index + 1 < ids.length) assert(await cards.nth(index + 1).getAttribute('data-revealed') !== 'true', `${width}: next item stays hidden after focus expansion`);
     }
@@ -69,7 +78,24 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
     assert(await page.locator('.background-entry[data-expanded=true]').getAttribute('data-entry-id') === ids[0], `${width}: manual expansion remains available`);
     assert(await page.evaluate(() => window.__timelineReveals.length) === before, `${width}: manual expansion does not replay entrance`);
     assert(await page.locator('.background-timeline-progress').evaluate(path => getComputedStyle(path).strokeWidth === '3px'), `${width}: accent is thicker`);
-    results.push(`${width}px: hidden start, exact path-driven reveals one dot at a time, one-time focus, manual control`);
+    await settle();
+    const samples = [];
+    for (const ratio of [0.08, 0.2, 0.39, 0.57, 0.78, 0.9]) {
+      await page.locator('.background-timeline').evaluate((timeline, ratio) => {
+        const box = timeline.getBoundingClientRect();
+        const start = box.top + scrollY - innerHeight * 0.35;
+        const range = box.height - innerHeight * 0.35;
+        window.scrollTo({ top: start + range * ratio, behavior: 'instant' });
+      }, ratio);
+      await page.waitForFunction(ratio => Math.abs(parseFloat(document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray')) - ratio) < 0.002, ratio);
+      samples.push(await page.evaluate(() => ({scroll: scrollY, drawn: document.querySelector('[data-timeline-rail]').getTotalLength() * parseFloat(document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray'))})));
+    }
+    const speeds = samples.slice(1).map((sample, index) => (sample.drawn - samples[index].drawn) / (sample.scroll - samples[index].scroll));
+    assert(Math.max(...speeds) - Math.min(...speeds) < speeds[0] * 0.01, `${width}: same line distance per scroll pixel across straights and turns: ${speeds}`);
+    const resting = await page.locator('.background-timeline-progress').getAttribute('stroke-dasharray');
+    await page.evaluate(async () => { for (let frame = 0; frame < 8; frame++) await new Promise(resolve => requestAnimationFrame(resolve)); });
+    assert(await page.locator('.background-timeline-progress').getAttribute('stroke-dasharray') === resting, `${width}: line stops when scrolling stops`);
+    results.push(`${width}px: one reveal per dot, stable path during expansion, uniform scroll ratio, no resting drift`);
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(baseURL);

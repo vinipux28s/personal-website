@@ -166,7 +166,7 @@ All entries use a round ringed rail node. Building and graduation-cap icons dist
 Cards initially wait at opacity 0 with a 20px downward offset, then fade and
 settle over 480ms using the existing strong ease-out. Each card reveals exactly
 when the drawn accent reaches its dot. The measured SVG path supplies cumulative
-length thresholds for the dots; the same spring value drives line drawing and
+length thresholds for the dots; the same direct scroll value drives line drawing and
 card reveals. Pausing between dots leaves the next card hidden, even if the whole
 row is in view. There is no separate viewport observer or timed reveal queue. On
 each first reveal, its details open and the previous entry closes, with an ice border
@@ -176,8 +176,12 @@ Keyboard focus exposes a waiting card, and the no-JavaScript fallback exposes
 all cards. Reduced motion shows all content immediately without automatic
 reveal expansion. Dates and dots always remain visible. The 2.5px muted SVG
 rail receives a 3px ice accent at 90% opacity, drawn in response to document
-scroll starting when the timeline reaches 35% of the viewport, smoothed with
-the installed Motion spring (stiffness 100, damping 30). ResizeObserver recomputes
+scroll starting when the timeline reaches 35% of the viewport. Map scroll
+directly to normalized arc length, with no spring or time-based trailing movement.
+Each entry reserves its fully expanded height outside the card so accordion
+changes cannot alter the row positions, total path length, or scroll range.
+Equal scroll distances therefore draw equal line lengths, including on turns.
+ResizeObserver recomputes
 the path after resizing, filtering, translation, or disclosure changes, keeping
 its curves outside the cards. A localized mouse/chevron cue introduces scrolling.
 Reduced motion skips entrances and displays the complete accent without motion.

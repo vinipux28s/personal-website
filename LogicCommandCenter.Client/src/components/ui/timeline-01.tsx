@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, useScroll, useSpring } from "motion/react";
+import { motion, useScroll } from "motion/react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { Building2, ChevronDown, GraduationCap, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -70,14 +70,24 @@ export default function Timeline({
   const revealStops = useRef<{ id: string; progress: number }[]>([]);
   useEffect(() => { onRevealRef.current = onReveal; }, [onReveal]);
   const reducedMotion = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: timelineRef, offset: ["start 35%", "end 70%"] });
-  const progress = useSpring(scrollYProgress, { stiffness: 100, damping: 30, restDelta: 0.001 });
+  const { scrollYProgress: progress } = useScroll({ target: timelineRef, offset: ["start 35%", "end 70%"] });
 
   useEffect(() => {
     const timeline = timelineRef.current;
     if (!timeline) return;
     let frame = 0;
     const measure = () => {
+      // Reserve each entry's fully expanded height. Opening a card must not change
+      // the row geometry, path length, or scroll-to-line ratio midway through reading.
+      timeline.querySelectorAll<HTMLElement>(".background-entry").forEach(entry => {
+        const marker = entry.querySelector<HTMLElement>(".background-entry-marker")!;
+        const card = entry.querySelector<HTMLElement>(".background-entry-card")!;
+        const details = entry.querySelector<HTMLElement>(".background-details");
+        const content = details?.querySelector<HTMLElement>("ul");
+        const height = marker.offsetHeight + card.getBoundingClientRect().height
+          + (content?.getBoundingClientRect().height ?? 0) - (details?.getBoundingClientRect().height ?? 0);
+        entry.style.minHeight = `${Math.ceil(height)}px`;
+      });
       const origin = timeline.getBoundingClientRect();
       const nodes = Array.from(timeline.querySelectorAll<HTMLElement>(".background-entry-node"), node => {
         const box = node.getBoundingClientRect();
@@ -134,7 +144,7 @@ export default function Timeline({
     const cardsById = new Map(cards.map(card => [card.closest<HTMLElement>("[data-entry-id]")!.dataset.entryId!, card]));
     const reveal = (value: number) => {
       // The first dot is at path length zero, but must still wait for scrolling into the timeline.
-      if (scrollYProgress.get() <= 0) return;
+      if (progress.get() <= 0) return;
       revealStops.current.forEach(stop => {
         if (value < stop.progress || revealedIds.current.has(stop.id)) return;
         const card = cardsById.get(stop.id);
@@ -144,11 +154,11 @@ export default function Timeline({
         onRevealRef.current?.(stop.id);
       });
     };
-    // Subscribe to the same spring that draws the accent, so the card and line cannot drift apart.
+    // Drawing and reveals share the exact scroll value, without time-based lag.
     const unsubscribe = progress.on("change", reveal);
     reveal(progress.get());
     return unsubscribe;
-  }, [itemKey, rail, reducedMotion, progress, scrollYProgress]);
+  }, [itemKey, rail, reducedMotion, progress]);
 
   return (
     <div className="background-timeline" id={id} ref={timelineRef}>

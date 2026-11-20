@@ -20,7 +20,7 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
   };
   const filter = (index) => page.locator('.background-filters button').nth(index);
   const control = (id) => page.locator(`[data-entry-id="${id}"] .background-disclosure`);
-  const geometry = async () => page.locator('.background-panel').evaluate(async (panel) => {
+  const measureGeometry = async () => page.locator('.background-panel').evaluate(async (panel) => {
     for (let frame = 0; frame < 4; frame++) await new Promise(resolve => requestAnimationFrame(resolve));
     const entries = [...panel.querySelectorAll('.background-entry')];
     const width = panel.querySelector('.background-timeline').clientWidth;
@@ -57,6 +57,15 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
       targets: [...panel.querySelectorAll('button')].every((el) => el.getBoundingClientRect().height >= 44),
     };
   });
+  const geometry = async () => {
+    // Viewport/device emulation and reserved row sizing settle through ResizeObserver.
+    let layout;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      layout = await measureGeometry();
+      if (layout.aligned) return layout;
+    }
+    return layout;
+  };
   const action = async (detail) => page.evaluate((detail) => {
     window.dispatchEvent(new CustomEvent('lcc:assistant-action', { detail }));
   }, detail);
