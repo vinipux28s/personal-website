@@ -56,10 +56,8 @@ export default function Timeline({
   openId?: string | null;
 }) {
   return (
-    <div className="background-timeline mx-auto max-w-(--breakpoint-sm)" id={id}>
-      <div className="relative ml-3">
-        <div aria-hidden="true" className="absolute top-4 bottom-0 left-0 border-l-2 border-border" data-timeline-rail />
-        <ol aria-label={ariaLabel} aria-live="polite" className="list-none p-0">
+    <div className="background-timeline" id={id}>
+      <ol aria-label={ariaLabel} aria-live="polite" className="background-timeline-list">
           {items.map(({ category, company, description, details, id: itemId, period, technologies, title }) => {
           const Icon = category === "education" ? GraduationCap : Building2;
           const isOpen = openId === itemId;
@@ -88,13 +86,14 @@ export default function Timeline({
 
           return (
             <li
-              className="background-entry relative pb-12 pl-8 last:pb-0"
+              className="background-entry"
               data-category={category}
               data-entry-id={itemId}
               data-expanded={isOpen}
               key={itemId}
             >
-              <div aria-hidden="true" className="absolute top-3 left-px h-3 w-3 -translate-x-1/2 rounded-full border-2 border-primary bg-background ring-8 ring-background" />
+              <span aria-hidden="true" className="background-entry-rail" data-timeline-rail />
+              <span aria-hidden="true" className="background-entry-node rounded-full border-2 border-primary bg-background ring-8 ring-background" />
               <div className="space-y-3">
                 {hasDetails ? (
                   <button
@@ -135,8 +134,7 @@ export default function Timeline({
             </li>
           );
           })}
-        </ol>
-      </div>
+      </ol>
     </div>
   );
 }

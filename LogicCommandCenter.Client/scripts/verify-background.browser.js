@@ -21,10 +21,37 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
   const filter = (index) => page.locator('.background-filters button').nth(index);
   const control = (id) => page.locator(`[data-entry-id="${id}"] .background-disclosure`);
   const geometry = async () => page.locator('.background-panel').evaluate((panel) => {
-    const titles = [...panel.querySelectorAll('.background-entry-title')].map((el) => el.getBoundingClientRect().x);
+    const entries = [...panel.querySelectorAll('.background-entry')];
+    const width = panel.querySelector('.background-timeline').clientWidth;
+    const columns = width >= 864 ? 3 : width >= 576 ? 2 : 1;
+    const boxes = entries.map(el => el.getBoundingClientRect());
+    const flowing = boxes.every((box, index) => {
+      if (!index) return true;
+      const previous = boxes[index - 1];
+      const row = Math.floor(index / columns);
+      if (index % columns === 0) return box.top > previous.top && Math.abs(box.left - previous.left) < 1;
+      return Math.abs(box.top - previous.top) < 1 && (row % 2 === 0 ? box.left > previous.right : box.right < previous.left);
+    });
+    const connected = entries.every((entry, index) => {
+      const rail = entry.querySelector('[data-timeline-rail]');
+      if (index === entries.length - 1) return getComputedStyle(rail).display === 'none';
+      if (columns === 1) return true;
+      const line = rail.getBoundingClientRect();
+      const dot = entries[index + 1].querySelector('.background-entry-node').getBoundingClientRect();
+      const row = Math.floor(index / columns);
+      if ((index + 1) % columns === 0) {
+        const style = getComputedStyle(rail);
+        const rightTurn = row % 2 === 0;
+        return Math.abs(line.bottom - 1 - (dot.top + 6)) < 1
+          && Math.abs((rightTurn ? line.left : line.right) - (dot.left + 6)) < 1
+          && parseFloat(rightTurn ? style.borderTopRightRadius : style.borderTopLeftRadius) === 24;
+      }
+      return Math.abs((row % 2 === 0 ? line.right - dot.left : line.left - dot.right)) < 1
+        && Math.abs(line.top + 1 - dot.top - 6) < 1;
+    });
     return {
       noOverflow: panel.scrollWidth <= panel.clientWidth + 1,
-      aligned: titles.length < 2 || Math.max(...titles) - Math.min(...titles) < 1,
+      aligned: flowing && connected,
       targets: [...panel.querySelectorAll('button')].every((el) => el.getBoundingClientRect().height >= 44),
     };
   });

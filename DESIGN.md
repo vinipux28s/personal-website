@@ -122,7 +122,7 @@ rows. Each locale must print as exactly one A4 page at scale 1 with 9mm margins.
 
 The shadcn-style `timeline-01` component is the authority for Background's entries. The established Trajectory header, counters, segmented TimelineFilter, localized dataset, and disclosure state remain the surrounding feature contract. The rest of the portfolio keeps its existing identity and tokens.
 
-Preserve the Trajectory heading with ordinal 02, work/education counters, animated segmented filter, continuous vertical rail, ringed nodes, company/category icons, plus controls, expandable details, and visible technology badges.
+Preserve the Trajectory heading with ordinal 02, work/education counters, animated segmented filter, wrapping horizontal rails, ringed nodes, company/category icons, plus controls, expandable details, and visible technology badges.
 
 ## Colors
 
@@ -141,7 +141,14 @@ its 36px maximum because the design linter accepts a single dimension.
 
 Use the supplied standalone section: maximum 1024px, 20px mobile/32px larger horizontal padding, and 80px mobile/112px desktop vertical padding. The App wrapper contributes no duplicate padding. The header stacks below 768px and becomes a row above it; the filter fills the available mobile width.
 
-Entries sit in a centered `sm`-width column with a continuous rail on the left, 32px content indentation, and 48px vertical separation. The localized period stays directly below each title at every viewport. The document scroller owns the growing history.
+Entries fill the section in a newest-first horizontal timeline, reading left to right
+then right to left on alternating rows. Rounded 24px turns connect each row
+to the next, preserving one continuous path and chronological DOM/focus order. The timeline container owns the breakpoints:
+two columns from 36rem and three from 54rem, with 32px column gaps and 48px
+row gaps and 24px side clearance for the turns. Ringed dots connect above
+the entry content; the rail stops only at the final entry. Below 36rem, a continuous left rail connects the
+single-column entries with 36px indentation and 40px gaps. The localized period
+stays directly below each title. The document scroller owns the growing history.
 
 ## Elevation & Depth
 
