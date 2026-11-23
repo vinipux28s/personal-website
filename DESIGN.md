@@ -166,7 +166,7 @@ All entries use a round ringed rail node. Building and graduation-cap icons dist
 Cards initially wait at opacity 0 with a 20px downward offset, then fade and
 settle over 480ms using the existing strong ease-out. Each card reveals exactly
 when the drawn accent reaches its dot. The measured SVG path supplies cumulative
-length thresholds for the dots; the same direct scroll value drives line drawing and
+length thresholds for the dots; the same path-progress value drives line drawing and
 card reveals. Pausing between dots leaves the next card hidden, even if the whole
 row is in view. There is no separate viewport observer or timed reveal queue. On
 each first reveal, its details open and the previous entry closes, with an ice border
@@ -176,8 +176,8 @@ Keyboard focus exposes a waiting card, and the no-JavaScript fallback exposes
 all cards. Reduced motion shows all content immediately without automatic
 reveal expansion. Dates and dots always remain visible. The 2.5px muted SVG
 rail receives a 3px ice accent at 90% opacity, drawn in response to document
-scroll starting when the timeline reaches 35% of the viewport. Map scroll
-directly to normalized arc length, with no spring or time-based trailing movement.
+scroll through the initial viewport-following walkthrough described below, with
+no spring or time-based trailing movement.
 Each entry reserves its fully expanded height outside the card so accordion
 changes cannot alter the row positions, total path length, or scroll range.
 Equal scroll distances therefore draw equal line lengths, including on turns.
@@ -427,3 +427,16 @@ visible, without introducing motion.
 accent roles consume `--portfolio-muted-text` and `--portfolio-accent-text` when
 available, with theme-specific fallbacks for React routes. Only confirmed Reset
 uses the scoped danger text token; routine exploration keeps the blue/ice accent.
+
+## Initial timeline viewport following
+
+On the first pass, downward wheel or touch movement reaches the first dot at
+40% of the viewport height. Further input advances one pixel of SVG arc length
+per input pixel. The page stays still on horizontal sections and follows the
+curve vertically, keeping its tip at that same height. Cards reveal once at their
+dots. Finishing the final dot releases scrolling permanently for this mount.
+Arrow/Page/Space keys advance the same walkthrough; Tab, Escape, Home, and End
+bypass it and expose all entries. Navigation outside the timeline, resizing
+during the walkthrough, filtering, and reduced motion also release the follow
+behavior. Reserved expanded entry heights keep path geometry stable. This is
+the explicit exception to the portfolio's normal native document scrolling.

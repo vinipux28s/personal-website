@@ -132,17 +132,9 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
   await page.waitForFunction(() => document.querySelector('#background-description-technologica-2026').getBoundingClientRect().height === 0);
   await control('vscpi').click();
   assert(await page.locator('.background-scroll-hint').innerText() === 'Scroll to follow the timeline', 'Localized scroll cue');
-  const scrollToProgress = async end => page.locator('.background-timeline').evaluate((timeline, end) => {
-    const box = timeline.getBoundingClientRect();
-    window.scrollTo({ top: window.scrollY + (end ? box.bottom - innerHeight * 0.7 : box.top - innerHeight * 0.75), behavior: 'instant' });
-  }, end);
-  await scrollToProgress(false);
-  await page.waitForFunction(() => parseFloat(document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray')) < 0.02);
-  await scrollToProgress(true);
-  await page.waitForFunction(() => parseFloat(document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray')) > 0.98);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.waitForFunction(() => document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray') === '1px 1px');
-  results.push('Scroll-driven path draws from start to finish; reduced motion immediately completes the path');
+  results.push('Reduced motion immediately completes the path; initial viewport following is covered by verify-background-reveal.browser.js');
   await action({ type: 'scroll_to_section', target: 'about' });
   await openBackground();
   assert(await control('vscpi').getAttribute('aria-expanded') === 'true', 'Section navigation retains disclosure state');

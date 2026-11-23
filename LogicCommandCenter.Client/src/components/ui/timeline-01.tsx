@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { motion, useScroll } from "motion/react";
+import { motion, useMotionValue } from "motion/react";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { Building2, ChevronDown, GraduationCap, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -70,7 +70,8 @@ export default function Timeline({
   const revealStops = useRef<{ id: string; progress: number }[]>([]);
   useEffect(() => { onRevealRef.current = onReveal; }, [onReveal]);
   const reducedMotion = useReducedMotion();
-  const { scrollYProgress: progress } = useScroll({ target: timelineRef, offset: ["start 35%", "end 70%"] });
+  const progress = useMotionValue(0);
+  const walkthrough = useRef({ active: false, complete: false, distance: 0, key: itemKey });
 
   useEffect(() => {
     const timeline = timelineRef.current;
@@ -126,6 +127,83 @@ export default function Timeline({
     measure();
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   }, [items]);
+
+  useEffect(() => {
+    const timeline = timelineRef.current;
+    if (!timeline || !rail) return;
+    const state = walkthrough.current;
+    const path = timeline.querySelector<SVGPathElement>("[data-timeline-rail]")!;
+    let touchY = 0;
+    const skip = () => {
+      state.active = false;
+      state.complete = true;
+      timeline.querySelectorAll<HTMLElement>(".background-entry").forEach(entry => {
+        revealedIds.current.add(entry.dataset.entryId!);
+        entry.querySelector<HTMLElement>(".background-entry-card")!.dataset.revealed = "true";
+      });
+      progress.set(1);
+    };
+    if (reducedMotion || state.complete || state.key !== itemKey) { skip(); return; }
+    const advance = (delta: number) => {
+      if (state.complete || !delta) return false;
+      const length = path.getTotalLength();
+      if (!length) return false;
+      const origin = timeline.getBoundingClientRect();
+      const first = path.getPointAtLength(0);
+      const target = innerHeight * 0.4;
+      const gap = origin.top + first.y - target;
+      if (!state.active) {
+        if (delta <= 0 || gap > delta || origin.top + first.y < 0) return false;
+        state.active = true;
+        delta = Math.max(0, delta - Math.max(0, gap));
+      }
+      state.distance = Math.max(0, Math.min(length, state.distance + delta));
+      const point = path.getPointAtLength(state.distance);
+      // Horizontal path sections keep this position fixed; turns move the page vertically.
+      window.scrollTo({ top: window.scrollY + origin.top + point.y - target, behavior: "instant" });
+      progress.set(Math.max(0.000001, state.distance / length));
+      if (state.distance >= length) { state.complete = true; state.active = false; }
+      if (state.distance === 0 && delta < 0) state.active = false;
+      return true;
+    };
+    const ignored = (target: EventTarget | null) => target instanceof Element && Boolean(target.closest('dialog, textarea, input, select, [role="menu"], [role="listbox"]'));
+    const wheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.defaultPrevented || ignored(event.target)) return;
+      if (advance(event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1))) event.preventDefault();
+    };
+    const start = (event: TouchEvent) => { touchY = event.touches[0]?.clientY ?? 0; };
+    const move = (event: TouchEvent) => {
+      if (event.touches.length !== 1 || ignored(event.target)) return;
+      const current = event.touches[0].clientY;
+      const delta = touchY - current;
+      touchY = current;
+      if (advance(delta)) event.preventDefault();
+    };
+    const keyboard = (event: KeyboardEvent) => {
+      if (ignored(event.target)) return;
+      if (["Tab", "Escape", "Home", "End"].includes(event.key)) skip();
+      else if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", " "].includes(event.key)) {
+        const delta = event.key === "ArrowUp" || event.key === "PageUp" || event.shiftKey ? -80 : 80;
+        if (advance(delta)) event.preventDefault();
+      }
+    };
+    const leave = (event: MouseEvent) => { if (state.active && event.target instanceof Node && !timeline.contains(event.target)) skip(); };
+    const resize = () => { if (state.active) skip(); };
+    window.addEventListener("click", leave);
+    window.addEventListener("resize", resize);
+    window.addEventListener("wheel", wheel, { passive: false });
+    window.addEventListener("touchstart", start, { passive: true });
+    window.addEventListener("touchmove", move, { passive: false });
+    window.addEventListener("keydown", keyboard);
+    return () => {
+      window.removeEventListener("click", leave);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("wheel", wheel);
+      window.removeEventListener("touchstart", start);
+      window.removeEventListener("touchmove", move);
+      window.removeEventListener("keydown", keyboard);
+    };
+  }, [rail, itemKey, reducedMotion, progress]);
 
   useEffect(() => {
     const timeline = timelineRef.current;
