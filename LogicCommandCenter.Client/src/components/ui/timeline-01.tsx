@@ -144,7 +144,7 @@ export default function Timeline({
       progress.set(1);
     };
     if (reducedMotion || state.complete || state.key !== itemKey) { skip(); return; }
-    const advance = (delta: number) => {
+    const advance = (delta: number, maxStep = Infinity) => {
       if (state.complete || !delta) return false;
       const length = path.getTotalLength();
       if (!length) return false;
@@ -155,8 +155,13 @@ export default function Timeline({
       if (!state.active) {
         if (delta <= 0 || gap > delta || origin.top + first.y < 0) return false;
         state.active = true;
-        delta = Math.max(0, delta - Math.max(0, gap));
+        // The entry event only aligns the viewport. Its leftover page-scroll
+        // momentum must not give the first horizontal row a head start.
+        window.scrollTo({ top: window.scrollY + gap, behavior: "instant" });
+        progress.set(0.000001);
+        return true;
       }
+      delta = Math.sign(delta) * Math.min(Math.abs(delta), maxStep);
       state.distance = Math.max(0, Math.min(length, state.distance + delta));
       const point = path.getPointAtLength(state.distance);
       // Horizontal path sections keep this position fixed; turns move the page vertically.
@@ -169,7 +174,9 @@ export default function Timeline({
     const ignored = (target: EventTarget | null) => target instanceof Element && Boolean(target.closest('dialog, textarea, input, select, [role="menu"], [role="listbox"]'));
     const wheel = (event: WheelEvent) => {
       if (event.ctrlKey || event.defaultPrevented || ignored(event.target)) return;
-      if (advance(event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1))) event.preventDefault();
+      const pixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1);
+      // Apply the same limit to every row, including large mouse-wheel momentum events.
+      if (advance(pixels, 80)) event.preventDefault();
     };
     const start = (event: TouchEvent) => { touchY = event.touches[0]?.clientY ?? 0; };
     const move = (event: TouchEvent) => {

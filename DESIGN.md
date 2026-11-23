@@ -431,8 +431,9 @@ uses the scoped danger text token; routine exploration keeps the blue/ice accent
 ## Initial timeline viewport following
 
 On the first pass, downward wheel or touch movement reaches the first dot at
-40% of the viewport height. Further input advances one pixel of SVG arc length
-per input pixel. The page stays still on horizontal sections and follows the
+40% of the viewport height. The entry event only positions the viewport and does not advance the line.
+Further input advances one pixel of SVG arc length per input pixel; wheel events
+are capped at 80px consistently across all rows to limit inherited momentum. The page stays still on horizontal sections and follows the
 curve vertically, keeping its tip at that same height. Cards reveal once at their
 dots. Finishing the final dot releases scrolling permanently for this mount.
 Arrow/Page/Space keys advance the same walkthrough; Tab, Escape, Home, and End

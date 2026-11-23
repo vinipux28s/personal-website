@@ -14,6 +14,17 @@ async (page, {baseURL = 'http://127.0.0.1:5173'} = {}) => {
       await p.mouse.move(width / 2, 500);
       await p.mouse.wheel(0, 80);
       await p.waitForFunction(() => parseFloat(document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray')) > 0);
+      const entered = await p.locator('.background-timeline-progress').evaluate(path => parseFloat(path.getAttribute('stroke-dasharray')));
+      check(entered <= 0.00001, `${width}: entry scroll aligns without advancing first row`);
+      const wheelStep = async delta => {
+        const before = await p.locator('.background-timeline-progress').evaluate(path => parseFloat(path.getAttribute('stroke-dasharray')));
+        await p.mouse.wheel(0, delta);
+        await p.waitForFunction(before => parseFloat(document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray')) > before, before);
+        return p.locator('.background-timeline').evaluate((t, before) => t.querySelector('[data-timeline-rail]').getTotalLength() * (parseFloat(t.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray')) - before), before);
+      };
+      const firstStep = await wheelStep(800);
+      check(Math.abs(firstStep - 80) < 1, `${width}: first-row momentum is capped: ${firstStep}`);
+      let checkedLaterRow = false;
       if (width === 1440) {
         const touch = await p.evaluate(() => {
           const before = parseFloat(document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray'));
@@ -39,6 +50,12 @@ async (page, {baseURL = 'http://127.0.0.1:5173'} = {}) => {
         check(sample.ratio >= previous, `${width}: forward input advances monotonically`);
         check(Math.abs(sample.tip - 400) < 2, `${width}: viewport follows line at 40%: ${sample.tip}`);
         previous = sample.ratio;
+        if (!checkedLaterRow && await p.locator('.background-entry-card[data-revealed=true]').count() >= 4 && sample.ratio < 0.8) {
+          const laterStep = await wheelStep(800);
+          check(Math.abs(laterStep - firstStep) < 1, `${width}: first and later rows advance equally`);
+          checkedLaterRow = true;
+          continue;
+        }
         if (sample.ratio >= 1) break;
         await p.mouse.wheel(0, 80);
         await p.evaluate(() => new Promise(requestAnimationFrame));
