@@ -441,3 +441,8 @@ bypass it and expose all entries. Navigation outside the timeline, resizing
 during the walkthrough, filtering, and reduced motion also release the follow
 behavior. Reserved expanded entry heights keep path geometry stable. This is
 the explicit exception to the portfolio's normal native document scrolling.
+
+After the initial pass, native document scrolling continues to drive the bold
+accent in both directions, from the first dot to the last dot crossing the 40%
+viewport line. Revisits never pin the viewport, hide cards, or reopen details.
+Reduced motion retains the complete accent.

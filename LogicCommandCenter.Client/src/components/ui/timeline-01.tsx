@@ -214,6 +214,35 @@ export default function Timeline({
 
   useEffect(() => {
     const timeline = timelineRef.current;
+    if (!timeline || reducedMotion || !rail) return;
+    let frame = 0;
+    const update = () => {
+      if (!walkthrough.current.complete) return;
+      const nodes = timeline.querySelectorAll<HTMLElement>(".background-entry-node");
+      if (!nodes.length) return;
+      const first = nodes[0].getBoundingClientRect();
+      const last = nodes[nodes.length - 1].getBoundingClientRect();
+      const verticalSpan = last.top - first.top;
+      const range = verticalSpan || timeline.offsetHeight;
+      const start = first.top + first.height / 2 - (verticalSpan === 0 ? range : 0);
+      progress.set(Math.max(0, Math.min(1, (innerHeight * 0.4 - start) / range)));
+    };
+    const scroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+    window.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("resize", scroll);
+    update();
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", scroll);
+      window.removeEventListener("resize", scroll);
+    };
+  }, [rail, reducedMotion, progress]);
+
+  useEffect(() => {
+    const timeline = timelineRef.current;
     if (!timeline) return;
     const cards = Array.from(timeline.querySelectorAll<HTMLElement>(".background-entry-card"));
 

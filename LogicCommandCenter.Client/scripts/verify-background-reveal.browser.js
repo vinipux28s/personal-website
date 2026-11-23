@@ -69,7 +69,19 @@ async (page, {baseURL = 'http://127.0.0.1:5173'} = {}) => {
       const revisitY = await p.evaluate(() => scrollY);
       await p.mouse.wheel(0, 150);
       await p.waitForFunction(y => scrollY > y + 100, revisitY);
-      results.push(`${width}: line stays at 40%, monotonic progress, completion releases scrolling, revisits scroll freely`);
+      const openId = await p.locator('.background-entry[data-expanded=true]').getAttribute('data-entry-id');
+      for (const fraction of [0.2, 0.7, 0.3]) {
+        await p.locator('.background-timeline').evaluate((timeline, fraction) => {
+          const nodes = timeline.querySelectorAll('.background-entry-node');
+          const first = nodes[0].getBoundingClientRect();
+          const last = nodes[nodes.length - 1].getBoundingClientRect();
+          window.scrollTo({top: scrollY + first.top + first.height / 2 - innerHeight * 0.4 + (last.top - first.top) * fraction, behavior: 'instant'});
+        }, fraction);
+        await p.waitForFunction(fraction => Math.abs(parseFloat(document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray')) - fraction) < 0.003, fraction);
+        check(await p.locator('.background-entry-card[data-revealed=true]').count() === 7, `${width}: reverse scrolling keeps cards visible`);
+        check(await p.locator('.background-entry[data-expanded=true]').getAttribute('data-entry-id') === openId, `${width}: repeat scroll preserves details selection`);
+      }
+      results.push(`${width}: line stays at 40%, monotonic progress, completion releases scrolling, bold line draws and retracts on revisits`);
     }
     await p.goto(baseURL);
     await p.locator('.background-entry-node').first().waitFor();
