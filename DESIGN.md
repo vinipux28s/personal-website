@@ -48,6 +48,41 @@ omitted:
 
 # Design System: Oleksandr Vinichenko portfolio
 
+## Achievement Ledger
+
+Keep the `@ achievement.ledger` identity and monospace telemetry. Three
+result-led spotlight buttons open the existing evidence viewer: Proggy-Buggy
+international second place, AIBEST hackathon first place, and Cambridge C1 Advanced
+with Grade A and CEFR C2 proficiency. Each header uses scope • type, titles name
+only the event or exam, and descriptions add context without repeating placement.
+Use the existing blue/ice accent, portfolio type, and theme surfaces;
+the first card gets a quiet accent wash. Cards stack below 768px.
+
+Ranked competition results lead unranked credentials. Within each group, order by
+International, National, Regional, School, Academic, then placement and newest
+year. Explicit numeric placement metadata owns sorting across all five locales.
+Vendor credentials, including both Excel records, belong to Certifications;
+Cambridge and Goethe CEFR credentials share the Languages category.
+Filter and header counts always describe the complete dataset.
+
+The archive starts with eight rows and Featured off. Expansion preserves the
+current category, query and Featured choice, exposing every matching record.
+The document owns vertical scrolling; below 768px semantic table rows stack into
+labeled entries. Footer telemetry reports rendered rows and matching rows. Scope
+pills pair labels with globe, flag or location icons. Theme-aware category colors
+preserve text contrast. `portfolio-theme.css` owns these component rules and
+consumes `portfolio-critical.css` accent/text tokens plus existing ledger tokens.
+
+Spotlights and table title buttons share ShowcaseDetailModal, which uses a named
+native modal dialog, background isolation, Escape and trigger focus restoration.
+The shared viewer opens before the next paint with a static, unblurred scrim.
+Only the panel enters over 160ms using CSS opacity and transform, moving 8px
+from a 0.98 scale; closing is immediate. Images decode asynchronously and video
+preloads metadata. Image zoom retains a short transform/opacity transition.
+Reduced motion removes these transitions. Search has an explicit
+localized clear action and returns focus to its field. Filter state remains local
+to this portfolio section, consistent with its existing transient browsing model.
+
 ## Measured project results
 
 The portfolio project card shows its dated mobile PageSpeed results as quiet
@@ -105,8 +140,8 @@ disables its short entrance. The portrait replaces the footer monogram.
 GitLab is the primary personal source profile. Personal Website and Motion use
 their same-name GitLab repositories; other project repositories retain their
 existing GitHub destinations. Project source metadata owns provider icons and
-labels. One localized Contact note explains the GitHub ban. OAuth providers and
-stable exploration completion IDs keep their established meanings.
+labels. A localized Contact link invites visitors to explore code on GitLab.
+OAuth providers and stable exploration completion IDs keep their established meanings.
 
 The existing Live Status Development panel combines GitHub and GitLab; it does
 not add a second sidebar. Provider availability and last-success timestamps stay

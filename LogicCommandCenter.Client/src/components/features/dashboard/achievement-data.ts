@@ -4,7 +4,8 @@ export type AchievementCategory =
   | 'Physics'
   | 'Mathematics'
   | 'Programming'
-  | 'English'
+  | 'Languages'
+  | 'Certifications'
   | 'Academic';
 
 export interface AchievementRecord extends ShowcaseItem {
@@ -13,6 +14,7 @@ export interface AchievementRecord extends ShowcaseItem {
   category: AchievementCategory;
   yearLabel: string;
   featured: boolean;
+  placement?: number;
   bundleCount?: number;
   scope: 'School' | 'Regional' | 'National' | 'International' | 'Academic';
   issuer?: string;
@@ -25,9 +27,29 @@ export const achievementCategories: AchievementCategory[] = [
   'Physics',
   'Mathematics',
   'Programming',
-  'English',
+  'Languages',
+  'Certifications',
   'Academic',
 ];
+
+export const achievementSpotlightIds = [
+  'proggy-buggy-amateurs-second-2026',
+  'aibest-tech-academy-2026-winner-tech-lead',
+  'cambridge-c1-advanced-grade-a-c2-2026',
+] as const;
+
+const scopeOrder: Record<AchievementRecord['scope'], number> = {
+  International: 0, National: 1, Regional: 2, School: 3, Academic: 4,
+};
+
+// Ranked results lead credentials; facts, never translated titles, determine prestige.
+export function compareAchievements(left: AchievementRecord, right: AchievementRecord) {
+  return Number(left.placement === undefined) - Number(right.placement === undefined)
+    || scopeOrder[left.scope] - scopeOrder[right.scope]
+    || (left.placement ?? Infinity) - (right.placement ?? Infinity)
+    || Number(right.yearLabel) - Number(left.yearLabel)
+    || left.id.localeCompare(right.id);
+}
 
 export const achievementsData: AchievementRecord[] = [
   {
@@ -37,6 +59,7 @@ export const achievementsData: AchievementRecord[] = [
     longDescription: 'Official certificate issued in Burgas for a third-prize finish at the autumn national physics competition. This is one of the strongest recent science competition results in the archive and merits a featured slot.',
     category: 'Physics',
     yearLabel: '2024',
+    placement: 3,
     featured: true,
     scope: 'National',
     issuer: 'Ministry of Education and Science of Bulgaria / RUE Burgas',
@@ -66,6 +89,7 @@ export const achievementsData: AchievementRecord[] = [
     longDescription: 'A first-place result from the Rotary Club Bourgas mathematics competition held on 26 October 2024. The certificate explicitly records the placement and school affiliation in Burgas.',
     category: 'Mathematics',
     yearLabel: '2024',
+    placement: 1,
     featured: true,
     scope: 'Regional',
     issuer: 'Rotary Club Bourgas',
@@ -122,7 +146,7 @@ export const achievementsData: AchievementRecord[] = [
     title: 'Microsoft Applied Skills: C# Classes, Properties, and Methods',
     description: 'Microsoft Applied Skills credential for core object-oriented C# concepts.',
     longDescription: 'Verified Microsoft credential earned on 1 October 2025 for completing the Applied Skills assessment covering classes, properties, and methods in C#.',
-    category: 'Programming',
+    category: 'Certifications',
     yearLabel: '2025',
     featured: true,
     scope: 'International',
@@ -151,7 +175,7 @@ export const achievementsData: AchievementRecord[] = [
     title: 'Microsoft Office Specialist: Excel Associate',
     description: 'Microsoft 365 Excel Associate certification with a five-year validity window.',
     longDescription: 'Formal Excel Associate certification earned through Microsoft 365 Apps. The certificate records the issue date and certificate code and adds a recognized productivity credential to the technical portfolio.',
-    category: 'Programming',
+    category: 'Certifications',
     yearLabel: '2026',
     featured: true,
     scope: 'International',
@@ -192,7 +216,7 @@ export const achievementsData: AchievementRecord[] = [
     title: 'Cisco IT Essentials: PC Hardware and Software',
     description: 'Cisco Networking Academy completion certificate for IT Essentials.',
     longDescription: 'Completion certificate from the Cisco Networking Academy program covering PC hardware, software, and core support fundamentals. This is a clean, vendor-backed credential rather than a local participation note.',
-    category: 'Programming',
+    category: 'Certifications',
     yearLabel: '2025',
     featured: true,
     scope: 'International',
@@ -221,7 +245,7 @@ export const achievementsData: AchievementRecord[] = [
     title: 'Cisco Network Defense',
     description: 'Cisco Networking Academy certificate in network defense fundamentals.',
     longDescription: 'Certificate awarded through the Cisco Networking Academy program and issued via the Vocational School for Computer Programming and Innovation. It adds an applied cybersecurity signal to the achievement set.',
-    category: 'Programming',
+    category: 'Certifications',
     yearLabel: '2024',
     featured: false,
     scope: 'International',
@@ -271,7 +295,7 @@ export const achievementsData: AchievementRecord[] = [
     title: 'JavaScript Certificate',
     description: 'JavaScript certificate earned on SoloLearn.',
     longDescription: 'A short-form JavaScript credential showing completed assessment work and recorded issue date. It is lighter than the Microsoft and Cisco credentials, but still a real, verifiable artifact.',
-    category: 'Programming',
+    category: 'Certifications',
     yearLabel: '2024',
     featured: false,
     scope: 'International',
@@ -300,7 +324,7 @@ export const achievementsData: AchievementRecord[] = [
     title: 'Java Certificate',
     description: 'Java certificate earned on SoloLearn.',
     longDescription: 'A verifiable Java certificate issued through SoloLearn. It supports general-purpose programming breadth alongside the stronger web and systems credentials in the vault.',
-    category: 'Programming',
+    category: 'Certifications',
     yearLabel: '2025',
     featured: false,
     scope: 'International',
@@ -329,7 +353,7 @@ export const achievementsData: AchievementRecord[] = [
     title: 'IBM Introduction to Cloud',
     description: 'IBM Cognitive Class certificate in cloud fundamentals.',
     longDescription: 'Cloud fundamentals certificate from IBM Developer Skills Network via Cognitive Class, issued on 11 March 2026.',
-    category: 'Programming',
+    category: 'Certifications',
     yearLabel: '2026',
     featured: false,
     scope: 'International',
@@ -358,7 +382,7 @@ export const achievementsData: AchievementRecord[] = [
     title: 'IBM Docker Essentials: A Developer Introduction',
     description: 'IBM Cognitive Class certificate in Docker fundamentals.',
     longDescription: 'Containerization-focused IBM course certificate issued by Cognitive Class. It complements the broader cloud and Kubernetes entries with a more concrete developer tooling layer.',
-    category: 'Programming',
+    category: 'Certifications',
     yearLabel: '2026',
     featured: false,
     scope: 'International',
@@ -387,7 +411,7 @@ export const achievementsData: AchievementRecord[] = [
     title: 'Introduction to Kubernetes',
     description: 'DataCamp certificate for introductory Kubernetes coursework.',
     longDescription: 'Short-form Kubernetes certificate from DataCamp completed on 10 March 2026. It is not a full platform certification, but it is a concrete, dated artifact showing exposure to container orchestration concepts.',
-    category: 'Programming',
+    category: 'Certifications',
     yearLabel: '2026',
     featured: false,
     scope: 'International',
@@ -416,7 +440,7 @@ export const achievementsData: AchievementRecord[] = [
     title: 'IBM Data Science Methodology',
     description: 'IBM Cognitive Class certificate in data science methodology.',
     longDescription: 'Certificate issued by Cognitive Class on behalf of IBM Developer Skills Network for Data Science Methodology. It broadens the portfolio slightly outside application engineering into structured analytical workflow.',
-    category: 'Programming',
+    category: 'Certifications',
     yearLabel: '2026',
     featured: false,
     scope: 'International',
@@ -534,6 +558,7 @@ export const achievementsData: AchievementRecord[] = [
     longDescription: 'The diploma from V. N. Karazin Kharkiv National University congratulates Oleksandr Vinichenko on winning the XXIV chemistry-biology tournament named after I. I. Mechnikov, held on 27 November 2022 at the chemistry faculty.',
     category: 'Academic',
     yearLabel: '2022',
+    placement: 1,
     featured: false,
     scope: 'Regional',
     issuer: 'V. N. Karazin Kharkiv National University, Chemistry Faculty',
@@ -561,8 +586,9 @@ export const achievementsData: AchievementRecord[] = [
     title: '4th Place, Microsoft Office Specialist Bulgaria National Championship',
     description: 'Placed fourth in the Bulgaria national championship for Microsoft Office Specialist in Microsoft Excel (Microsoft 365 Apps).',
     longDescription: 'The photographed certificate shows Oleksandr Vinichenko placing 4th in the Microsoft Office Specialist Bulgaria national championship in 2026 for Microsoft Excel (Microsoft 365 Apps). This is a strong competitive result on top of the underlying certification track.',
-    category: 'Programming',
+    category: 'Certifications',
     yearLabel: '2026',
+    placement: 4,
     featured: true,
     scope: 'National',
     issuer: 'Microsoft Office Specialist / Certiport',
@@ -592,6 +618,7 @@ export const achievementsData: AchievementRecord[] = [
     longDescription: 'Team Hades placed first at the intensive three-week AIBEST Tech Academy 2026 in Burgas, competing against 20 teams and more than 150 participants from 7 schools. The project was built in a real commercial IT production format and evaluated by a jury with representatives from SoftServe, EPAM, Scalefocus, educational institutions, and Burgas Municipality. Oleksandr led the technical architecture, task distribution, team momentum, and engineering direction, earning public mentor recognition for leadership and decisive contribution to the win.',
     category: 'Programming',
     yearLabel: '2026',
+    placement: 1,
     featured: true,
     scope: 'Regional',
     issuer: 'AIBEST / SoftServe / Burgas Municipality',
@@ -633,6 +660,7 @@ export const achievementsData: AchievementRecord[] = [
     longDescription: 'Competitive programming result recognized by DataArt Bulgaria. The contest required fast algorithmic thinking, strong data-structure fluency, and accurate mathematical and logical problem solving under time pressure.',
     category: 'Programming',
     yearLabel: '2026',
+    placement: 2,
     featured: true,
     scope: 'International',
     issuer: 'DataArt Bulgaria',
@@ -660,7 +688,7 @@ export const achievementsData: AchievementRecord[] = [
     title: 'Cambridge C1 Advanced, Grade A - CEFR C2',
     description: 'Earned Cambridge C1 Advanced with Grade A and 202/210 overall, officially certifying CEFR C2 English proficiency.',
     longDescription: 'Passed the Cambridge C1 Advanced exam with Pass at Grade A and an overall Cambridge English Scale score of 202 out of 210, which formally maps to CEFR Level C2. The result includes perfect 210/210 scores in Reading and Use of English, supporting confident technical documentation, architecture discussion, and work in international engineering teams.',
-    category: 'English',
+    category: 'Languages',
     yearLabel: '2026',
     featured: true,
     scope: 'International',
@@ -689,7 +717,7 @@ export const achievementsData: AchievementRecord[] = [
     title: 'Goethe-Zertifikat B1 in German',
     description: 'Earned the Goethe-Zertifikat B1 ahead of the standard school A2 track for 11th and 12th grade.',
     longDescription: 'Passed the international Goethe-Zertifikat B1 German exam ahead of the standard school level, which was still focused on A2 material for 11th and 12th grade. The result reflects independent discipline, academic growth focus, and additional study organized by teacher Nadejda Apostolova.',
-    category: 'Academic',
+    category: 'Languages',
     yearLabel: '2026',
     featured: true,
     scope: 'International',
