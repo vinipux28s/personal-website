@@ -1,5 +1,23 @@
 /* Portfolio palettes resolve through inherited tokens; frozen inactive panes
    retain their own palette until selected, so a theme click styles only the view. */
+.achievement-scope {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--pf-theme-2-9-0);
+  border-radius: 6px;
+  color: var(--pf-theme-2-13-0);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.achievement-scope svg { width: 12px; height: 12px; }
+.achievement-scope--international {
+  color: var(--portfolio-accent-text);
+  background: color-mix(in oklab, var(--portfolio-accent-text) 10%, transparent);
+  border-color: color-mix(in oklab, var(--portfolio-accent-text) 28%, transparent);
+}
+.achievement-scope--national { background: var(--pf-theme-2-9-1); color: var(--pf-theme-2-8-0); }
 .pf-theme-0-1{border-color:var(--pf-theme-0-1-0,revert-layer);}
 .pf-theme-0-2{border-color:var(--pf-theme-0-2-0,revert-layer);--tw-gradient-position:var(--pf-theme-0-2-1,revert-layer);background-image:var(--pf-theme-0-2-2,revert-layer);--tw-gradient-from:var(--pf-theme-0-2-3,revert-layer);--tw-gradient-to:var(--pf-theme-0-2-4,revert-layer);--tw-gradient-stops:var(--pf-theme-0-2-5,revert-layer);color:var(--pf-theme-0-2-6,revert-layer);background-color:var(--pf-theme-0-2-7,revert-layer);--tw-shadow:var(--pf-theme-0-2-8,revert-layer);box-shadow:var(--pf-theme-0-2-9,revert-layer);}
 .pf-theme-0-3{border-color:var(--pf-theme-0-3-0,revert-layer);--tw-gradient-position:var(--pf-theme-0-3-1,revert-layer);background-image:var(--pf-theme-0-3-2,revert-layer);--tw-gradient-from:var(--pf-theme-0-3-3,revert-layer);--tw-gradient-to:var(--pf-theme-0-3-4,revert-layer);--tw-gradient-stops:var(--pf-theme-0-3-5,revert-layer);color:var(--pf-theme-0-3-6,revert-layer);background-color:var(--pf-theme-0-3-7,revert-layer);--tw-shadow:var(--pf-theme-0-3-8,revert-layer);box-shadow:var(--pf-theme-0-3-9,revert-layer);}

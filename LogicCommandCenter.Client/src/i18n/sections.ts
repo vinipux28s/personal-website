@@ -49,6 +49,18 @@ export type ExtendedSiteCopy = {
     viewSource: string;
   };
   vault: {
+    topHighlights: string;
+    firstPlace: string;
+    secondPlace: string;
+    thirdPrize: string;
+    hackathon: string;
+    viewDetails: string;
+    expandArchive: string;
+    collapseArchive: string;
+    archiveCounts: string;
+    total: string;
+    clearSearch: string;
+    sortedByPrestige: string;
     title: string;
     subtitle: string;
     searchPlaceholder: string;
@@ -307,6 +319,18 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       viewSource: 'View Source',
     },
     vault: {
+      topHighlights: 'Top highlights',
+      firstPlace: '1st place',
+      secondPlace: '2nd place',
+      thirdPrize: 'III prize',
+      hackathon: 'Hackathon',
+      viewDetails: 'View details',
+      expandArchive: 'Expand full archive',
+      collapseArchive: 'Collapse archive',
+      archiveCounts: '{featured} featured / {total} total',
+      total: 'Total',
+      clearSearch: 'Clear search',
+      sortedByPrestige: 'Ranked results first · scope, placement, year',
       title: 'Achievement Ledger',
       subtitle: 'Featured results and archive rows from competitions, certifications, and academic milestones.',
       searchPlaceholder: 'Search titles, tags, years, or notes...',
@@ -553,6 +577,18 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       viewSource: 'Виж кода',
     },
     vault: {
+      topHighlights: 'Водещи постижения',
+      firstPlace: '1-во място',
+      secondPlace: '2-ро място',
+      thirdPrize: 'III награда',
+      hackathon: 'Хакатон',
+      viewDetails: 'Виж подробности',
+      expandArchive: 'Разгъни целия архив',
+      collapseArchive: 'Свий архива',
+      archiveCounts: '{featured} избрани / {total} общо',
+      total: 'Общо',
+      clearSearch: 'Изчисти търсенето',
+      sortedByPrestige: 'Първо класиранията · обхват, място, година',
       title: 'Регистър на постижения',
       subtitle: 'Избрани резултати и архивни записи от състезания, сертификати и академични етапи.',
       searchPlaceholder: 'Търси заглавия, тагове, години или бележки...',
@@ -799,6 +835,18 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       viewSource: 'Quellcode',
     },
     vault: {
+      topHighlights: 'Herausragende Erfolge',
+      firstPlace: '1. Platz',
+      secondPlace: '2. Platz',
+      thirdPrize: 'III. Preis',
+      hackathon: 'Hackathon',
+      viewDetails: 'Details ansehen',
+      expandArchive: 'Gesamtes Archiv anzeigen',
+      collapseArchive: 'Archiv einklappen',
+      archiveCounts: '{featured} Highlights / {total} insgesamt',
+      total: 'Insgesamt',
+      clearSearch: 'Suche löschen',
+      sortedByPrestige: 'Platzierungen zuerst · Bereich, Platzierung, Jahr',
       title: 'Erfolgsregister',
       subtitle: 'Ausgewählte Ergebnisse und Archivzeilen aus Wettbewerben, Zertifikaten und akademischen Meilensteinen.',
       searchPlaceholder: 'Titel, Tags, Jahre oder Notizen suchen...',
@@ -1045,6 +1093,18 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       viewSource: 'Переглянути код',
     },
     vault: {
+      topHighlights: 'Найвагоміші досягнення',
+      firstPlace: '1-ше місце',
+      secondPlace: '2-ге місце',
+      thirdPrize: 'III премія',
+      hackathon: 'Хакатон',
+      viewDetails: 'Переглянути подробиці',
+      expandArchive: 'Розгорнути весь архів',
+      collapseArchive: 'Згорнути архів',
+      archiveCounts: '{featured} вибраних / {total} загалом',
+      total: 'Загалом',
+      clearSearch: 'Очистити пошук',
+      sortedByPrestige: 'Спочатку призові результати · рівень, місце, рік',
       title: 'Реєстр досягнень',
       subtitle: 'Вибрані результати та архівні записи зі змагань, сертифікатів і академічних етапів.',
       searchPlaceholder: 'Шукати заголовки, теги, роки або нотатки...',
@@ -1291,6 +1351,18 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       viewSource: 'Исходный код',
     },
     vault: {
+      topHighlights: 'Главные достижения',
+      firstPlace: '1-е место',
+      secondPlace: '2-е место',
+      thirdPrize: 'III премия',
+      hackathon: 'Хакатон',
+      viewDetails: 'Посмотреть подробности',
+      expandArchive: 'Развернуть весь архив',
+      collapseArchive: 'Свернуть архив',
+      archiveCounts: '{featured} избранных / {total} всего',
+      total: 'Всего',
+      clearSearch: 'Очистить поиск',
+      sortedByPrestige: 'Сначала призовые результаты · уровень, место, год',
       title: 'Реестр достижений',
       subtitle: 'Избранные результаты и архивные записи из соревнований, сертификатов и академических этапов.',
       searchPlaceholder: 'Искать заголовки, теги, годы или заметки...',
