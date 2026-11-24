@@ -57,6 +57,23 @@ automatic submissions.
 
 ## Verification
 
+The Achievement Ledger uses the maintained local dataset and five-language copy.
+Its eight-row preview expands to all matching records while preserving category,
+search and Featured state. Counts on filters and in the header describe the full
+archive; footer telemetry reports displayed/matching rows. Search and filters
+remain transient section state. Table title buttons and spotlight buttons share
+the named native ShowcaseDetailModal, including Escape, background isolation,
+scroll lock and focus restoration. Project detail links use the same viewer.
+
+`node --experimental-strip-types scripts/verify-achievement-data.mjs` checks
+placement/scope/year ordering, credential taxonomy and locale labels.
+`scripts/verify-achievements.browser.js` runs through the existing
+`scripts/run-browser-checks.mjs` runner against a production Vite preview. It covers
+8/24-row expansion, 11 featured records, both Excel entries, no-results/clear,
+keyboard detail opening and focus restoration, 1440/390/320px widths, both themes,
+all five locales and reduced motion. API calls are intercepted for read-only
+fixtures. `npm run build` also prerenders all five portfolio languages.
+
 The public development snapshot is served from cache at
 `GET /api/system-status/development` (also the existing controller-name route),
 and sent through `ReceiveDevelopmentDashboard` on initial connection, reconnect,
