@@ -43,7 +43,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
         assert(await target.locator('a[href="https://gitlab.com/vinipux28"]').count() >= 2, 'Both personal profile surfaces point to GitLab.');
         await target.locator('footer [data-profile-avatar] img').waitFor();
         assert(await target.locator('footer [data-profile-avatar] img').evaluate(img => img.complete && img.naturalWidth > 0), 'Footer portrait loads.');
-        assert(await target.locator('[data-gitlab-notice]').count() === 1, 'One migration notice in Contact.');
+        assert(await target.locator('a[data-gitlab-source]').getAttribute('href') === 'https://gitlab.com/vinipux28', 'Contact links directly to the GitLab source profile.');
         const input = target.locator('input[name="feedback-search"]');
         assert(await input.evaluate(el => getComputedStyle(el).backgroundColor === 'rgba(0, 0, 0, 0)'), 'Search input shares its wrapper surface.');
         const trigger = target.locator('.feedback-mobile-search-cta');
