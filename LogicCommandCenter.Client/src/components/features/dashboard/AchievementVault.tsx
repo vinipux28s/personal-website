@@ -6,6 +6,7 @@ import { Award, Code2, Medal, Search, Sparkles, Star, Target, Trophy } from 'luc
 import { ShowcaseDetailModal } from '../showcase/ShowcaseDetailModal';
 import {
   achievementCategories,
+  compareAchievements,
   type AchievementCategory,
   type AchievementRecord,
 } from './achievement-data';
@@ -21,6 +22,7 @@ const categoryIcons: Record<AchievementCategory, typeof Trophy> = {
   Mathematics: Medal,
   Programming: Code2,
   English: Award,
+  Certifications: Award,
   Academic: Sparkles,
 };
 
@@ -29,6 +31,7 @@ const categoryColors: Record<AchievementCategory, string> = {
   Mathematics: 'text-cyan-300',
   Programming: 'text-[#66b3ff]',
   English: 'text-emerald-300',
+  Certifications: 'text-slate-300',
   Academic: 'text-fuchsia-300',
 };
 
@@ -67,12 +70,7 @@ export function AchievementVault() {
 
         return matchesSearch && matchesCategory && matchesFeatured;
       })
-      .sort((left, right) => {
-        if (left.featured !== right.featured) {
-          return left.featured ? -1 : 1;
-        }
-        return right.yearLabel.localeCompare(left.yearLabel);
-      });
+      .sort(compareAchievements);
   }, [achievementsData, featuredOnly, searchQuery, selectedCategory]);
 
   const titleClass = "pf-theme-2-1";

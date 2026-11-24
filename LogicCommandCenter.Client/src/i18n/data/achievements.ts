@@ -22,6 +22,7 @@ const categoryLabels: Record<SiteLocale, Record<AchievementCategory, string>> = 
     Mathematics: 'Mathematics',
     Programming: 'Programming',
     English: 'English',
+    Certifications: 'Certifications',
     Academic: 'Academic',
   },
   bg: {
@@ -29,6 +30,7 @@ const categoryLabels: Record<SiteLocale, Record<AchievementCategory, string>> = 
     Mathematics: 'Математика',
     Programming: 'Програмиране',
     English: 'Английски',
+    Certifications: 'Сертификати',
     Academic: 'Академични',
   },
   de: {
@@ -36,6 +38,7 @@ const categoryLabels: Record<SiteLocale, Record<AchievementCategory, string>> = 
     Mathematics: 'Mathematik',
     Programming: 'Programmierung',
     English: 'Englisch',
+    Certifications: 'Zertifikate',
     Academic: 'Akademisch',
   },
   uk: {
@@ -43,6 +46,7 @@ const categoryLabels: Record<SiteLocale, Record<AchievementCategory, string>> = 
     Mathematics: 'Математика',
     Programming: 'Програмування',
     English: 'Англійська',
+    Certifications: 'Сертифікати',
     Academic: 'Академічні',
   },
   ru: {
@@ -50,6 +54,7 @@ const categoryLabels: Record<SiteLocale, Record<AchievementCategory, string>> = 
     Mathematics: 'Математика',
     Programming: 'Программирование',
     English: 'Английский',
+    Certifications: 'Сертификаты',
     Academic: 'Академические',
   },
 };
