@@ -20,14 +20,52 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
   };
   const filter = (index) => page.locator('.background-filters button').nth(index);
   const control = (id) => page.locator(`[data-entry-id="${id}"] .background-disclosure`);
-  const geometry = async () => page.locator('.background-panel').evaluate((panel) => {
-    const titles = [...panel.querySelectorAll('.background-entry-title')].map((el) => el.getBoundingClientRect().x);
+  const measureGeometry = async () => page.locator('.background-panel').evaluate(async (panel) => {
+    for (let frame = 0; frame < 4; frame++) await new Promise(resolve => requestAnimationFrame(resolve));
+    const entries = [...panel.querySelectorAll('.background-entry')];
+    const width = panel.querySelector('.background-timeline').clientWidth;
+    const columns = width >= 864 ? 3 : width >= 576 ? 2 : 1;
+    const boxes = entries.map(el => el.getBoundingClientRect());
+    const flowing = boxes.every((box, index) => {
+      if (!index) return true;
+      const previous = boxes[index - 1];
+      const row = Math.floor(index / columns);
+      if (index % columns === 0) return box.top > previous.top && Math.abs(box.left - previous.left) < 1;
+      return Math.abs(box.top - previous.top) < 1 && (row % 2 === 0 ? box.left > previous.right : box.right < previous.left);
+    });
+    const timeline = panel.querySelector('.background-timeline');
+    const origin = timeline.getBoundingClientRect();
+    const path = timeline.querySelector('[data-timeline-rail]');
+    const length = path.getTotalLength();
+    const points = Array.from({length: Math.ceil(length / 2) + 1}, (_, i) => path.getPointAtLength(Math.min(i * 2, length)));
+    const connected = entries.every(entry => {
+      const node = entry.querySelector('.background-entry-node').getBoundingClientRect();
+      const x = node.left + node.width / 2 - origin.left;
+      const y = node.top + node.height / 2 - origin.top;
+      const date = entry.querySelector('.background-period').getBoundingClientRect();
+      return points.some(point => Math.hypot(point.x - x, point.y - y) < 2)
+        && (columns === 1 || date.bottom <= node.top && node.top - date.bottom <= 16);
+    });
+    const clearOfCards = entries.every(entry => {
+      const card = entry.querySelector('.background-entry-card').getBoundingClientRect();
+      return points.every(point => point.x + origin.left <= card.left || point.x + origin.left >= card.right
+        || point.y + origin.top <= card.top || point.y + origin.top >= card.bottom);
+    });
     return {
       noOverflow: panel.scrollWidth <= panel.clientWidth + 1,
-      aligned: titles.length < 2 || Math.max(...titles) - Math.min(...titles) < 1,
+      aligned: flowing && connected && clearOfCards,
       targets: [...panel.querySelectorAll('button')].every((el) => el.getBoundingClientRect().height >= 44),
     };
   });
+  const geometry = async () => {
+    // Viewport/device emulation and reserved row sizing settle through ResizeObserver.
+    let layout;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      layout = await measureGeometry();
+      if (layout.aligned) return layout;
+    }
+    return layout;
+  };
   const action = async (detail) => page.evaluate((detail) => {
     window.dispatchEvent(new CustomEvent('lcc:assistant-action', { detail }));
   }, detail);
@@ -93,7 +131,10 @@ async (page, { baseURL = 'http://127.0.0.1:5173' } = {}) => {
   await control('technologica-2026').click();
   await page.waitForFunction(() => document.querySelector('#background-description-technologica-2026').getBoundingClientRect().height === 0);
   await control('vscpi').click();
+  assert(await page.locator('.background-scroll-hint').innerText() === 'Scroll to follow the timeline', 'Localized scroll cue');
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(() => document.querySelector('.background-timeline-progress').getAttribute('stroke-dasharray') === '1px 1px');
+  results.push('Reduced motion immediately completes the path; initial viewport following is covered by verify-background-reveal.browser.js');
   await action({ type: 'scroll_to_section', target: 'about' });
   await openBackground();
   assert(await control('vscpi').getAttribute('aria-expanded') === 'true', 'Section navigation retains disclosure state');

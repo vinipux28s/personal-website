@@ -1,11 +1,13 @@
 import { recordExploration } from '../../../lib/exploration';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
-import { Award, Code2, Medal, Search, Sparkles, Star, Target, Trophy } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpRight, AtSign, Award, Code2, Flag, Globe2, MapPin, Medal, Search, Sparkles, Star, Trophy, X } from 'lucide-react';
 import { ShowcaseDetailModal } from '../showcase/ShowcaseDetailModal';
 import {
   achievementCategories,
+  achievementSpotlightIds,
+  compareAchievements,
   type AchievementCategory,
   type AchievementRecord,
 } from './achievement-data';
@@ -20,27 +22,37 @@ const categoryIcons: Record<AchievementCategory, typeof Trophy> = {
   Physics: Trophy,
   Mathematics: Medal,
   Programming: Code2,
-  English: Award,
+  Languages: Award,
+  Certifications: Award,
   Academic: Sparkles,
 };
 
 const categoryColors: Record<AchievementCategory, string> = {
-  Physics: 'text-amber-300',
-  Mathematics: 'text-cyan-300',
-  Programming: 'text-[#66b3ff]',
-  English: 'text-emerald-300',
-  Academic: 'text-fuchsia-300',
+  Physics: 'achievement-category--physics',
+  Mathematics: 'achievement-category--mathematics',
+  Programming: 'achievement-category--programming',
+  Languages: 'achievement-category--languages',
+  Certifications: 'achievement-category--certifications',
+  Academic: 'achievement-category--academic',
 };
 
 export function AchievementVault() {
   const { locale, copy } = useSiteLocale();
   const reducedMotion = useReducedMotion();
   const achievementsData = getAchievementsData(locale);
+  const searchRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'All' | AchievementCategory>('All');
-  const [featuredOnly, setFeaturedOnly] = useState(true);
+  const [featuredOnly, setFeaturedOnly] = useState(false);
+  const [archiveExpanded, setArchiveExpanded] = useState(false);
   const [hoveredAchievement, setHoveredAchievement] = useState<string | null>(null);
   const [selectedAchievement, setSelectedAchievement] = useState<AchievementRecord | null>(null);
+  const featuredCount = achievementsData.filter(item => item.featured).length;
+  const categoryCounts = Object.fromEntries(achievementCategories.map(category => [
+    category, achievementsData.filter(item => item.category === category).length,
+  ]));
+  const spotlightTypes = [copy.vault.competition, copy.vault.hackathon, copy.vault.certification];
+  const spotlightLabels = [copy.vault.secondPlace, copy.vault.firstPlace, 'CEFR C2'];
 
   const filteredAchievements = useMemo(() => {
     return achievementsData
@@ -52,6 +64,8 @@ export function AchievementVault() {
           achievement.longDescription,
           achievement.yearLabel,
           achievement.scope,
+          getAchievementScopeLabel(locale, achievement.scope),
+          getAchievementCategoryLabel(locale, achievement.category),
           achievement.issuer,
           ...(achievement.tags ?? []),
           ...(achievement.bullets ?? []),
@@ -67,13 +81,12 @@ export function AchievementVault() {
 
         return matchesSearch && matchesCategory && matchesFeatured;
       })
-      .sort((left, right) => {
-        if (left.featured !== right.featured) {
-          return left.featured ? -1 : 1;
-        }
-        return right.yearLabel.localeCompare(left.yearLabel);
-      });
-  }, [achievementsData, featuredOnly, searchQuery, selectedCategory]);
+      .sort(compareAchievements);
+  }, [achievementsData, featuredOnly, locale, searchQuery, selectedCategory]);
+  const visibleAchievements = archiveExpanded ? filteredAchievements : filteredAchievements.slice(0, 8);
+  const archiveCounts = copy.vault.archiveCounts
+    .replace('{featured}', String(featuredCount))
+    .replace('{total}', String(achievementsData.length));
 
   const titleClass = "pf-theme-2-1";
   const mutedClass = "pf-theme-2-2";
@@ -90,7 +103,7 @@ export function AchievementVault() {
   const scopeTextClass = "pf-theme-2-13";
 
   return (
-    <div className="space-y-12">
+    <div className="achievement-ledger space-y-12">
       <div>
         <motion.div
           initial={false}
@@ -103,14 +116,46 @@ export function AchievementVault() {
               {copy.vault.title}
             </h2>
             <div className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 backdrop-blur-sm ${ledgerChipClass}`}>
-              <Target className="h-4 w-4 text-[#0070f3]" />
+              <AtSign aria-hidden="true" className="h-4 w-4 text-[#0070f3]" />
               <span className={`font-mono text-sm ${mutedClass}`}>achievement.ledger</span>
             </div>
           </div>
           <p className={`max-w-2xl text-sm ${mutedClass}`}>
             {copy.vault.subtitle}
           </p>
+          <ul className={`mt-4 flex flex-wrap gap-x-5 gap-y-2 font-mono text-xs ${mutedClass}`}>
+            {(['International', 'National'] as const).map(scope => (
+              <li key={scope}><strong className={statsValueClass}>{achievementsData.filter(item => item.scope === scope).length}</strong> {getAchievementScopeLabel(locale, scope)}</li>
+            ))}
+            <li><strong className={statsValueClass}>{featuredCount}</strong> {copy.vault.featured}</li>
+            <li><strong className={statsValueClass}>{achievementsData.length}</strong> {copy.vault.total}</li>
+          </ul>
         </motion.div>
+
+        <section aria-labelledby="achievement-highlights-heading" className="mb-8">
+          <h3 id="achievement-highlights-heading" className={`mb-3 font-mono text-xs uppercase tracking-wider ${mutedClass}`}>
+            {copy.vault.topHighlights}
+          </h3>
+          <div className="achievement-spotlights">
+            {achievementSpotlightIds.map((id, index) => {
+              const achievement = achievementsData.find(item => item.id === id)!;
+              return (
+                <button key={id} type="button" aria-haspopup="dialog"
+                  onClick={() => setSelectedAchievement(achievement)}
+                  className="achievement-spotlight" data-achievement-id={id}>
+                  <span className="achievement-spotlight-meta">
+                    <span>{getAchievementScopeLabel(locale, achievement.scope)} • {spotlightTypes[index]}</span>
+                    <span>{achievement.yearLabel}</span>
+                  </span>
+                  <span className="achievement-spotlight-rank">{spotlightLabels[index]}</span>
+                  <span className="achievement-spotlight-title">{copy.vault.spotlights[index].title}</span>
+                  <span className="achievement-spotlight-description">{copy.vault.spotlights[index].description}</span>
+                  <span className="achievement-spotlight-action">{copy.vault.viewDetails}<ArrowUpRight aria-hidden="true" size={16} /></span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
         <motion.div
           initial={false}
@@ -118,55 +163,66 @@ export function AchievementVault() {
           viewport={{ once: true }}
           className="mb-6 flex flex-col gap-4"
         >
-          <div className="flex flex-col gap-4 lg:flex-row">
+          <div className="flex flex-col gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
               <input
+                ref={searchRef}
                 type="text"
                 placeholder={copy.vault.searchPlaceholder}
                 aria-label={copy.vault.searchPlaceholder}
                 value={searchQuery}
                 onChange={event => { setSearchQuery(event.target.value); if (event.target.value.trim()) recordExploration('vault.search'); }}
-                className={`w-full rounded-lg border py-3 pl-11 pr-4 text-sm backdrop-blur-sm transition-all focus:outline-none ${inputClass}`}
+                className={`w-full rounded-lg border py-3 pl-11 pr-12 text-sm backdrop-blur-sm transition-colors ${inputClass}`}
               />
+              {searchQuery && (
+                <button type="button" aria-label={copy.vault.clearSearch}
+                  onClick={() => { setSearchQuery(''); searchRef.current?.focus(); }}
+                  className={`absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md ${mutedClass}`}>
+                  <X aria-hidden="true" className="h-4 w-4" />
+                </button>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
+                aria-pressed={featuredOnly}
                 onClick={() => { setFeaturedOnly(current => !current); recordExploration('vault.featured'); }}
-                className={`inline-flex items-center gap-2 rounded-lg border px-4 py-3 text-sm transition-all ${
+                className={`inline-flex items-center gap-2 rounded-lg border px-4 py-3 text-sm transition-colors ${
                   featuredOnly
                     ? featuredChipClass
                     : chipIdleClass
                 }`}
               >
                 <Star className={`h-4 w-4 ${featuredOnly ? 'fill-current' : ''}`} />
-                {copy.vault.featured}
+                {copy.vault.featured} <span className="font-mono text-xs">({featuredCount})</span>
               </button>
               <button
                 type="button"
+                aria-pressed={selectedCategory === 'All'}
                 onClick={() => { if (selectedCategory !== 'All') recordExploration('vault.category'); setSelectedCategory('All'); }}
-                className={`rounded-lg px-4 py-3 text-sm transition-all ${
+                className={`rounded-lg px-4 py-3 text-sm transition-colors ${
                   selectedCategory === 'All'
                     ? 'portfolio-selected-filter border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
                     : chipIdleClass
                 }`}
               >
-                {copy.vault.all}
+                {copy.vault.all} <span className="font-mono text-xs">({achievementsData.length})</span>
               </button>
               {achievementCategories.map((category) => (
                 <button
                   key={category}
                   type="button"
+                  aria-pressed={selectedCategory === category}
                   onClick={() => { if (selectedCategory !== category) recordExploration('vault.category'); setSelectedCategory(category); }}
-                  className={`rounded-lg px-4 py-3 text-sm transition-all ${
+                  className={`rounded-lg px-4 py-3 text-sm transition-colors ${
                     selectedCategory === category
                       ? 'portfolio-selected-filter border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
                       : chipIdleClass
                   }`}
                 >
-                  {getAchievementCategoryLabel(locale, category)}
+                  {getAchievementCategoryLabel(locale, category)} <span className="font-mono text-xs">({categoryCounts[category]})</span>
                 </button>
               ))}
             </div>
@@ -179,8 +235,9 @@ export function AchievementVault() {
           viewport={{ once: true }}
           className={`overflow-hidden rounded-xl border backdrop-blur-xl ${panelClass}`}
         >
-          <div className={`max-h-[480px] overflow-x-auto overflow-y-auto scrollbar-thin scrollbar-track-transparent ${"pf-theme-2-14"}`}>
-            <table className="w-full min-w-[760px]">
+          <div>
+            <table id="achievement-archive" className="achievement-table w-full">
+              <caption className={`px-6 py-3 text-left font-mono text-xs ${mutedClass}`}>{copy.vault.sortedByPrestige}</caption>
               <thead>
                 <tr className={`border-b ${rowBorderClass}`}>
                   <th className={`px-6 py-4 text-left font-mono text-xs uppercase tracking-wider ${mutedClass}`}>
@@ -199,7 +256,7 @@ export function AchievementVault() {
               </thead>
               <tbody>
                 <AnimatePresence initial={false} mode="popLayout">
-                  {filteredAchievements.map((achievement, index) => {
+                  {visibleAchievements.map((achievement, index) => {
                     const Icon = categoryIcons[achievement.category];
                     const colorClassName = categoryColors[achievement.category];
                     const isHovered = hoveredAchievement === achievement.id;
@@ -213,8 +270,10 @@ export function AchievementVault() {
                         transition={{ duration: reducedMotion ? 0 : 0.2, delay: reducedMotion ? 0 : Math.min(index * 0.04, 0.16) }}
                         onMouseEnter={() => setHoveredAchievement(achievement.id)}
                         onMouseLeave={() => setHoveredAchievement(null)}
-                        onClick={() => setSelectedAchievement(achievement)}
-                        className={`group cursor-pointer border-b transition-all ${rowBorderClass} ${rowHoverClass} ${
+                        onFocusCapture={() => setHoveredAchievement(achievement.id)}
+                        onBlurCapture={() => setHoveredAchievement(null)}
+                        data-achievement-id={achievement.id}
+                        className={`group border-b transition-colors ${rowBorderClass} ${rowHoverClass} ${
                           achievement.featured ? ("pf-theme-2-15") : ''
                         }`}
                       >
@@ -224,7 +283,7 @@ export function AchievementVault() {
                               {achievement.featured && (
                                 <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
                               )}
-                              <button type="button" aria-haspopup="dialog" className={`min-h-6 text-left text-sm ${rowTitleClass}`}>
+                              <button type="button" aria-haspopup="dialog" onClick={() => setSelectedAchievement(achievement)} className={`min-h-11 text-left text-sm ${rowTitleClass}`}>
                                 {achievement.title}
                               </button>
                               {achievement.bundleCount && (
@@ -256,16 +315,19 @@ export function AchievementVault() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-label={copy.vault.columnCategory} className="px-6 py-4">
                           <div className={`inline-flex items-center gap-2 ${colorClassName}`}>
                             <Icon className="h-4 w-4" />
                             <span className="text-sm">{getAchievementCategoryLabel(locale, achievement.category)}</span>
                           </div>
                         </td>
-                        <td className="px-6 py-4">
-                          <span className={`text-sm ${scopeTextClass}`}>{getAchievementScopeLabel(locale, achievement.scope)}</span>
+                        <td data-label={copy.vault.columnScope} className="px-6 py-4">
+                          <span className={`achievement-scope achievement-scope--${achievement.scope.toLowerCase()}`}>
+                            {achievement.scope === 'International' ? <Globe2 aria-hidden="true" /> : achievement.scope === 'National' ? <Flag aria-hidden="true" /> : <MapPin aria-hidden="true" />}
+                            {getAchievementScopeLabel(locale, achievement.scope)}
+                          </span>
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-label={copy.vault.columnYear} className="px-6 py-4">
                           <span className={`font-mono text-sm ${scopeTextClass}`}>{achievement.yearLabel}</span>
                         </td>
                       </motion.tr>
@@ -281,19 +343,20 @@ export function AchievementVault() {
               </div>
             )}
           </div>
-        </motion.div>
-
-        <motion.div
-          initial={false}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          className={`mt-4 flex items-center justify-between font-mono text-xs ${mutedClass}`}
-        >
-          <span>
-            <span className="text-[#0070f3]">$</span> achievements.visible:{' '}
-            <span className={statsValueClass}>{filteredAchievements.length}</span>
-          </span>
-          <span>{featuredOnly ? 'featured_only=true' : 'featured_only=false'}</span>
+          <div className={`achievement-archive-bar border-t ${rowBorderClass}`}>
+            {(archiveExpanded || filteredAchievements.length > visibleAchievements.length) && (
+              <button type="button" className="achievement-archive-toggle"
+                aria-expanded={archiveExpanded} aria-controls="achievement-archive"
+                onClick={() => setArchiveExpanded(current => !current)}>
+                <span>{archiveExpanded ? copy.vault.collapseArchive : copy.vault.expandArchive}<span className={`block text-xs font-normal ${mutedClass}`}>({archiveCounts})</span></span>
+                {archiveExpanded ? <ArrowUp aria-hidden="true" size={16} /> : <ArrowDown aria-hidden="true" size={16} />}
+              </button>
+            )}
+            <span role="status" aria-live="polite" aria-atomic="true" className={`achievement-telemetry font-mono text-xs ${mutedClass}`}>
+              <span><span className="text-[#0070f3]">$</span> achievements.visible: <span className={statsValueClass}>{visibleAchievements.length}</span> / {filteredAchievements.length}</span>
+              <span>{featuredOnly ? 'featured_only=true' : 'featured_only=false'}</span>
+            </span>
+          </div>
         </motion.div>
       </div>
 

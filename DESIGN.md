@@ -48,6 +48,41 @@ omitted:
 
 # Design System: Oleksandr Vinichenko portfolio
 
+## Achievement Ledger
+
+Keep the `@ achievement.ledger` identity and monospace telemetry. Three
+result-led spotlight buttons open the existing evidence viewer: Proggy-Buggy
+international second place, AIBEST hackathon first place, and Cambridge C1 Advanced
+with Grade A and CEFR C2 proficiency. Each header uses scope • type, titles name
+only the event or exam, and descriptions add context without repeating placement.
+Use the existing blue/ice accent, portfolio type, and theme surfaces;
+the first card gets a quiet accent wash. Cards stack below 768px.
+
+Ranked competition results lead unranked credentials. Within each group, order by
+International, National, Regional, School, Academic, then placement and newest
+year. Explicit numeric placement metadata owns sorting across all five locales.
+Vendor credentials, including both Excel records, belong to Certifications;
+Cambridge and Goethe CEFR credentials share the Languages category.
+Filter and header counts always describe the complete dataset.
+
+The archive starts with eight rows and Featured off. Expansion preserves the
+current category, query and Featured choice, exposing every matching record.
+The document owns vertical scrolling; below 768px semantic table rows stack into
+labeled entries. Footer telemetry reports rendered rows and matching rows. Scope
+pills pair labels with globe, flag or location icons. Theme-aware category colors
+preserve text contrast. `portfolio-theme.css` owns these component rules and
+consumes `portfolio-critical.css` accent/text tokens plus existing ledger tokens.
+
+Spotlights and table title buttons share ShowcaseDetailModal, which uses a named
+native modal dialog, background isolation, Escape and trigger focus restoration.
+The shared viewer opens before the next paint with a static, unblurred scrim.
+Only the panel enters over 160ms using CSS opacity and transform, moving 8px
+from a 0.98 scale; closing is immediate. Images decode asynchronously and video
+preloads metadata. Image zoom retains a short transform/opacity transition.
+Reduced motion removes these transitions. Search has an explicit
+localized clear action and returns focus to its field. Filter state remains local
+to this portfolio section, consistent with its existing transient browsing model.
+
 ## Measured project results
 
 The portfolio project card shows its dated mobile PageSpeed results as quiet
@@ -105,8 +140,8 @@ disables its short entrance. The portrait replaces the footer monogram.
 GitLab is the primary personal source profile. Personal Website and Motion use
 their same-name GitLab repositories; other project repositories retain their
 existing GitHub destinations. Project source metadata owns provider icons and
-labels. One localized Contact note explains the GitHub ban. OAuth providers and
-stable exploration completion IDs keep their established meanings.
+labels. A localized Contact link invites visitors to explore code on GitLab.
+OAuth providers and stable exploration completion IDs keep their established meanings.
 
 The existing Live Status Development panel combines GitHub and GitLab; it does
 not add a second sidebar. Provider availability and last-success timestamps stay
@@ -122,7 +157,7 @@ rows. Each locale must print as exactly one A4 page at scale 1 with 9mm margins.
 
 The shadcn-style `timeline-01` component is the authority for Background's entries. The established Trajectory header, counters, segmented TimelineFilter, localized dataset, and disclosure state remain the surrounding feature contract. The rest of the portfolio keeps its existing identity and tokens.
 
-Preserve the Trajectory heading with ordinal 02, work/education counters, animated segmented filter, continuous vertical rail, ringed nodes, company/category icons, plus controls, expandable details, and visible technology badges.
+Preserve the Trajectory heading with ordinal 02, work/education counters, animated segmented filter, wrapping horizontal rails, ringed nodes, company/category icons, plus controls, expandable details, and visible technology badges.
 
 ## Colors
 
@@ -141,11 +176,21 @@ its 36px maximum because the design linter accepts a single dimension.
 
 Use the supplied standalone section: maximum 1024px, 20px mobile/32px larger horizontal padding, and 80px mobile/112px desktop vertical padding. The App wrapper contributes no duplicate padding. The header stacks below 768px and becomes a row above it; the filter fills the available mobile width.
 
-Entries sit in a centered `sm`-width column with a continuous rail on the left, 32px content indentation, and 48px vertical separation. The localized period stays directly below each title at every viewport. The document scroller owns the growing history.
+Entries fill the section in a newest-first horizontal timeline, reading left to right
+then right to left on alternating rows. A measured SVG path with 48px rounded turns connects each row
+to the next, preserving one continuous path and chronological DOM/focus order. The timeline container owns the breakpoints:
+two columns from 36rem and three from 54rem, with 32px column gaps and 56px
+row gaps and 40px side clearance for the turns. Full localized dates sit directly
+above centered ringed dots; short stems link each dot to its card. The rail stops
+at the final entry. Below 36rem, the dots and continuous rail move to the left,
+with 32px content indentation and gaps; dates remain beside their dots. The document scroller owns the growing history.
 
 ## Elevation & Depth
 
-There is no outer panel border or per-entry card. Accent icon circles, ringed rail nodes, restrained disclosure focus rings, and secondary badges provide hierarchy without added elevation. Keep the rest of the site's depth treatments unchanged.
+There is no outer panel border. Each entry has a quiet token-based surface, a
+1px border, 12px radius, and 20px padding. Accent icon circles, ringed rail nodes,
+restrained disclosure focus rings, and secondary badges provide hierarchy. Keep
+the rest of the site's depth treatments unchanged.
 
 ## Shapes
 
@@ -153,14 +198,34 @@ All entries use a round ringed rail node. Building and graduation-cap icons dist
 
 ## Components
 
-Timeline rows appear fully visible as soon as their section enters view. Hover, filter,
-and disclosure transitions remain; entering the section does not fade in its text.
+Cards initially wait at opacity 0 with a 20px downward offset, then fade and
+settle over 480ms using the existing strong ease-out. Each card reveals exactly
+when the drawn accent reaches its dot. The measured SVG path supplies cumulative
+length thresholds for the dots; the same path-progress value drives line drawing and
+card reveals. Pausing between dots leaves the next card hidden, even if the whole
+row is in view. There is no separate viewport observer or timed reveal queue. On
+each first reveal, its details open and the previous entry closes, with an ice border
+indicating the active card. This does not move keyboard focus. Seen IDs survive
+filters, language changes, and resizing; scrolling back does not reopen them.
+Keyboard focus exposes a waiting card, and the no-JavaScript fallback exposes
+all cards. Reduced motion shows all content immediately without automatic
+reveal expansion. Dates and dots always remain visible. The 2.5px muted SVG
+rail receives a 3px ice accent at 90% opacity, drawn in response to document
+scroll through the initial viewport-following walkthrough described below, with
+no spring or time-based trailing movement.
+Each entry reserves its fully expanded height outside the card so accordion
+changes cannot alter the row positions, total path length, or scroll range.
+Equal scroll distances therefore draw equal line lengths, including on turns.
+ResizeObserver recomputes
+the path after resizing, filtering, translation, or disclosure changes, keeping
+its curves outside the cards. A localized mouse/chevron cue introduces scrolling.
+Reduced motion skips entrances and displays the complete accent without motion.
 
 The first chronologically sorted entry starts open. A single open ID implements one-open-at-a-time accordion behavior; it can be collapsed to leave none open. Filters and locale/theme changes preserve that ID. Reloading resets it to the first entry. This expressly replaces the prior independent-disclosure behavior.
 
 The title, organization, and always-visible summary form one semantic button. Dates and tags sit outside that button as supplied. Details are a labelled region with aria-expanded/controls, aria-hidden, and inert collapsed content. Native Enter/Space activation and visible keyboard focus remain. Filter counts reflect the complete dataset; the list announces filter changes politely.
 
-Entries are immediately visible; filter movement and disclosure transitions take 300ms. Reduced motion disables the section's animations and transitions. Focus and selected state retain forced-colors equivalents.
+Waiting entries fade in once; filter movement and disclosure transitions take 300ms. Reduced motion disables the section's animations and transitions. Focus and selected state retain forced-colors equivalents.
 
 Actual data supplies all copy, counts, details, and tags across five languages. Existing details remain available as an expanded bullet list. Localized period labels are shown verbatim; no date, duration, location, technology, or current-employment claim is invented. Expected/graduated date labels remain explicit. Sorting still uses locale-independent end/completion keys, newest first.
 
@@ -397,3 +462,26 @@ visible, without introducing motion.
 accent roles consume `--portfolio-muted-text` and `--portfolio-accent-text` when
 available, with theme-specific fallbacks for React routes. Only confirmed Reset
 uses the scoped danger text token; routine exploration keeps the blue/ice accent.
+
+## Initial timeline viewport following
+
+On the first pass, downward wheel or touch movement reaches the first dot at
+40% of the viewport height. The entry event only positions the viewport and does not advance the line.
+Further input advances one pixel of SVG arc length per input pixel; wheel events
+are capped at 80px consistently across all rows to limit inherited momentum. The page stays still on horizontal sections and follows the
+curve vertically, keeping its tip at that same height. Cards reveal once at their
+dots. Finishing the final dot releases scrolling permanently for this mount.
+Arrow/Page/Space keys advance the same walkthrough; Tab, Escape, Home, and End
+bypass it and expose all entries. Navigation outside the timeline, resizing
+during the walkthrough, filtering, and reduced motion also release the follow
+behavior. Reserved expanded entry heights keep path geometry stable. This is
+the explicit exception to the portfolio's normal native document scrolling.
+
+After the initial pass, native document scrolling continues to drive the bold
+accent in both directions, from the first dot to the last dot crossing the 40%
+viewport line. Revisits never pin the viewport, hide cards, or reopen details.
+Reduced motion retains the complete accent.
+
+The final reveal holds the viewport for 650ms so its 480ms fade can finish
+before wheel, touch, or scroll keys resume document scrolling. The hold is
+one-time; Escape/navigation and reduced motion still bypass it.

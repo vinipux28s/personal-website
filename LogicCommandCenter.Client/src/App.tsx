@@ -658,7 +658,10 @@ export default function App() {
                   ))}
                 </div>
 
-                <p data-gitlab-notice className={`max-w-[32ch] text-xs leading-relaxed md:text-right ${quietTextClass}`}>{portfolioPolishCopy(locale).moved}</p>
+                <a data-gitlab-source href="https://gitlab.com/vinipux28" target="_blank" rel="noopener noreferrer"
+                  className={`inline-flex min-h-11 max-w-[32ch] items-center gap-2 text-xs leading-relaxed underline underline-offset-4 md:text-right ${quietTextClass}`}>
+                  {portfolioPolishCopy(locale).sourceProfile}<Gitlab aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                </a>
                 <div className="text-left md:text-right space-y-1">
                   <p className={`text-xs ${quietTextClass}`}>{copy.footer.basedIn}</p>
                   <p className={`text-xs ${quietTextClass}`}>{copy.footer.timezone}</p>

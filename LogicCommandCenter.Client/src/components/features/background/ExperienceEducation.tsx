@@ -47,7 +47,9 @@ export function ExperienceEducation() {
         experiences={experiences}
         id="background-timeline"
         onToggle={(id) => { if (openId !== id) recordExploration('background.open'); setOpenId(current => current === id ? null : id); }}
+        onReveal={id => setOpenId(id)}
         openId={openId}
+        scrollHint={copy.background.scrollHint}
       />
       {visible.length === 0 && <p className="background-empty" role="status">{copy.background.empty}</p>}
     </section>
