@@ -75,7 +75,11 @@ consumes `portfolio-critical.css` accent/text tokens plus existing ledger tokens
 
 Spotlights and table title buttons share ShowcaseDetailModal, which uses a named
 native modal dialog, background isolation, Escape and trigger focus restoration.
-Reduced motion removes its entrance/exit transitions. Search has an explicit
+The shared viewer opens before the next paint with a static, unblurred scrim.
+Only the panel enters over 160ms using CSS opacity and transform, moving 8px
+from a 0.98 scale; closing is immediate. Images decode asynchronously and video
+preloads metadata. Image zoom retains a short transform/opacity transition.
+Reduced motion removes these transitions. Search has an explicit
 localized clear action and returns focus to its field. Filter state remains local
 to this portfolio section, consistent with its existing transient browsing model.
 

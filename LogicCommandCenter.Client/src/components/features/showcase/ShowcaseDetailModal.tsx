@@ -1,5 +1,5 @@
 import { recordExploration } from '../../../lib/exploration';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, ExternalLink, FileText, Github, Gitlab, Play, X, Tag, Globe, Rocket } from 'lucide-react';
@@ -31,6 +31,7 @@ import { useThemeMode } from '../../../hooks/useThemeMode';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { portfolioPolishCopy } from '../../../i18n/portfolio-polish-copy';
+import './showcase-detail-modal.css';
 
 type TagIconComponent = React.ComponentType<{ className?: string }>;
 
@@ -144,9 +145,10 @@ function MediaViewer({
             aria-label="Open image preview"
           >
             <img
+              decoding="async"
               src={current.src}
               alt={current.alt ?? current.caption ?? current.id}
-              className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
+              className="h-full w-full object-contain"
             />
             <div className="pointer-events-none absolute bottom-3 right-3 rounded-full bg-black/60 px-3 py-1 text-xs text-white/85 opacity-0 transition-opacity group-hover:opacity-100">
               {copy.clickToZoom}
@@ -154,6 +156,7 @@ function MediaViewer({
           </button>
         ) : current.type === 'video' && current.src ? (
           <video
+            preload="metadata"
             onPlaying={() => recordExploration(explorationGroup === 'vault' ? 'vault.media' : 'projects.video')}
             controls
             poster={current.thumbnail}
@@ -200,14 +203,14 @@ function MediaViewer({
             <button
               type="button"
               onClick={() => onIndexChange((currentIndex - 1 + media.length) % media.length)}
-              className={`absolute left-4 top-1/2 z-10 flex -translate-y-1/2 items-center justify-center rounded-full p-3 transition-all ${navButtonClass}`}
+              className={`absolute left-4 top-1/2 z-10 flex -translate-y-1/2 items-center justify-center rounded-full p-3 transition-colors ${navButtonClass}`}
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
             <button
               type="button"
               onClick={() => onIndexChange((currentIndex + 1) % media.length)}
-              className={`absolute right-4 top-1/2 z-10 flex -translate-y-1/2 items-center justify-center rounded-full p-3 transition-all ${navButtonClass}`}
+              className={`absolute right-4 top-1/2 z-10 flex -translate-y-1/2 items-center justify-center rounded-full p-3 transition-colors ${navButtonClass}`}
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -255,7 +258,7 @@ export function ShowcaseDetailModal({
   const { isLightTheme } = useThemeMode();
   const [mediaIndex, setMediaIndex] = useState(0);
   const [isImageZoomed, setIsImageZoomed] = useState(false);
-  const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+  const portalTarget = typeof document === 'undefined' ? null : document.body;
   const inferredMedia = !item.media?.length && item.links?.live?.toLowerCase().endsWith('.pdf')
     ? [
         {
@@ -272,16 +275,13 @@ export function ShowcaseDetailModal({
     setIsImageZoomed(false);
   }, [item.id]);
 
-  useEffect(() => {
-    setPortalTarget(document.body);
-  }, []);
-
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
     if (!element || !portalTarget) return;
     const trigger = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     element.showModal();
+    element.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
     document.body.style.overflow = 'hidden';
     return () => {
       element.close();
@@ -314,27 +314,17 @@ export function ShowcaseDetailModal({
   }
 
   return createPortal(
-    <AnimatePresence>
-      <motion.dialog data-exploration-blocking ref={dialog} aria-labelledby={titleId}
+      <dialog data-exploration-blocking ref={dialog} aria-labelledby={titleId}
         onCancel={event => { event.preventDefault(); if (isImageZoomed) setIsImageZoomed(false); else onClose(); }}
-        initial={reducedMotion ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: reducedMotion ? 0 : 0.2 }}
-        className="fixed inset-0 z-50 m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center border-0 bg-black/80 p-4 backdrop-blur-sm open:flex"
-        onClick={onClose}
+        className="showcase-detail-dialog fixed inset-0 z-50 m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center border-0 bg-black/80 p-4 open:flex"
+        onClick={event => { if (event.target === event.currentTarget) onClose(); }}
       >
-        <motion.div
-          initial={reducedMotion ? false : { scale: 0.9, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.9, opacity: 0 }}
-          transition={{ duration: reducedMotion ? 0 : 0.2 }}
-          className={`relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border p-8 ${shellClass}`}
+        <div
+          className={`showcase-detail-panel relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border p-8 ${shellClass}`}
           onClick={(event) => event.stopPropagation()}
         >
           <button
             type="button"
-            autoFocus
             aria-label={portfolioPolishCopy(locale).close}
             onClick={onClose}
             className={`absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-lg ${closeButtonClass}`}
@@ -453,14 +443,15 @@ export function ShowcaseDetailModal({
               )}
             </div>
           )}
-        </motion.div>
+        </div>
 
         <AnimatePresence>
           {isImageZoomed && activeImage?.type === 'image' && activeImage.src && (
             <motion.div
-              initial={{ opacity: 0 }}
+              initial={reducedMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              transition={{ duration: reducedMotion ? 0 : 0.12 }}
               className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 p-4"
               onClick={(event) => {
                 event.stopPropagation();
@@ -479,10 +470,11 @@ export function ShowcaseDetailModal({
                 <X className="h-5 w-5" />
               </button>
               <motion.img
-                initial={reducedMotion ? false : { scale: 0.96, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.98, opacity: 0 }}
-                transition={{ duration: reducedMotion ? 0 : 0.2 }}
+                decoding="async"
+                initial={reducedMotion ? false : { transform: 'scale(0.98)', opacity: 0 }}
+                animate={{ transform: 'scale(1)', opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reducedMotion ? 0 : 0.16 }}
                 src={activeImage.src}
                 alt={activeImage.alt ?? activeImage.caption ?? activeImage.id}
                 className="max-h-[92vh] max-w-[92vw] object-contain"
@@ -496,8 +488,7 @@ export function ShowcaseDetailModal({
             </motion.div>
           )}
         </AnimatePresence>
-      </motion.dialog>
-    </AnimatePresence>,
+      </dialog>,
     portalTarget
   );
 }

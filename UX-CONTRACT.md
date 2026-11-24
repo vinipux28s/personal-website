@@ -76,6 +76,15 @@ keyboard detail opening and focus restoration, 1440/390/320px widths, both theme
 all five locales and reduced motion. API calls are intercepted for read-only
 fixtures. `npm run build` also prerenders all five portfolio languages.
 
+`verify-showcase-modal.browser.js` checks project and achievement details in both
+themes at desktop/mobile widths: CSS-only panel entrance, static scrim, media
+navigation/zoom, native modal focus, Escape/backdrop dismissal, scroll restoration
+and reduced motion. `measure-showcase-modal.mjs before|after [preview-url]` records
+three opens of each viewer at 390px and 1440px under 4× CPU slowdown, including
+click-to-open/settled time, frame gaps and main-thread/style/layout work. Reports
+go to ignored `artifacts/performance/showcase-modal`; desktop throttling is a
+comparison tool, not a physical-device GPU measurement.
+
 The public development snapshot is served from cache at
 `GET /api/system-status/development` (also the existing controller-name route),
 and sent through `ReceiveDevelopmentDashboard` on initial connection, reconnect,

@@ -47,6 +47,11 @@
       "id": "achievement-ledger",
       "decision": "Use three result-led highlights: Proggy-Buggy, AIBEST and Cambridge C2. Headers show scope • type; titles omit ranks. Group Cambridge and Goethe under Languages. Keep credential categories, scope badges, full-dataset counts, eight-row expansion, portfolio tokens and five locales.",
       "source": "DESIGN.md#achievement-ledger"
+    },
+    {
+      "id": "showcase-modal-motion",
+      "decision": "Project and achievement viewers use a static unblurred scrim, a 160ms CSS transform/opacity panel entrance and immediate dismissal. Preserve native modal focus/scroll behavior, async image decoding and reduced motion.",
+      "source": "DESIGN.md#achievement-ledger"
     }
   ],
   "evidence": [
@@ -59,5 +64,5 @@
       "source": "PRODUCT.md"
     }
   ],
-  "generatedAt": "2026-11-24T11:06:13.586Z"
+  "generatedAt": "2026-11-24T11:17:27.948Z"
 }
