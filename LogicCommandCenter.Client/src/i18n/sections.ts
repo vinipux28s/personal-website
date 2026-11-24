@@ -52,7 +52,9 @@ export type ExtendedSiteCopy = {
     topHighlights: string;
     firstPlace: string;
     secondPlace: string;
-    thirdPrize: string;
+    competition: string;
+    certification: string;
+    spotlights: Array<{ title: string; description: string }>;
     hackathon: string;
     viewDetails: string;
     expandArchive: string;
@@ -322,7 +324,13 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       topHighlights: 'Top highlights',
       firstPlace: '1st place',
       secondPlace: '2nd place',
-      thirdPrize: 'III prize',
+      competition: 'Competition',
+      certification: 'Certification',
+      spotlights: [
+        { title: 'International Proggy-Buggy Contest 2026', description: 'Amateurs category · Algorithms, data structures, and problem solving under time pressure.' },
+        { title: 'AIBEST Tech Academy 2026', description: 'Tech Lead, team Hades · 20 teams and 150+ participants.' },
+        { title: 'Cambridge C1 Advanced', description: 'Grade A · 202/210 overall, with 210/210 in Reading and Use of English.' },
+      ],
       hackathon: 'Hackathon',
       viewDetails: 'View details',
       expandArchive: 'Expand full archive',
@@ -580,7 +588,13 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       topHighlights: 'Водещи постижения',
       firstPlace: '1-во място',
       secondPlace: '2-ро място',
-      thirdPrize: 'III награда',
+      competition: 'Състезание',
+      certification: 'Сертификат',
+      spotlights: [
+        { title: 'International Proggy-Buggy Contest 2026', description: 'Категория Amateurs · Алгоритми, структури от данни и решаване на задачи под времеви натиск.' },
+        { title: 'AIBEST Tech Academy 2026', description: 'Tech Lead на отбор Hades · 20 отбора и над 150 участници.' },
+        { title: 'Cambridge C1 Advanced', description: 'Grade A · Общ резултат 202/210, с 210/210 по Reading и Use of English.' },
+      ],
       hackathon: 'Хакатон',
       viewDetails: 'Виж подробности',
       expandArchive: 'Разгъни целия архив',
@@ -838,7 +852,13 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       topHighlights: 'Herausragende Erfolge',
       firstPlace: '1. Platz',
       secondPlace: '2. Platz',
-      thirdPrize: 'III. Preis',
+      competition: 'Wettbewerb',
+      certification: 'Zertifikat',
+      spotlights: [
+        { title: 'International Proggy-Buggy Contest 2026', description: 'Kategorie Amateurs · Algorithmen, Datenstrukturen und Problemlösung unter Zeitdruck.' },
+        { title: 'AIBEST Tech Academy 2026', description: 'Tech Lead von Team Hades · 20 Teams und über 150 Teilnehmende.' },
+        { title: 'Cambridge C1 Advanced', description: 'Grade A · 202/210 insgesamt, mit 210/210 in Reading und Use of English.' },
+      ],
       hackathon: 'Hackathon',
       viewDetails: 'Details ansehen',
       expandArchive: 'Gesamtes Archiv anzeigen',
@@ -1096,7 +1116,13 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       topHighlights: 'Найвагоміші досягнення',
       firstPlace: '1-ше місце',
       secondPlace: '2-ге місце',
-      thirdPrize: 'III премія',
+      competition: 'Змагання',
+      certification: 'Сертифікат',
+      spotlights: [
+        { title: 'International Proggy-Buggy Contest 2026', description: 'Категорія Amateurs · Алгоритми, структури даних і розв’язання задач в умовах обмеженого часу.' },
+        { title: 'AIBEST Tech Academy 2026', description: 'Tech Lead команди Hades · 20 команд і понад 150 учасників.' },
+        { title: 'Cambridge C1 Advanced', description: 'Grade A · Загальний результат 202/210, з 210/210 за Reading та Use of English.' },
+      ],
       hackathon: 'Хакатон',
       viewDetails: 'Переглянути подробиці',
       expandArchive: 'Розгорнути весь архів',
@@ -1354,7 +1380,13 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       topHighlights: 'Главные достижения',
       firstPlace: '1-е место',
       secondPlace: '2-е место',
-      thirdPrize: 'III премия',
+      competition: 'Соревнование',
+      certification: 'Сертификат',
+      spotlights: [
+        { title: 'International Proggy-Buggy Contest 2026', description: 'Категория Amateurs · Алгоритмы, структуры данных и решение задач в условиях ограниченного времени.' },
+        { title: 'AIBEST Tech Academy 2026', description: 'Tech Lead команды Hades · 20 команд и более 150 участников.' },
+        { title: 'Cambridge C1 Advanced', description: 'Grade A · Общий результат 202/210, с 210/210 за Reading и Use of English.' },
+      ],
       hackathon: 'Хакатон',
       viewDetails: 'Посмотреть подробности',
       expandArchive: 'Развернуть весь архив',

@@ -22,7 +22,7 @@ const categoryIcons: Record<AchievementCategory, typeof Trophy> = {
   Physics: Trophy,
   Mathematics: Medal,
   Programming: Code2,
-  English: Award,
+  Languages: Award,
   Certifications: Award,
   Academic: Sparkles,
 };
@@ -31,7 +31,7 @@ const categoryColors: Record<AchievementCategory, string> = {
   Physics: 'achievement-category--physics',
   Mathematics: 'achievement-category--mathematics',
   Programming: 'achievement-category--programming',
-  English: 'achievement-category--english',
+  Languages: 'achievement-category--languages',
   Certifications: 'achievement-category--certifications',
   Academic: 'achievement-category--academic',
 };
@@ -51,7 +51,8 @@ export function AchievementVault() {
   const categoryCounts = Object.fromEntries(achievementCategories.map(category => [
     category, achievementsData.filter(item => item.category === category).length,
   ]));
-  const spotlightLabels = [copy.vault.secondPlace, copy.vault.firstPlace, copy.vault.thirdPrize];
+  const spotlightTypes = [copy.vault.competition, copy.vault.hackathon, copy.vault.certification];
+  const spotlightLabels = [copy.vault.secondPlace, copy.vault.firstPlace, 'CEFR C2'];
 
   const filteredAchievements = useMemo(() => {
     return achievementsData
@@ -143,12 +144,12 @@ export function AchievementVault() {
                   onClick={() => setSelectedAchievement(achievement)}
                   className="achievement-spotlight" data-achievement-id={id}>
                   <span className="achievement-spotlight-meta">
-                    <span>{index === 1 ? copy.vault.hackathon : getAchievementScopeLabel(locale, achievement.scope)}</span>
+                    <span>{getAchievementScopeLabel(locale, achievement.scope)} • {spotlightTypes[index]}</span>
                     <span>{achievement.yearLabel}</span>
                   </span>
                   <span className="achievement-spotlight-rank">{spotlightLabels[index]}</span>
-                  <span className="achievement-spotlight-title">{achievement.title}</span>
-                  <span className="achievement-spotlight-description">{achievement.description}</span>
+                  <span className="achievement-spotlight-title">{copy.vault.spotlights[index].title}</span>
+                  <span className="achievement-spotlight-description">{copy.vault.spotlights[index].description}</span>
                   <span className="achievement-spotlight-action">{copy.vault.viewDetails}<ArrowUpRight aria-hidden="true" size={16} /></span>
                 </button>
               );

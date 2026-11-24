@@ -4,7 +4,7 @@ export type AchievementCategory =
   | 'Physics'
   | 'Mathematics'
   | 'Programming'
-  | 'English'
+  | 'Languages'
   | 'Certifications'
   | 'Academic';
 
@@ -27,7 +27,7 @@ export const achievementCategories: AchievementCategory[] = [
   'Physics',
   'Mathematics',
   'Programming',
-  'English',
+  'Languages',
   'Certifications',
   'Academic',
 ];
@@ -35,7 +35,7 @@ export const achievementCategories: AchievementCategory[] = [
 export const achievementSpotlightIds = [
   'proggy-buggy-amateurs-second-2026',
   'aibest-tech-academy-2026-winner-tech-lead',
-  'autumn-national-physics-2024',
+  'cambridge-c1-advanced-grade-a-c2-2026',
 ] as const;
 
 const scopeOrder: Record<AchievementRecord['scope'], number> = {
@@ -688,7 +688,7 @@ export const achievementsData: AchievementRecord[] = [
     title: 'Cambridge C1 Advanced, Grade A - CEFR C2',
     description: 'Earned Cambridge C1 Advanced with Grade A and 202/210 overall, officially certifying CEFR C2 English proficiency.',
     longDescription: 'Passed the Cambridge C1 Advanced exam with Pass at Grade A and an overall Cambridge English Scale score of 202 out of 210, which formally maps to CEFR Level C2. The result includes perfect 210/210 scores in Reading and Use of English, supporting confident technical documentation, architecture discussion, and work in international engineering teams.',
-    category: 'English',
+    category: 'Languages',
     yearLabel: '2026',
     featured: true,
     scope: 'International',
@@ -717,7 +717,7 @@ export const achievementsData: AchievementRecord[] = [
     title: 'Goethe-Zertifikat B1 in German',
     description: 'Earned the Goethe-Zertifikat B1 ahead of the standard school A2 track for 11th and 12th grade.',
     longDescription: 'Passed the international Goethe-Zertifikat B1 German exam ahead of the standard school level, which was still focused on A2 material for 11th and 12th grade. The result reflects independent discipline, academic growth focus, and additional study organized by teacher Nadejda Apostolova.',
-    category: 'Academic',
+    category: 'Languages',
     yearLabel: '2026',
     featured: true,
     scope: 'International',
