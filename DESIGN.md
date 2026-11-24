@@ -446,3 +446,7 @@ After the initial pass, native document scrolling continues to drive the bold
 accent in both directions, from the first dot to the last dot crossing the 40%
 viewport line. Revisits never pin the viewport, hide cards, or reopen details.
 Reduced motion retains the complete accent.
+
+The final reveal holds the viewport for 650ms so its 480ms fade can finish
+before wheel, touch, or scroll keys resume document scrolling. The hold is
+one-time; Escape/navigation and reduced motion still bypass it.

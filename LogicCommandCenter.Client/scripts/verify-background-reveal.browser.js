@@ -64,6 +64,10 @@ async (page, {baseURL = 'http://127.0.0.1:5173'} = {}) => {
       check(await p.locator('.background-entry-card[data-revealed=true]').count() === 7, `${width}: all entries revealed`);
       const finishedY = await p.evaluate(() => scrollY);
       await p.mouse.wheel(0, 150);
+      await p.evaluate(() => new Promise(requestAnimationFrame));
+      check(Math.abs(await p.evaluate(() => scrollY) - finishedY) < 1, `${width}: final reveal briefly holds the viewport`);
+      await p.waitForTimeout(700);
+      await p.mouse.wheel(0, 150);
       await p.waitForFunction(y => scrollY > y + 100, finishedY);
       await p.locator('.background-entry-node').first().evaluate(e => window.scrollTo({top: scrollY + e.getBoundingClientRect().top + 6 - 400, behavior: 'instant'}));
       const revisitY = await p.evaluate(() => scrollY);

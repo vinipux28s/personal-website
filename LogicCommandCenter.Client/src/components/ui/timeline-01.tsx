@@ -71,7 +71,7 @@ export default function Timeline({
   useEffect(() => { onRevealRef.current = onReveal; }, [onReveal]);
   const reducedMotion = useReducedMotion();
   const progress = useMotionValue(0);
-  const walkthrough = useRef({ active: false, complete: false, distance: 0, key: itemKey });
+  const walkthrough = useRef({ active: false, complete: false, distance: 0, pauseUntil: 0, key: itemKey });
 
   useEffect(() => {
     const timeline = timelineRef.current;
@@ -136,6 +136,7 @@ export default function Timeline({
     let touchY = 0;
     const skip = () => {
       state.active = false;
+      state.pauseUntil = 0;
       state.complete = true;
       timeline.querySelectorAll<HTMLElement>(".background-entry").forEach(entry => {
         revealedIds.current.add(entry.dataset.entryId!);
@@ -146,6 +147,12 @@ export default function Timeline({
     if (reducedMotion || state.complete || state.key !== itemKey) { skip(); return; }
     const advance = (delta: number, maxStep = Infinity) => {
       if (state.complete || !delta) return false;
+      if (state.pauseUntil) {
+        if (performance.now() < state.pauseUntil) return true;
+        state.complete = true;
+        state.active = false;
+        return false;
+      }
       const length = path.getTotalLength();
       if (!length) return false;
       const origin = timeline.getBoundingClientRect();
@@ -167,7 +174,7 @@ export default function Timeline({
       // Horizontal path sections keep this position fixed; turns move the page vertically.
       window.scrollTo({ top: window.scrollY + origin.top + point.y - target, behavior: "instant" });
       progress.set(Math.max(0.000001, state.distance / length));
-      if (state.distance >= length) { state.complete = true; state.active = false; }
+      if (state.distance >= length) state.pauseUntil = performance.now() + 650;
       if (state.distance === 0 && delta < 0) state.active = false;
       return true;
     };
@@ -217,7 +224,12 @@ export default function Timeline({
     if (!timeline || reducedMotion || !rail) return;
     let frame = 0;
     const update = () => {
-      if (!walkthrough.current.complete) return;
+      const state = walkthrough.current;
+      if (state.pauseUntil && performance.now() >= state.pauseUntil) {
+        state.complete = true;
+        state.active = false;
+      }
+      if (!state.complete) return;
       const nodes = timeline.querySelectorAll<HTMLElement>(".background-entry-node");
       if (!nodes.length) return;
       const first = nodes[0].getBoundingClientRect();
