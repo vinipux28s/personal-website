@@ -2,10 +2,11 @@ import { recordExploration } from '../../../lib/exploration';
 import { useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
-import { Award, Code2, Flag, Globe2, MapPin, Medal, Search, Sparkles, Star, Target, Trophy, X } from 'lucide-react';
+import { ArrowUpRight, AtSign, Award, Code2, Flag, Globe2, MapPin, Medal, Search, Sparkles, Star, Trophy, X } from 'lucide-react';
 import { ShowcaseDetailModal } from '../showcase/ShowcaseDetailModal';
 import {
   achievementCategories,
+  achievementSpotlightIds,
   compareAchievements,
   type AchievementCategory,
   type AchievementRecord,
@@ -49,6 +50,7 @@ export function AchievementVault() {
   const categoryCounts = Object.fromEntries(achievementCategories.map(category => [
     category, achievementsData.filter(item => item.category === category).length,
   ]));
+  const spotlightLabels = [copy.vault.secondPlace, copy.vault.firstPlace, copy.vault.thirdPrize];
 
   const filteredAchievements = useMemo(() => {
     return achievementsData
@@ -108,7 +110,7 @@ export function AchievementVault() {
               {copy.vault.title}
             </h2>
             <div className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 backdrop-blur-sm ${ledgerChipClass}`}>
-              <Target className="h-4 w-4 text-[#0070f3]" />
+              <AtSign aria-hidden="true" className="h-4 w-4 text-[#0070f3]" />
               <span className={`font-mono text-sm ${mutedClass}`}>achievement.ledger</span>
             </div>
           </div>
@@ -123,6 +125,31 @@ export function AchievementVault() {
             <li><strong className={statsValueClass}>{achievementsData.length}</strong> {copy.vault.total}</li>
           </ul>
         </motion.div>
+
+        <section aria-labelledby="achievement-highlights-heading" className="mb-8">
+          <h3 id="achievement-highlights-heading" className={`mb-3 font-mono text-xs uppercase tracking-wider ${mutedClass}`}>
+            {copy.vault.topHighlights}
+          </h3>
+          <div className="achievement-spotlights">
+            {achievementSpotlightIds.map((id, index) => {
+              const achievement = achievementsData.find(item => item.id === id)!;
+              return (
+                <button key={id} type="button" aria-haspopup="dialog"
+                  onClick={() => setSelectedAchievement(achievement)}
+                  className="achievement-spotlight" data-achievement-id={id}>
+                  <span className="achievement-spotlight-meta">
+                    <span>{index === 1 ? copy.vault.hackathon : getAchievementScopeLabel(locale, achievement.scope)}</span>
+                    <span>{achievement.yearLabel}</span>
+                  </span>
+                  <span className="achievement-spotlight-rank">{spotlightLabels[index]}</span>
+                  <span className="achievement-spotlight-title">{achievement.title}</span>
+                  <span className="achievement-spotlight-description">{achievement.description}</span>
+                  <span className="achievement-spotlight-action">{copy.vault.viewDetails}<ArrowUpRight aria-hidden="true" size={16} /></span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
         <motion.div
           initial={false}
