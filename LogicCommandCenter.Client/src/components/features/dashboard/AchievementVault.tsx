@@ -28,12 +28,12 @@ const categoryIcons: Record<AchievementCategory, typeof Trophy> = {
 };
 
 const categoryColors: Record<AchievementCategory, string> = {
-  Physics: 'text-amber-300',
-  Mathematics: 'text-cyan-300',
-  Programming: 'text-[#66b3ff]',
-  English: 'text-emerald-300',
-  Certifications: 'text-slate-300',
-  Academic: 'text-fuchsia-300',
+  Physics: 'achievement-category--physics',
+  Mathematics: 'achievement-category--mathematics',
+  Programming: 'achievement-category--programming',
+  English: 'achievement-category--english',
+  Certifications: 'achievement-category--certifications',
+  Academic: 'achievement-category--academic',
 };
 
 export function AchievementVault() {
@@ -172,7 +172,7 @@ export function AchievementVault() {
                 aria-label={copy.vault.searchPlaceholder}
                 value={searchQuery}
                 onChange={event => { setSearchQuery(event.target.value); if (event.target.value.trim()) recordExploration('vault.search'); }}
-                className={`w-full rounded-lg border py-3 pl-11 pr-12 text-sm backdrop-blur-sm transition-all focus:outline-none ${inputClass}`}
+                className={`w-full rounded-lg border py-3 pl-11 pr-12 text-sm backdrop-blur-sm transition-colors ${inputClass}`}
               />
               {searchQuery && (
                 <button type="button" aria-label={copy.vault.clearSearch}
@@ -188,7 +188,7 @@ export function AchievementVault() {
                 type="button"
                 aria-pressed={featuredOnly}
                 onClick={() => { setFeaturedOnly(current => !current); recordExploration('vault.featured'); }}
-                className={`inline-flex items-center gap-2 rounded-lg border px-4 py-3 text-sm transition-all ${
+                className={`inline-flex items-center gap-2 rounded-lg border px-4 py-3 text-sm transition-colors ${
                   featuredOnly
                     ? featuredChipClass
                     : chipIdleClass
@@ -201,7 +201,7 @@ export function AchievementVault() {
                 type="button"
                 aria-pressed={selectedCategory === 'All'}
                 onClick={() => { if (selectedCategory !== 'All') recordExploration('vault.category'); setSelectedCategory('All'); }}
-                className={`rounded-lg px-4 py-3 text-sm transition-all ${
+                className={`rounded-lg px-4 py-3 text-sm transition-colors ${
                   selectedCategory === 'All'
                     ? 'portfolio-selected-filter border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
                     : chipIdleClass
@@ -215,7 +215,7 @@ export function AchievementVault() {
                   type="button"
                   aria-pressed={selectedCategory === category}
                   onClick={() => { if (selectedCategory !== category) recordExploration('vault.category'); setSelectedCategory(category); }}
-                  className={`rounded-lg px-4 py-3 text-sm transition-all ${
+                  className={`rounded-lg px-4 py-3 text-sm transition-colors ${
                     selectedCategory === category
                       ? 'portfolio-selected-filter border border-[#0070f3]/50 bg-[#0070f3]/20 text-[#66b3ff]'
                       : chipIdleClass

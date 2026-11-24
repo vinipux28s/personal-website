@@ -1,5 +1,5 @@
 import { recordExploration } from '../../../lib/exploration';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, ExternalLink, FileText, Github, Gitlab, Play, X, Tag, Globe, Rocket } from 'lucide-react';
@@ -29,6 +29,8 @@ import { PiBracketsCurlyBold, PiBrainBold } from 'react-icons/pi';
 import type { ShowcaseItem, ShowcaseMedia } from './showcase-types';
 import { useThemeMode } from '../../../hooks/useThemeMode';
 import { useSiteLocale } from '../../../i18n/locale-context';
+import { useReducedMotion } from '../../../hooks/useReducedMotion';
+import { portfolioPolishCopy } from '../../../i18n/portfolio-polish-copy';
 
 type TagIconComponent = React.ComponentType<{ className?: string }>;
 
@@ -246,7 +248,10 @@ export function ShowcaseDetailModal({
   primaryLinkLabel = 'Open',
   explorationGroup = 'projects',
 }: ShowcaseDetailModalProps) {
-  const { copy } = useSiteLocale();
+  const { copy, locale } = useSiteLocale();
+  const reducedMotion = useReducedMotion();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   const { isLightTheme } = useThemeMode();
   const [mediaIndex, setMediaIndex] = useState(0);
   const [isImageZoomed, setIsImageZoomed] = useState(false);
@@ -272,19 +277,18 @@ export function ShowcaseDetailModal({
   }, []);
 
   useEffect(() => {
-    const handleEsc = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (isImageZoomed) {
-          setIsImageZoomed(false);
-        } else {
-          onClose();
-        }
-      }
+    const element = dialog.current;
+    if (!element || !portalTarget) return;
+    const trigger = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    element.showModal();
+    document.body.style.overflow = 'hidden';
+    return () => {
+      element.close();
+      document.body.style.overflow = overflow;
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
-
-    window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
-  }, [isImageZoomed, onClose]);
+  }, [portalTarget]);
 
   useEffect(() => { if (portalTarget) recordExploration(explorationGroup === 'vault' ? 'vault.open' : 'projects.open'); }, [portalTarget, item.id, explorationGroup]);
   const source = item.links?.source ?? (item.links?.github ? { url: item.links.github, provider: 'github' as const } : undefined);
@@ -311,24 +315,29 @@ export function ShowcaseDetailModal({
 
   return createPortal(
     <AnimatePresence>
-      <motion.div data-exploration-blocking
-        initial={{ opacity: 0 }}
+      <motion.dialog data-exploration-blocking ref={dialog} aria-labelledby={titleId}
+        onCancel={event => { event.preventDefault(); if (isImageZoomed) setIsImageZoomed(false); else onClose(); }}
+        initial={reducedMotion ? false : { opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+        transition={{ duration: reducedMotion ? 0 : 0.2 }}
+        className="fixed inset-0 z-50 m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center border-0 bg-black/80 p-4 backdrop-blur-sm open:flex"
         onClick={onClose}
       >
         <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
+          initial={reducedMotion ? false : { scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.9, opacity: 0 }}
+          transition={{ duration: reducedMotion ? 0 : 0.2 }}
           className={`relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border p-8 ${shellClass}`}
           onClick={(event) => event.stopPropagation()}
         >
           <button
             type="button"
+            autoFocus
+            aria-label={portfolioPolishCopy(locale).close}
             onClick={onClose}
-            className={`absolute right-4 top-4 rounded-lg p-2 ${closeButtonClass}`}
+            className={`absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-lg ${closeButtonClass}`}
           >
             <X className="h-5 w-5" />
           </button>
@@ -338,7 +347,7 @@ export function ShowcaseDetailModal({
               <Icon className={`h-7 w-7 ${accentColorClassName}`} />
             </div>
             <div>
-              <h2 className={`text-2xl font-semibold ${headingClass}`}>{item.title}</h2>
+              <h2 id={titleId} className={`pr-8 text-2xl font-semibold ${headingClass}`}>{item.title}</h2>
               {item.metrics && (
                 <p className={`text-sm ${accentColorClassName}`}>{item.metrics}</p>
               )}
@@ -470,10 +479,10 @@ export function ShowcaseDetailModal({
                 <X className="h-5 w-5" />
               </button>
               <motion.img
-                initial={{ scale: 0.96, opacity: 0 }}
+                initial={reducedMotion ? false : { scale: 0.96, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.98, opacity: 0 }}
-                transition={{ duration: 0.2 }}
+                transition={{ duration: reducedMotion ? 0 : 0.2 }}
                 src={activeImage.src}
                 alt={activeImage.alt ?? activeImage.caption ?? activeImage.id}
                 className="max-h-[92vh] max-w-[92vw] object-contain"
@@ -487,7 +496,7 @@ export function ShowcaseDetailModal({
             </motion.div>
           )}
         </AnimatePresence>
-      </motion.div>
+      </motion.dialog>
     </AnimatePresence>,
     portalTarget
   );
