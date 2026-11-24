@@ -2,7 +2,7 @@ import { recordExploration } from '../../../lib/exploration';
 import { useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
-import { ArrowUpRight, AtSign, Award, Code2, Flag, Globe2, MapPin, Medal, Search, Sparkles, Star, Trophy, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpRight, AtSign, Award, Code2, Flag, Globe2, MapPin, Medal, Search, Sparkles, Star, Trophy, X } from 'lucide-react';
 import { ShowcaseDetailModal } from '../showcase/ShowcaseDetailModal';
 import {
   achievementCategories,
@@ -43,7 +43,8 @@ export function AchievementVault() {
   const searchRef = useRef<HTMLInputElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'All' | AchievementCategory>('All');
-  const [featuredOnly, setFeaturedOnly] = useState(true);
+  const [featuredOnly, setFeaturedOnly] = useState(false);
+  const [archiveExpanded, setArchiveExpanded] = useState(false);
   const [hoveredAchievement, setHoveredAchievement] = useState<string | null>(null);
   const [selectedAchievement, setSelectedAchievement] = useState<AchievementRecord | null>(null);
   const featuredCount = achievementsData.filter(item => item.featured).length;
@@ -81,6 +82,10 @@ export function AchievementVault() {
       })
       .sort(compareAchievements);
   }, [achievementsData, featuredOnly, locale, searchQuery, selectedCategory]);
+  const visibleAchievements = archiveExpanded ? filteredAchievements : filteredAchievements.slice(0, 8);
+  const archiveCounts = copy.vault.archiveCounts
+    .replace('{featured}', String(featuredCount))
+    .replace('{total}', String(achievementsData.length));
 
   const titleClass = "pf-theme-2-1";
   const mutedClass = "pf-theme-2-2";
@@ -97,7 +102,7 @@ export function AchievementVault() {
   const scopeTextClass = "pf-theme-2-13";
 
   return (
-    <div className="space-y-12">
+    <div className="achievement-ledger space-y-12">
       <div>
         <motion.div
           initial={false}
@@ -229,8 +234,9 @@ export function AchievementVault() {
           viewport={{ once: true }}
           className={`overflow-hidden rounded-xl border backdrop-blur-xl ${panelClass}`}
         >
-          <div className={`max-h-[480px] overflow-x-auto overflow-y-auto scrollbar-thin scrollbar-track-transparent ${"pf-theme-2-14"}`}>
-            <table className="w-full min-w-[760px]">
+          <div>
+            <table id="achievement-archive" className="achievement-table w-full">
+              <caption className={`px-6 py-3 text-left font-mono text-xs ${mutedClass}`}>{copy.vault.sortedByPrestige}</caption>
               <thead>
                 <tr className={`border-b ${rowBorderClass}`}>
                   <th className={`px-6 py-4 text-left font-mono text-xs uppercase tracking-wider ${mutedClass}`}>
@@ -249,7 +255,7 @@ export function AchievementVault() {
               </thead>
               <tbody>
                 <AnimatePresence initial={false} mode="popLayout">
-                  {filteredAchievements.map((achievement, index) => {
+                  {visibleAchievements.map((achievement, index) => {
                     const Icon = categoryIcons[achievement.category];
                     const colorClassName = categoryColors[achievement.category];
                     const isHovered = hoveredAchievement === achievement.id;
@@ -263,8 +269,10 @@ export function AchievementVault() {
                         transition={{ duration: reducedMotion ? 0 : 0.2, delay: reducedMotion ? 0 : Math.min(index * 0.04, 0.16) }}
                         onMouseEnter={() => setHoveredAchievement(achievement.id)}
                         onMouseLeave={() => setHoveredAchievement(null)}
-                        onClick={() => setSelectedAchievement(achievement)}
-                        className={`group cursor-pointer border-b transition-all ${rowBorderClass} ${rowHoverClass} ${
+                        onFocusCapture={() => setHoveredAchievement(achievement.id)}
+                        onBlurCapture={() => setHoveredAchievement(null)}
+                        data-achievement-id={achievement.id}
+                        className={`group border-b transition-colors ${rowBorderClass} ${rowHoverClass} ${
                           achievement.featured ? ("pf-theme-2-15") : ''
                         }`}
                       >
@@ -274,7 +282,7 @@ export function AchievementVault() {
                               {achievement.featured && (
                                 <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
                               )}
-                              <button type="button" aria-haspopup="dialog" className={`min-h-6 text-left text-sm ${rowTitleClass}`}>
+                              <button type="button" aria-haspopup="dialog" onClick={() => setSelectedAchievement(achievement)} className={`min-h-11 text-left text-sm ${rowTitleClass}`}>
                                 {achievement.title}
                               </button>
                               {achievement.bundleCount && (
@@ -306,19 +314,19 @@ export function AchievementVault() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-label={copy.vault.columnCategory} className="px-6 py-4">
                           <div className={`inline-flex items-center gap-2 ${colorClassName}`}>
                             <Icon className="h-4 w-4" />
                             <span className="text-sm">{getAchievementCategoryLabel(locale, achievement.category)}</span>
                           </div>
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-label={copy.vault.columnScope} className="px-6 py-4">
                           <span className={`achievement-scope achievement-scope--${achievement.scope.toLowerCase()}`}>
                             {achievement.scope === 'International' ? <Globe2 aria-hidden="true" /> : achievement.scope === 'National' ? <Flag aria-hidden="true" /> : <MapPin aria-hidden="true" />}
                             {getAchievementScopeLabel(locale, achievement.scope)}
                           </span>
                         </td>
-                        <td className="px-6 py-4">
+                        <td data-label={copy.vault.columnYear} className="px-6 py-4">
                           <span className={`font-mono text-sm ${scopeTextClass}`}>{achievement.yearLabel}</span>
                         </td>
                       </motion.tr>
@@ -334,19 +342,20 @@ export function AchievementVault() {
               </div>
             )}
           </div>
-        </motion.div>
-
-        <motion.div
-          initial={false}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          className={`mt-4 flex items-center justify-between font-mono text-xs ${mutedClass}`}
-        >
-          <span>
-            <span className="text-[#0070f3]">$</span> achievements.visible:{' '}
-            <span className={statsValueClass}>{filteredAchievements.length}</span>
-          </span>
-          <span>{featuredOnly ? 'featured_only=true' : 'featured_only=false'}</span>
+          <div className={`achievement-archive-bar border-t ${rowBorderClass}`}>
+            {(archiveExpanded || filteredAchievements.length > visibleAchievements.length) && (
+              <button type="button" className="achievement-archive-toggle"
+                aria-expanded={archiveExpanded} aria-controls="achievement-archive"
+                onClick={() => setArchiveExpanded(current => !current)}>
+                <span>{archiveExpanded ? copy.vault.collapseArchive : copy.vault.expandArchive}<span className={`block text-xs font-normal ${mutedClass}`}>({archiveCounts})</span></span>
+                {archiveExpanded ? <ArrowUp aria-hidden="true" size={16} /> : <ArrowDown aria-hidden="true" size={16} />}
+              </button>
+            )}
+            <span role="status" aria-live="polite" aria-atomic="true" className={`achievement-telemetry font-mono text-xs ${mutedClass}`}>
+              <span><span className="text-[#0070f3]">$</span> achievements.visible: <span className={statsValueClass}>{visibleAchievements.length}</span> / {filteredAchievements.length}</span>
+              <span>{featuredOnly ? 'featured_only=true' : 'featured_only=false'}</span>
+            </span>
+          </div>
         </motion.div>
       </div>
 
