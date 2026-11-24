@@ -45,7 +45,7 @@
   "decisions": [
     {
       "id": "achievement-ledger",
-      "decision": "Use three placement-led highlights, credential categories, scope badges, full-dataset filter counts and eight archive rows with explicit expansion. Keep portfolio blue/ice tokens, five locales and document scrolling.",
+      "decision": "Use three result-led highlights: Proggy-Buggy, AIBEST and Cambridge C2. Headers show scope • type; titles omit ranks. Group Cambridge and Goethe under Languages. Keep credential categories, scope badges, full-dataset counts, eight-row expansion, portfolio tokens and five locales.",
       "source": "DESIGN.md#achievement-ledger"
     }
   ],
@@ -59,5 +59,5 @@
       "source": "PRODUCT.md"
     }
   ],
-  "generatedAt": "2026-11-24T10:33:37.940Z"
+  "generatedAt": "2026-11-24T11:06:13.586Z"
 }

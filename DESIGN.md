@@ -51,16 +51,18 @@ omitted:
 ## Achievement Ledger
 
 Keep the `@ achievement.ledger` identity and monospace telemetry. Three
-placement-led spotlight buttons open the existing evidence viewer: Proggy-Buggy
-international second place, AIBEST hackathon first place, and the national physics
-third prize. Use the existing blue/ice accent, portfolio type, and theme surfaces;
+result-led spotlight buttons open the existing evidence viewer: Proggy-Buggy
+international second place, AIBEST hackathon first place, and Cambridge C1 Advanced
+with Grade A and CEFR C2 proficiency. Each header uses scope • type, titles name
+only the event or exam, and descriptions add context without repeating placement.
+Use the existing blue/ice accent, portfolio type, and theme surfaces;
 the first card gets a quiet accent wash. Cards stack below 768px.
 
 Ranked competition results lead unranked credentials. Within each group, order by
 International, National, Regional, School, Academic, then placement and newest
 year. Explicit numeric placement metadata owns sorting across all five locales.
 Vendor credentials, including both Excel records, belong to Certifications;
-English proficiency and German language evidence retain their subject categories.
+Cambridge and Goethe CEFR credentials share the Languages category.
 Filter and header counts always describe the complete dataset.
 
 The archive starts with eight rows and Featured off. Expansion preserves the
@@ -134,8 +136,8 @@ disables its short entrance. The portrait replaces the footer monogram.
 GitLab is the primary personal source profile. Personal Website and Motion use
 their same-name GitLab repositories; other project repositories retain their
 existing GitHub destinations. Project source metadata owns provider icons and
-labels. One localized Contact note explains the GitHub ban. OAuth providers and
-stable exploration completion IDs keep their established meanings.
+labels. A localized Contact link invites visitors to explore code on GitLab.
+OAuth providers and stable exploration completion IDs keep their established meanings.
 
 The existing Live Status Development panel combines GitHub and GitLab; it does
 not add a second sidebar. Provider availability and last-success timestamps stay

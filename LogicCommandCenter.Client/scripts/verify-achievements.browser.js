@@ -13,6 +13,14 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const waitRows = count => page.waitForFunction(count => document.querySelectorAll('.achievement-table tbody tr').length === count, count);
   await waitRows(8);
   assert(await ledger.locator('.achievement-spotlight').count() === 3, 'Three flagship highlights');
+  assert(JSON.stringify(await ledger.locator('.achievement-spotlight-meta > span:first-child').allTextContents()) === JSON.stringify([
+    'International • Competition', 'Regional • Hackathon', 'International • Certification',
+  ]), 'Each spotlight identifies scope and type');
+  assert(JSON.stringify(await ledger.locator('.achievement-spotlight-title').allTextContents()) === JSON.stringify([
+    'International Proggy-Buggy Contest 2026', 'AIBEST Tech Academy 2026', 'Cambridge C1 Advanced',
+  ]), 'Spotlight titles omit repeated placement prefixes');
+  assert(await ledger.locator('.achievement-spotlight-rank').last().textContent() === 'CEFR C2', 'Cambridge proficiency leads the third card');
+  assert(!/2nd|1st|placed/i.test((await ledger.locator('.achievement-spotlight-description').allTextContents()).join(' ')), 'Card descriptions add context rather than repeat placements');
   assert(await rows.first().getAttribute('data-achievement-id') === 'proggy-buggy-amateurs-second-2026', 'International podium result leads the table');
   assert(await ledger.getByRole('button', { name: 'All (24)', exact: true }).count() === 1, 'Full archive count');
   assert(await ledger.getByRole('button', { name: 'Certifications (11)', exact: true }).count() === 1, 'Vendor credentials have their own count');
@@ -29,6 +37,13 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   await waitRows(11);
   assert(await featured.getAttribute('aria-pressed') === 'true', 'Featured filter exposes its state');
   await featured.click();
+  await waitRows(24);
+  await ledger.getByRole('button', { name: 'Languages (2)', exact: true }).click();
+  await waitRows(2);
+  assert(JSON.stringify((await rows.evaluateAll(items => items.map(item => item.dataset.achievementId))).sort()) === JSON.stringify([
+    'cambridge-c1-advanced-grade-a-c2-2026', 'goethe-zertifikat-b1-german-2026',
+  ]), 'English and German CEFR credentials share Languages');
+  await ledger.getByRole('button', { name: 'All (24)', exact: true }).click();
   await waitRows(24);
   await ledger.getByRole('button', { name: 'Certifications (11)', exact: true }).click();
   await waitRows(11);
@@ -51,6 +66,12 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   await page.keyboard.press('Escape');
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
   assert(await spotlight.evaluate(el => el === document.activeElement), 'Detail modal restores spotlight focus');
+  await ledger.locator('.achievement-spotlight').last().click();
+  await page.getByRole('dialog').getByRole('heading', { name: 'Cambridge C1 Advanced, Grade A - CEFR C2', exact: true }).waitFor();
+  assert(await page.getByRole('dialog').locator('img[src="/cambridge-c1-advanced-c2-2026.png"]').count() === 1, 'Cambridge spotlight opens the original certificate evidence');
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  assert(await ledger.locator('.achievement-spotlight').last().evaluate(el => el === document.activeElement), 'Cambridge details restore the certificate trigger');
   await rows.first().getByRole('button').click();
   await page.getByRole('dialog').waitFor();
   await page.keyboard.press('Escape');
@@ -76,11 +97,16 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert(await spotlight.evaluate(el => getComputedStyle(el).transitionDuration === '0s'), 'Reduced motion disables spotlight transitions');
   const locales = [];
+  const sourceLink = page.locator('a[data-gitlab-source]');
+  assert(await sourceLink.getAttribute('href') === 'https://gitlab.com/vinipux28' && (await sourceLink.textContent()).trim() === 'Explore my code on GitLab', 'Footer provides a positive source-profile link');
+  const languageLabels = { bg: 'Езици', de: 'Sprachen', uk: 'Мови', ru: 'Языки' };
   for (const locale of ['bg', 'de', 'uk', 'ru']) {
     await page.goto(`${baseURL}/${locale}/`);
     await page.locator('#section-toc-achievements').click();
     await waitRows(8);
     assert(await ledger.locator('.achievement-spotlight').count() === 3, `${locale}: highlights present`);
+    assert(await ledger.getByRole('button', { name: `${languageLabels[locale]} (2)`, exact: true }).count() === 1, `${locale}: language category translated`);
+    assert(await sourceLink.getAttribute('href') === 'https://gitlab.com/vinipux28' && !(await sourceLink.textContent()).includes('Explore my code'), `${locale}: positive footer link translated`);
     assert(!(await expand.innerText()).includes('Expand full archive'), `${locale}: archive action translated`);
     assert(!(await ledger.locator('.achievement-spotlight-action').first().innerText()).includes('View details'), `${locale}: details translated`);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${locale}: long translations fit at 320px`);

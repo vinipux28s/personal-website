@@ -69,7 +69,9 @@ scroll lock and focus restoration. Project detail links use the same viewer.
 placement/scope/year ordering, credential taxonomy and locale labels.
 `scripts/verify-achievements.browser.js` runs through the existing
 `scripts/run-browser-checks.mjs` runner against a production Vite preview. It covers
-8/24-row expansion, 11 featured records, both Excel entries, no-results/clear,
+8/24-row expansion, 11 featured records, both Excel entries, Languages grouping,
+scope/type headers, concise spotlight copy, Cambridge evidence, localized GitLab
+profile links, no-results/clear,
 keyboard detail opening and focus restoration, 1440/390/320px widths, both themes,
 all five locales and reduced motion. API calls are intercepted for read-only
 fixtures. `npm run build` also prerenders all five portfolio languages.
