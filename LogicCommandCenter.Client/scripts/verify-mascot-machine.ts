@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import { initialMascotState, mascotReducer } from '../src/components/mascot/useMascotMachine.ts';
+import { pickScenario, scenarios } from '../src/components/mascot/scenarios.ts';
+
+let state = mascotReducer(initialMascotState, { type: 'OPEN', reduced: false });
+assert.equal(state.mode, 'FLYING_TO_CHAT');
+state = mascotReducer(state, { type: 'THINK' });
+state = mascotReducer(state, { type: 'LANDED' });
+assert.equal(state.activity, 'chat_thinking');
+assert.equal(mascotReducer(state, { type: 'CUTE', reaction: 'head_shake' }).reaction, null);
+state = mascotReducer(state, { type: 'READY' });
+state = mascotReducer(state, { type: 'CUTE', reaction: 'paw_face_touch' });
+assert.equal(state.reaction, 'paw_face_touch');
+assert.equal(mascotReducer(state, { type: 'CUTE', reaction: 'paw_face_touch' }).reactionId, state.reactionId + 1);
+assert.equal(state.mode, 'PERCHED_ON_CHAT');
+state = mascotReducer(state, { type: 'CLOSE', reduced: false });
+assert.equal(state.mode, 'FREE_FALLING');
+assert.equal(state.reaction, null);
+assert.equal(mascotReducer(state, { type: 'LANDED' }).mode, 'FREE_FALLING');
+state = mascotReducer(state, { type: 'FALLEN' });
+assert.equal(state.mode, 'HIDDEN_COOLDOWN');
+state = mascotReducer(state, { type: 'OPEN', reduced: false });
+assert.equal(mascotReducer(state, { type: 'COOLED' }).mode, 'FLYING_TO_CHAT');
+assert.equal(mascotReducer(state, { type: 'FALLEN' }).mode, 'FLYING_TO_CHAT');
+state = mascotReducer(state, { type: 'CLOSE', reduced: true });
+assert.equal(state.mode, 'HIDDEN_COOLDOWN');
+state = mascotReducer(state, { type: 'OPEN', reduced: true });
+assert.equal(state.mode, 'PERCHED_ON_CHAT');
+const run = { scenario: scenarios[0], anchors: [] };
+assert.equal(mascotReducer(state, { type: 'SCENARIO', run }).scenario, null);
+state = mascotReducer(initialMascotState, { type: 'SCENARIO', run });
+assert.equal(state.scenario, run);
+assert.equal(mascotReducer(state, { type: 'CUTE', reaction: 'head_shake' }).reaction, 'head_shake');
+state = mascotReducer(state, { type: 'OPEN', reduced: false });
+assert.equal(state.scenario, null);
+assert.equal(mascotReducer(state, { type: 'SCENARIO_DONE' }).mode, 'FLYING_TO_CHAT');
+assert.equal(mascotReducer(initialMascotState, { type: 'READY' }).activity, 'chat_idle');
+assert.equal(mascotReducer(initialMascotState, { type: 'THINK' }).activity, 'chat_idle');
+for (const previous of scenarios) for (const random of [0, 0.2, 0.6, 0.999]) {
+  assert.notEqual(pickScenario(scenarios, previous.id, () => random)?.id, previous.id);
+}
+assert.equal(pickScenario([scenarios[0]], scenarios[0].id), undefined);
+assert.equal(pickScenario([], null), undefined);
+console.log('Mascot priorities, stale-event guards, reduced motion and non-repeating selection passed.');
