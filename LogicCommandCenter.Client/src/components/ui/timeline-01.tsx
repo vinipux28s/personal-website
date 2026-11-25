@@ -80,14 +80,19 @@ export default function Timeline({
     const measure = () => {
       // Reserve each entry's fully expanded height. Opening a card must not change
       // the row geometry, path length, or scroll-to-line ratio midway through reading.
-      timeline.querySelectorAll<HTMLElement>(".background-entry").forEach(entry => {
+      const reservedRows = Array.from(timeline.querySelectorAll<HTMLElement>(".background-entry"), entry => {
         const marker = entry.querySelector<HTMLElement>(".background-entry-marker")!;
         const card = entry.querySelector<HTMLElement>(".background-entry-card")!;
         const details = entry.querySelector<HTMLElement>(".background-details");
         const content = details?.querySelector<HTMLElement>("ul");
         const height = marker.offsetHeight + card.getBoundingClientRect().height
           + (content?.getBoundingClientRect().height ?? 0) - (details?.getBoundingClientRect().height ?? 0);
-        entry.style.minHeight = `${Math.ceil(height)}px`;
+        return { entry, height: `${Math.ceil(height)}px` };
+      });
+      // Finish every read before changing row sizes, avoiding one layout flush
+      // per entry while the timeline hydrates or resizes.
+      reservedRows.forEach(({ entry, height }) => {
+        if (entry.style.minHeight !== height) entry.style.minHeight = height;
       });
       const origin = timeline.getBoundingClientRect();
       const nodes = Array.from(timeline.querySelectorAll<HTMLElement>(".background-entry-node"), node => {
@@ -122,15 +127,22 @@ export default function Timeline({
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(measure);
     });
-    observer.observe(timeline);
-    timeline.querySelectorAll(".background-entry").forEach(entry => observer.observe(entry));
-    measure();
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+    // Measuring descendants defeats content-visibility's off-screen savings.
+    // Prepare the rail before it reaches the viewport, then track real resizes.
+    const nearby = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      nearby.disconnect();
+      observer.observe(timeline);
+      timeline.querySelectorAll(".background-entry").forEach(entry => observer.observe(entry));
+      measure();
+    }, { rootMargin: "200px" });
+    nearby.observe(timeline);
+    return () => { nearby.disconnect(); observer.disconnect(); cancelAnimationFrame(frame); };
   }, [items]);
 
   useEffect(() => {
     const timeline = timelineRef.current;
-    if (!timeline || !rail) return;
+    if (!timeline) return;
     const state = walkthrough.current;
     const path = timeline.querySelector<SVGPathElement>("[data-timeline-rail]")!;
     let touchY = 0;
@@ -146,7 +158,7 @@ export default function Timeline({
     };
     if (reducedMotion || state.complete || state.key !== itemKey) { skip(); return; }
     const advance = (delta: number, maxStep = Infinity) => {
-      if (state.complete || !delta) return false;
+      if (!rail || state.complete || !delta) return false;
       if (state.pauseUntil) {
         if (performance.now() < state.pauseUntil) return true;
         state.complete = true;
@@ -332,7 +344,7 @@ export default function Timeline({
                 <p className="background-period" id={`background-period-${itemId}`}>{period}</p>
                 <span aria-hidden="true" className="background-entry-node" />
               </div>
-              <div className="background-entry-card space-y-3" onFocusCapture={event => {
+              <div data-mascot-anchor="experience-card" className="background-entry-card space-y-3" onFocusCapture={event => {
                 revealedIds.current.add(itemId);
                 if (event.currentTarget.dataset.revealed !== "true") event.currentTarget.dataset.revealed = "true";
               }}>
