@@ -52,6 +52,11 @@
       "id": "showcase-modal-motion",
       "decision": "Project and achievement viewers use a static unblurred scrim, a 160ms CSS transform/opacity panel entrance and immediate dismissal. Preserve native modal focus/scroll behavior, async image decoding and reduced motion.",
       "source": "DESIGN.md#achievement-ledger"
+    },
+    {
+      "id": "vini-jr-robo-bear",
+      "decision": "Use the custom 96×96 geometric charcoal robo-bear SVG with cyan visor and four paw thrusters, plus a gold completion bulb. Idle-load an interruptible fixed portal above the existing drawer; seat the torso at y=70 with feet dangling to y=88. Chat state has priority over desktop card scenarios. Mobile never roams; reduced motion uses static seating and expression swaps.",
+      "source": "LogicCommandCenter.Client/src/components/mascot/README.md"
     }
   ],
   "evidence": [

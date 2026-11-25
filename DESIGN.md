@@ -485,3 +485,37 @@ Reduced motion retains the complete accent.
 The final reveal holds the viewport for 650ms so its 480ms fade can finish
 before wheel, touch, or scroll keys resume document scrolling. The hold is
 one-time; Escape/navigation and reduced motion still bypass it.
+
+Prepare the rail and reserved row heights within 200px of the viewport, then
+observe resizes. Batch row reads before height writes. Keep keyboard bypass
+handlers active before the rail is prepared, including Escape from the hero.
+
+## Vini jr. robo-bear
+
+The assistant mascot extends the portfolio's geometric, restrained identity with
+a 96×96 articulated bear. `src/components/mascot/RoboBearSvg.tsx` owns its palette:
+charcoal armor (`#111318`, `#1e222d`), rim (`#2e3444`), black visor (`#07090d`),
+cyan light (`#38bdf8`, `#e0f2fe`), and a gold completion bulb (`#fbbf24`). Keep
+these illustration colors scoped to the rig; existing application tokens retain
+their owners. Discrete visor layers and explicit joint pivots keep poses legible.
+
+The torso sits at SVG y=70 and feet extend to y=88. A fixed portal above the chat
+places that seat 1px over the drawer edge, clear of its badge and controls. Chat
+events interrupt desktop roaming immediately. Successful answer completion shows
+the bulb for 2.8s; direct activation plays a brief reaction without toggling chat.
+Mobile has no roaming. Reduced motion uses static seating and expression swaps.
+Idle loading, viewport clipping and transform/opacity movement preserve layout.
+The five locales own the accessible activation label through `i18n/sections.ts`.
+
+Mascot movement stays spatially continuous: target the fixed chat frame before
+its entrance scale finishes, preserve current position and velocity on
+interruptions, and brake along a single arc before a small landing settle.
+Never reset position on flight-to-perch handoff. Drawer resizing retargets springs;
+head reactions and idle limb loops continue from their current joint angles.
+Reduced motion retains immediate static seating.
+
+Give Vini jr. a visible role in the opportunities card and the achievement
+highlights. The guide pose belongs to the assistant entry point, and the
+celebratory pose sits on the highlights divider. These stills come from the
+same rig and reserve space in prerendered content. Give powered flight time
+to bank and brake, with plumes that grow on ignition and fade on approach.
