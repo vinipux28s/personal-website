@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Gitlab, Linkedin, Mail, Code2, Layers, Download, Calendar, Clock, Zap } from 'lucide-react';
+import { Gitlab, Linkedin, Mail, Code2, Layers, Download, Calendar, Clock, Zap, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ParticleMesh } from './components/ui/ParticleMesh';
@@ -234,7 +234,7 @@ export default function App() {
 
               {/* Main Hero Card with Profile - Spans 8 columns */}
               <div
-                data-portfolio-enter
+                data-portfolio-enter data-mascot-anchor="hero-bento"
                 className={`about-intro rounded-2xl border p-6 md:p-8 relative overflow-hidden ${cardClass}`}
               >
                 <div className="relative flex flex-col md:flex-row md:items-center gap-6 md:gap-7">
@@ -291,7 +291,7 @@ export default function App() {
 
               {/* Available for Work - Expanded Card - 4 columns */}
               <div
-                data-portfolio-enter
+                data-portfolio-enter data-mascot-anchor="opportunities-card"
                 className={`about-opportunities rounded-2xl border p-5 sm:p-6 relative overflow-hidden flex flex-col ${subtleCardClass}`}
               >
                 <div className="relative flex-1 flex flex-col">
@@ -344,6 +344,16 @@ export default function App() {
                   <div className="about-activity mt-5">
                     <PortfolioIsland name="activity" Component={LatestBlogActivity} props={{ isLightTheme }} />
                   </div>
+
+                  <button
+                    type="button"
+                    className="about-assistant mb-4"
+                    onClick={() => window.dispatchEvent(new Event('lcc:assistant-open'))}
+                  >
+                    <img src="/mascot-guide.svg" alt="" width={56} height={56} decoding="async" fetchPriority="low" />
+                    <span>{copy.assistant.open}</span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </button>
 
                   {/* Vertically Stacked Action Buttons */}
                   <div className="about-actions flex flex-col gap-2 mt-auto">

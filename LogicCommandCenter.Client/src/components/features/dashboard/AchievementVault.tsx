@@ -133,16 +133,21 @@ export function AchievementVault() {
         </motion.div>
 
         <section aria-labelledby="achievement-highlights-heading" className="mb-8">
-          <h3 id="achievement-highlights-heading" className={`mb-3 font-mono text-xs uppercase tracking-wider ${mutedClass}`}>
-            {copy.vault.topHighlights}
-          </h3>
+          <div className="achievement-highlights-heading">
+            <h3 id="achievement-highlights-heading" className={`font-mono text-xs uppercase tracking-wider ${mutedClass}`}>
+              {copy.vault.topHighlights}
+            </h3>
+            <span className="achievement-mascot" aria-hidden="true">
+              <img src="/mascot-celebrate.svg" alt="" width={64} height={64} loading="lazy" decoding="async" />
+            </span>
+          </div>
           <div className="achievement-spotlights">
             {achievementSpotlightIds.map((id, index) => {
               const achievement = achievementsData.find(item => item.id === id)!;
               return (
                 <button key={id} type="button" aria-haspopup="dialog"
                   onClick={() => setSelectedAchievement(achievement)}
-                  className="achievement-spotlight" data-achievement-id={id}>
+                  data-mascot-anchor="highlight-card" className="achievement-spotlight" data-achievement-id={id}>
                   <span className="achievement-spotlight-meta">
                     <span>{getAchievementScopeLabel(locale, achievement.scope)} • {spotlightTypes[index]}</span>
                     <span>{achievement.yearLabel}</span>
@@ -233,7 +238,7 @@ export function AchievementVault() {
           initial={false}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className={`overflow-hidden rounded-xl border backdrop-blur-xl ${panelClass}`}
+          data-mascot-anchor="achievement-ledger" className={`overflow-hidden rounded-xl border backdrop-blur-xl ${panelClass}`}
         >
           <div>
             <table id="achievement-archive" className="achievement-table w-full">

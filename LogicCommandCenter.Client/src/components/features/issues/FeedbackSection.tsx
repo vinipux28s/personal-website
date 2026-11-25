@@ -1488,7 +1488,7 @@ export function FeedbackSection() {
   }, [queryString, sortBy, sortOrder]);
 
   return (
-    <div className="feedback-section-view" data-feedback-theme={isLightTheme ? 'light' : 'dark'}>
+    <div data-mascot-anchor="feedback-card" className="feedback-section-view" data-feedback-theme={isLightTheme ? 'light' : 'dark'}>
       {/* Feedback Section Header - Outside Primer to avoid style overrides */}
       <motion.div
         initial={false}

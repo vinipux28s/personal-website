@@ -18,6 +18,20 @@
   border-color: color-mix(in oklab, var(--portfolio-accent-text) 28%, transparent);
 }
 .achievement-scope--national { background: var(--pf-theme-2-9-1); color: var(--pf-theme-2-8-0); }
+.achievement-highlights-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--portfolio-accent-text) 24%, transparent);
+}
+.achievement-mascot {
+  display: grid;
+  flex: 0 0 64px;
+  place-items: end center;
+  background: radial-gradient(ellipse at bottom, #38bdf833, transparent 72%);
+}
 .achievement-spotlights { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 12px; }
 .achievement-spotlight {
   display: flex;
