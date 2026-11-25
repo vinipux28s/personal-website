@@ -59,7 +59,7 @@ export function SiteControlDock({
         </DockItem>
 
         <DockItem
-          aria-label={labels.language}
+          aria-label={`${labels.language} (${locale.toUpperCase()})`}
           className={`aspect-square rounded-xl border ${idleButtonClass}`}
           data-locale-toggle
           onClick={() => onLocaleChange(getNextLocale(locale))}
