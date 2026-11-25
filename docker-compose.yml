@@ -68,6 +68,7 @@ services:
         VITE_EMAILJS_PUBLIC_KEY: ${VITE_EMAILJS_PUBLIC_KEY}
         VITE_VINI_JR_SPLINE_SCENE_URL: ${VITE_VINI_JR_SPLINE_SCENE_URL}
         VITE_ASSISTANT_STREAM_MODE: ${VITE_ASSISTANT_STREAM_MODE:-api}
+        VITE_APP_ENV: ${VITE_APP_ENV:-production}
         VITE_CARTO_BASEMAP_KEY: ${VITE_CARTO_BASEMAP_KEY}
     container_name: lcc-client-dev
     restart: unless-stopped
