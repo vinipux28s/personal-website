@@ -186,6 +186,7 @@ export type ExtendedSiteCopy = {
     streaming: string;
     error: string;
     ready: string;
+    mascotReact: string;
     unavailable: string;
     emptyResponse: string;
     browseBlog: string;
@@ -458,6 +459,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       streaming: 'Streaming',
       error: 'Issue detected',
       ready: 'Ready',
+      mascotReact: 'Play with Vini jr.',
       unavailable: 'The assistant is unavailable right now. Please try again shortly.',
       emptyResponse: 'I could not generate a response. Please try again.',
       placeholder: 'Ask about Oleksandr...',
@@ -722,6 +724,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       streaming: 'Пиша',
       error: 'Открит проблем',
       ready: 'Готов',
+      mascotReact: 'Поиграй с Vini jr.',
       unavailable: 'Асистентът не е наличен в момента. Опитай отново скоро.',
       emptyResponse: 'Не успях да генерирам отговор. Опитай отново.',
       placeholder: 'Питай за Олександр...',
@@ -986,6 +989,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       streaming: 'Schreibt',
       error: 'Problem erkannt',
       ready: 'Bereit',
+      mascotReact: 'Mit Vini jr. spielen',
       unavailable: 'Der Assistent ist gerade nicht verfügbar. Bitte später erneut versuchen.',
       emptyResponse: 'Ich konnte keine Antwort generieren. Bitte erneut versuchen.',
       placeholder: 'Frag nach Oleksandr...',
@@ -1250,6 +1254,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       streaming: 'Пишу',
       error: 'Виявлено проблему',
       ready: 'Готовий',
+      mascotReact: 'Пограти з Vini jr.',
       unavailable: 'Асистент зараз недоступний. Спробуй пізніше.',
       emptyResponse: 'Не вдалося згенерувати відповідь. Спробуй ще раз.',
       placeholder: 'Запитай про Олександра...',
@@ -1514,6 +1519,7 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       streaming: 'Пишу',
       error: 'Обнаружена проблема',
       ready: 'Готов',
+      mascotReact: 'Поиграть с Vini jr.',
       unavailable: 'Ассистент сейчас недоступен. Попробуй позже.',
       emptyResponse: 'Не удалось сгенерировать ответ. Попробуй снова.',
       placeholder: 'Спроси об Oleksandr...',
