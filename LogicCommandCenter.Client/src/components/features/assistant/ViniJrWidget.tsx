@@ -12,6 +12,7 @@ import { readSiteControlState } from '../../../lib/site-control-state';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import type { ResolvedThemeMode } from '../../../lib/theme-preference';
 import { AIChatCard } from '@/components/ui/ai-chat-card';
+import { notifyMascotChatCompleted, notifyMascotChatError, setMascotChatState } from '../../mascot/mascotChatBridge';
 
 const MAX_ATTACHMENT_COUNT = 3;
 const MAX_TEXT_ATTACHMENT_BYTES = 100 * 1024;
@@ -113,6 +114,14 @@ export function ViniJrWidget({
   const isControlled = controlledIsOpen !== undefined;
   const isOpen = controlledIsOpen ?? uncontrolledIsOpen;
   useEffect(() => { if (isOpen) recordExploration('assistant.open', true); }, [isOpen]);
+  useEffect(() => {
+    setMascotChatState({ isOpen, isStreaming, phase });
+  }, [isOpen, isStreaming, phase]);
+  useEffect(() => {
+    return () => {
+      setMascotChatState({ isOpen: false, isStreaming: false, phase: 'idle' });
+    };
+  }, []);
   const isLightTheme = themeMode === 'light';
 
   useEffect(() => {
@@ -339,6 +348,7 @@ export function ViniJrWidget({
         }));
       }
     } finally {
+      const completedSuccessfully = !didError && !abortController.signal.aborted && (receivedDone || responseText.trim().length > 0);
       if (receivedDone && responseText.trim() && !didError && !abortController.signal.aborted) {
         recordExploration('assistant.reply');
         setAttachments([]);
@@ -346,6 +356,11 @@ export function ViniJrWidget({
       }
       abortControllerRef.current = null;
       setIsStreaming(false);
+      if (completedSuccessfully) {
+        notifyMascotChatCompleted();
+      } else if (didError) {
+        notifyMascotChatError();
+      }
 
       updateAssistantMessage(assistantMessageId, (message) => {
         if (message.status === 'error') {
@@ -617,7 +632,7 @@ export function ViniJrWidget({
   );
 
   return (
-    <div className="pointer-events-none fixed bottom-20 right-4 z-40 sm:bottom-[5.5rem] sm:right-5">
+    <div data-mascot-chat-host className="pointer-events-none fixed bottom-20 right-4 z-40 sm:bottom-[5.5rem] sm:right-5">
       <AnimatePresence>
         {isOpen ? (
           chatPanel

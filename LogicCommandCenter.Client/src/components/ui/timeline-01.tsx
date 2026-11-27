@@ -332,7 +332,7 @@ export default function Timeline({
                 <p className="background-period" id={`background-period-${itemId}`}>{period}</p>
                 <span aria-hidden="true" className="background-entry-node" />
               </div>
-              <div className="background-entry-card space-y-3" onFocusCapture={event => {
+              <div className="background-entry-card space-y-3" data-mascot-anchor="experience-card" onFocusCapture={event => {
                 revealedIds.current.add(itemId);
                 if (event.currentTarget.dataset.revealed !== "true") event.currentTarget.dataset.revealed = "true";
               }}>

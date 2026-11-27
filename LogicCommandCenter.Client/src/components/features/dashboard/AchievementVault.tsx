@@ -142,7 +142,7 @@ export function AchievementVault() {
               return (
                 <button key={id} type="button" aria-haspopup="dialog"
                   onClick={() => setSelectedAchievement(achievement)}
-                  className="achievement-spotlight" data-achievement-id={id}>
+                  className="achievement-spotlight" data-achievement-id={id} data-mascot-anchor="highlight-card">
                   <span className="achievement-spotlight-meta">
                     <span>{getAchievementScopeLabel(locale, achievement.scope)} • {spotlightTypes[index]}</span>
                     <span>{achievement.yearLabel}</span>
@@ -233,6 +233,7 @@ export function AchievementVault() {
           initial={false}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
+          data-mascot-anchor="achievement-ledger"
           className={`overflow-hidden rounded-xl border backdrop-blur-xl ${panelClass}`}
         >
           <div>

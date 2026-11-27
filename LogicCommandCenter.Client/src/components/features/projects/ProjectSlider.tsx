@@ -189,7 +189,10 @@ function ProjectCardEnhanced({
       onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onClick(); } }}
       onClick={onClick}
     >
-      <div className={`relative overflow-hidden rounded-xl border p-6 backdrop-blur-xl transition-all hover:shadow-[0_0_30px_rgba(0,112,243,0.15)] ${cardShellClass}`}>
+      <div
+        data-mascot-anchor={isActive ? 'project-card' : undefined}
+        className={`relative overflow-hidden rounded-xl border p-6 backdrop-blur-xl transition-all hover:shadow-[0_0_30px_rgba(0,112,243,0.15)] ${cardShellClass}`}
+      >
         
 
         <div className={`absolute inset-0 bg-gradient-to-br opacity-0 transition-opacity group-hover:opacity-100 ${"pf-theme-3-8"}`} />

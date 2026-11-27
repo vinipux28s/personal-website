@@ -1732,7 +1732,7 @@ export function FeedbackSection() {
             </div>
 
             {/* Bordered Issue Table - starts with filter header like GitHub */}
-            <div className="feedback-issues-frame">
+            <div className="feedback-issues-frame" data-mascot-anchor="feedback-card">
 
             {/* Filter Toolbar - GitHub Grey Header */}
             <div

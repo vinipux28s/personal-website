@@ -116,6 +116,7 @@ export function AIChatCard({
   return (
     <div
       ref={rootRef}
+      data-mascot-chat-card
       className={cn(
         'flex w-full flex-col overflow-hidden rounded-[24px] border border-[color-mix(in_srgb,var(--portfolio-muted-text)_20%,transparent)] text-foreground',
         'pf-theme-0-2 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.6)]',
@@ -124,7 +125,7 @@ export function AIChatCard({
       )}
     >
       <header className="flex items-start justify-between gap-4 border-b border-[color-mix(in_srgb,var(--portfolio-muted-text)_20%,transparent)] px-5 pb-4 pt-5">
-        <div className="min-w-0">
+        <div className="min-w-0" data-mascot-chat-badge>
           <h2 className="truncate text-[16px] font-medium leading-6 text-foreground">{title}</h2>
           <p className={cn('mt-0.5 truncate text-sm leading-5 text-muted-foreground', subtitleClassName)}>{subtitle}</p>
         </div>
@@ -155,6 +156,7 @@ export function AIChatCard({
           {onClose ? (
             <button
               type="button"
+              data-mascot-chat-close
               onClick={onClose}
               aria-label={closeLabel}
               title={closeLabel}

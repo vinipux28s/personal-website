@@ -13,6 +13,7 @@ import { readSiteControlState, writeSiteControlState } from '../../../lib/site-c
 import { useHydrated } from '../../../lib/render-state';
 
 const ViniJrWidget = lazy(() => import('../assistant/ViniJrWidget').then(module => ({ default: module.ViniJrWidget })));
+const MascotOverlay = lazy(() => import('../../mascot/MascotOverlay').then(module => ({ default: module.MascotOverlay })));
 
 export function SiteControls() {
   const hydrated = useHydrated();
@@ -21,6 +22,7 @@ export function SiteControls() {
   const { applyThemePreference } = useThemePreferenceWriter();
   const [assistantOpen, setAssistantOpen] = useState(() => hydrated && readSiteControlState().assistantOpen);
   const [assistantLoaded, setAssistantLoaded] = useState(() => hydrated && readSiteControlState().assistantOpen);
+  const [mascotLoaded, setMascotLoaded] = useState(false);
   useEffect(() => {
     const open = readSiteControlState().assistantOpen;
     setAssistantOpen(open);
@@ -28,9 +30,45 @@ export function SiteControls() {
   }, []);
   useEffect(() => {
     const open = () => { writeSiteControlState({ assistantOpen: true }); setAssistantOpen(true); setAssistantLoaded(true); };
+    const close = () => { writeSiteControlState({ assistantOpen: false }); setAssistantOpen(false); };
     window.addEventListener('lcc:assistant-open', open);
-    return () => window.removeEventListener('lcc:assistant-open', open);
+    window.addEventListener('lcc:assistant-close', close);
+    return () => {
+      window.removeEventListener('lcc:assistant-open', open);
+      window.removeEventListener('lcc:assistant-close', close);
+    };
   }, []);
+  useEffect(() => {
+    if (mascotLoaded) return;
+    if (assistantOpen || new URLSearchParams(window.location.search).get('mascotDebug') === '1') {
+      setMascotLoaded(true);
+      return;
+    }
+    const win = window as Window & {
+      requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let cancelled = false;
+    let idleId: number | undefined;
+    let timeoutId: number | undefined;
+    const loadMascot = () => {
+      if (!cancelled) setMascotLoaded(true);
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(loadMascot, { timeout: 1500 });
+    } else {
+      timeoutId = window.setTimeout(loadMascot, 1500);
+    }
+    return () => {
+      cancelled = true;
+      if (idleId !== undefined && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== undefined) {
+        window.clearTimeout(timeoutId);
+      }
+    };
+  }, [assistantOpen, mascotLoaded]);
   const setAssistantVisibility = useCallback((open: boolean) => {
     writeSiteControlState({ assistantOpen: open });
     setAssistantOpen(open);
@@ -120,6 +158,7 @@ export function SiteControls() {
 
   return <>
     {assistantLoaded && <Suspense fallback={null}><ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantVisibility} showLauncher={false} themeMode={themeMode} /></Suspense>}
+    {mascotLoaded && <Suspense fallback={null}><MascotOverlay /></Suspense>}
     <SiteControlDock locale={locale} resolvedTheme={themeMode} isAssistantOpen={assistantOpen}
       onLocaleChange={changeLocale} onThemeCycle={() => { applyThemePreference(getNextThemePreference(readThemePreference())); recordExploration('controls.theme'); }}
       onAssistantToggle={() => setAssistantVisibility(!assistantOpen)} labels={copy.controls} />

@@ -235,6 +235,7 @@ export default function App() {
               {/* Main Hero Card with Profile - Spans 8 columns */}
               <div
                 data-portfolio-enter
+                data-mascot-anchor="hero-bento"
                 className={`about-intro rounded-2xl border p-6 md:p-8 relative overflow-hidden ${cardClass}`}
               >
                 <div className="relative flex flex-col md:flex-row md:items-center gap-6 md:gap-7">
@@ -292,6 +293,7 @@ export default function App() {
               {/* Available for Work - Expanded Card - 4 columns */}
               <div
                 data-portfolio-enter
+                data-mascot-anchor="hero-opportunities"
                 className={`about-opportunities rounded-2xl border p-5 sm:p-6 relative overflow-hidden flex flex-col ${subtleCardClass}`}
               >
                 <div className="relative flex-1 flex flex-col">
