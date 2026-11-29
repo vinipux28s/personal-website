@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { pickScenario, scenarios } from './scenarios';
 import { MASCOT_SIZE, SEAT_Y } from './types';
+import { canPeek } from './mascotClips';
+import type { PeekEdge } from './mascotClips';
 import type { MascotAnchor, Point, ScenarioRun } from './types';
 
 export function seatOn(rect: Pick<DOMRect, 'left' | 'right' | 'top' | 'width'>): Point {
@@ -54,7 +56,7 @@ export function useMascotDirector(enabled: boolean, onRun: (run: ScenarioRun) =>
     return () => { observer.disconnect(); mutation.disconnect(); visible.current.clear(); };
   }, [trackAnchors]);
 
-  const choose = useCallback((id?: string): ScenarioRun | undefined => {
+  const choose = useCallback((id?: string, peekEdge?: PeekEdge): ScenarioRun | undefined => {
     // One measurement per visible anchor at transition time, never in a loop
     // driven by scroll or animation frames. Filter horizontally clipped slides.
     const anchors = [...visible.current].filter(element => element.isConnected && (!element.checkVisibility || element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))).map(element => ({ element, rect: element.getBoundingClientRect() }))
@@ -69,12 +71,13 @@ export function useMascotDirector(enabled: boolean, onRun: (run: ScenarioRun) =>
         return heading && heading.top >= 82 && heading.bottom <= innerHeight;
       });
     }
+    if (peekEdge) firstPool = firstPool.filter(({ rect }) => canPeek(rect, peekEdge, innerWidth));
     if (!firstPool.length) return;
     const first = firstPool[Math.floor(Math.random() * firstPool.length)];
     const secondPool = anchors.filter(a => a !== first && (!scenario.adjacent || adjacent(first, a)));
     const second = secondPool[Math.floor(Math.random() * secondPool.length)];
     previous.current = scenario.id;
-    return { scenario, anchors: second ? [first, second] : [first] };
+    return { scenario, anchors: second ? [first, second] : [first], peekEdge };
   }, []);
 
   useEffect(() => {

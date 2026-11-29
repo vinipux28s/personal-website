@@ -1,61 +1,57 @@
-# Vini jr.
+# Vini Jr.
 
-`SiteControls` owns open state and passes request progress from `ViniJrWidget`.
-Only a successful, non-aborted stream completion increments `completed`; failed
-requests return to idle without a lightbulb. `MascotLoader` imports the overlay
-from an idle callback (1500ms timeout/fallback), with no server markup.
+The live bear uses one canvas. Its artwork comes from complete drawings of the
+approved blue bear, including takeoff, flight, powered hover, tucked hop,
+landing, seated dangle, drop, thinking, celebration, and both tap reactions.
+The canvas draws plumes and chat feedback with the artwork. The guide and
+achievement portraits use frames from the same sheet.
 
-`useMascotMachine` owns priority and interruption. Each movement effect owns its
-animations, waits and observers; changing mode aborts that entire effect. Cute
-reactions are transient overlays on the current perch. Page visibility, viewport
-and motion-preference changes cancel roaming. Mobile and reduced motion do not
-install anchor observers. A fixed body portal at z-index 41 sits above chat (40)
-and below dialogs. Only the bear button accepts pointer input.
-The project's reactive reduced-motion hook also handles preference changes while
-the page is open. Anchor discovery observes the stable app root so assistant
-navigation from the blog back to the portfolio discovers the new cards.
+## Artwork and registration
 
-The opportunities card and achievement highlights have static illustrations
-exported from the same rig. They reserve their space in the initial document
-and use no animation code. The opportunities illustration sits inside the
-localized button that opens the actual assistant.
+Edit `art/vini-frames.svg` to revise the drawings. Its seven-column grid uses
+96 × 96 drawing units and exports at 144 pixels per cell. The ordered frame
+ranges, hold times and repeat points are in `mascotClips.ts`. Export the sheet
+from the art directory with ImageMagick.
 
-Add scenarios with a single `MascotScenario` object in `scenarios.ts`, combining
-`fly`, `perch`, `peek`, `hide`, `hop`, `hover`, and `depart`. Optional `adjacent`
-requires two cards in a row. Selection excludes the previous scenario and uses
-weights; no eligible anchor means retry at the next 8–14s interval. Attach
-`data-mascot-anchor` to real cards to make them available. Peeks use a static
-viewport clip matching the card boundary, leaving the card surface untouched.
+```sh
+magick -background none RSVG:vini-frames.svg -quality 88 -define webp:alpha-quality=100 vini-frames.webp
+```
 
-The rig uses a 96×96 coordinate system. Its seat is y=70; feet reach y=88. Every
-joint has an explicit view-box pivot (both Motion origin axes are set so its
-SVG fill-box default cannot replace the joint). Flame mounts follow the same shoulder/hip
-rotations as their paw nozzles. Flame scale/opacity follow Motion velocity
-values without React renders. Geometry is measured only before transitions or
-through debounced drawer resize notifications. The untransformed fixed chat frame
-provides the landing target while the drawer scales in; the bear never retargets
-with a position reset on arrival. A single momentum-preserving trajectory drives
-position and banking, brakes to zero speed, and completes on the final animation
-frame. Powered flight takes about 24% longer than the initial timings. The
-plumes build at launch and taper during braking. Resize adjustments use
-interruptible springs. A small landing settle and
-continuous head/leg loops connect flight with the seated pose. Scrolling cancels card scenes
-without measuring layout.
+The seated art registers at y=70. In a peek the whole canvas is registered to
+the selected card at y=64 for the top edge or x=54 for the left edge. The
+right edge mirrors the side drawings and registers at x=42. The body mask is
+part of the drawing. Reach, grip, glance, blink and release frames paint the
+paws across the real card while keeping the rest behind it.
 
-Set `VITE_APP_ENV=development` in the repository root `.env` and restart Vite,
-or run `VITE_APP_ENV=development npm run dev` from the client directory.
-For Docker Compose, set the same variable and rebuild the client. For a static
-preview, set the variable when building. An unset value or `production` keeps
-the panel off.
+## Runtime
 
-Open `/en/?mascotDebug=1` to test all arm/leg poses, eyes, both reactions, real chat
-open/close, thinking/ready previews, and all five scenarios. Pause automatic
-roaming to test one scenario at a time. Scenario previews
-require closed chat, desktop, motion enabled, and visible cards; hopping needs
-two adjacent cards. “Reset preview” restores automatic expressions. Debug text
-is development tooling; visitor-facing button labels use the five site locales.
+`SiteControls` owns chat visibility. Only a successful, non-aborted reply
+increments the completion count. `useMascotMachine` owns priority and
+interruption. The overlay loads at idle. The atlas decodes on chat open or the
+first visible scene. The fixed overlay retains its single interactive bear
+button, localized in all five site languages.
 
-Run from the client directory:
+Flight uses a continuous trajectory, banks and tapers its thrust into the
+landing. The drawer seat is measured from the untransformed fixed chat frame.
+Opening chat with the guide in view launches from the guide position. The
+guide returns after the departing bear clears the page. Reduced motion
+seats and dismisses immediately while retaining static chat feedback.
+
+Desktop roaming chooses among visible cards after 8–14 seconds and respects
+the scenario's anchor count and adjacency. Scrolling, resizing, tab suspension
+and chat opening cancel active card scenes. Mobile and reduced motion skip
+roaming and anchor observation.
+
+## Preview and verification
+
+Run with `VITE_APP_ENV=development` and open `/en/?mascotDebug=1`. The director
+offers chat controls, expressions, reactions, automatic roaming, each scenario
+and individual top, left and right peek controls. A side peek needs visible
+space beside an eligible card. Expand **Canvas sample** to see the approved
+idle loop at site size.
+
+From the client directory, run the checks against a development-enabled build
+served by Vite preview on port 4173.
 
 ```sh
 node --experimental-strip-types scripts/verify-mascot-machine.ts
@@ -64,16 +60,8 @@ PLAYWRIGHT_MODULE_PATH=/path/to/playwright CHROME_PATH=/path/to/chrome \
   node scripts/run-browser-checks.mjs verify-mascot.browser.js verify-mascot-motion.browser.js
 ```
 
-The browser check covers actual successful/failed requests, header clearance,
-resizing, rotating paw/flame alignment, rapid open/close, stale cooldown
-cancellation, every scenario, keyboard
-reactions, SPA navigation, zero startup CLS, mobile parking and reduced-motion
-feedback. Reduced-motion checks require seating/dismissal within 250ms and verify
-that SVG limbs remain static. Use a production preview
-at port 4173. API traffic is intercepted by the check; no messages are sent to a
-live assistant.
-
-`verify-mascot-motion.browser.js` samples rendered transforms on animation frames
-at desktop and mobile sizes. It checks cold drawer entrances, fall reversals,
-rapid flight/close/open interruptions and viewport changes for position jumps.
-Its animation-frame geometry reads are test instrumentation, not runtime code.
+The browser checks cover actual successful and failed requests, four rendered
+plumes, edge contact and occlusion for all three peeks, interruption, mobile,
+reduced motion, and position continuity. API calls are intercepted. Use
+`node scripts/review-mascot.mjs` with the same environment to record the guide
+handoff, chat feedback and departure.

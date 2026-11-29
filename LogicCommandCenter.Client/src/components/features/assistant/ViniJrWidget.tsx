@@ -368,7 +368,8 @@ export function ViniJrWidget({
         };
       });
 
-      resetToIdleSoon(didError ? 1500 : 900);
+      if (didError) resetToIdleSoon(1500);
+      else setPhase('idle');
     }
   };
 

@@ -1,5 +1,6 @@
+import { MascotPortrait } from './components/mascot/MascotPortrait';
 import { motion } from 'motion/react';
-import { Gitlab, Linkedin, Mail, Code2, Layers, Download, Calendar, Clock, Zap, ArrowRight } from 'lucide-react';
+import { Gitlab, Linkedin, Mail, Code2, Layers, Download, Calendar, Clock, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { ParticleMesh } from './components/ui/ParticleMesh';
@@ -306,12 +307,16 @@ export default function App() {
                       </div>
 
                       {/* Headline */}
-                      <h2 className={`text-xl font-semibold leading-snug ${headingTextClass}`}>{copy.hero.openTo}</h2>
-                      <p className={`text-sm mt-2 ${mutedTextClass}`}>{copy.hero.role} · {copy.hero.stack}</p>
-                      
-                      <div className={`flex items-center gap-1.5 text-xs mt-3 ${mutedTextClass}`}>
-                        <Zap className="h-3 w-3 text-amber-400" />
-                        <span>{copy.hero.responseTime}</span>
+                      <div className="about-opportunity-heading">
+                        <div className="about-opportunity-copy">
+                          <h2 className={`text-xl font-semibold leading-snug ${headingTextClass}`}>{copy.hero.openTo}</h2>
+                          <p className={`text-sm mt-2 ${mutedTextClass}`}>{copy.hero.role} · {copy.hero.stack}</p>
+                        </div>
+                        <MascotPortrait pose="guide" />
+                        <div className={`about-opportunity-response flex items-center gap-1.5 text-xs mt-3 ${mutedTextClass}`}>
+                          <Zap className="h-3 w-3 text-amber-400" />
+                          <span>{copy.hero.responseTime}</span>
+                        </div>
                       </div>
                     </div>
 
@@ -344,16 +349,6 @@ export default function App() {
                   <div className="about-activity mt-5">
                     <PortfolioIsland name="activity" Component={LatestBlogActivity} props={{ isLightTheme }} />
                   </div>
-
-                  <button
-                    type="button"
-                    className="about-assistant mb-4"
-                    onClick={() => window.dispatchEvent(new Event('lcc:assistant-open'))}
-                  >
-                    <img src="/mascot-guide.svg" alt="" width={56} height={56} decoding="async" fetchPriority="low" />
-                    <span>{copy.assistant.open}</span>
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </button>
 
                   {/* Vertically Stacked Action Buttons */}
                   <div className="about-actions flex flex-col gap-2 mt-auto">

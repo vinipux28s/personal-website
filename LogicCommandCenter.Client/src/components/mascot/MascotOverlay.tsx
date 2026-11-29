@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { animate, motion, useMotionTemplate, useMotionValue, useTransform } from 'motion/react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { RoboBearSvg } from './RoboBearSvg';
+import { MascotCanvas, prepareMascotArt } from './MascotCanvas';
+import { canPeek, peekPoint, PEEK_APPROACH, PEEK_RELEASE } from './mascotClips';
+import type { ClipName, Peek, PeekEdge } from './mascotClips';
 import { chatSeat, seatOn, useMascotDirector } from './useMascotDirector';
 import { useMascotMachine } from './useMascotMachine';
 import { scenarios } from './scenarios';
@@ -10,29 +12,46 @@ import type { ArmPose, LegPose, MascotChatState, MascotExpression, MascotPose, P
 
 interface Props { open: boolean; chat: MascotChatState; label: string }
 const idlePose: MascotPose = { arms: 'idle', legs: 'idle' };
+interface Scene {
+  pose: MascotPose;
+  flying: boolean;
+  hovering: boolean;
+  visible: boolean;
+  power: number;
+  tilt: number;
+  peek?: Peek;
+  motion?: 'hop' | 'land' | 'depart';
+}
 
 export default function MascotOverlay({ open, chat, label }: Props) {
   const reduced = !!useReducedMotion();
   const [desktop, setDesktop] = useState(() => innerWidth >= 768);
   const [pageVisible, setPageVisible] = useState(() => !document.hidden);
   const [state, dispatch] = useMascotMachine();
-  const [scene, setScene] = useState<{ pose: MascotPose; flying: boolean; hovering: boolean; visible: boolean; clip?: string; power: number; tilt: number }>({ pose: idlePose, flying: false, hovering: false, visible: false, power: 0, tilt: 0 });
+  const [scene, setScene] = useState<Scene>({ pose: idlePose, flying: false, hovering: false, visible: false, power: 0, tilt: 0 });
   const [debug] = useState(() => import.meta.env.VITE_APP_ENV === 'development'
     && new URLSearchParams(location.search).get('mascotDebug') === '1');
+  const [sampleOpen, setSampleOpen] = useState(false);
   const [autoRoam, setAutoRoam] = useState(true);
   const [preview, setPreview] = useState<{ arms?: ArmPose; legs?: LegPose; expression?: MascotExpression }>({});
   const [activeBurst, setActiveBurst] = useState(0);
   const [debugMessage, setDebugMessage] = useState('');
+  const [guideAway, setGuideAway] = useState(false);
   const x = useMotionValue(innerWidth + 110);
   const y = useMotionValue(innerHeight * 0.4);
   const rotate = useMotionValue(0);
+  const scale = useMotionValue(1);
   const thrust = useMotionValue(0);
   const landing = useMotionValue(0);
-  const landingTransform = useMotionTemplate`translateY(${landing}px)`;
+  const landWidth = useTransform(landing, [0, 2.5], [1, 1.035]);
+  const landHeight = useTransform(landing, [0, 2.5], [1, 0.96]);
+  const landingTransform = useMotionTemplate`translateY(${landing}px) scale(${landWidth}, ${landHeight})`;
   const velocityPower = useTransform([x, y, thrust], () =>
     thrust.get() * Math.min(1.7, 0.5 + Math.hypot(x.getVelocity(), y.getVelocity()) / 850));
-  const transform = useMotionTemplate`translate3d(${x}px, ${y}px, 0) rotate(${rotate}deg)`;
+  const transform = useMotionTemplate`translate3d(${x}px, ${y}px, 0) rotate(${rotate}deg) scale(${scale})`;
   const previous = useRef({ open: false, busy: false, completed: chat.completed });
+
+  useEffect(() => { if (open) void prepareMascotArt().catch(() => {}); }, [open]);
 
   useEffect(() => {
     const media = matchMedia('(min-width: 768px)');
@@ -88,6 +107,7 @@ export default function MascotOverlay({ open, chat, label }: Props) {
     });
     const move = async (point: Point, duration: number, fall = false) => {
       const startX = x.get(), startY = y.get(), startRotate = rotate.get();
+      const startScale = scale.get();
       const vx = x.getVelocity(), vy = y.getVelocity();
       const dx = point.x - startX, dy = point.y - startY;
       // Give powered flight room to bank and brake. A power cut still drops quickly.
@@ -107,6 +127,7 @@ export default function MascotOverlay({ open, chat, label }: Props) {
           onUpdate: t => {
             const rest = 1 - t;
             const travel = t * t * (3 - 2 * t);
+            scale.set(startScale + (1 - startScale) * travel);
             const momentum = t * rest * rest;
             const speedX = dx * 6 * t * rest / seconds + vx * rest * (1 - 3 * t);
             if (!fall) {
@@ -126,15 +147,18 @@ export default function MascotOverlay({ open, chat, label }: Props) {
         }));
       });
     };
-    const fly = () => {
+    const fly = (motion?: 'hop' | 'depart') => {
       landing.stop(); controls.push(animate(landing, 0, { duration: 0.18 }));
-      setScene({ pose: { arms: 'flight', legs: 'flight' }, flying: true, hovering: false, visible: true, power: 1, tilt: 0 });
+      setScene({ pose: { arms: 'flight', legs: 'flight' }, flying: true, hovering: false, visible: true, power: 1, tilt: 0, motion });
     };
     const perch = () => {
-      setScene({ pose: { arms: 'seatedGrip', legs: 'dangling' }, flying: false, hovering: false, visible: true, power: 0, tilt: 0 });
+      setScene({ pose: { arms: 'seatedGrip', legs: 'dangling' }, flying: false, hovering: false, visible: true, power: 0, tilt: 0, motion: 'land' });
       if (!reduced) controls.push(animate(landing, [landing.get(), 2.5, 0], { duration: 0.3, ease: 'easeOut' }));
     };
-    const hide = () => setScene(current => ({ ...current, visible: false, flying: false, hovering: false, clip: undefined }));
+    const hide = () => {
+      setGuideAway(false);
+      setScene(current => ({ ...current, visible: false, flying: false, hovering: false, peek: undefined }));
+    };
     const drawer = () => document.querySelector<HTMLElement>('[data-mascot-chat]');
     let resizeObserver: ResizeObserver | undefined;
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -149,8 +173,19 @@ export default function MascotOverlay({ open, chat, label }: Props) {
         // chunks arrive in a particular order. Abort stops this retry on close.
         let element = drawer();
         while (!element) { await pause(30); element = drawer(); }
-        if (reduced) { const point = chatSeat(element); x.set(point.x); y.set(point.y); rotate.set(0); landing.set(0); perch(); dispatch({ type: 'LANDED' }); }
+        const guide = !document.querySelector('[data-mascot-body]')
+          ? document.querySelector('[data-mascot-guide]')?.getBoundingClientRect()
+          : undefined;
+        const visibleGuide = guide && guide.top >= 0 && guide.bottom <= innerHeight && guide.width > 0;
+        if (visibleGuide) setGuideAway(true);
+        if (reduced) { const point = chatSeat(element); x.set(point.x); y.set(point.y); rotate.set(0); scale.set(1); landing.set(0); perch(); dispatch({ type: 'LANDED' }); }
         else if (state.mode === 'FLYING_TO_CHAT') {
+          if (visibleGuide) {
+            x.jump(guide.left + guide.width / 2 - 48); y.jump(guide.bottom - 88);
+            rotate.jump(0); scale.jump(0.75);
+            setScene({ pose: idlePose, flying: false, hovering: false, visible: true, power: 0, tilt: 0 });
+            await pause(100);
+          }
           fly();
           await move(chatSeat(element), 850);
           dispatch({ type: 'LANDED' });
@@ -210,7 +245,7 @@ export default function MascotOverlay({ open, chat, label }: Props) {
         switch (step.action) {
           case 'fly': fly(); await move(target, step.duration); break;
           case 'perch': perch(); await pause(step.duration); break;
-          case 'hop': anchorIndex = 1; fly(); await move(seatOn(anchors[1].rect), step.duration); break;
+          case 'hop': anchorIndex = 1; fly('hop'); await move(seatOn(anchors[1].rect), step.duration); break;
           case 'hide': hide(); await pause(2000 + Math.random() * 1500); anchorIndex = 1; break;
           case 'hover': {
             // Measure the visible section heading once at the start of hover.
@@ -218,26 +253,24 @@ export default function MascotOverlay({ open, chat, label }: Props) {
             const headingRect = heading?.getBoundingClientRect();
             const beside = headingRect ? { x: Math.min(innerWidth - 105, headingRect.right + 8), y: Math.max(35, headingRect.top - 32) } : { x: target.x, y: target.y - 28 };
             fly(); await move(beside, 350);
-            setScene(current => ({ ...current, flying: false, hovering: true, pose: { arms: 'flight', legs: 'flight', headTilt: -12 }, power: 0.4 }));
+            setScene(current => ({ ...current, flying: false, hovering: true, pose: { arms: 'flight', legs: 'flight' }, power: 0.4 }));
             controls.push(animate(y, [beside.y, beside.y - 5, beside.y], { duration: 1.8, repeat: Infinity, ease: 'easeInOut' }));
             await pause(step.duration); y.stop(); break;
           }
-          case 'depart': fly(); await move(exit(), step.duration); hide(); break;
+          case 'depart': fly('depart'); await move(exit(), step.duration); hide(); break;
           case 'peek': {
+            await prepareMascotArt();
+            if (signal.aborted) return;
             const { rect } = anchor;
-            const edges = ['top', ...(rect.left >= 65 ? ['left'] : []), ...(rect.right < innerWidth - 65 ? ['right'] : [])];
-            const edge = edges[Math.floor(Math.random() * edges.length)];
-            const point = edge === 'top' ? { x: target.x, y: rect.top - 47 } : { x: edge === 'left' ? rect.left - 51 : rect.right - 45, y: rect.top + 20 };
-            const hidden = edge === 'top' ? { x: point.x, y: point.y + 55 } : { x: point.x + (edge === 'left' ? 55 : -55), y: point.y };
-            // Reveal only the area outside the card. Its real surface occludes
-            // the rest, with no cloned content, paint filters or DOM reparenting.
-            const clip = edge === 'top' ? `polygon(0 0,100% 0,100% ${rect.top}px,0 ${rect.top}px)` : edge === 'left' ? `polygon(0 0,${rect.left}px 0,${rect.left}px 100%,0 100%)` : `polygon(${rect.right}px 0,100% 0,100% 100%,${rect.right}px 100%)`;
-            x.set(hidden.x); y.set(hidden.y); rotate.set(edge === 'left' ? -12 : edge === 'right' ? 12 : 0);
-            setScene({ pose: { ...idlePose, headTilt: 10 }, flying: false, hovering: false, visible: true, clip, power: 0, tilt: 0 });
-            controls.push(animate(x, point.x, { duration: 0.4, ease: 'easeOut' }), animate(y, point.y, { duration: 0.4, ease: 'easeOut' }));
-            await pause(step.duration);
-            controls.push(animate(x, hidden.x, { duration: 0.35 }), animate(y, hidden.y, { duration: 0.35 }));
-            await pause(350); hide(); break;
+            const edges = (['top', 'left', 'right'] as const).filter(edge => canPeek(rect, edge, innerWidth));
+            const edge = state.scenario.peekEdge ?? edges[Math.floor(Math.random() * edges.length)];
+            const point = peekPoint(rect, edge, target.x);
+            // The canvas stays registered to the card for the whole shot.
+            // Each drawing masks the body at the edge and paints the paws over it.
+            x.jump(point.x); y.jump(point.y); rotate.jump(0); scale.jump(1); landing.jump(0);
+            setScene({ pose: idlePose, flying: false, hovering: false, visible: true, peek: { edge, hold: step.duration }, power: 0, tilt: 0 });
+            await pause(PEEK_APPROACH + step.duration + PEEK_RELEASE);
+            hide(); break;
           }
         }
       }
@@ -250,7 +283,7 @@ export default function MascotOverlay({ open, chat, label }: Props) {
       if (track) { window.removeEventListener('resize', track); window.removeEventListener('lcc:chat-settled', track); window.visualViewport?.removeEventListener('resize', track); window.visualViewport?.removeEventListener('scroll', track); }
       if (cardScroll) { window.removeEventListener('scroll', cardScroll, true); window.removeEventListener('resize', cardScroll); }
     };
-  }, [state.mode, state.scenario, desktop, reduced, pageVisible, x, y, rotate, landing, thrust]);
+  }, [state.mode, state.scenario, desktop, reduced, pageVisible, x, y, rotate, scale, landing, thrust]);
 
   // Suspending a tab or changing mobile/reduced-motion guards releases a run.
   useEffect(() => {
@@ -262,28 +295,55 @@ export default function MascotOverlay({ open, chat, label }: Props) {
   const falling = state.mode === 'FREE_FALLING';
   const visible = scene.visible && pageVisible && state.mode !== 'HIDDEN_COOLDOWN'
     && !(state.mode === 'ROAMING' && (!desktop || reduced));
-  const expression: MascotExpression = preview.expression ?? (falling ? 'surprised' : state.reaction || ready ? 'happy' : thinking ? 'thinking' : scene.flying ? 'flight' : 'idle');
+  const expression: MascotExpression = preview.expression ?? (falling ? 'surprised' : state.reaction || ready ? 'happy' : thinking ? 'thinking' : (scene.flying || scene.hovering) ? 'flight' : 'idle');
   const pose = { ...scene.pose, ...(thinking && !falling ? { arms: 'thinking' as const } : {}), ...preview };
+  let clip: ClipName = 'idle';
+  let after: ClipName | undefined;
+  if (scene.peek) clip = scene.peek.edge === 'top' ? 'peekTop' : 'peekSide';
+  else if (falling) clip = 'fall';
+  else if (scene.flying) { clip = scene.motion === 'hop' || scene.motion === 'depart' ? scene.motion : 'takeoff'; after = 'flight'; }
+  else if (scene.hovering) clip = 'hover';
+  else if (pose.arms === 'faceTouch' || state.reaction === 'paw_face_touch') { clip = 'faceTouch'; after = 'seated'; }
+  else if (state.reaction === 'head_shake') { clip = 'shake'; after = 'seated'; }
+  else if (ready) { clip = reduced ? 'happy' : 'ready'; after = 'happy'; }
+  else if (pose.arms === 'thinking' || expression === 'thinking') clip = reduced ? 'thinkStill' : 'thinking';
+  else if (expression === 'happy') clip = 'happy';
+  else if (expression === 'surprised') clip = 'fall';
+  else if (pose.arms === 'flight' || pose.legs === 'flight' || expression === 'flight') clip = 'flight';
+  else if (pose.arms === 'seatedGrip' || pose.legs === 'dangling') {
+    clip = scene.motion === 'land' && !reduced ? 'land' : 'seated';
+    if (clip === 'land') after = 'seated';
+  }
+  const peekHitArea = scene.peek?.edge === 'top' ? 'inset(5px 15px 25px 14px)'
+    : scene.peek?.edge === 'left' ? 'inset(10px 33px 15px 19px)'
+      : scene.peek ? 'inset(10px 19px 15px 33px)' : undefined;
   const cute = () => dispatch({ type: 'CUTE', reaction: Math.random() > 0.5 ? 'head_shake' : 'paw_face_touch' });
-  const manualScenario = (id: string) => {
+  const manualScenario = (id: string, edge?: PeekEdge) => {
     setPreview({}); setDebugMessage('');
     if (!desktop || reduced || open || state.scenario || state.mode !== 'ROAMING') { setDebugMessage('Close chat and wait for cooldown; scenarios require desktop with motion enabled.'); return; }
-    const run = choose(id);
+    const run = choose(id, edge);
     if (run) startScenario(run); else setDebugMessage('Scroll to visible cards and headings; hops need two cards in one row.');
   };
 
   return createPortal(<>
-    <div data-mascot-overlay data-mode={state.mode} data-activity={state.activity} data-scenario={state.scenario?.scenario.id ?? ''} data-visible={visible} style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 41, overflow: 'clip', clipPath: scene.clip }}>
+    <div data-mascot-overlay data-mode={state.mode} data-activity={state.activity} data-scenario={state.scenario?.scenario.id ?? ''} data-visible={visible} data-guide-away={visible && guideAway ? '' : undefined} style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 41, overflow: 'clip' }}>
       {visible && <motion.button type="button" data-mascot-body aria-label={label} onClick={event => { event.stopPropagation(); cute(); }}
-        style={{ position: 'absolute', left: 0, top: 0, width: 96, height: 96, padding: 0, border: 0, background: 'transparent', pointerEvents: 'auto', transform, cursor: 'pointer', borderRadius: 20 }}
+        style={{ position: 'absolute', left: 0, top: 0, width: 96, height: 96, padding: 0, border: 0, background: 'transparent', pointerEvents: 'auto', transform, transformOrigin: '48px 88px', clipPath: peekHitArea, cursor: 'pointer', borderRadius: 20 }}
         className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">
-        <motion.div style={{ transform: landingTransform }}><motion.div animate={!reduced && (ready || state.reaction === 'paw_face_touch') ? { y: [null, ready ? -8 : -3, 0] } : { y: 0 }} transition={{ duration: 0.45 }}>
-          <RoboBearSvg pose={pose} expression={expression} thrusters={{ power: scene.flying ? velocityPower : scene.power, tilt: scene.tilt }} isFlying={scene.flying} isHovering={scene.hovering} reduced={reduced}
-            burst={activeBurst} thinking={thinking} lightbulb={ready} smoke={falling} reaction={state.reaction} reactionKey={state.reactionId} />
-        </motion.div></motion.div>
+        <motion.div className="mascot-stage" style={{ transform: scene.peek ? undefined : landingTransform, transformOrigin: '48px 70px' }}>
+          <MascotCanvas clip={clip} after={after} cue={state.reaction ? state.reactionId : state.burst} peek={scene.peek}
+            expression={expression} power={scene.flying ? velocityPower : scene.hovering ? scene.power : undefined} tilt={scene.tilt}
+            thinking={thinking} lightbulb={ready} burst={!falling && activeBurst > 0} smoke={falling} reduced={reduced} />
+        </motion.div>
       </motion.button>}
     </div>
     {debug && <aside data-mascot-debug aria-label="Mascot debug" className="[&_button]:rounded [&_button]:border [&_button]:border-slate-600 [&_button]:px-2 [&_button]:py-1 [&_button:hover]:bg-slate-700" style={{ position: 'fixed', zIndex: 60, left: 8, bottom: 8, maxWidth: 'min(340px, calc(100vw - 16px))', maxHeight: '50vh', overflow: 'auto', background: '#111318', color: '#e0f2fe', padding: 12, border: '1px solid #2e3444', borderRadius: 12, font: '12px monospace' }}>
+      <details onToggle={event => setSampleOpen(event.currentTarget.open)}>
+        <summary className="cursor-pointer">Canvas sample</summary>
+        {sampleOpen && <div className="mascot-stage overflow-hidden rounded-md bg-slate-950 outline outline-slate-600 [html[data-theme=light]_&]:bg-slate-100 [html[data-theme=light]_&]:outline-slate-300">
+          <MascotCanvas clip="idle" reduced={reduced} running={pageVisible} />
+        </div>}
+      </details>
       <details open><summary>Mascot director</summary>
         <p role="status">{state.mode} · {state.activity} {state.reaction ?? ''}</p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -304,6 +364,9 @@ export default function MascotOverlay({ open, chat, label }: Props) {
         <p>Legs</p><div style={{ display: 'flex', gap: 8 }}>{(['idle', 'flight', 'dangling'] as const).map(legs => <button type="button" key={legs} onClick={() => setPreview(value => ({ ...value, legs }))}>Legs {legs}</button>)}</div>
         <p>Eyes</p><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{(['idle', 'flight', 'thinking', 'happy', 'surprised'] as const).map(expression => <button type="button" key={expression} onClick={() => setPreview(value => ({ ...value, expression }))}>Eyes {expression}</button>)}</div>
         <p>Scenarios</p><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{scenarios.map(scenario => <button type="button" key={scenario.id} onClick={() => manualScenario(scenario.id)}>{scenario.id}</button>)}</div>
+        <div className="mt-2 flex flex-wrap gap-2">{(['top', 'left', 'right'] as const).map(edge =>
+          <button type="button" key={edge} onClick={() => manualScenario('card_edge_peek', edge)}>Peek {edge}</button>
+        )}</div>
         {debugMessage && <p role="status">{debugMessage}</p>}
       </details>
     </aside>}

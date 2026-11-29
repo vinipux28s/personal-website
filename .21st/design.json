@@ -55,7 +55,7 @@
     },
     {
       "id": "vini-jr-robo-bear",
-      "decision": "Use the custom 96×96 geometric charcoal robo-bear SVG with cyan visor and four paw thrusters, plus a gold completion bulb. Idle-load an interruptible fixed portal above the existing drawer; seat the torso at y=70 with feet dangling to y=88. Chat state has priority over desktop card scenarios. Mobile never roams; reduced motion uses static seating and expression swaps.",
+      "decision": "Use complete illustrated frames in one canvas for the blue cartoon astronaut bear with a cream face, expressive brows and mouth, four paw thrusters and a gold completion bulb. The opportunities art is decorative and the dock opens chat. Idle-load an interruptible fixed portal above the existing drawer; seat the torso at y=70 with feet dangling to y=88. Chat state has priority over desktop card scenarios. Mobile never roams; reduced motion uses static seating and expression swaps.",
       "source": "LogicCommandCenter.Client/src/components/mascot/README.md"
     }
   ],

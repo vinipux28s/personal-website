@@ -1,3 +1,4 @@
+import { MascotPortrait } from '../../mascot/MascotPortrait';
 import { recordExploration } from '../../../lib/exploration';
 import { useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -138,7 +139,7 @@ export function AchievementVault() {
               {copy.vault.topHighlights}
             </h3>
             <span className="achievement-mascot" aria-hidden="true">
-              <img src="/mascot-celebrate.svg" alt="" width={64} height={64} loading="lazy" decoding="async" />
+              <MascotPortrait pose="celebrate" />
             </span>
           </div>
           <div className="achievement-spotlights">

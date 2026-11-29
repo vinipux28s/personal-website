@@ -1,10 +1,7 @@
 # Robo-bear verification
 
-The mascot implementation and functional checks are complete. The strict
-four-100 Lighthouse gate remains **uncertified on the final revision**; its next
-benchmark is deferred until the user provides a VM. Earlier
-audits reached four 100s on desktop and a mobile median of four 100s, but later
-repeats did not reproduce that Performance result. Every final audit measured CLS 0.
+The current canvas pass has full-frame artwork for each scene. The Lighthouse
+results below describe earlier revisions of the mascot.
 
 ## Movement continuity pass
 
@@ -13,13 +10,13 @@ The movement pass fixes a reproduced ~180px flight-to-perch jump caused by
 measuring the chat during its entrance scale and resetting position on landing.
 The landing target now comes from the untransformed fixed frame. A single
 momentum-preserving trajectory handles the arc, banking and braking; arrival
-follows its final animation frame. Resize adjustments use springs, and joint
-loops/reactions retain their current angles. Landing adds a small 2.5px settle.
+follows its final animation frame. Resize adjustments use springs. The landing drawing and a small 2.5px settle
+carry the bear into its seated pose.
 
 `verify-mascot-motion.browser.js` samples rendered transforms at animation frames
 for desktop/mobile cold entrances, fall reversals, rapid flight-close-open and
-viewport changes. Checks measured less than 0.5px between the last flight frame
-and first seated frame. The full mascot check still verifies final geometry,
+viewport changes. Checks measure the distance between the last flight frame
+and first seated frame. The full mascot check also verifies final geometry,
 chat feedback, cancellation, scenarios, reduced motion and zero startup CLS.
 
 ## Current evidence
@@ -27,16 +24,16 @@ chat feedback, cancellation, scenarios, reduced motion and zero startup CLS.
 | Requirement | Evidence |
 | --- | --- |
 | Framework and routing discovery | Vite 7 / React 19 / React Router; `SiteControls` owns the drawer and lazy `ViniJrWidget`; Motion 12 was already installed. |
-| Custom SVG rig, palette and explicit pivots | `RoboBearSvg.tsx`: named FX, head, ears, torso, arms and legs, 96×96 geometry, discrete visor expressions and four velocity-driven paw plumes. Clean desktop/mobile screenshots in `artifacts/mascot/`. |
+| Complete drawings on one canvas | `MascotCanvas.tsx` draws complete 96px poses, velocity-driven plumes, and chat feedback. The browser check samples flame pixels and verifies that the bear has a single canvas. |
 | Priorities and cancellation | `verify-mascot-machine.ts` checks open/close, stale arrivals/cooldowns, reaction priority and non-repeating selection. Movement effects abort every owned wait and animation on a mode change. |
 | Real chat lifecycle | `verify-mascot.browser.js` submits intercepted successful and failed requests, verifies thinking and the 2.8s bulb, and reopens a still-pending request. No live assistant requests are sent. |
 | Geometry and input | Browser checks assert 1px torso overlap, feet over the border, badge clearance, 48px close-button clearance, resize tracking, click and keyboard reactions, mid-flight closure and cooldown interruption. |
-| Desktop director | Five declarative scenarios, visible-anchor tracking, weighted non-repeating selection, 8–14s scheduling, two-card adjacency and card-edge clipping. Browser checks cover each scenario; the final check also waits for an automatic scheduled scene. |
+| Desktop director | Five declarative scenarios, visible-anchor tracking, weighted non-repeating selection, 8–14s scheduling, two-card adjacency and dedicated top and side peek drawings. Browser checks verify fixed card registration and painted paw contact for all three edges. Browser checks cover each scenario; the final check also waits for an automatic scheduled scene. |
 | Mobile and reduced motion | Browser checks cover a 390×667 viewport, a complete interval without mobile roaming, static reduced-motion seating, completion feedback, and immediate reduced-motion dismissal. Anchor observers are disabled for these guards. |
-| Loading and layout | Idle dynamic import with 1500ms timeout/fallback; no initial bear HTML; fixed portal, transform/opacity movement, viewport clipping, no scroll/frame layout reads in mascot code. Desktop/mobile Lighthouse CLS = 0. |
+| Loading and layout | Idle dynamic import with 1500ms timeout/fallback; no initial flying rig markup; fixed portal, transform/opacity movement, viewport clipping, no scroll/frame layout reads in mascot code. Desktop/mobile Lighthouse CLS = 0. |
 | SPA navigation | Browser check navigates to the blog and returns through the real assistant-action handler, retains the mascot instance, then verifies automatic and manual roaming against newly mounted anchors. |
 | Debugging | With `VITE_APP_ENV=development`, `?mascotDebug=1` exposes poses, expressions, reactions, chat events and all scenarios, with a pause control for the automatic scheduler. |
-| Page illustrations | The opportunities card opens the assistant from its guide illustration. The achievement highlights feature a celebratory still. Both illustrations are sized in the prerendered markup. |
+| Page illustrations | The opportunities heading features the decorative guide, and the achievement highlights feature a celebratory pose. Both illustrations reserve space in the prerendered page. The dock opens chat. |
 | Existing UI regression | Showcase modal checks passed for mobile/desktop and light/dark, including zoom, reduced motion and focus restoration; gallery navigation, keyboard controls, retained state and autoplay checks passed at 390px and 1440px. Hydration checks cover all five locales, theme and language controls, queued early clicks, no-JavaScript content, and map activation on scroll. |
 | Build and types | Production SSG build passed. Full TypeScript check has the same existing errors as clean HEAD; no new diagnostic signatures. |
 
@@ -93,3 +90,48 @@ paint so off-screen intrinsic sizing cannot overlap adjacent section targets.
 
 Reports and browser logs are stored under the ignored `artifacts/mascot/` folder.
 See the mascot README for repeatable functional verification commands.
+
+## Visual review for the raster bear
+
+Run the capture command in the mascot README. Review the desktop, mobile,
+and reduced motion clips beside their named stills. Automated checks cover
+geometry and behavior. Use the clips to make the visual calls below.
+
+| Pass | Look for | Send back for revision when |
+| --- | --- | --- |
+| Character | At button size, ears, eyes and cheeks read on both themes. At chat size, the paws connect to the suit and the same bear is recognizable. | The face looks blank, sprites show halos, or the joints look detached. |
+| Timing | The guide acknowledges the visitor, launches from its station, banks, slows in time to plant its seat, and exits cleanly. Watch at full speed first, then step through launch, contact and interruption. | A pose pops, a jet disconnects, a pause stalls the story, or the bear appears twice during the handoff. |
+| Story | The dock opens chat, the in-view guide launches, and the perched bear attends to the question. The bulb and smile appear with the reply. The highlights pose reads as celebration. | The bear competes with the content, looks clickable in the card, blocks a control, or celebrates before a successful reply. |
+| Fallback | Reduced motion keeps a still guide and immediate seating. Both stills read at mobile width. | Movement continues with reduced motion enabled or art pushes content aside after loading. |
+
+The local capture intercepts chat requests. Compare successive runs using the
+same viewport, theme and fixture. Keep the frame-sampled continuity check and
+the hydration CLS check as separate gates. Capture traces and run Lighthouse
+without video recording when evaluating performance.
+
+### Cartoon production pass
+
+1. Establish the silhouette, palette and contours in a three-pose model sheet.
+   Compare standing, lift-off and the seated grin at page size.
+2. Use the model sheet to produce an ink-and-paint cutout atlas. Trim each part
+   to the alpha bounds and export transparent WebP. The four production parts
+   are in `public/mascot/`.
+3. Assemble the pieces on the shared 96px rig in `mascot-art.css`. Keep brow,
+   eye, and mouth shapes independent so the same drawing can act through the sequence.
+4. Review the dock activation as a short sequence. Look for a held standing
+   pose before ignition, the bend of the legs in the climb, a small squash
+   at seat contact, and the open grin after the answer. Step through the
+   exported clips before checking the real-time version.
+
+<details>
+<summary>Built-in image generation prompts</summary>
+
+**Model sheet**
+
+Use case: illustration-story. Create an original 2D cartoon animation MODEL SHEET for a lovable little space bear named Vini Jr. Show three full-body key poses of precisely the same character at the same scale in a single horizontal row, well separated: left standing with a little knowing smile and one brow raised, center lifting off with one knee up and focused eyes, right a seated delighted squint. Clear blank light warm neutral background, no text, floor, props or shadow outside bear. Aim for the exact medium of a hand-drawn TV cartoon cel: committed loose dark-indigo contour lines with gentle line weight changes; rich simple flat painted color fills; one clean-edged cool shadow tone tucked under muzzle and at one side of body plus a single sparse hand-painted accent shape. Absolutely no 3D rendering, lighting gradients, gloss, plastic, airbrushing, busy detail or surface texture. Warm and endearing, a little mischievous. Bold silhouette that will read at 72 pixels: a very large slightly asymmetrical cornflower-blue pilot hood with two circular bear ears, small warm peach ear centers, ivory bean-shaped exposed face, well spaced dark oval eyes plus very small pupils and expressive brows, tiny nose, broad grin, short pear-shaped blue suit with ivory belly patch and one cyan square on chest, small pale lavender mittens, stubby indigo boots with cornflower toe caps. The colored shapes describe volume like cels in a 2D animated short. Keep face distinctive, sweet and simple. Human animation studio character development art.
+
+**Cutout atlas**
+
+Use case: illustration-story. Using the attached Vini Jr. cartoon space bear model sheet as the character reference, create the final production CUTOUT parts for the SAME character, seen straight-on for 2D TV cartoon animation. 1:1 transparent square. Strict 2x2 grid with empty transparent gutter, ONE item in each cell with at least 8% padding around each item. TOP LEFT: completely isolated head ONLY, about 1.27 times as wide as it is tall, with big blue hood, round peach-centered bear ears, one little right-side swoop of the hood, balanced front-view ivory bean-shaped face, tiny navy nose low on the face, and two tiny peach cheek dashes on sides. IMPORTANT: absolutely blank throughout the eye area and blank under the nose. No eyes, no brows, no mouth; animator draws moving expressions in those spaces. Ivory occupies most of the lower 70 percent of head. TOP RIGHT: isolated round torso ONLY, about 1.24 times as wide as it is tall, tucked shoulders and small pear-shaped body, warm ivory belly patch, small bright flat cyan square chest badge. BOTTOM LEFT: one isolated curving arm, shown with shoulder UP on the right and soft lavender mitten DOWN on the left, width about 0.60 of height. BOTTOM RIGHT: one isolated left boot and short shin, pointing slightly to the lower left, width about 0.76 of height. Use the reference's matte, brighter cornflower blue, warm ivory, peach, lavender, dark indigo and clear thick ink outline with a single dark blue hard-edged shadow shape per part. Exact look is clean ink-and-paint from a hand-drawn cartoon, intentionally subtle line weight variation. No gloss, airbrush, soft gradients, rendered lighting, accessory, separate marks, labels, sheet dividers, checkerboard, scenery, texture flecks or drop shadow. Transparent alpha outside parts. Work at strong clean silhouette and make the pieces consistent when assembled.
+
+</details>

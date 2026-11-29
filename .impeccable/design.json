@@ -112,7 +112,7 @@
       },
       {
         "name": "Vini jr. robo-bear",
-        "body": "Custom 96×96 geometric charcoal bear with cyan visor, four paw thrusters and a gold completion bulb. RoboBearSvg.tsx owns the illustration palette. Seat at y=70 with feet to y=88, fixed above the drawer with 1px border overlap and badge/control clearance. Chat interrupts desktop roaming; successful answers show the bulb for 2.8s. No mobile roaming; reduced motion uses static seating and expression swaps. Idle-load the overlay and preserve layout. Accessible activation labels use the five portfolio locales.",
+        "body": "Ink-and-paint blue astronaut bear drawn as complete poses for the live canvas and page illustrations. Edge peeks use custom reach, grip, glance and release drawings. The decorative guide launches from its card when the dock opens chat in view. Seat at y=70 with feet to y=88, fixed above the drawer with 1px border overlap and badge/control clearance. Chat interrupts desktop roaming; successful answers show the bulb for 2.8s. No mobile roaming; reduced motion uses static seating and expression swaps. Idle-load the overlay and preserve layout. Accessible activation labels use the five portfolio locales.",
         "section": "components"
       },
       {

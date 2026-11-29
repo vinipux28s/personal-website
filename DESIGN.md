@@ -492,14 +492,15 @@ handlers active before the rail is prepared, including Escape from the hero.
 
 ## Vini jr. robo-bear
 
-The assistant mascot extends the portfolio's geometric, restrained identity with
-a 96×96 articulated bear. `src/components/mascot/RoboBearSvg.tsx` owns its palette:
-charcoal armor (`#111318`, `#1e222d`), rim (`#2e3444`), black visor (`#07090d`),
-cyan light (`#38bdf8`, `#e0f2fe`), and a gold completion bulb (`#fbbf24`). Keep
-these illustration colors scoped to the rig; existing application tokens retain
-their owners. Discrete visor layers and explicit joint pivots keep poses legible.
+Vini jr. is a drawn cartoon astronaut bear with indigo outlines, cornflower-blue
+color fills, a cream face, and peach ear centers and cheeks. Single hard-edged
+shadow shapes give the forms volume. Use brows, eyes, and mouth shapes to make
+the expressions readable at page size.
+Each frame is a complete drawing from the illustration sheet in
+`LogicCommandCenter.Client/src/components/mascot/art`. The live canvas and
+page portraits share those drawings. Use wide eyes and a readable silhouette.
 
-The torso sits at SVG y=70 and feet extend to y=88. A fixed portal above the chat
+The torso sits at y=70 and boots extend to y=88 in the 96px rig. A fixed portal above the chat
 places that seat 1px over the drawer edge, clear of its badge and controls. Chat
 events interrupt desktop roaming immediately. Successful answer completion shows
 the bulb for 2.8s; direct activation plays a brief reaction without toggling chat.
@@ -511,11 +512,15 @@ Mascot movement stays spatially continuous: target the fixed chat frame before
 its entrance scale finishes, preserve current position and velocity on
 interruptions, and brake along a single arc before a small landing settle.
 Never reset position on flight-to-perch handoff. Drawer resizing retargets springs;
-head reactions and idle limb loops continue from their current joint angles.
+the canvas plays complete poses for the landing, seated idle and reactions.
 Reduced motion retains immediate static seating.
 
-Give Vini jr. a visible role in the opportunities card and the achievement
-highlights. The guide pose belongs to the assistant entry point, and the
-celebratory pose sits on the highlights divider. These stills come from the
-same rig and reserve space in prerendered content. Give powered flight time
-to bank and brake, with plumes that grow on ignition and fade on approach.
+In the opportunities heading, the bear gives a brief look and blink, then rests.
+The achievement highlights use the celebratory pose. Both illustrations reserve
+space in the prerendered page. Opening chat from the dock borrows the guide
+when it is in view. The bear lifts off from the artwork, banks, and brakes
+before seating. Plumes grow on ignition and fade on approach.
+
+For edge peeks, draw the reaching paws and the body in perspective for the
+selected edge. Plant the paws while the head rises, looks and sinks. The paw
+paint crosses the card edge, while the card occludes the body.

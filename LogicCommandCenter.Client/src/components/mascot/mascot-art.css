@@ -1,0 +1,36 @@
+.mascot-stage {
+  position: relative;
+  display: block;
+  width: 96px;
+  height: 96px;
+}
+
+.mascot-canvas {
+  position: absolute;
+  inset: -20px auto auto -20px;
+  display: block;
+  width: 136px;
+  height: 136px;
+  pointer-events: none;
+}
+
+.bear-portrait {
+  position: relative;
+  display: block;
+  width: 72px;
+  height: 66px;
+  pointer-events: none;
+}
+
+.bear-portrait img {
+  display: block;
+  width: 72px;
+  height: 72px;
+}
+
+.bear-portrait--celebrate img {
+  position: absolute;
+  bottom: -6px;
+}
+
+body:has([data-guide-away]) .bear-portrait--guide { visibility: hidden; }
