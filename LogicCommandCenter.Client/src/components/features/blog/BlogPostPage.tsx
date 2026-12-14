@@ -2,10 +2,11 @@ import { recordExploration } from '../../../lib/exploration';
 import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Pencil } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Eye, Pencil } from 'lucide-react';
 import { ScrollProgress } from '../../ui/ScrollProgress';
 import { toast } from 'sonner';
 import { blogApi } from '../../../api/blog';
+import { trackBlogPostView } from '../../../lib/blog-views';
 import { useBlogAuth } from './BlogViewContext';
 import type { BlogPostDetail, BlogReactionKind } from '../../../types/blog';
 import { BlogMarkdown } from './BlogMarkdown';
@@ -21,7 +22,7 @@ import { BlogImageGallery } from './BlogImageGallery';
 export function BlogPostPage() {
   const { slug = '' } = useParams();
   const theme = useBlogTheme();
-  const { t, intlLocale } = useBlogCopy();
+  const { t, intlLocale, formatViews } = useBlogCopy();
   const { user, token, openAuthModal } = useBlogAuth();
   const [post, setPost] = useState<BlogPostDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -54,6 +55,20 @@ export function BlogPostPage() {
     load();
     return () => { ++loadVersion.current; };
   }, [load]);
+
+  useEffect(() => {
+    if (!post || post.status !== 'Published') return;
+    let active = true;
+    void trackBlogPostView(post.id, blogApi.recordView).then((res) => {
+      if (!active || !res) return;
+      setPost((prev) =>
+        prev && prev.id === res.postId
+          ? { ...prev, viewCount: Math.max(prev.viewCount ?? 0, res.viewCount) }
+          : prev,
+      );
+    });
+    return () => { active = false; };
+  }, [post?.id, post?.status]);
 
   const toggleReaction = async (kind: BlogReactionKind) => {
     if (!token || !post) {
@@ -127,6 +142,15 @@ export function BlogPostPage() {
               ) : <span>{t("Draft")}</span>}
               <span aria-hidden="true">/</span>
               <span>{t('{minutes} min read', { minutes: post.readingTimeMinutes })}</span>
+              {typeof post.viewCount === 'number' && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <span className="blog-view-count">
+                    <Eye size={13} aria-hidden="true" />
+                    {formatViews(post.viewCount)}
+                  </span>
+                </>
+              )}
             </div>
             <h1 className="blog-article-title">{post.title}</h1>
             {post.excerpt && <p className="blog-article-deck">{post.excerpt}</p>}
