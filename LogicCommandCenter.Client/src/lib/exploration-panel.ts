@@ -1,6 +1,7 @@
 import { explorationGroups, explorationSteps, type ExplorationStep } from './exploration-registry';
 import { explorationCopy, exploreLocale } from './exploration-copy';
 import { explorationCount, explorationProgress, openExploration, resetExploration, setExplorationMuted, setExplorationOpen } from './exploration';
+import { attachLiquidGlass, type LiquidGlassHandle } from './liquid-glass';
 import { portfolioHref } from './portfolio-routing';
 import styles from './exploration.css?inline';
 
@@ -10,13 +11,22 @@ function ensureStyles() {
 }
 
 let dialog: HTMLDialogElement | undefined;
+let dialogGlass: LiquidGlassHandle | undefined;
 let anchor: HTMLElement | undefined;
 let selectedGroup: string | undefined;
 let resetConfirm = false;
 let unfinishedOnly = false;
 let notice: HTMLElement | undefined;
+let noticeGlass: LiquidGlassHandle | undefined;
 let noticeTimer: ReturnType<typeof setTimeout>;
 const expanded = new Set<string>();
+
+function dismissNotice() {
+  noticeGlass?.dispose();
+  noticeGlass = undefined;
+  notice?.remove();
+  notice = undefined;
+}
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, className?: string) {
   const el = document.createElement(tag);
   if (text) el.textContent = text;
@@ -47,6 +57,7 @@ function position() {
   const rect = anchor?.getBoundingClientRect();
   dialog.style.setProperty('--explore-left', `${Math.max(12, Math.min(rect?.left ?? 16, innerWidth - 444))}px`);
   dialog.style.setProperty('--explore-top', `${Math.min(rect?.bottom ? rect.bottom + 10 : 72, innerHeight - 160)}px`);
+  dialogGlass?.refresh();
 }
 function destination(action: string) {
   close(false);
@@ -149,10 +160,14 @@ function render() {
   } else footer.append(button(ui[7], () => { resetConfirm = true; render(); dialog?.querySelector<HTMLButtonElement>('[data-key="cancel-reset"]')?.focus(); }, 'reset-start'));
   const announcement = dialog.querySelector<HTMLElement>('.explore-announcement') ?? node('span', undefined, 'explore-announcement');
   announcement.setAttribute('role', 'status'); announcement.setAttribute('aria-atomic', 'true');
-  // Keep one live region mounted; replacing it with prefilled text is unreliable for screen readers.
-  dialog.querySelectorAll(':scope > :not(.explore-announcement)').forEach(el => el.remove());
+  // Keep the mounted live region and liquid glass layers intact across repaints.
+  dialog.querySelectorAll(':scope > :not(.explore-announcement):not([data-lg-layer])').forEach(el => el.remove());
   if (!announcement.isConnected) dialog.append(announcement);
-  dialog.prepend(header, resume, toolbar, list, footer);
+  dialog.insertBefore(header, announcement);
+  dialog.insertBefore(resume, announcement);
+  dialog.insertBefore(toolbar, announcement);
+  dialog.insertBefore(list, announcement);
+  dialog.insertBefore(footer, announcement);
   if (announcement.textContent !== progressText) requestAnimationFrame(() => { announcement.textContent = progressText; });
   list.scrollTop = scroll;
   if (focused) {
@@ -164,7 +179,7 @@ function render() {
 export function showExploration(trigger?: HTMLElement, group?: string) {
   ensureStyles();
   anchor = trigger ?? document.querySelector<HTMLElement>('[data-explore-trigger]') ?? undefined;
-  notice?.remove();
+  dismissNotice();
   if (!dialog) {
     dialog = node('dialog', undefined, 'exploration-panel'); dialog.id = 'website-exploration';
     dialog.setAttribute('aria-labelledby', 'exploration-title');
@@ -172,6 +187,13 @@ export function showExploration(trigger?: HTMLElement, group?: string) {
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
     dialog.addEventListener('click', event => { if (event.target === dialog) { const r = dialog!.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) close(); } });
     document.body.append(dialog);
+    dialogGlass = attachLiquidGlass(dialog, {
+      material: 'regular',
+      refraction: 18,
+      dispersion: 0.08,
+      blur: 1,
+      interactive: false,
+    });
     window.addEventListener('lcc:exploration-change', render);
     window.addEventListener('lcc:locale-change', render);
     window.addEventListener('resize', position);
@@ -181,25 +203,41 @@ export function showExploration(trigger?: HTMLElement, group?: string) {
   expanded.add(selectedGroup); resetConfirm = false;
   if (!dialog.open) dialog.showModal();
   setExplorationOpen(true); render();
+  dialogGlass?.refresh();
   document.querySelectorAll('[data-explore-trigger]').forEach(el => { el.setAttribute('aria-expanded', 'true'); el.setAttribute('aria-controls', 'website-exploration'); });
   dialog.querySelector<HTMLElement>('[data-key="close"]')?.focus();
   if (group) dialog.querySelector(`[data-group="${group}"]`)?.scrollIntoView({ block: 'nearest' });
 }
 export function notifyExploration(id: ExplorationStep, complete: boolean, count: number) {
   ensureStyles();
-  notice?.remove(); clearTimeout(noticeTimer);
+  dismissNotice(); clearTimeout(noticeTimer);
   const { ui, label } = explorationCopy(exploreLocale());
   notice = node('div', undefined, 'exploration-notice'); notice.setAttribute('role', 'status');
-  const content = button(`${complete ? ui[11] : count > 1 ? `${count} · ${ui[13]}` : `${ui[15]} · ${label(id)}`} · ${ui[12]}`, () => void openExploration(undefined, id.split('.')[0]));
+  if (complete) notice.dataset.complete = 'true';
+  const badge = node('span', undefined, 'explore-notice-badge');
+  badge.setAttribute('aria-hidden', 'true');
+  badge.append(icon('check'));
+  const message = node('span', `${complete ? ui[11] : count > 1 ? `${count} · ${ui[13]}` : `${ui[15]} · ${label(id)}`} · ${ui[12]}`, 'explore-notice-copy');
+  const content = button('', () => void openExploration(undefined, id.split('.')[0]));
+  content.className = 'explore-notice-action';
+  content.append(badge, message);
   const dismiss = button('', () => {
     const restore = notice?.contains(document.activeElement);
-    notice?.remove();
+    dismissNotice();
     if (restore) document.querySelector<HTMLElement>('[data-explore-trigger]')?.focus({ preventScroll: true });
-  }); dismiss.append(icon('close')); dismiss.setAttribute('aria-label', ui[5]);
+  }); dismiss.className = 'explore-notice-dismiss'; dismiss.append(icon('close')); dismiss.setAttribute('aria-label', ui[5]);
   notice.append(content, dismiss); document.body.append(notice);
-  noticeTimer = setTimeout(() => notice?.remove(), 6000);
+  noticeGlass = attachLiquidGlass(notice, {
+    material: 'regular',
+    refraction: 15,
+    dispersion: 0.12,
+    blur: 0.8,
+    interactive: true,
+    elastic: false,
+  });
+  noticeTimer = setTimeout(() => dismissNotice(), 6000);
   notice.addEventListener('focusin', () => clearTimeout(noticeTimer));
-  const resumeTimer = () => { if (!notice?.matches(':hover, :focus-within')) { clearTimeout(noticeTimer); noticeTimer = setTimeout(() => notice?.remove(), 6000); } };
+  const resumeTimer = () => { if (!notice?.matches(':hover, :focus-within')) { clearTimeout(noticeTimer); noticeTimer = setTimeout(() => dismissNotice(), 6000); } };
   notice.addEventListener('focusout', resumeTimer);
   notice.addEventListener('pointerenter', () => clearTimeout(noticeTimer));
   notice.addEventListener('pointerleave', resumeTimer);
