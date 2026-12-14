@@ -738,41 +738,97 @@ function drawSmokePuffs(ctx: CanvasRenderingContext2D, elapsed: number) {
   ctx.restore();
 }
 
-function drawPeekPaw(ctx: CanvasRenderingContext2D, x: number, y: number, angleDeg: number, scale: number) {
+/** Curved cartoon mitten wrapping cleanly from behind a card edge onto its face */
+function drawPeekMitten(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  orientation: 'top' | 'side',
+  sideSign: -1 | 1,
+  scale: number
+) {
   if (scale <= 0.02) return;
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(angleDeg * DEG);
   ctx.scale(scale, scale);
 
-  // Soft contact shadow onto the real card edge
-  ctx.fillStyle = 'rgba(14, 22, 58, 0.25)';
-  ctx.beginPath();
-  ctx.ellipse(0.5, 2.2, 6.6, 4.6, 0, 0, Math.PI * 2);
-  ctx.fill();
+  if (orientation === 'top') {
+    ctx.rotate(sideSign * 8 * DEG);
+    // Soft contact shadow cast onto the card surface below the mitten
+    ctx.fillStyle = 'rgba(12, 18, 48, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(0, 3.0, 7.2, 4.4, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-  // Plump rounded blue robo-mitten wrapping over the card edge
-  ctx.fillStyle = bodyGradient(ctx, -6, -6, 6, 6);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 1.95;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 6.3, 5.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+    // Plump curved mitten wrapping over top card edge (y=64)
+    ctx.fillStyle = bodyGradient(ctx, -7, -6, 7, 6);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-6.8, -1.6);
+    ctx.bezierCurveTo(-7.2, -5.4, 7.2, -5.4, 6.8, -1.6);
+    ctx.bezierCurveTo(7.4, 3.6, 4.2, 6.2, 0, 6.2);
+    ctx.bezierCurveTo(-4.2, 6.2, -7.4, 3.6, -6.8, -1.6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-  // Sleek ceramic top highlight
-  ctx.strokeStyle = 'rgba(220, 240, 255, 0.8)';
-  ctx.lineWidth = 1.45;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.arc(-0.8, -0.8, 3.2, Math.PI * 1.05, Math.PI * 1.75);
-  ctx.stroke();
+    // Subtle soft finger-pad/knuckle highlight (clean back-of-mitten, no orb dot!)
+    ctx.strokeStyle = 'rgba(218, 238, 255, 0.72)';
+    ctx.lineWidth = 1.45;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-3.4, -1.6);
+    ctx.quadraticCurveTo(0, -3.2, 3.4, -1.6);
+    ctx.stroke();
 
-  // Subtle glowing cyan grip sensor pip
-  ctx.fillStyle = '#84f7ff';
-  ctx.beginPath();
-  ctx.arc(0, 1.5, 1.3, 0, Math.PI * 2);
-  ctx.fill();
+    // Delicate mitten thumb crease
+    ctx.strokeStyle = 'rgba(25, 34, 82, 0.35)';
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    ctx.moveTo(sideSign * -2.2, 2.2);
+    ctx.lineTo(sideSign * -2.2, 4.4);
+    ctx.stroke();
+  } else {
+    // Side-edge gripping mitten: merges smoothly from behind the vertical card edge (x=54)
+    // and curls forward onto the card face (x=54..61.8), like grabbing a doorframe!
+    ctx.rotate(sideSign * 6 * DEG);
+    // Contact shadow onto card face
+    ctx.fillStyle = 'rgba(12, 18, 48, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(2.6, 1.4, 5.2, 6.0, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Smooth curved gripping mitten hugging the vertical edge
+    ctx.fillStyle = bodyGradient(ctx, -4, -6, 8, 6);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-1.8, -5.8);
+    ctx.bezierCurveTo(4.2, -6.4, 7.8, -3.6, 7.8, 0);
+    ctx.bezierCurveTo(7.8, 3.6, 4.2, 6.4, -1.8, 5.8);
+    ctx.bezierCurveTo(-3.6, 3.2, -3.6, -3.2, -1.8, -5.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Clean ceramic top highlight on the back of the gripping mitten
+    ctx.strokeStyle = 'rgba(218, 238, 255, 0.72)';
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(1.2, -3.4);
+    ctx.quadraticCurveTo(4.2, -2.4, 4.6, 0.2);
+    ctx.stroke();
+
+    // Subtle thumb-grip line on the inner edge of the mitten
+    ctx.strokeStyle = 'rgba(25, 34, 82, 0.36)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(3.4, sideSign * 1.8);
+    ctx.lineTo(5.6, sideSign * 1.8);
+    ctx.stroke();
+  }
 
   ctx.restore();
 }
@@ -820,38 +876,75 @@ function drawPeekBear(ctx: CanvasRenderingContext2D, pose: BearRigPose) {
       drawChestCore(ctx, pose);
       drawHead(ctx, pose, false);
     } else {
-      // Pivot neatly at the card edge (54, 52) so the whole head & outer ear stay
-      // comfortably inside x = 6..54 with zero clipping!
-      const slideX = (1 - headOut) * 34;
-      ctx.translate(54, 52);
-      ctx.rotate(-17 * headOut * DEG);
+      // Natural cartoon doorframe-peek: body leans smoothly out from BEHIND x = 54
+      // so the curved shoulder + hint of belly/core tuck neatly behind the card edge
+      // (no floating disconnected lump) and connect naturally to the gripping paws!
+      const slideX = (1 - headOut) * 38;
+      const sidePose: BearRigPose = {
+        ...pose,
+        faceYaw: -0.25 * headOut,
+      };
+      ctx.translate(54, 56);
+      ctx.rotate(-22 * headOut * DEG);
       ctx.scale(0.86, 0.86);
-      ctx.translate(-68 + slideX, -41);
+      ctx.translate(-58 + slideX, -42);
+
+      // Connected gripping arm stubs leading straight into the card edge paws
+      const traceShoulderSweep = () => {
+        ctx.beginPath();
+        // Smooth torso + shoulder silhouette curving naturally back behind the card edge
+        ctx.moveTo(31.5, 48.5);
+        ctx.bezierCurveTo(38, 45.5, 62, 46.0, 68, 50.5);
+        ctx.bezierCurveTo(73, 56.5, 73, 74, 65, 81);
+        ctx.bezierCurveTo(54, 83.5, 42, 81.5, 36.5, 75.5);
+        ctx.bezierCurveTo(30.5, 69, 27.5, 56, 31.5, 48.5);
+        ctx.closePath();
+      };
+
+      // Unified outer ink pass
       ctx.save();
-      traceTorsoPath(ctx, true);
+      traceShoulderSweep();
       ctx.strokeStyle = INK;
       ctx.lineWidth = INK_WIDTH;
+      ctx.lineJoin = 'round';
       ctx.stroke();
-      drawHead(ctx, pose, true);
+      drawHead(ctx, sidePose, true);
       ctx.restore();
 
-      traceTorsoPath(ctx, true);
+      // Unified cobalt interior fill
+      traceShoulderSweep();
       ctx.fillStyle = bodyGradient(ctx);
       ctx.fill();
-      drawHead(ctx, pose, false);
+
+      // Soft chin shadow + subtle edge of porcelain belly & chest core peeking from behind card
+      ctx.save();
+      traceShoulderSweep();
+      ctx.clip();
+      ctx.fillStyle = 'rgba(24, 34, 108, 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(48, 51, 19, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = bellyGradient(ctx);
+      ctx.beginPath();
+      ctx.ellipse(51, 68.5, 10.5, 8.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawChestCore(ctx, sidePose);
+      ctx.restore();
+
+      drawHead(ctx, sidePose, false);
     }
     ctx.restore();
   }
   ctx.restore();
 
-  // 2. Unclipped mittens gripping cleanly OVER the card edge!
+  // 2. Unclipped curved gripping mittens wrapping cleanly OVER the card edge!
   // Verified pixel contacts: Top (34, 67) & (63, 67); Left (57, 38) & (57, 66).
   if (isTop) {
-    drawPeekPaw(ctx, 34, 65.5, -10, pawGrip);
-    drawPeekPaw(ctx, 63, 65.5, 10, pawGrip);
+    drawPeekMitten(ctx, 34, 65.5, 'top', -1, pawGrip);
+    drawPeekMitten(ctx, 63, 65.5, 'top', 1, pawGrip);
   } else {
-    drawPeekPaw(ctx, 55.6, 38, -82, pawGrip);
-    drawPeekPaw(ctx, 55.6, 66, -98, pawGrip);
+    drawPeekMitten(ctx, 54.0, 38, 'side', -1, pawGrip);
+    drawPeekMitten(ctx, 54.0, 66, 'side', 1, pawGrip);
   }
 
   ctx.restore();
@@ -1052,6 +1145,11 @@ export function renderMechanicalBear(
       const sy = ny - 3.5 + Math.cos(rad) * 5.5;
       plumeSamples.push(transformBodyPoint(pose, sx, sy));
     });
+  } else if (pose.nozzleFlare > 0.1 && !effects.reduced) {
+    // Cute mini boot micro-thrusters for celebratory vault hop!
+    const p = Math.min(0.65, pose.nozzleFlare * 0.65);
+    drawPlasmaPlume(ctx, pose.leftLeg.x - 0.4, pose.leftLeg.y + 5.2, p, 8, effects.timestamp, 2);
+    drawPlasmaPlume(ctx, pose.rightLeg.x + 0.4, pose.rightLeg.y + 5.2, p, -8, effects.timestamp, 3);
   }
 
   // PASS 1: UNIFIED OUTER INK SILHOUETTE

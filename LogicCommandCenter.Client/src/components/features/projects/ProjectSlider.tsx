@@ -183,7 +183,7 @@ function ProjectCardEnhanced({
         y: 0,
       }}
       transition={{ duration: 0.3 }}
-      data-mascot-anchor="project-card"
+      data-mascot-anchor={isActive ? 'project-card' : undefined}
       className="embla__slide group relative shrink-0 cursor-pointer"
       role="button" tabIndex={isActive ? 0 : -1}
       aria-hidden={!isActive} aria-haspopup="dialog"

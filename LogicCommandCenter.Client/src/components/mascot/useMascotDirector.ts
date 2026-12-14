@@ -60,8 +60,17 @@ export function useMascotDirector(enabled: boolean, onRun: (run: ScenarioRun) =>
   const choose = useCallback((id?: string, peekEdge?: PeekEdge): ScenarioRun | undefined => {
     // One measurement per visible anchor at transition time, never in a loop
     // driven by scroll or animation frames. Filter horizontally clipped slides.
-    const anchors = [...visible.current].filter(element => element.isConnected && (!element.checkVisibility || element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))).map(element => ({ element, rect: element.getBoundingClientRect() }))
-      .filter(({ rect }) => rect.width >= 96 && rect.top >= 82 && rect.top < innerHeight - 32 && rect.left >= 0 && rect.right <= innerWidth);
+    const anchors = [...visible.current]
+      .filter(element => element.isConnected
+        && element.getAttribute('aria-hidden') !== 'true'
+        && (!element.checkVisibility || element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })))
+      .map(element => ({ element, rect: element.getBoundingClientRect() }))
+      .filter(({ element, rect }) => {
+        if (rect.width < 96 || rect.top < 82 || rect.top >= innerHeight - 32 || rect.left < 0 || rect.right > innerWidth) return false;
+        const clip = element.closest('.embla__viewport')?.getBoundingClientRect();
+        if (clip && (rect.left < clip.left - 4 || rect.right > clip.right + 4)) return false;
+        return true;
+      });
     const options = scenarios.filter(scenario => anchors.length >= scenario.minimumAnchors && (!scenario.adjacent || anchors.some(a => anchors.some(b => adjacent(a, b)))));
     const scenario = id ? options.find(item => item.id === id) : pickScenario(options, previous.current);
     if (!scenario) return;
@@ -74,7 +83,7 @@ export function useMascotDirector(enabled: boolean, onRun: (run: ScenarioRun) =>
     }
     if (peekEdge) {
       const rects = anchors.map(anchor => anchor.rect);
-      const clearPool = firstPool.filter(({ rect }) => canPeek(rect, peekEdge, innerWidth, rects));
+      const clearPool = firstPool.filter(({ element, rect }) => canPeek(rect, peekEdge, innerWidth, rects, element));
       firstPool = clearPool.length ? clearPool : firstPool.filter(({ rect }) => canPeek(rect, peekEdge, innerWidth));
     }
     if (!firstPool.length) return;

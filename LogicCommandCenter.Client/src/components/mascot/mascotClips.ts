@@ -8,19 +8,51 @@ export interface Peek {
 export const PEEK_APPROACH = 420;
 export const PEEK_RELEASE = 420;
 
+export function isPeekSpaceOpen(anchor: HTMLElement, rect: DOMRectReadOnly, edge: PeekEdge): boolean {
+  if (typeof document === 'undefined' || !document.elementFromPoint) return true;
+  const bandTop = rect.top + Math.max(4, Math.min(20, (rect.height - 85) / 2));
+  const probes: [number, number][] = edge === 'top'
+    ? [[rect.left + rect.width * 0.5, rect.top - 26]]
+    : edge === 'left'
+      ? [[rect.left - 18, bandTop + 34], [rect.left - 34, bandTop + 52]]
+      : [[rect.right + 18, bandTop + 34], [rect.right + 34, bandTop + 52]];
+
+  for (const [px, py] of probes) {
+    if (px < 4 || px > innerWidth - 4 || py < 4 || py > innerHeight - 4) return false;
+    const hit = document.elementFromPoint(px, py);
+    if (!hit) continue;
+    if (hit === document.documentElement || hit === document.body) continue;
+    if (hit.closest('[data-mascot-overlay], [data-mascot-debug]')) continue;
+    // Reject if the peek space overlaps an image, card, button, carousel, or stacked preview!
+    if (hit.closest('img, picture, video, [data-mascot-anchor], .achievement-spotlight, .embla__slide, [data-stacked-cards], button, a, article')) {
+      return false;
+    }
+    // Also reject if the hit element has an opaque/card-like background (not transparent section backdrop)
+    if (!anchor.contains(hit)) {
+      const style = getComputedStyle(hit);
+      if (style.backgroundColor && style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent'
+        && hit.tagName !== 'MAIN' && hit.tagName !== 'SECTION') {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 export function canPeek(
   rect: DOMRectReadOnly,
   edge: PeekEdge,
   viewportWidth: number,
-  others: readonly DOMRectReadOnly[] = []
+  others: readonly DOMRectReadOnly[] = [],
+  anchor?: HTMLElement
 ) {
-  if (edge === 'top') return true;
+  if (edge === 'top') return anchor ? isPeekSpaceOpen(anchor, rect, 'top') : true;
   if (rect.height < 82) return false;
   const hasViewportRoom = edge === 'left' ? rect.left >= 48 : rect.right <= viewportWidth - 48;
   if (!hasViewportRoom) return false;
   const bandTop = rect.top + Math.max(4, Math.min(20, (rect.height - 85) / 2));
   const bandBottom = bandTop + 82;
-  return !others.some(other => {
+  const collidesSibling = others.some(other => {
     if (other === rect) return false;
     const overlapsY = other.bottom > bandTop && other.top < bandBottom;
     if (!overlapsY) return false;
@@ -28,6 +60,8 @@ export function canPeek(
       ? other.right > rect.left - 56 && other.left < rect.left
       : other.left < rect.right + 56 && other.right > rect.right;
   });
+  if (collidesSibling) return false;
+  return anchor ? isPeekSpaceOpen(anchor, rect, edge) : true;
 }
 
 export function peekPoint(rect: DOMRectReadOnly, edge: PeekEdge, topX: number): Point {
@@ -53,6 +87,8 @@ export const clips = {
   happy: { first: 93, holds: [0] },
   thinkStill: { first: 94, holds: [0] },
   proud: { first: 95, holds: [0] },
+  vault: { first: 95, holds: [1600, 1200, 1400], loopAt: 0 },
+  vaultHop: { first: 95, holds: [240, 320, 340, 300] },
   peekTop: { first: 96, holds: [0] },
   peekSide: { first: 117, holds: [0] },
   depart: { first: 138, holds: [48, 52, 58, 65, 65] },

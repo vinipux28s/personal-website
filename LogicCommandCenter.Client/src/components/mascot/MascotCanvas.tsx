@@ -24,6 +24,7 @@ export interface MascotCanvasProps {
   power?: number | MotionValue<number>;
   tilt?: number;
   flightTurn?: number | MotionValue<number>;
+  gazeX?: number;
   thinking?: boolean;
   lightbulb?: boolean;
   burst?: boolean;
@@ -121,6 +122,7 @@ export function MascotCanvas(props: MascotCanvasProps) {
         power,
         tilt: current.tilt ?? 0,
         flightTurn,
+        gazeX: current.gazeX ?? 0,
         thinking: !!current.thinking,
         lightbulb: !!current.lightbulb,
         reduced: !!reduced,

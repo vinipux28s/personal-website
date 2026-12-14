@@ -1488,7 +1488,7 @@ export function FeedbackSection() {
   }, [queryString, sortBy, sortOrder]);
 
   return (
-    <div data-mascot-anchor="feedback-card" className="feedback-section-view" data-feedback-theme={isLightTheme ? 'light' : 'dark'}>
+    <div className="feedback-section-view" data-feedback-theme={isLightTheme ? 'light' : 'dark'}>
       {/* Feedback Section Header - Outside Primer to avoid style overrides */}
       <motion.div
         initial={false}
@@ -1732,7 +1732,7 @@ export function FeedbackSection() {
             </div>
 
             {/* Bordered Issue Table - starts with filter header like GitHub */}
-            <div className="feedback-issues-frame">
+            <div data-mascot-anchor="feedback-card" className="feedback-issues-frame">
 
             {/* Filter Toolbar - GitHub Grey Header */}
             <div

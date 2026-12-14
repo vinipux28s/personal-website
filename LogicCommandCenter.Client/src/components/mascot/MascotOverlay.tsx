@@ -93,6 +93,8 @@ export default function MascotOverlay({ open, chat, label }: Props) {
     thrust.get() * Math.min(1.7, 0.5 + Math.hypot(speedOf(x), speedOf(y)) / 850));
   const transform = useMotionTemplate`translate3d(${x}px, ${y}px, 0) rotate(${rotate}deg)`;
   const previous = useRef({ open: false, busy: false, completed: chat.completed });
+  const visibleRef = useRef(false);
+  visibleRef.current = scene.visible;
 
   useEffect(() => playback?.subscribe(() => setFrozen(playback.speed === 0)), [playback]);
 
@@ -159,7 +161,10 @@ export default function MascotOverlay({ open, chat, label }: Props) {
     };
     let landingMotion: ReturnType<typeof animateValue> | undefined;
     let seatMotion: ReturnType<typeof animateValue>[] = [];
+    let scrollShiftX = 0;
+    let scrollShiftY = 0;
     const move = async (point: Point, duration: number, fall = false, flareOnArrival = true) => {
+      const baseShiftX = scrollShiftX, baseShiftY = scrollShiftY;
       const startX = x.get(), startY = y.get(), startRotate = rotate.get();
       const vx = speedOf(x), vy = speedOf(y);
       const dx = point.x - startX, dy = point.y - startY;
@@ -168,9 +173,13 @@ export default function MascotOverlay({ open, chat, label }: Props) {
         const c = Math.max(0, Math.min(1, u));
         return c * c * (3 - 2 * c);
       };
-      // Give powered flight room to cruise in 3/4 stance, bank, and flare cleanly into landing.
-      const seconds = duration / 1000 * (fall ? 1 : 1.24);
-      const arc = Math.min(110, Math.max(32, Math.hypot(dx, dy) * 0.16));
+      // Distance-aware cruising speed (~300 px/s) so long flights never blur/teleport
+      // and short chat fly-ins still take a graceful, readable ~1.7s arc.
+      const dist = Math.hypot(dx, dy);
+      const seconds = fall
+        ? duration / 1000
+        : Math.min(2.65, Math.max(duration / 1000, dist / 300));
+      const arc = Math.min(130, Math.max(52, dist * 0.22));
       if (!fall) setScene(current => ({ ...current, power: 1, tilt: -Math.max(-16, Math.min(16, dx / 28)) * 0.7 }));
       const initialThrust = thrust.get();
       const initialTurn = flightTurn.get();
@@ -206,10 +215,12 @@ export default function MascotOverlay({ open, chat, label }: Props) {
                 debugPower.set(power * Math.min(1.7, 0.5 + Math.hypot(speedX, speedY) / 850));
               }
             }
-            x.set(startX + dx * travel + vx * seconds * momentum);
-            y.set(fall
+            const curShiftX = scrollShiftX - baseShiftX;
+            const curShiftY = scrollShiftY - baseShiftY;
+            x.set(startX + curShiftX + dx * travel + vx * seconds * momentum);
+            y.set((fall
               ? startY + vy * seconds * t + (dy - vy * seconds) * t * t
-              : startY + dy * travel + vy * seconds * momentum - arc * 16 * t * t * rest * rest);
+              : startY + dy * travel + vy * seconds * momentum - arc * 16 * t * t * rest * rest) + curShiftY);
             rotate.set(fall
               ? startRotate + (26 - startRotate) * t * t
               : startRotate * rest * rest + Math.max(-13, Math.min(13, speedX / 72)) * Math.sin(Math.PI * t));
@@ -239,6 +250,7 @@ export default function MascotOverlay({ open, chat, label }: Props) {
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
     let cardScroll: ((event: Event) => void) | undefined;
+    let cardResize: (() => void) | undefined;
     let track: (() => void) | undefined;
 
     const run = async () => {
@@ -250,8 +262,18 @@ export default function MascotOverlay({ open, chat, label }: Props) {
         while (!element) { await wait(30, scheduleInRealTime); element = drawer(); }
         if (reduced) { const point = chatSeat(element); x.set(point.x); y.set(point.y); rotate.set(0); landing.set(0); perch(); dispatch({ type: 'LANDED' }); }
         else if (state.mode === 'FLYING_TO_CHAT') {
+          const target = chatSeat(element);
+          if (!visibleRef.current) {
+            // Launch cleanly from just outside the viewport edge with zero stale velocity
+            // so the entire graceful 3/4 fly-in arc is visible instead of zipping offscreen.
+            x.jump(innerWidth + 12);
+            y.jump(Math.max(48, target.y - 135));
+            rotate.jump(0);
+            thrust.jump(0);
+            flightTurn.jump(0);
+          }
           fly();
-          await move(chatSeat(element), 1350);
+          await move(target, 1750);
           dispatch({ type: 'LANDED' });
           return;
         }
@@ -292,18 +314,58 @@ export default function MascotOverlay({ open, chat, label }: Props) {
       }
       if (state.mode === 'HIDDEN_COOLDOWN') { playback?.markPhase(); hide(); await wait(1800 + Math.random() * 700); dispatch({ type: 'COOLED' }); return; }
       if (!state.scenario || !desktop || reduced) { hide(); return; }
-      const { scenario, anchors } = state.scenario;
-      // Cancel card choreography as soon as its geometry could become stale;
-      // scroll handlers do no measurements and schedule no per-frame work.
+      const { scenario } = state.scenario;
+      // Clone anchor rects so passive scroll updates stay layout-read-free.
+      const anchors = state.scenario.anchors.map(anchor => ({
+        element: anchor.element,
+        rect: {
+          left: anchor.rect.left,
+          right: anchor.rect.right,
+          top: anchor.rect.top,
+          bottom: anchor.rect.bottom,
+          width: anchor.rect.width,
+          height: anchor.rect.height,
+        } as DOMRect,
+      }));
+      let lastScrollX = window.scrollX;
+      let lastScrollY = window.scrollY;
+      // Keep the bear smoothly anchored to its card while scrolling as long as it
+      // remains in the viewport; only end the scene once it scrolls out of view.
       cardScroll = event => {
         if (event.target instanceof Element && event.target.closest('[data-mascot-debug]')) return;
-        hide(); dispatch({ type: 'SCENARIO_DONE' });
+        const dX = -(window.scrollX - lastScrollX);
+        const dY = -(window.scrollY - lastScrollY);
+        if (!dX && !dY) return;
+        lastScrollX = window.scrollX;
+        lastScrollY = window.scrollY;
+        scrollShiftX += dX;
+        scrollShiftY += dY;
+        for (const anchor of anchors) {
+          anchor.rect = {
+            ...anchor.rect,
+            left: anchor.rect.left + dX,
+            right: anchor.rect.right + dX,
+            top: anchor.rect.top + dY,
+            bottom: anchor.rect.bottom + dY,
+          } as DOMRect;
+        }
+        x.jump(x.get() + dX);
+        y.jump(y.get() + dY);
+        if (y.get() < -104 || y.get() > innerHeight + 28) {
+          hide(); dispatch({ type: 'SCENARIO_DONE' });
+        }
       };
-      window.addEventListener('scroll', cardScroll, { passive: true, capture: true });
-      window.addEventListener('resize', cardScroll);
+      cardResize = () => { hide(); dispatch({ type: 'SCENARIO_DONE' }); };
+      window.addEventListener('scroll', cardScroll, { passive: true });
+      window.addEventListener('resize', cardResize);
       let anchorIndex = 0;
-      x.set(Math.random() > 0.5 ? -120 : innerWidth + 120); y.set(Math.max(100, anchors[0].rect.top - 120));
-      const exit = () => ({ x: x.get() < innerWidth / 2 ? -130 : innerWidth + 130, y: Math.max(20, y.get() - 130) });
+      const fromLeft = Math.random() > 0.5;
+      x.jump(fromLeft ? -86 : innerWidth + 10);
+      y.jump(Math.max(56, anchors[0].rect.top - 110));
+      rotate.jump(0);
+      thrust.jump(0);
+      flightTurn.jump(0);
+      const exit = () => ({ x: x.get() < innerWidth / 2 ? -120 : innerWidth + 120, y: Math.max(20, y.get() - 130) });
       for (const step of scenario.steps) {
         if (signal.aborted) return;
         const anchor = anchors[anchorIndex];
@@ -319,10 +381,18 @@ export default function MascotOverlay({ open, chat, label }: Props) {
             const heading = anchor.element.closest('section, footer')?.querySelector('h2');
             const headingRect = heading?.getBoundingClientRect();
             const beside = headingRect ? { x: Math.min(innerWidth - 105, headingRect.right + 8), y: Math.max(35, headingRect.top - 32) } : { x: target.x, y: target.y - 28 };
-            fly(); await move(beside, 350);
+            fly(); await move(beside, 650);
             playback?.markPhase();
             setScene(current => ({ ...current, flying: false, hovering: true, pose: { arms: 'flight', legs: 'flight' }, power: 0.4 }));
-            const bob = animateValue(y, [beside.y, beside.y - 5, beside.y], { duration: 1.8, repeat: Infinity, ease: 'easeInOut' });
+            const hoverBaseY = y.get();
+            const hoverShiftStart = scrollShiftY;
+            const bob = animate(0, 1, {
+              duration: 1.8, repeat: Infinity, ease: 'linear', ...timing,
+              onUpdate: phase => {
+                if (!signal.aborted) y.set(hoverBaseY + (scrollShiftY - hoverShiftStart) - Math.sin(phase * Math.PI) * 5);
+              },
+            });
+            controls.push(bob);
             await wait(step.duration); bob.stop(); break;
           }
           case 'depart': fly('depart'); await move(exit(), step.duration, false, false); hide(); break;
@@ -332,9 +402,10 @@ export default function MascotOverlay({ open, chat, label }: Props) {
             playback?.markPhase();
             const { rect } = anchor;
             const otherRects = [...document.querySelectorAll<HTMLElement>('[data-mascot-anchor]')]
-              .filter(el => el !== anchor.element && (!el.checkVisibility || el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })))
+              .filter(el => el !== anchor.element && el.getAttribute('aria-hidden') !== 'true'
+                && (!el.checkVisibility || el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })))
               .map(el => el.getBoundingClientRect());
-            const edges = (['top', 'left', 'right'] as const).filter(edge => canPeek(rect, edge, innerWidth, otherRects));
+            const edges = (['top', 'left', 'right'] as const).filter(edge => canPeek(rect, edge, innerWidth, otherRects, anchor.element));
             const edge = state.scenario.peekEdge ?? (edges.length ? edges[Math.floor(Math.random() * edges.length)] : 'top');
             const point = peekPoint(rect, edge, target.x);
             // The canvas stays registered to the card for the whole shot.
@@ -353,7 +424,8 @@ export default function MascotOverlay({ open, chat, label }: Props) {
       abort.abort(); controls.forEach(control => control.stop());
       clearTimeout(resizeTimer); clearTimeout(settleTimer); resizeObserver?.disconnect();
       if (track) { window.removeEventListener('resize', track); window.removeEventListener('lcc:chat-settled', track); window.visualViewport?.removeEventListener('resize', track); window.visualViewport?.removeEventListener('scroll', track); }
-      if (cardScroll) { window.removeEventListener('scroll', cardScroll, true); window.removeEventListener('resize', cardScroll); }
+      if (cardScroll) window.removeEventListener('scroll', cardScroll);
+      if (cardResize) window.removeEventListener('resize', cardResize);
     };
   }, [state.mode, state.scenario, desktop, reduced, pageVisible, x, y, rotate, landing, thrust, flightTurn, debugPower, playback, schedule, speedOf]);
 

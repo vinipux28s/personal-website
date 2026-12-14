@@ -70,6 +70,8 @@ export interface PoseInput {
   tilt?: number;
   /** Horizontal 3/4 flight facing (-1 left .. 0 front .. +1 right) */
   flightTurn?: number;
+  /** Optional target gaze direction (-1 left .. 0 center .. +1 right) for interactive portraits */
+  gazeX?: number;
   thinking?: boolean;
   lightbulb?: boolean;
   reduced?: boolean;
@@ -698,6 +700,144 @@ function evalPeekPose(peek: Peek, elapsed: number, reduced: boolean): BearRigPos
   return p;
 }
 
+function evalVaultPose(t: number, reduced: boolean, gazeX = 0): BearRigPose {
+  const p = basePose();
+  if (reduced) {
+    const proud = evalReadyPose(0, true, true);
+    proud.seated = false;
+    proud.bodyY = 0;
+    proud.leftLeg = { x: 35.5, y: 80.5, cx: 36.5, cy: 74.5, angle: 6, glow: 0 };
+    proud.rightLeg = { x: 60.5, y: 80.5, cx: 59.5, cy: 74.5, angle: -6, glow: 0 };
+    proud.leftArm = { x: 16.5, y: 34.5, cx: 21, cy: 52, angle: 62, glow: 0.35 };
+    proud.rightArm = { x: 79.5, y: 34.5, cx: 75, cy: 52, angle: -62, glow: 0.35 };
+    return proud;
+  }
+
+  const s = t / 1000;
+  // 4.4s proud achievement showcase rhythm:
+  // Breathing & scanning the achievements -> periodic joyful mini-cheer & wink!
+  const cycle = (t % 4400) / 4400;
+  const cheerEnv = Math.sin(clamp((cycle - 0.52) / 0.34, 0, 1) * Math.PI);
+  const wave = Math.sin(clamp((cycle - 0.54) / 0.30, 0, 1) * Math.PI * 3);
+  const breath = Math.sin(s * 2.8);
+  const lag = Math.sin(s * 2.8 - 0.5);
+
+  const lookTarget = gazeX !== 0 ? clamp(gazeX, -1, 1) : Math.sin(s * 0.9) * 0.65;
+
+  p.bodyY = breath * 0.7 - cheerEnv * 3.0;
+  p.squashX = 1 - breath * 0.018 - cheerEnv * 0.04;
+  p.squashY = 1 + breath * 0.018 + cheerEnv * 0.05;
+  p.bodyTilt = lookTarget * 3.8 + cheerEnv * wave * 3.0;
+
+  p.headX = lookTarget * 1.4;
+  p.headY = lag * 0.6 - cheerEnv * 0.8;
+  p.headTilt = lookTarget * 6.5 - cheerEnv * wave * 4.0;
+  p.faceYaw = lookTarget * 0.22;
+
+  p.leftEarAngle = -lag * 3 + cheerEnv * 8;
+  p.rightEarAngle = lag * 3 - cheerEnv * 8;
+  p.earPerk = 0.25 + cheerEnv * 0.45;
+
+  // One arm proudly on hip/resting, lifting both arms high during periodic trophy cheer!
+  p.leftArm = {
+    x: lerp(23.5, 16.5 - wave * 1.6, cheerEnv),
+    y: lerp(62.5 + breath * 0.6, 33.5 + wave * 1.6, cheerEnv),
+    cx: lerp(22, 20.5, cheerEnv),
+    cy: lerp(57, 51, cheerEnv),
+    angle: lerp(18, 64, cheerEnv),
+    glow: cheerEnv > 0.3 ? 0.36 * cheerEnv : 0,
+  };
+  p.rightArm = {
+    x: lerp(74.5 + Math.sin(s * 2.2) * 1.2, 79.5 + wave * 1.6, cheerEnv),
+    y: lerp(47.5 - breath * 0.8, 33.5 - wave * 1.6, cheerEnv),
+    cx: lerp(74, 75.5, cheerEnv),
+    cy: lerp(55, 51, cheerEnv),
+    angle: lerp(-46, -64, cheerEnv),
+    glow: 0.2 + cheerEnv * 0.25,
+  };
+
+  p.leftLeg = { x: 36, y: 80.5 - cheerEnv * 1.4, cx: 36.5, cy: 74.5, angle: 5 + cheerEnv * 6, glow: 0 };
+  p.rightLeg = { x: 60, y: 80.5 - cheerEnv * 1.4, cx: 59.5, cy: 74.5, angle: -5 - cheerEnv * 6, glow: 0 };
+
+  p.eyeMode = cheerEnv > 0.35 ? 'happy' : (cycle > 0.88 && cycle < 0.96 ? 'wink' : 'normal');
+  p.mouthMode = cheerEnv > 0.25 ? 'openHappy' : 'smile';
+  p.blink = cheerEnv > 0.2 ? 0 : blinkPulse(t, 3600, 1400);
+  p.lookX = cheerEnv > 0.35 ? 0 : lookTarget * 0.72;
+  p.lookY = cheerEnv > 0.35 ? -0.1 : 0.32;
+  p.blush = 0.68 + cheerEnv * 0.3;
+  p.coreMode = cheerEnv > 0.3 ? 'ready' : 'idle';
+  p.corePhase = s * 2.4;
+  return p;
+}
+
+function evalVaultHopPose(t: number, reduced: boolean): BearRigPose {
+  if (reduced) return evalVaultPose(0, true, 0);
+  const total = 1200;
+  const u = clamp(t / total, 0, 1);
+  const p = basePose();
+
+  if (u < 0.20) {
+    // Cute anticipation crouch before mini thruster hop
+    const a = smoothstep(u / 0.20);
+    p.bodyY = a * 3.8;
+    p.squashX = 1 + a * 0.14;
+    p.squashY = 1 - a * 0.14;
+    p.leftEarAngle = -a * 12;
+    p.rightEarAngle = a * 12;
+    p.leftArm = { x: 24, y: 65 + a * 2, cx: 22, cy: 58, angle: 22, glow: a * 0.7 };
+    p.rightArm = { x: 72, y: 65 + a * 2, cx: 74, cy: 58, angle: -22, glow: a * 0.7 };
+    p.leftLeg = { x: 36, y: 81, cx: 36.5, cy: 75, angle: 6, glow: a * 0.7 };
+    p.rightLeg = { x: 60, y: 81, cx: 59.5, cy: 75, angle: -6, glow: a * 0.7 };
+    p.eyeMode = 'happy';
+    p.mouthMode = 'smile';
+    p.coreMode = 'overdrive';
+    p.corePhase = u * 10;
+    return p;
+  }
+
+  if (u < 0.76) {
+    // Joyful mid-air rocket-hop with arms raised high and cheeky celebratory wiggle!
+    const airU = (u - 0.20) / 0.56;
+    const arc = Math.sin(airU * Math.PI);
+    const wiggle = Math.sin(airU * Math.PI * 2);
+    p.bodyY = -arc * 12.5;
+    p.squashX = 1 - arc * 0.06;
+    p.squashY = 1 + arc * 0.08;
+    p.bodyTilt = wiggle * 9;
+    p.headTilt = -wiggle * 6;
+    p.leftEarAngle = 10 + wiggle * 6;
+    p.rightEarAngle = -10 + wiggle * 6;
+    p.earPerk = 0.7;
+    p.leftArm = { x: 15.5, y: 32 + wiggle * 2, cx: 20, cy: 50, angle: 66, glow: 0.45 };
+    p.rightArm = { x: 80.5, y: 32 - wiggle * 2, cx: 76, cy: 50, angle: -66, glow: 0.45 };
+    p.leftLeg = { x: 35, y: 82 - arc * 2, cx: 36.5, cy: 74, angle: 12, glow: arc > 0.35 ? 0.9 : 0.3 };
+    p.rightLeg = { x: 61, y: 82 - arc * 2, cx: 59.5, cy: 74, angle: -12, glow: arc > 0.35 ? 0.9 : 0.3 };
+    p.packLift = 0.5 + arc * 0.4;
+    p.eyeMode = airU > 0.35 && airU < 0.72 ? 'wink' : 'happy';
+    p.mouthMode = 'openHappy';
+    p.blush = 0.95;
+    p.coreMode = 'ready';
+    p.corePhase = airU * 8;
+    p.nozzleFlare = arc;
+    return p;
+  }
+
+  // Elastic landing squash settle
+  const landU = (u - 0.76) / 0.24;
+  const impact = Math.sin(landU * Math.PI);
+  const rest = evalVaultPose(0, false, 0);
+  rest.bodyY += impact * 3.0;
+  rest.squashX += impact * 0.13;
+  rest.squashY -= impact * 0.12;
+  rest.leftEarAngle = -impact * 12;
+  rest.rightEarAngle = impact * 12;
+  rest.eyeMode = 'happy';
+  rest.mouthMode = 'openHappy';
+  rest.blush = 0.9;
+  rest.coreMode = 'ready';
+  return rest;
+}
+
 function evalSingleClip(clip: ClipName, elapsed: number, input: PoseInput): BearRigPose {
   const reduced = !!input.reduced;
   const power = input.power ?? 0;
@@ -728,6 +868,8 @@ function evalSingleClip(clip: ClipName, elapsed: number, input: PoseInput): Bear
       p.rightArm = { x: 79.5, y: 34.5, cx: 75, cy: 52, angle: -62, glow: 0.35 };
       return p;
     }
+    case 'vault': return evalVaultPose(elapsed, reduced, input.gazeX ?? 0);
+    case 'vaultHop': return evalVaultHopPose(elapsed, reduced);
     case 'faceTouch': return evalFaceTouchPose(elapsed, reduced);
     case 'shake': return evalShakePose(elapsed, reduced);
     case 'peekTop':

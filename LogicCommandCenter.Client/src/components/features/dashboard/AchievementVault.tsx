@@ -48,6 +48,8 @@ export function AchievementVault() {
   const [archiveExpanded, setArchiveExpanded] = useState(false);
   const [hoveredAchievement, setHoveredAchievement] = useState<string | null>(null);
   const [selectedAchievement, setSelectedAchievement] = useState<AchievementRecord | null>(null);
+  const [hoveredSpotlight, setHoveredSpotlight] = useState<number | null>(null);
+  const [vaultCheerCue, setVaultCheerCue] = useState(0);
   const featuredCount = achievementsData.filter(item => item.featured).length;
   const categoryCounts = Object.fromEntries(achievementCategories.map(category => [
     category, achievementsData.filter(item => item.category === category).length,
@@ -139,7 +141,11 @@ export function AchievementVault() {
               {copy.vault.topHighlights}
             </h3>
             <span className="achievement-mascot" aria-hidden="true">
-              <MascotPortrait />
+              <MascotPortrait
+                gazeX={hoveredSpotlight === 0 ? -0.85 : hoveredSpotlight === 1 ? -0.25 : hoveredSpotlight === 2 ? 0.55 : 0}
+                excited={hoveredSpotlight !== null}
+                cheerCue={vaultCheerCue}
+              />
             </span>
           </div>
           <div className="achievement-spotlights">
@@ -147,7 +153,11 @@ export function AchievementVault() {
               const achievement = achievementsData.find(item => item.id === id)!;
               return (
                 <button key={id} type="button" aria-haspopup="dialog"
-                  onClick={() => setSelectedAchievement(achievement)}
+                  onMouseEnter={() => setHoveredSpotlight(index)}
+                  onMouseLeave={() => setHoveredSpotlight(current => current === index ? null : current)}
+                  onFocus={() => setHoveredSpotlight(index)}
+                  onBlur={() => setHoveredSpotlight(current => current === index ? null : current)}
+                  onClick={() => { setVaultCheerCue(c => c + 1); setSelectedAchievement(achievement); }}
                   data-mascot-anchor="highlight-card" className="achievement-spotlight" data-achievement-id={id}>
                   <span className="achievement-spotlight-meta">
                     <span>{getAchievementScopeLabel(locale, achievement.scope)} • {spotlightTypes[index]}</span>
