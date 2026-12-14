@@ -43,7 +43,8 @@ public record BlogPostListItemDto(
     int CommentCount,
     int ReactionCount,
     IReadOnlyList<BlogSocialMetricDto> SocialMetrics,
-    bool IsPinned = false);
+    bool IsPinned = false,
+    int ViewCount = 0);
 
 public record BlogPostDetailDto(
     Guid Id,
@@ -66,7 +67,10 @@ public record BlogPostDetailDto(
     IReadOnlyList<BlogSocialMetricDto> SocialMetrics,
     IReadOnlyList<BlogCommentDto> Comments,
     bool IsPinned = false,
-    string? ArticleUrl = null);
+    string? ArticleUrl = null,
+    int ViewCount = 0);
+
+public record BlogPostViewCountDto(Guid PostId, int ViewCount, bool Counted);
 
 public record SetBlogPostPinRequest(bool IsPinned);
 

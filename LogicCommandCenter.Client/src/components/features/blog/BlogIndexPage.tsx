@@ -1,7 +1,7 @@
 import { recordExploration } from '../../../lib/exploration';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUpRight, PenSquare, Pin, PinOff, Search, X } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, Eye, PenSquare, Pin, PinOff, Search, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { blogApi } from '../../../api/blog';
 import { useBlogAuth } from './BlogViewContext';
@@ -18,7 +18,7 @@ function PostCard({ post, featured = false, onPin, pinning = false }: {
   pinning?: boolean;
 }) {
   const { user } = useBlogAuth();
-  const { t, intlLocale } = useBlogCopy();
+  const { t, intlLocale, formatViews } = useBlogCopy();
   const image = post.imageUrls[0];
   return (
     <article className={featured ? 'blog-featured-card' : 'blog-post-entry'}>
@@ -42,6 +42,12 @@ function PostCard({ post, featured = false, onPin, pinning = false }: {
           <div className="blog-post-date blog-eyebrow">
             {post.publishedAt && <time dateTime={post.publishedAt}>{new Date(post.publishedAt).toLocaleDateString(intlLocale, {month:'short',day:'numeric',year:'numeric'})}</time>}
             <span>{t('{minutes} min read', { minutes: post.readingTimeMinutes })}</span>
+            {typeof post.viewCount === 'number' && (
+              <span className="blog-view-count">
+                <Eye size={13} aria-hidden="true" />
+                {formatViews(post.viewCount)}
+              </span>
+            )}
             <ArrowUpRight size={16} aria-label={t('Read article')} />
           </div>
         </div>

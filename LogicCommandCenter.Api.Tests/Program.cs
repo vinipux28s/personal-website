@@ -21,6 +21,11 @@ if (args.Contains("--blog-pinning-postgres"))
     await BlogPinningVerification.RunAsync();
     return;
 }
+if (args.Contains("--blog-views-postgres"))
+{
+    await BlogViewCountVerification.RunPostgresAsync();
+    return;
+}
 if (args.Contains("--assistant-knowledge-postgres") || args.Contains("--assistant-knowledge-pinecone"))
 {
     await AssistantKnowledgeVerification.RunPostgresAsync(args.Contains("--assistant-knowledge-pinecone"));
@@ -30,6 +35,7 @@ if (args.Contains("--assistant-knowledge-postgres") || args.Contains("--assistan
 await AssistantKnowledgeVerification.RunAsync();
 await AssistantChatServiceVerification.RunAsync();
 BlogPostHelpersVerification.Run();
+await BlogViewCountVerification.RunUnitAsync();
 await BlogSocialRepurposeVerification.RunAsync();
 await BufferPublishingVerification.RunAsync();
 

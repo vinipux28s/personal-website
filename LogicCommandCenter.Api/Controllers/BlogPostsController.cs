@@ -1,9 +1,12 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using LogicCommandCenter.Api.Authorization;
 using LogicCommandCenter.Api.Models.Blog;
 using LogicCommandCenter.Api.Services.Blog;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace LogicCommandCenter.Api.Controllers;
 
@@ -32,10 +35,13 @@ public class BlogPostsController : ControllerBase
         ".webp"
     };
 
+    private static readonly TimeSpan ViewDeduplicationWindow = TimeSpan.FromMinutes(30);
+
     private readonly IBlogPostService _posts;
     private readonly IBlogPublishOrchestrator _publish;
     private readonly IConfiguration _configuration;
     private readonly IWebHostEnvironment _environment;
+    private readonly IMemoryCache _memoryCache;
     private readonly ILogger<BlogPostsController> _logger;
 
     public BlogPostsController(
@@ -43,12 +49,14 @@ public class BlogPostsController : ControllerBase
         IBlogPublishOrchestrator publish,
         IConfiguration configuration,
         IWebHostEnvironment environment,
+        IMemoryCache memoryCache,
         ILogger<BlogPostsController> logger)
     {
         _posts = posts;
         _publish = publish;
         _configuration = configuration;
         _environment = environment;
+        _memoryCache = memoryCache;
         _logger = logger;
     }
 
@@ -74,6 +82,33 @@ public class BlogPostsController : ControllerBase
     {
         var post = await _posts.GetBySlugAsync(slug, includeDrafts: IsAdmin(), TryGetUserId(), ct);
         return post is null ? NotFound() : Ok(post);
+    }
+
+    /// <summary>Record a public view for a published post with per-IP cooldown deduplication.</summary>
+    [HttpPost("{id:guid}/views")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(BlogPostViewCountDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<BlogPostViewCountDto>> RecordView(Guid id, CancellationToken cancellationToken)
+    {
+        var clientIp = HttpContext?.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        var cacheKey = BuildViewDedupCacheKey(id, clientIp);
+        var recentlyViewed = _memoryCache.TryGetValue(cacheKey, out _);
+
+        var result = await _posts.RecordViewAsync(id, shouldIncrement: !recentlyViewed, cancellationToken);
+        if (result is null)
+        {
+            return NotFound(new { message = "Blog post not found." });
+        }
+
+        if (result.Counted)
+        {
+            var entryOptions = new MemoryCacheEntryOptions()
+                .SetAbsoluteExpiration(ViewDeduplicationWindow);
+            _memoryCache.Set(cacheKey, true, entryOptions);
+        }
+
+        return Ok(result);
     }
 
     /// <summary>Get a post by id (admin).</summary>
@@ -263,6 +298,12 @@ public class BlogPostsController : ControllerBase
         TryGetUserId() ?? throw new UnauthorizedAccessException("Authenticated user id missing.");
 
     private bool IsAdmin() => User.FindFirst("IsAdmin")?.Value == "True";
+
+    internal static string BuildViewDedupCacheKey(Guid postId, string clientIp)
+    {
+        var ipHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(clientIp)));
+        return $"blog:view:{postId:N}:{ipHash}";
+    }
 
     private string BuildPublicMediaUrl(string storedName)
     {

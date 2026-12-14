@@ -67,6 +67,7 @@ public class LogicCommandCenterContext : DbContext
             entity.HasIndex(p => p.PublishedAt);
             entity.Property(p => p.Tags).HasColumnType("text[]");
             entity.Property(p => p.ImageUrls).HasColumnType("text[]");
+            entity.Property(p => p.ViewCount).HasDefaultValue(0);
             entity.HasOne(p => p.Author)
                 .WithMany()
                 .HasForeignKey(p => p.AuthorId)

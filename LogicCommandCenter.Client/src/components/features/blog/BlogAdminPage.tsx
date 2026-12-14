@@ -2,7 +2,7 @@ import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useRef, useEffect, useState, type ChangeEvent, type DragEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ArrowLeft, ArrowRight, ArchiveRestore, Loader2, LogIn, RefreshCw, Rocket, Save, Sparkles, TestTube2, Trash2, UploadCloud, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArchiveRestore, Eye, Loader2, LogIn, RefreshCw, Rocket, Save, Sparkles, TestTube2, Trash2, UploadCloud, X } from 'lucide-react';
 import { blogApi } from '../../../api/blog';
 import { useAuth } from '../../../context/AuthContext';
 import type { BlogPostDetail, CreateBlogPostPayload, PublishBlogPostResult } from '../../../types/blog';
@@ -129,7 +129,7 @@ export function BlogAdminPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const theme = useBlogTheme();
-  const { t } = useBlogCopy();
+  const { t, formatViews } = useBlogCopy();
   const { user, token, isLoading, openAuthModal } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<CreateBlogPostPayload>(emptyForm);
@@ -691,12 +691,20 @@ export function BlogAdminPage() {
               </div>
             )}
             {isPublished && post && (
-              <p className={`text-xs ${theme.quiet}`}>
-                Live at{' '}
-                <Link to={`/blog/${post.slug}`} className="text-[#0070f3]">
-                  /blog/{post.slug}
-                </Link>
-              </p>
+              <div className="space-y-1.5">
+                {typeof post.viewCount === 'number' && (
+                  <p className={`blog-view-count text-xs ${theme.muted}`} aria-label={`${t("Views")}: ${formatViews(post.viewCount)}`}>
+                    <Eye size={13} aria-hidden="true" />
+                    <span>{formatViews(post.viewCount)}</span>
+                  </p>
+                )}
+                <p className={`text-xs ${theme.quiet}`}>
+                  Live at{' '}
+                  <Link to={`/blog/${post.slug}`} className="text-[#0070f3]">
+                    /blog/{post.slug}
+                  </Link>
+                </p>
+              </div>
             )}
           </div>
 

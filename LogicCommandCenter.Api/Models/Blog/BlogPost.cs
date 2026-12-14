@@ -37,6 +37,8 @@ public class BlogPost
 
     public int ReadingTimeMinutes { get; set; }
 
+    public int ViewCount { get; set; }
+
     public Guid AuthorId { get; set; }
 
     public User? Author { get; set; }

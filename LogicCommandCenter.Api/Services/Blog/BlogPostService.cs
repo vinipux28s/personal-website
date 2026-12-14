@@ -18,6 +18,7 @@ public interface IBlogPostService
     Task DeleteAsync(Guid id, CancellationToken ct);
     Task<BlogPostDetailDto> SetStatusAsync(Guid id, BlogPostStatus status, CancellationToken ct);
     Task<BlogPostDetailDto> SetPinnedAsync(Guid id, bool isPinned, CancellationToken ct);
+    Task<BlogPostViewCountDto?> RecordViewAsync(Guid id, bool shouldIncrement, CancellationToken cancellationToken = default);
 }
 
 public sealed class BlogPostService : IBlogPostService
@@ -211,6 +212,33 @@ public sealed class BlogPostService : IBlogPostService
         return (await GetByIdAsync(id, null, ct))!;
     }
 
+    public async Task<BlogPostViewCountDto?> RecordViewAsync(Guid id, bool shouldIncrement, CancellationToken cancellationToken = default)
+    {
+        if (shouldIncrement)
+        {
+            var updatedRows = await _db.BlogPosts
+                .Where(p => p.Id == id && p.Status == BlogPostStatus.Published)
+                .ExecuteUpdateAsync(
+                    setters => setters.SetProperty(p => p.ViewCount, p => p.ViewCount + 1),
+                    cancellationToken);
+
+            if (updatedRows == 0)
+            {
+                return null;
+            }
+        }
+
+        var postView = await _db.BlogPosts
+            .AsNoTracking()
+            .Where(p => p.Id == id && p.Status == BlogPostStatus.Published)
+            .Select(p => new { p.ViewCount })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return postView is null
+            ? null
+            : new BlogPostViewCountDto(id, postView.ViewCount, shouldIncrement);
+    }
+
     private IQueryable<BlogPost> LoadDetailQuery() =>
         _db.BlogPosts
             .AsNoTracking()
@@ -295,7 +323,8 @@ public sealed class BlogPostService : IBlogPostService
             post.Comments.Count(c => !c.IsDeleted && c.ParentId == null),
             post.Reactions.Count,
             post.SocialMetrics.Select(MapMetric).ToList(),
-            post.IsPinned);
+            post.IsPinned,
+            post.ViewCount);
 
     private BlogPostDetailDto MapDetail(BlogPost post, Guid? viewerId)
     {
@@ -326,7 +355,8 @@ public sealed class BlogPostService : IBlogPostService
             post.SocialMetrics.Select(MapMetric).ToList(),
             topComments,
             post.IsPinned,
-            string.IsNullOrWhiteSpace(_publicSiteBaseUrl) ? null : BlogPublishingUrls.ArticleUrl(_publicSiteBaseUrl, post.Slug));
+            string.IsNullOrWhiteSpace(_publicSiteBaseUrl) ? null : BlogPublishingUrls.ArticleUrl(_publicSiteBaseUrl, post.Slug),
+            post.ViewCount);
     }
 
     internal static BlogCommentDto MapComment(BlogComment comment, Guid? viewerId) =>
