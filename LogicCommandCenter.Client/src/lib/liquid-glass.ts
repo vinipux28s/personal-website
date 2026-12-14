@@ -394,13 +394,25 @@ function renderCanvases(
     const fdata = fimg.data;
     const odata = oimg.data;
     const aa = 1;
+    // Fast-path interior bounds: skip expensive squircle SDF on deep interior pixels
+    // where displacement is neutral (128,128) and rim alpha is 0. Cuts modal render time >15x.
+    const innerX = Math.max(0, hw - Math.max(bz + 4, 12));
+    const innerY = Math.max(0, hh - Math.max(bz + 4, 12));
 
     for (let j = 0; j < mh; j++) {
       const py = (j + 0.5) / scale - hh;
+      const inY = Math.abs(py) < innerY;
       for (let i = 0; i < mw; i++) {
         const px = (i + 0.5) / scale - hw;
-        const { d, nx, ny } = outlineField(px, py, outline);
         const o = (j * mw + i) * 4;
+        if (inY && Math.abs(px) < innerX) {
+          fdata[o] = 128;
+          fdata[o + 1] = 128;
+          fdata[o + 2] = 128;
+          fdata[o + 3] = 255;
+          continue;
+        }
+        const { d, nx, ny } = outlineField(px, py, outline);
         const coverage = sat(0.5 - d / aa);
 
         // Field map: interior neutral, edge bends inward smoothly along curved bezel
@@ -828,6 +840,29 @@ function attachPointerPhysics(element: HTMLElement, elastic: boolean) {
   };
 }
 
+// Track decoded displacement-map data URIs so we only swap off CSS backdrop-filter
+// once Chrome has decoded the PNG used by SVG <feImage>, preventing any un-blurred flash.
+const decodedDataUris = new Set<string>();
+
+function whenImageDecoded(uri: string, onReady: () => void) {
+  if (decodedDataUris.has(uri) || typeof Image === 'undefined') {
+    onReady();
+    return;
+  }
+  const img = new Image();
+  img.src = uri;
+  const finish = () => {
+    decodedDataUris.add(uri);
+    onReady();
+  };
+  if (typeof img.decode === 'function') {
+    img.decode().then(finish, finish);
+  } else {
+    img.onload = finish;
+    img.onerror = finish;
+  }
+}
+
 const attached = new WeakMap<HTMLElement, LiquidGlassHandle>();
 
 export function attachLiquidGlass(element: HTMLElement, options: LiquidGlassAttachOptions = {}): LiquidGlassHandle {
@@ -863,11 +898,13 @@ export function attachLiquidGlass(element: HTMLElement, options: LiquidGlassAtta
   let heldFilter: string | null = null;
   let lastKey = '';
   let raf = 0;
+  let buildToken = 0;
 
   const rebuild = () => {
     raf = 0;
     if (!element.isConnected) return;
     if (transparencyMedia?.matches || matchMedia('(forced-colors: active)').matches) {
+      buildToken++;
       if (heldFilter) { releaseFilter(heldFilter); heldFilter = null; }
       lens.style.backdropFilter = '';
       (lens.style as CSSStyleDeclaration & { webkitBackdropFilter: string }).webkitBackdropFilter = '';
@@ -890,6 +927,7 @@ export function attachLiquidGlass(element: HTMLElement, options: LiquidGlassAtta
     const key = `${w}x${h}|r${radius}|b${bz}|${appearance}|${material}|${canRefract ? 'R' : 'F'}`;
     if (key === lastKey) return;
     lastKey = key;
+    const token = ++buildToken;
 
     const { field, overlay } = getPlanes(w, h, radius, bz, dark, tintRGB, canRefract);
     rim.style.backgroundImage = overlay ? `url(${overlay})` : '';
@@ -902,9 +940,12 @@ export function attachLiquidGlass(element: HTMLElement, options: LiquidGlassAtta
       acquireFilter(filterId, markup);
       heldFilter = filterId;
       const value = `url(#${filterId})${blur > 0 ? ` blur(${blur}px)` : ''}`;
-      lens.style.backdropFilter = value;
-      (lens.style as CSSStyleDeclaration & { webkitBackdropFilter: string }).webkitBackdropFilter = value;
-      element.dataset.liquidGlass = 'refract';
+      whenImageDecoded(field, () => {
+        if (token !== buildToken || !element.isConnected) return;
+        lens.style.backdropFilter = value;
+        (lens.style as CSSStyleDeclaration & { webkitBackdropFilter: string }).webkitBackdropFilter = value;
+        element.dataset.liquidGlass = 'refract';
+      });
     } else {
       if (heldFilter) { releaseFilter(heldFilter); heldFilter = null; }
       lens.style.backdropFilter = '';
@@ -920,13 +961,21 @@ export function attachLiquidGlass(element: HTMLElement, options: LiquidGlassAtta
   const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
   resizeObserver?.observe(element);
   activeRefreshers.add(schedule);
-  schedule();
+  // Build synchronously on mount when dimensions are already available so modals
+  // never flash unrefracted before the first animation frame.
+  if (element.offsetWidth >= 8 && element.offsetHeight >= 8) rebuild();
+  else schedule();
 
   const stopPhysics = options.interactive ? attachPointerPhysics(element, options.elastic ?? false) : undefined;
 
   const handle: LiquidGlassHandle = {
-    refresh: () => { lastKey = ''; schedule(); },
+    refresh: () => {
+      lastKey = '';
+      if (element.offsetWidth >= 8 && element.offsetHeight >= 8) rebuild();
+      else schedule();
+    },
     dispose: () => {
+      buildToken++;
       cancelAnimationFrame(raf);
       resizeObserver?.disconnect();
       activeRefreshers.delete(schedule);

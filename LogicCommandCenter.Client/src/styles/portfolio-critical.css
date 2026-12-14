@@ -73,11 +73,8 @@ html[data-theme='light'] .about-infinite-grid {
   transition:background-color .16s,border-color .16s,color .16s;
 }
 .about-map,.about-stack,.about-activity-card { min-width:0;min-height:228px; }
-.about-tech-list { display:flex;flex-wrap:wrap;align-content:start;gap:6px;margin:4px 0 0;padding:0;list-style:none; }
-.about-tech-item { display:flex;align-items:center;gap:7px;min-width:0;padding:7px 11px;border:1px solid color-mix(in srgb,var(--portfolio-muted-text) 20%,transparent);border-radius:8px;background:color-mix(in srgb,var(--portfolio-accent-text) 4%,transparent);font-size:13px;line-height:18px; }
-.about-tech-item > span:first-child { display:grid;place-items:center;flex:0 0 15px; }
-.about-tech-item :is(svg,.portfolio-static-icon) { display:block;width:15px;height:15px; }
-.about-tech-item > span:last-child { min-width:0;overflow-wrap:anywhere; }
+.about-stack { contain:layout style;overflow:visible;position:relative;z-index:2;display:flex;flex-direction:column; }
+.about-stack:has(.tech-dock-item:is(:hover,:focus-within)) { z-index:25; }
 .about-actions { display:grid;grid-template-columns:minmax(0,1fr);gap:10px; }
 .about-actions > * { min-height:44px; }
 .about-activity-card {

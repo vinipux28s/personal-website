@@ -22,6 +22,7 @@ import { pendingPortfolioAction, useRenderState } from './lib/render-state';
 import { usePortfolioSections } from './lib/portfolio-sections';
 import { PortfolioIsland } from './lib/portfolio-island';
 import { ProfileAvatar } from './components/ui/ProfileAvatar';
+import { TechStackDock, type TechStackDockItem } from './components/ui/TechStackDock';
 import { portfolioPolishCopy } from './i18n/portfolio-polish-copy';
 import profile144 from './assets/profile-144.webp';
 import profile288 from './assets/profile-288.webp';
@@ -30,18 +31,18 @@ import profile432 from './assets/profile-432.webp';
 const SystemStatus = lazy(() => import('./components/features/dashboard/SystemStatus').then(module => ({ default: module.SystemStatus })));
 const QuickContactModal = lazy(() => import('./components/features/contact/QuickContactModal').then(module => ({ default: module.QuickContactModal })));
 
-// Tech stack with real icons
-const techStack = [
-  { name: '.NET', icon: <SiDotnet className="w-4 h-4" />, color: '#512BD4' },
-  { name: 'React', icon: <SiReact className="w-4 h-4" />, color: '#61DAFB' },
-  { name: 'TypeScript', icon: <SiTypescript className="w-4 h-4" />, color: '#3178C6' },
-  { name: 'PostgreSQL', icon: <SiPostgresql className="w-4 h-4" />, color: '#336791' },
-  { name: 'Docker', icon: <SiDocker className="w-4 h-4" />, color: '#2496ED' },
-  { name: 'Azure', icon: <VscAzure className="w-4 h-4" />, color: '#0078D4' },
-  { name: 'Google Cloud', icon: <SiGooglecloud className="w-4 h-4" />, color: '#4285F4' },
-  { name: 'C++', icon: <SiCplusplus className="w-4 h-4" />, color: '#00599C' },
-  { name: 'Python', icon: <SiPython className="w-4 h-4" />, color: '#3776AB' },
-  { name: 'Linux', icon: <SiLinux className="w-4 h-4" />, color: '#FCC624' },
+// Tech stack with signature app-icon squircle tiles (21st.dev/@carolinaraulino/components/techstack style)
+const techStack: TechStackDockItem[] = [
+  { name: '.NET', icon: <SiDotnet className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #6b3ff2 0%, #512bd4 100%)', tileFg: '#ffffff', tileBorder: 'rgb(196 181 253 / 0.34)', tilt: -6, offsetY: 2 },
+  { name: 'React', icon: <SiReact className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #1b2432 0%, #0d131d 100%)', tileFg: '#61dafb', tileBorder: 'rgb(97 218 251 / 0.24)', tilt: 5, offsetY: -2 },
+  { name: 'TypeScript', icon: <SiTypescript className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #3b88dc 0%, #2764a8 100%)', tileFg: '#ffffff', tileBorder: 'rgb(147 197 253 / 0.36)', tilt: -4, offsetY: 1 },
+  { name: 'PostgreSQL', icon: <SiPostgresql className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #ffffff 0%, #edf2f8 100%)', tileFg: '#336791', tileBorder: 'rgb(15 23 42 / 0.12)', tilt: 6, offsetY: -1 },
+  { name: 'Docker', icon: <SiDocker className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #102a49 0%, #08192e 100%)', tileFg: '#2496ed', tileBorder: 'rgb(56 189 248 / 0.28)', tilt: -5, offsetY: 2 },
+  { name: 'Azure', icon: <VscAzure className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #ffffff 0%, #eef5fc 100%)', tileFg: '#0078d4', tileBorder: 'rgb(15 23 42 / 0.12)', tilt: 5, offsetY: 1 },
+  { name: 'Google Cloud', icon: <SiGooglecloud className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #1c2433 0%, #101520 100%)', tileFg: '#60a5fa', tileBorder: 'rgb(147 197 253 / 0.26)', tilt: -5, offsetY: -2 },
+  { name: 'C++', icon: <SiCplusplus className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #0b6bc2 0%, #004482 100%)', tileFg: '#ffffff', tileBorder: 'rgb(147 197 253 / 0.34)', tilt: 4, offsetY: 2 },
+  { name: 'Python', icon: <SiPython className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #1e3b5c 0%, #12253d 100%)', tileFg: '#ffd43b', tileBorder: 'rgb(250 204 21 / 0.28)', tilt: -6, offsetY: -1 },
+  { name: 'Linux', icon: <SiLinux className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #ffffff 0%, #f3f4f6 100%)', tileFg: '#18181b', tileBorder: 'rgb(15 23 42 / 0.12)', tilt: 5, offsetY: 1 },
 ];
 
 // Keep the primary content centered on the viewport itself, not offset for floating UI.
@@ -384,26 +385,11 @@ export default function App() {
                 className={`about-stack rounded-2xl border p-4 sm:p-5 ${subtleCardClass}`}
               >
                 {/* Tech Stack */}
-                <div className="flex items-center gap-1.5 mb-3">
+                <div className="flex items-center gap-1.5 mb-2">
                   <Code2 className="h-3.5 w-3.5 text-[#0070f3]" aria-hidden="true" />
                   <h2 className={`text-xs font-medium uppercase tracking-wider ${mutedTextClass}`}>{copy.hero.techStack}</h2>
                 </div>
-                <ul className="about-tech-list">
-                  {techStack.map((tech) => (
-                    <li
-                      key={tech.name}
-                      className="about-tech-item"
-                    >
-                      <span
-                        className="about-accent"
-                        aria-hidden="true"
-                      >
-                        {tech.icon}
-                      </span>
-                      <span className={`font-medium ${headingTextClass}`}>{tech.name}</span>
-                    </li>
-                  ))}
-                </ul>
+                <TechStackDock items={techStack} ariaLabel={copy.hero.techStack} />
               </div>
 
               {/* Bottom-Right: Dedicated Latest Activity Card (4 cols) */}
