@@ -69,7 +69,7 @@ export function SiteControls() {
       const link = document.createElement('link');
       link.dataset.portfolioSeo = '';
       link.rel = rel;
-      link.href = `https://oleksandr-vinichenko.xyz${path}`;
+      link.href = `https://oleksandr-vinichenko.com${path}`;
       if (language) link.hreflang = language;
       document.head.appendChild(link);
     };

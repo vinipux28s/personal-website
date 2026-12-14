@@ -10,4 +10,4 @@ Current professional experience includes Full-Stack Engineering Intern at Atomit
 
 Education includes VSCPI Burgas (expected 2027), Kharkiv Physics & Math Lyceum No. 27 (graduated 2026), and Python Programming Academy (2021–2022). Oleksandr's languages are English (C2, Cambridge C1 Advanced Grade A), Bulgarian (C1), Ukrainian and Russian (native), and German (B1, Goethe-Zertifikat).
 
-Public contact links: email viniwell2807@gmail.com, GitLab `gitlab.com/vinipux28`, LinkedIn `linkedin.com/in/oleksandr-vinichenko-vinipux28/`, and portfolio `oleksandr-vinichenko.xyz`. Do not invent phone numbers or other contact details; the current PDF lists a phone number if one is explicitly requested.
+Public contact links: email viniwell2807@gmail.com, GitLab `gitlab.com/vinipux28`, LinkedIn `linkedin.com/in/oleksandr-vinichenko-vinipux28/`, and portfolio `oleksandr-vinichenko.com`. Do not invent phone numbers or other contact details; the current PDF lists a phone number if one is explicitly requested.

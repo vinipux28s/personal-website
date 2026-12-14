@@ -69,7 +69,7 @@ export function applyPortfolioLocale(nodes: Array<Element | Text>, hosts: Map<Is
   state.locale = nextState.locale;
   document.getElementById('portfolio-state')!.textContent = JSON.stringify(state);
   document.documentElement.lang = state.locale;
-  document.querySelector<HTMLLinkElement>('link[data-portfolio-seo][rel=canonical]')!.href = `https://oleksandr-vinichenko.xyz${portfolioHref(state.locale)}`;
+  document.querySelector<HTMLLinkElement>('link[data-portfolio-seo][rel=canonical]')!.href = `https://oleksandr-vinichenko.com${portfolioHref(state.locale)}`;
   try { localStorage.setItem('lcc-locale', state.locale); } catch {}
   window.dispatchEvent(new CustomEvent('lcc:locale-change', { detail: { locale: state.locale } }));
 }

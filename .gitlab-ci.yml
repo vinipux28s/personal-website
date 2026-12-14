@@ -6,8 +6,10 @@ stages:
   - cleanup
 
 variables:
-  PRODUCTION_ROOT: "oleksandr-vinichenko.xyz"
-  PREVIEW_ROOT: "preview.oleksandr-vinichenko.xyz"
+  PRODUCTION_ROOT: "oleksandr-vinichenko.com"
+  LEGACY_PRODUCTION_ROOT: "oleksandr-vinichenko.xyz"
+  PREVIEW_ROOT: "preview.oleksandr-vinichenko.com"
+  LEGACY_PREVIEW_ROOT: "preview.oleksandr-vinichenko.xyz"
   DOCKER_DRIVER: overlay2
   DOCKER_BUILDKIT: "1"
 
@@ -71,11 +73,15 @@ prepare-vars:
         echo "DB_NAME=lcc_production" >> deploy.env
         echo "DOM_FRONT=$PRODUCTION_ROOT" >> deploy.env
         echo "DOM_API=api.$PRODUCTION_ROOT" >> deploy.env
+        echo "DOM_FRONT_LEGACY=$LEGACY_PRODUCTION_ROOT" >> deploy.env
+        echo "DOM_API_LEGACY=api.$LEGACY_PRODUCTION_ROOT" >> deploy.env
         echo "ENV_NAME=production" >> deploy.env
       else
         echo "DB_NAME=lcc_preview_$DB_SLUG" >> deploy.env
         echo "DOM_FRONT=$CI_COMMIT_REF_SLUG.$PREVIEW_ROOT" >> deploy.env
         echo "DOM_API=api-$CI_COMMIT_REF_SLUG.$PREVIEW_ROOT" >> deploy.env
+        echo "DOM_FRONT_LEGACY=$CI_COMMIT_REF_SLUG.$LEGACY_PREVIEW_ROOT" >> deploy.env
+        echo "DOM_API_LEGACY=api-$CI_COMMIT_REF_SLUG.$LEGACY_PREVIEW_ROOT" >> deploy.env
         echo "ENV_NAME=preview/$CI_COMMIT_REF_SLUG" >> deploy.env
       fi
   artifacts:
@@ -220,6 +226,8 @@ package-client:
       require "${DB_NAME:-}" DB_NAME
       require "${DOM_FRONT:-}" DOM_FRONT
       require "${DOM_API:-}" DOM_API
+      require "${DOM_FRONT_LEGACY:-}" DOM_FRONT_LEGACY
+      require "${DOM_API_LEGACY:-}" DOM_API_LEGACY
       require "${CENTRAL_DB_PASSWORD:-}" CENTRAL_DB_PASSWORD
       require "${ENV_NAME:-}" ENV_NAME
 
@@ -261,8 +269,11 @@ package-client:
         Blog__MediaPublicBaseUrl \
         Cors__AllowedOrigins__0 \
         Cors__AllowedOrigins__1 \
+        Cors__AllowedOrigins__2 \
+        Cors__AllowedOrigins__3 \
         ReverseProxy__Enabled \
         ReverseProxy__AllowedHosts__0 \
+        ReverseProxy__AllowedHosts__1 \
         Assistant__Knowledge__DeploymentId \
         Assistant__Knowledge__Enabled \
         Assistant__Knowledge__UseManagedIndex \
@@ -293,10 +304,13 @@ package-client:
       FrontendUrl=https://${DOM_FRONT}
       Blog__PublicSiteBaseUrl=https://${DOM_FRONT}
       Blog__MediaPublicBaseUrl=https://${DOM_API}
-      Cors__AllowedOrigins__0=https://${DOM_FRONT}
-      Cors__AllowedOrigins__1=https://${DOM_API}
+      Cors__AllowedOrigins__0=https://${DOM_FRONT_LEGACY}
+      Cors__AllowedOrigins__1=https://${DOM_API_LEGACY}
+      Cors__AllowedOrigins__2=https://${DOM_FRONT}
+      Cors__AllowedOrigins__3=https://${DOM_API}
       ReverseProxy__Enabled=true
-      ReverseProxy__AllowedHosts__0=${DOM_API}
+      ReverseProxy__AllowedHosts__0=${DOM_API_LEGACY}
+      ReverseProxy__AllowedHosts__1=${DOM_API}
       Assistant__Knowledge__DeploymentId=${ENV_NAME}
       Assistant__Knowledge__Enabled=${ASSISTANT_KNOWLEDGE_SYNC_ENABLED:-true}
       Assistant__Knowledge__UseManagedIndex=${ASSISTANT_USE_MANAGED_INDEX:-true}
@@ -348,7 +362,7 @@ package-client:
             retries: 5
             start_period: 20s
           labels:
-            caddy: ${DOM_API}
+            caddy: "${DOM_API_LEGACY}, ${DOM_API}"
             caddy.reverse_proxy: "{{upstreams 8080}}"
             caddy.reverse_proxy.health_uri: /api/systemstatus/health
             caddy.reverse_proxy.health_interval: 5s
@@ -372,7 +386,7 @@ package-client:
             retries: 3
             start_period: 10s
           labels:
-            caddy: ${DOM_FRONT}
+            caddy: "${DOM_FRONT_LEGACY}, ${DOM_FRONT}"
             caddy.reverse_proxy: "{{upstreams 3000}}"
             caddy.reverse_proxy.health_uri: /
             caddy.reverse_proxy.health_interval: 5s
@@ -449,22 +463,24 @@ package-client:
       docker image prune -f
       REMOTE
 
-      # Container health uses private HTTP; also require the public TLS route to be ready.
-      if ! curl --fail --silent --show-error --output /dev/null \
-        --connect-timeout 5 --max-time 10 \
-        --retry 12 --retry-delay 5 --retry-max-time 90 --retry-all-errors \
-        "https://${DOM_API}/api/systemstatus/health"; then
-        echo "ERROR: Containers are healthy, but the public API is unavailable over HTTPS. Check Caddy routing and certificates for ${DOM_API}."
-        exit 1
-      fi
+      # Container health uses private HTTP; also require the public TLS routes to be ready.
+      for api_host in "${DOM_API}" "${DOM_API_LEGACY}"; do
+        if ! curl --fail --silent --show-error --output /dev/null \
+          --connect-timeout 5 --max-time 10 \
+          --retry 12 --retry-delay 5 --retry-max-time 90 --retry-all-errors \
+          "https://${api_host}/api/systemstatus/health"; then
+          echo "ERROR: Containers are healthy, but the public API is unavailable over HTTPS. Check Caddy routing and certificates for ${api_host}."
+          exit 1
+        fi
+      done
     - |
       echo ""
       echo "=========================================="
       echo " Deployed: $STACK_NAME"
       echo " Path:     ~/$REMOTE_DIR"
       echo "=========================================="
-      echo "  Frontend (client) → https://$DOM_FRONT"
-      echo "  Backend API       → https://$DOM_API"
+      echo "  Frontend (client) → https://$DOM_FRONT (legacy: https://$DOM_FRONT_LEGACY)"
+      echo "  Backend API       → https://$DOM_API (legacy: https://$DOM_API_LEGACY)"
       echo "=========================================="
       echo ""
 

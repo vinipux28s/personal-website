@@ -5,7 +5,7 @@ export function loadSiteAnalytics() {
   if (!isProductionSite() || document.querySelector(`script[data-website-id="${websiteId}"]`)) return;
   const script = document.createElement('script');
   script.defer = true;
-  script.src = 'https://analytics.oleksandr-vinichenko.xyz/script.js';
+  script.src = 'https://analytics.oleksandr-vinichenko.com/script.js';
   script.dataset.websiteId = websiteId;
   document.head.append(script);
 }
