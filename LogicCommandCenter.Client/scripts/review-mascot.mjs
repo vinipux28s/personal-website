@@ -54,23 +54,19 @@ try {
       if (await page.getByRole('button', { name: 'Open Vini jr. assistant', exact: true }).count()) {
         throw new Error('The old in-page assistant button is still present');
       }
-      const guide = page.locator('[data-mascot-guide]');
-      if (!await guide.evaluate(node => node.getAttribute('aria-hidden') === 'true'
-        && !node.closest('button, a, [role="button"]'))) throw new Error('The opportunities guide must be decorative');
-      await guide.scrollIntoViewIfNeeded();
-      await guide.locator('img').evaluateAll(images => Promise.all(images.map(img => img.decode())));
-      await shot('01-at-the-station', page.locator('.about-opportunities'));
-      await page.waitForTimeout(1050);
+      const opportunities = page.locator('.about-opportunities');
+      if (await opportunities.locator('.bear-portrait, [data-mascot-guide]').count()) {
+        throw new Error('The work card still renders a mascot portrait');
+      }
+      await shot('01-work-card', opportunities);
       await page.locator('[data-assistant-toggle]').click();
       if (!reduced) {
         await state('mode', 'FLYING_TO_CHAT');
-        await page.waitForSelector('[data-guide-away]');
         await page.waitForTimeout(500);
         await shot('02-powered-flight');
       }
       await state('mode', 'PERCHED_ON_CHAT');
       await page.waitForTimeout(375);
-      if (await guide.isVisible()) throw new Error('Guide portrait duplicated the perched mascot');
       await shot('03-landing');
       const input = page.locator('[data-mascot-chat] textarea');
       await input.fill('What has Oleksandr worked on?');
@@ -88,7 +84,6 @@ try {
         await shot('06-departure');
       }
       await state('mode', 'HIDDEN_COOLDOWN');
-      if (!await guide.isVisible()) throw new Error('Guide portrait did not return after dismissal');
       const highlights = page.locator('.achievement-highlights-heading');
       await highlights.scrollIntoViewIfNeeded();
       await highlights.locator('img').evaluateAll(images => Promise.all(images.map(img => img.decode())));

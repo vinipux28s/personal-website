@@ -492,13 +492,15 @@ handlers active before the rail is prepared, including Escape from the hero.
 
 ## Vini jr. robo-bear
 
-Vini jr. is a drawn cartoon astronaut bear with indigo outlines, cornflower-blue
-color fills, a cream face, and peach ear centers and cheeks. Single hard-edged
-shadow shapes give the forms volume. Use brows, eyes, and mouth shapes to make
-the expressions readable at page size.
-Each frame is a complete drawing from the illustration sheet in
-`LogicCommandCenter.Client/src/components/mascot/art`. The live canvas and
-page portraits share those drawings. Use wide eyes and a readable silhouette.
+Vini jr. is a fluid, hand-drawn-feeling cartoon mechanical bear rendered on a
+single Retina-scaled canvas (`mascotPose.ts` + `mascotRenderer.ts`). A unified
+cobalt-blue ceramic silhouette with deep-indigo outer contours, porcelain
+acoustic ear dishes, a glossy midnight-indigo bear-mask OLED visor, luminous
+ice-cyan eyes and expressions, coral-pink LED blushes, a live telemetry chest
+core, subtle twin aero-pack pods, and integrated palm/boot repulsor thrusters
+make powered flight, hovering, thinking telemetry, and power-cut free-fall
+visually cohesive. The achievement portrait (`art/vini-celebrate.webp`) exports
+the matching celebratory pose from the same renderer.
 
 The torso sits at y=70 and boots extend to y=88 in the 96px rig. A fixed portal above the chat
 places that seat 1px over the drawer edge, clear of its badge and controls. Chat
@@ -515,11 +517,10 @@ Never reset position on flight-to-perch handoff. Drawer resizing retargets sprin
 the canvas plays complete poses for the landing, seated idle and reactions.
 Reduced motion retains immediate static seating.
 
-In the opportunities heading, the bear gives a brief look and blink, then rests.
-The achievement highlights use the celebratory pose. Both illustrations reserve
-space in the prerendered page. Opening chat from the dock borrows the guide
-when it is in view. The bear lifts off from the artwork, banks, and brakes
-before seating. Plumes grow on ignition and fade on approach.
+The achievement highlights use the celebratory pose and reserve space in the
+prerendered page. Opening chat from the dock launches the bear from offscreen
+or interrupts its current scene. The bear banks and brakes before seating.
+Plumes grow on ignition and fade on approach.
 
 For edge peeks, draw the reaching paws and the body in perspective for the
 selected edge. Plant the paws while the head rises, looks and sinks. The paw

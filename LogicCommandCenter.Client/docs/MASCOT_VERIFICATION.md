@@ -32,8 +32,8 @@ chat feedback, cancellation, scenarios, reduced motion and zero startup CLS.
 | Mobile and reduced motion | Browser checks cover a 390×667 viewport, a complete interval without mobile roaming, static reduced-motion seating, completion feedback, and immediate reduced-motion dismissal. Anchor observers are disabled for these guards. |
 | Loading and layout | Idle dynamic import with 1500ms timeout/fallback; no initial flying rig markup; fixed portal, transform/opacity movement, viewport clipping, no scroll/frame layout reads in mascot code. Desktop/mobile Lighthouse CLS = 0. |
 | SPA navigation | Browser check navigates to the blog and returns through the real assistant-action handler, retains the mascot instance, then verifies automatic and manual roaming against newly mounted anchors. |
-| Debugging | With `VITE_APP_ENV=development`, `?mascotDebug=1` exposes poses, expressions, reactions, chat events and all scenarios, with a pause control for the automatic scheduler. |
-| Page illustrations | The opportunities heading features the decorative guide, and the achievement highlights feature a celebratory pose. Both illustrations reserve space in the prerendered page. The dock opens chat. |
+| Debugging | With `VITE_APP_ENV=development`, `?mascotDebug=1` exposes poses, expressions, reactions, chat events, all scenarios, playback controls, and a pause control for the automatic scheduler. |
+| Page illustrations | The achievement highlights reserve space for the decorative celebratory pose in the prerendered page. The Available for Work card contains text and actions. The dock opens chat. |
 | Existing UI regression | Showcase modal checks passed for mobile/desktop and light/dark, including zoom, reduced motion and focus restoration; gallery navigation, keyboard controls, retained state and autoplay checks passed at 390px and 1440px. Hydration checks cover all five locales, theme and language controls, queued early clicks, no-JavaScript content, and map activation on scroll. |
 | Build and types | Production SSG build passed. Full TypeScript check has the same existing errors as clean HEAD; no new diagnostic signatures. |
 
@@ -100,9 +100,11 @@ geometry and behavior. Use the clips to make the visual calls below.
 | Pass | Look for | Send back for revision when |
 | --- | --- | --- |
 | Character | At button size, ears, eyes and cheeks read on both themes. At chat size, the paws connect to the suit and the same bear is recognizable. | The face looks blank, sprites show halos, or the joints look detached. |
-| Timing | The guide acknowledges the visitor, launches from its station, banks, slows in time to plant its seat, and exits cleanly. Watch at full speed first, then step through launch, contact and interruption. | A pose pops, a jet disconnects, a pause stalls the story, or the bear appears twice during the handoff. |
-| Story | The dock opens chat, the in-view guide launches, and the perched bear attends to the question. The bulb and smile appear with the reply. The highlights pose reads as celebration. | The bear competes with the content, looks clickable in the card, blocks a control, or celebrates before a successful reply. |
-| Fallback | Reduced motion keeps a still guide and immediate seating. Both stills read at mobile width. | Movement continues with reduced motion enabled or art pushes content aside after loading. |
+| Timing | The bear launches from offscreen or interrupts its current scene, banks, slows in time to plant its seat, and exits cleanly. Inspect launch, contact and interruption at normal and reduced playback speeds. | A pose pops, a jet disconnects, or the bear jumps position during the handoff. |
+| Story | The dock opens chat and the perched bear attends to the question. The bulb and smile appear with the reply. The highlights pose reads as celebration. | The bear competes with the content, blocks a control, or celebrates before a successful reply. |
+| Fallback | Reduced motion uses immediate static seating. The achievement illustration and canvas fallback remain legible at mobile width. | Movement continues with reduced motion enabled or art pushes content aside after loading. |
+
+See [the site-wide mascot test plan](./MASCOT_TEST_PLAN.md) for repeatable cases and expected results.
 
 The local capture intercepts chat requests. Compare successive runs using the
 same viewport, theme and fixture. Keep the frame-sampled continuity check and

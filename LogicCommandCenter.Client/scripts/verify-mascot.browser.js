@@ -68,12 +68,13 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     const sample = () => {
       if (performance.now() > deadline) { resolve(false); return; }
       // Sample the four plumes in two rows below their paw and boot nozzles.
+      const ratio = element.width / 136;
       const visible = (x, y) => {
-        const pixel = ctx.getImageData(Math.round((x + 20) * 1.5), Math.round((y + 20) * 1.5), 1, 1).data;
+        const pixel = ctx.getImageData(Math.round((x + 20) * ratio), Math.round((y + 20) * ratio), 1, 1).data;
         return pixel[1] > 165 && pixel[2] > 205 && pixel[3] > 180;
       };
       const near = (x, y) => [-3, -2, -1, 0, 1, 2, 3].some(dx => [0, 1, 2, 3, 4, 5].some(dy => visible(x + dx, y + dy)));
-      if (near(24, 72) && near(74, 72) && near(34, 90) && near(60, 90)) resolve(true);
+      if (near(17, 72) && near(79, 74) && near(31, 94) && near(63, 89)) resolve(true);
       else requestAnimationFrame(sample);
     };
     sample();
@@ -165,7 +166,8 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     const contact = await peek.evaluate((element, edge) => {
       const { x, y } = element.closest('button').getBoundingClientRect();
       const ctx = element.getContext('2d');
-      const pixel = (x, y) => ctx.getImageData(Math.round((x + 20) * 1.5), Math.round((y + 20) * 1.5), 1, 1).data[3];
+      const ratio = element.width / 136;
+      const pixel = (x, y) => ctx.getImageData(Math.round((x + 20) * ratio), Math.round((y + 20) * ratio), 1, 1).data[3];
       const edgeX = edge === 'left' ? 54 : 42;
       const over = edge === 'left' ? 3 : -3;
       const contacts = edge === 'top' ? [pixel(34, 67), pixel(63, 67)] : [pixel(edgeX + over, 38), pixel(edgeX + over, 66)];
