@@ -2,7 +2,7 @@
 
 This is my personal website, but I wanted it to feel more like a small product that I actually operate. It shows my projects, GitHub activity, workout data, synced tasks, system health, and a public guestbook/issue tracker in one place.
 
-[Live Demo](https://oleksandr-vinichenko.xyz) - [GitHub](https://github.com/vinipux28/personal-website)
+[Live Demo](https://oleksandr-vinichenko.com) - [GitHub](https://github.com/vinipux28/personal-website)
 
 ## What It Does
 

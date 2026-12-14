@@ -41,9 +41,9 @@ for (const locale of ['en', 'bg', 'de', 'uk', 'ru']) {
 <noscript><style>.portfolio-section-entry,.portfolio-deferred-heading{display:none!important}.portfolio-section{content-visibility:visible!important;min-height:0!important}</style></noscript>
 <link rel="preload" as="image" href="${asset('profile-288')}" imagesrcset="${portraitSet}" imagesizes="(min-width: 768px) 144px, 112px" fetchpriority="high">
 ${['bg', 'uk', 'ru'].includes(locale) ? `<link rel="preload" href="${asset('inter-cyrillic')}" as="font" type="font/woff2" crossorigin>` : ''}
-<link data-portfolio-seo rel="canonical" href="https://oleksandr-vinichenko.xyz/${locale}/">
-${['en','bg','de','uk','ru'].map(lang => `<link data-portfolio-seo rel="alternate" hreflang="${lang}" href="https://oleksandr-vinichenko.xyz/${lang}/">`).join('\n')}
-<link data-portfolio-seo rel="alternate" hreflang="x-default" href="https://oleksandr-vinichenko.xyz/en/">`;
+<link data-portfolio-seo rel="canonical" href="https://oleksandr-vinichenko.com/${locale}/">
+${['en','bg','de','uk','ru'].map(lang => `<link data-portfolio-seo rel="alternate" hreflang="${lang}" href="https://oleksandr-vinichenko.com/${lang}/">`).join('\n')}
+<link data-portfolio-seo rel="alternate" hreflang="x-default" href="https://oleksandr-vinichenko.com/en/">`;
   let document = template.replace('<html lang="en"', `<html lang="${locale}"`)
     .replace(/<link[^>]*rel="stylesheet"[^>]*>/g, '')
     .replace('</head>', `${headers}</head>`)

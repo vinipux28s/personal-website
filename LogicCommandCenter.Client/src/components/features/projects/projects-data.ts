@@ -49,7 +49,7 @@ export const projectsData: ProjectData[] = [
     links: {
       audit: 'https://pagespeed.web.dev/analysis/https-oleksandr-vinichenko-xyz-en/x9c8dz3ur5?form_factor=mobile',
       source: { url: 'https://gitlab.com/vinipux28/personal-website', provider: 'gitlab' },
-      live: 'https://oleksandr-vinichenko.xyz',
+      live: 'https://oleksandr-vinichenko.com',
     },
   },
   {
@@ -127,7 +127,7 @@ export const projectsData: ProjectData[] = [
     tags: ['React', 'TypeScript', 'Tauri', 'Rust', 'ASP.NET Core', 'SignalR', 'Yjs', 'CRDT', 'SQLite', 'PostgreSQL', 'TipTap', 'Local-First'],
     links: {
       source: { url: 'https://gitlab.com/vinipux28/motion', provider: 'gitlab' },
-      live: 'https://motion.oleksandr-vinichenko.xyz',
+      live: 'https://motion.oleksandr-vinichenko.com',
     },
   },
   {

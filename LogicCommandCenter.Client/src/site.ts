@@ -1,5 +1,10 @@
-/** Apex production host only — not preview.*.oleksandr-vinichenko.xyz */
+/** Apex production hosts only — not preview.*.oleksandr-vinichenko.{com,xyz} */
 export function isProductionSite(): boolean {
   const host = window.location.hostname
-  return host === 'oleksandr-vinichenko.xyz' || host === 'www.oleksandr-vinichenko.xyz'
+  return (
+    host === 'oleksandr-vinichenko.com' ||
+    host === 'www.oleksandr-vinichenko.com' ||
+    host === 'oleksandr-vinichenko.xyz' ||
+    host === 'www.oleksandr-vinichenko.xyz'
+  )
 }

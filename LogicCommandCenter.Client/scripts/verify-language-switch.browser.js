@@ -52,7 +52,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
         assert(await target.locator('a[href^="/cv.html"]').getAttribute('href') === expected[locale].cv, 'Translate the CV destination.');
         assert(await target.evaluate(() => window.__localeNodes.every(node => node.isConnected)), 'Retain hero, portrait, canvas, navigation, and control nodes.');
         assert(await target.locator('[data-portfolio-island=activity] li').count() === 1, 'Keep loaded activity posts.');
-        assert(await target.locator('link[rel=canonical]').getAttribute('href') === `https://oleksandr-vinichenko.xyz/${locale}/`, 'Canonical URL follows locale.');
+        assert(await target.locator('link[rel=canonical]').getAttribute('href') === `https://oleksandr-vinichenko.com/${locale}/`, 'Canonical URL follows locale.');
         assert(await target.evaluate(() => localStorage.getItem('lcc-locale')) === locale, 'Persist the committed preference.');
         assert(await target.locator('[data-site-controls-trigger]').getAttribute('aria-expanded') === 'true', 'Keep controls expanded.');
         assert(await target.evaluate(() => {

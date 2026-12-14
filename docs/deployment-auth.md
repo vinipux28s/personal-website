@@ -8,14 +8,15 @@ Both provider client IDs and secrets belong in the GitLab `APP_ENV_FILE` file va
 
 | Deployment | Google redirect URI | GitHub redirect URI |
 | --- | --- | --- |
-| Production | `https://api.oleksandr-vinichenko.xyz/signin-google` | `https://api.oleksandr-vinichenko.xyz/api/signin-github` |
-| Dev preview | `https://api-dev.preview.oleksandr-vinichenko.xyz/signin-google` | `https://api-dev.preview.oleksandr-vinichenko.xyz/api/signin-github` |
+| Production | `https://api.oleksandr-vinichenko.com/signin-google` | `https://api.oleksandr-vinichenko.com/api/signin-github` |
+| Production (legacy `.xyz`) | `https://api.oleksandr-vinichenko.xyz/signin-google` | `https://api.oleksandr-vinichenko.xyz/api/signin-github` |
+| Dev preview | `https://api-dev.preview.oleksandr-vinichenko.com/signin-google` | `https://api-dev.preview.oleksandr-vinichenko.com/api/signin-github` |
 | Local API | `http://localhost:5236/signin-google` | `http://localhost:5236/api/signin-github` |
 | Local Docker | `http://localhost:8080/signin-google` | `http://localhost:8080/api/signin-github` |
 
 Google requires each preview callback to be registered explicitly. Its JavaScript origins use the frontend hostname. The HTTPS local API uses `https://localhost:7224/signin-google` (not HTTP).
 
-GitHub can use exact callback entries or the existing `https://preview.oleksandr-vinichenko.xyz/api/signin-github` entry with wildcard matching enabled, covering the API preview subdomains. This follows [GitHub's callback matching rules](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#redirect-urls). No provider setting change is needed for the shown production/dev entries once the API sends HTTPS callbacks.
+GitHub can use exact callback entries or the `https://preview.oleksandr-vinichenko.com/api/signin-github` entry (plus legacy `https://preview.oleksandr-vinichenko.xyz/api/signin-github` during migration) with wildcard matching enabled, covering the API preview subdomains. This follows [GitHub's callback matching rules](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#redirect-urls). No provider setting change is needed for the shown production/dev entries once the API sends HTTPS callbacks.
 
 Deploy a newly built image from the fix commit to each branch. Inspect the `Location` header of `/api/auth/login/google` and `/api/auth/login/github` without following it: `redirect_uri` must have the API's public HTTPS scheme and hostname. Do not copy the full header into logs or tickets; it includes OAuth state. A complete login still needs a real provider account and browser approval.
 

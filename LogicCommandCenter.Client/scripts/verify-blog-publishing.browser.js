@@ -2,7 +2,7 @@
 async (page, { baseURL = 'http://localhost:5173' } = {}) => {
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   let post = {
-    id: '00000000-0000-0000-0000-000000000001', slug: 'publish-check', articleUrl: 'https://oleksandr-vinichenko.xyz/blog/publish-check', title: 'Publishing check', excerpt: 'A short article.',
+    id: '00000000-0000-0000-0000-000000000001', slug: 'publish-check', articleUrl: 'https://oleksandr-vinichenko.com/blog/publish-check', title: 'Publishing check', excerpt: 'A short article.',
     contentMarkdown: '## A heading\n\nThe article body.', imageUrls: [1, 2, 3].map(index => `https://images.test/${index}.png`), tags: [], status: 'Draft', readingTimeMinutes: 1,
     author: { id: 'author', name: 'Test admin' }, comments: [], reactions: [], socialMetrics: [{platform:'LinkedIn', externalUrl:null, reactionCount:null, commentCount:null, repostCount:null, lastSyncedAt:null}], commentCount: 0, reactionCount: 0,
     linkedInCopy: 'LinkedIn copy.', xCopy: 'X copy.', createdAt: '2026-10-07T08:00:00Z', updatedAt: '2026-10-07T08:00:00Z',
@@ -61,11 +61,11 @@ async (page, { baseURL = 'http://localhost:5173' } = {}) => {
     const response = await page.request.get(`${baseURL}${url.pathname}${url.search}`);
     await route.fulfill({ response });
   };
-  await page.route('https://oleksandr-vinichenko.xyz/**', productionHandler);
-  await page.route('https://analytics.oleksandr-vinichenko.xyz/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
+  await page.route('https://oleksandr-vinichenko.com/**', productionHandler);
+  await page.route('https://analytics.oleksandr-vinichenko.com/**', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
   try {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('https://oleksandr-vinichenko.xyz/blog');
+    await page.goto('https://oleksandr-vinichenko.com/blog');
     await page.getByRole('heading', { name: 'Blog', exact: true }).waitFor();
     await page.getByRole('link', { name: 'Edit & publish draft' }).click();
     const publishNow = page.getByRole('button', { name: 'Publish now', exact: true });
@@ -155,14 +155,14 @@ async (page, { baseURL = 'http://localhost:5173' } = {}) => {
     await page.getByRole('button', { name: 'Save changes', exact: true }).waitFor();
     assert(new URL(page.url()).pathname.endsWith(post.id), 'Newly published articles should reopen in their saved editor.');
     adminAccess = false;
-    await page.goto('https://oleksandr-vinichenko.xyz/blog/admin');
+    await page.goto('https://oleksandr-vinichenko.com/blog/admin');
     await page.getByRole('heading', { name: 'Sign in to write', exact: true }).waitFor();
     assert(await page.getByRole('button', { name: 'Publish now', exact: true }).count() === 0, 'Production publishing must remain restricted to signed-in admins.');
     return 'Passed: production blog routes, draft management, repurpose failure/retry and draft preservation, visible mobile publishing, separate save, failed-save guard, immediate/queued/website-only publishing, saved content, single creation, visible Buffer failures, and protected editor access.';
   } finally {
     await page.unroute('**/api/**', apiHandler);
-    await page.unroute('https://oleksandr-vinichenko.xyz/**', productionHandler);
-    await page.unroute('https://analytics.oleksandr-vinichenko.xyz/**');
+    await page.unroute('https://oleksandr-vinichenko.com/**', productionHandler);
+    await page.unroute('https://analytics.oleksandr-vinichenko.com/**');
     for (const pattern of ['https://images.test/**','https://api.portfolio.test/blog-images/**','https://images.unsplash.com/**']) await page.unroute(pattern,imageHandler);
   }
 }
