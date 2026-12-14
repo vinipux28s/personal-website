@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ComponentType } from 'react';
 import celebrateUrl from './art/vini-celebrate.webp';
-import { MascotCanvas } from './MascotCanvas';
+import type { MascotCanvasProps } from './MascotCanvas';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { usePageVisibility } from '../../hooks/usePageVisibility';
 import './mascot-art.css';
@@ -18,26 +19,33 @@ export function MascotPortrait({ gazeX = 0, excited = false, cheerCue = 0 }: Mas
   const reduced = !!useReducedMotion();
   const pageVisible = usePageVisibility();
   const hostRef = useRef<HTMLSpanElement>(null);
-  const [hydrated, setHydrated] = useState(false);
   const [inView, setInView] = useState(false);
+  const [Canvas, setCanvas] = useState<ComponentType<MascotCanvasProps> | null>(null);
   const [hovered, setHovered] = useState(false);
   const [hopCue, setHopCue] = useState(0);
   const [hopping, setHopping] = useState(false);
 
   useEffect(() => {
-    setHydrated(true);
-  }, []);
-
-  useEffect(() => {
     const node = hostRef.current;
-    if (!hydrated || reduced || !node) return;
+    if (reduced || !node) return;
     const observer = new IntersectionObserver(
       entries => setInView(entries.some(entry => entry.isIntersecting)),
       { rootMargin: '80px' }
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hydrated, reduced]);
+  }, [reduced]);
+
+  // Lazy-load the canvas renderer only after the Achievement Vault scrolls into view
+  // so initial startup bundle, FCP, LCP and TBT stay completely untouched.
+  useEffect(() => {
+    if (!inView || reduced || Canvas) return;
+    let cancelled = false;
+    void import('./MascotCanvas')
+      .then(module => { if (!cancelled) setCanvas(() => module.MascotCanvas); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [inView, reduced, Canvas]);
 
   useEffect(() => {
     if (cheerCue > 0 && !reduced) {
@@ -58,7 +66,7 @@ export function MascotPortrait({ gazeX = 0, excited = false, cheerCue = 0 }: Mas
     setHopping(true);
   };
 
-  const live = hydrated && !reduced;
+  const live = !!Canvas && !reduced;
   const activeClip = hopping ? 'vaultHop' : (excited || hovered) ? 'ready' : 'vault';
 
   return (
@@ -72,7 +80,7 @@ export function MascotPortrait({ gazeX = 0, excited = false, cheerCue = 0 }: Mas
     >
       {live ? (
         <span className="bear-portrait-stage">
-          <MascotCanvas
+          <Canvas
             clip={activeClip}
             after={hopping ? 'vault' : (excited || hovered) ? 'happy' : undefined}
             cue={hopCue}

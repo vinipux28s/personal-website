@@ -200,9 +200,7 @@ function evalFlightPose(t: number, tilt: number, power: number, hover = false, f
   const lag = Math.sin(s * (hover ? 4.2 : 7.0) - 0.65);
   const bank = clamp(tilt, -16, 16) / 16;
 
-  // In debug preview without an explicit flightTurn, infer a subtle 3/4 turn from tilt
-  const rawTurn = hover ? 0 : (flightTurn !== 0 ? flightTurn : (Math.abs(tilt) > 0.5 ? (tilt < 0 ? 0.85 : -0.85) : 0.85));
-  const yaw = clamp(rawTurn, -1, 1);
+  const yaw = hover ? 0 : clamp(flightTurn, -1, 1);
   const dir = yaw >= 0 ? 1 : -1;
   const turnAmt = Math.abs(yaw);
 
@@ -444,20 +442,31 @@ function evalLandPose(t: number, reduced: boolean): BearRigPose {
   if (reduced) return seated;
   const total = clipDuration('land');
   const u = clamp(t / total, 0, 1);
-  const flight = evalFlightPose(0, 0, 0, false);
+  // Start from an upright, zero-tilt touchdown stance so landing has zero sideways wobble!
+  const touchdown = evalFlightPose(0, 0, 0, true, 0);
+  touchdown.bodyTilt = 0;
+  touchdown.headTilt = 0;
+  touchdown.headX = 0;
+  touchdown.faceYaw = 0;
+  touchdown.lookX = 0;
 
+  // Pure vertical squash-and-stretch settle onto the border
   const impact = Math.sin(clamp(u / 0.55, 0, 1) * Math.PI);
-  const bounce = Math.sin(clamp((u - 0.5) / 0.5, 0, 1) * Math.PI) * 0.35;
-  const pose = blendPoses(flight, seated, easeOutCubic(clamp(u * 1.25, 0, 1)));
+  const bounce = Math.sin(clamp((u - 0.52) / 0.48, 0, 1) * Math.PI) * 0.3;
+  const pose = blendPoses(touchdown, seated, easeOutCubic(clamp(u * 1.15, 0, 1)));
   pose.seated = true;
-  pose.bodyY += impact * 3.2 - bounce * 1.5;
-  pose.squashX += impact * 0.14 - bounce * 0.05;
-  pose.squashY -= impact * 0.13 - bounce * 0.05;
-  pose.headY += impact * 1.9 - bounce * 0.75;
-  pose.leftEarAngle = -impact * 15 + bounce * 9;
-  pose.rightEarAngle = impact * 15 - bounce * 9;
-  pose.blink = u > 0.22 && u < 0.58 ? Math.sin(((u - 0.22) / 0.36) * Math.PI) : 0;
-  pose.eyeMode = u > 0.5 ? 'happy' : 'normal';
+  pose.bodyTilt = 0;
+  pose.headTilt = 0;
+  pose.faceYaw = 0;
+  pose.bodyY += impact * 3.0 - bounce * 1.3;
+  pose.squashX += impact * 0.13 - bounce * 0.04;
+  pose.squashY -= impact * 0.12 - bounce * 0.04;
+  pose.headY += impact * 1.8 - bounce * 0.6;
+  // Soft symmetrical ear follow-through on touchdown
+  pose.leftEarAngle = -impact * 13 + bounce * 7;
+  pose.rightEarAngle = impact * 13 - bounce * 7;
+  pose.blink = u > 0.18 && u < 0.52 ? Math.sin(((u - 0.18) / 0.34) * Math.PI) : 0;
+  pose.eyeMode = 'normal';
   pose.mouthMode = 'smile';
   pose.nozzleFlare = 0;
   return pose;
