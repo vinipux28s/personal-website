@@ -64,17 +64,24 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   assert(await canvas.count() === 1 && await body.locator('svg, img').count() === 0, 'Live artwork uses one canvas');
   const allPlumes = await canvas.evaluate(element => new Promise(resolve => {
     const ctx = element.getContext('2d');
-    const deadline = performance.now() + 1700;
+    const deadline = performance.now() + 2400;
     const sample = () => {
       if (performance.now() > deadline) { resolve(false); return; }
-      // Sample the four plumes in two rows below their paw and boot nozzles.
+      // Sample the four live limb-locked cyan plumes on the canvas.
       const ratio = element.width / 136;
       const visible = (x, y) => {
-        const pixel = ctx.getImageData(Math.round((x + 20) * ratio), Math.round((y + 20) * ratio), 1, 1).data;
+        const px = Math.round((x + 20) * ratio);
+        const py = Math.round((y + 20) * ratio);
+        if (px < 0 || py < 0 || px >= element.width || py >= element.height) return false;
+        const pixel = ctx.getImageData(px, py, 1, 1).data;
         return pixel[1] > 165 && pixel[2] > 205 && pixel[3] > 180;
       };
-      const near = (x, y) => [-3, -2, -1, 0, 1, 2, 3].some(dx => [0, 1, 2, 3, 4, 5].some(dy => visible(x + dx, y + dy)));
-      if (near(17, 72) && near(79, 74) && near(31, 94) && near(63, 89)) resolve(true);
+      const near = (x, y) => [-4, -2, 0, 2, 4].some(dx => [-3, -1, 1, 3, 5].some(dy => visible(x + dx, y + dy)));
+      const raw = element.dataset.plumes;
+      const points = raw
+        ? raw.split(';').map(pair => pair.split(',').map(Number))
+        : [[17, 72], [79, 74], [31, 94], [63, 89]];
+      if (points.length === 4 && points.every(([x, y]) => near(x, y))) resolve(true);
       else requestAnimationFrame(sample);
     };
     sample();

@@ -23,6 +23,7 @@ export interface MascotCanvasProps {
   expression?: string;
   power?: number | MotionValue<number>;
   tilt?: number;
+  flightTurn?: number | MotionValue<number>;
   thinking?: boolean;
   lightbulb?: boolean;
   burst?: boolean;
@@ -63,6 +64,7 @@ export function MascotCanvas(props: MascotCanvasProps) {
     burst,
     smoke,
     power: propPower,
+    flightTurn: propFlightTurn,
     playback,
     variant = 'mechanical',
     canvasRef,
@@ -104,6 +106,11 @@ export function MascotCanvas(props: MascotCanvasProps) {
           ? current.power
           : current.power.get();
       const readyTime = Math.max(0, timestamp - readySince.current);
+      const flightTurn = !current.flightTurn
+        ? 0
+        : typeof current.flightTurn === 'number'
+          ? current.flightTurn
+          : current.flightTurn.get();
 
       const pose = evaluatePose({
         clip,
@@ -113,6 +120,7 @@ export function MascotCanvas(props: MascotCanvasProps) {
         expression: current.expression,
         power,
         tilt: current.tilt ?? 0,
+        flightTurn,
         thinking: !!current.thinking,
         lightbulb: !!current.lightbulb,
         reduced: !!reduced,
@@ -121,7 +129,7 @@ export function MascotCanvas(props: MascotCanvasProps) {
       ctx.setTransform(RATIO, 0, 0, RATIO, BLEED * RATIO, BLEED * RATIO);
       ctx.clearRect(-BLEED, -BLEED, SIDE, SIDE);
 
-      renderMechanicalBear(ctx, pose, {
+      const plumePoints = renderMechanicalBear(ctx, pose, {
         power,
         tilt: current.tilt ?? 0,
         thinking: !!current.thinking,
@@ -136,6 +144,11 @@ export function MascotCanvas(props: MascotCanvasProps) {
 
       ctx.globalAlpha = 1;
       node.dataset.frame = String(index);
+      if (plumePoints.length === 4) {
+        node.dataset.plumes = plumePoints.map(([px, py]) => `${Math.round(px)},${Math.round(py)}`).join(';');
+      } else {
+        delete node.dataset.plumes;
+      }
 
       const speed = playback?.speed ?? 1;
       if (reduced || !speed) return;
@@ -157,7 +170,7 @@ export function MascotCanvas(props: MascotCanvasProps) {
       cancelDraw();
       unsubscribe?.();
     };
-  }, [after, clip, cue, peek, reduced, running, thinking, lightbulb, burst, smoke, propPower, playback]);
+  }, [after, clip, cue, peek, reduced, running, thinking, lightbulb, burst, smoke, propPower, propFlightTurn, playback]);
 
   return (
     <canvas

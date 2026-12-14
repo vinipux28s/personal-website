@@ -72,7 +72,11 @@ export function useMascotDirector(enabled: boolean, onRun: (run: ScenarioRun) =>
         return heading && heading.top >= 82 && heading.bottom <= innerHeight;
       });
     }
-    if (peekEdge) firstPool = firstPool.filter(({ rect }) => canPeek(rect, peekEdge, innerWidth));
+    if (peekEdge) {
+      const rects = anchors.map(anchor => anchor.rect);
+      const clearPool = firstPool.filter(({ rect }) => canPeek(rect, peekEdge, innerWidth, rects));
+      firstPool = clearPool.length ? clearPool : firstPool.filter(({ rect }) => canPeek(rect, peekEdge, innerWidth));
+    }
     if (!firstPool.length) return;
     const first = firstPool[Math.floor(Math.random() * firstPool.length)];
     const secondPool = anchors.filter(a => a !== first && (!scenario.adjacent || adjacent(first, a)));

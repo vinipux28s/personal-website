@@ -32,6 +32,7 @@ const DEBUG_SAMPLES: readonly {
   after?: ClipName;
   power?: number;
   tilt?: number;
+  flightTurn?: number;
   thinking?: boolean;
   lightbulb?: boolean;
   burst?: boolean;
@@ -40,8 +41,9 @@ const DEBUG_SAMPLES: readonly {
 }[] = [
   { id: 'idle', label: 'Idle / Wave', clip: 'idle' },
   { id: 'seated', label: 'Seated', clip: 'seated' },
-  { id: 'flight', label: 'Flight', clip: 'flight', power: 0.95, tilt: -6 },
-  { id: 'takeoff', label: 'Takeoff', clip: 'takeoff', after: 'flight', power: 1 },
+  { id: 'flight', label: 'Flight (Left)', clip: 'flight', power: 0.95, tilt: 6, flightTurn: -0.95 },
+  { id: 'flightRight', label: 'Flight (Right)', clip: 'flight', power: 0.95, tilt: -6, flightTurn: 0.95 },
+  { id: 'takeoff', label: 'Takeoff', clip: 'takeoff', after: 'flight', power: 1, flightTurn: -0.9 },
   { id: 'hover', label: 'Hover', clip: 'hover', power: 0.48 },
   { id: 'thinking', label: 'Thinking', clip: 'thinking', thinking: true },
   { id: 'ready', label: 'Excited', clip: 'ready', after: 'happy', lightbulb: true, burst: true },
@@ -80,6 +82,7 @@ export default function MascotOverlay({ open, chat, label }: Props) {
   const y = useMotionValue(innerHeight * 0.4);
   const rotate = useMotionValue(0);
   const thrust = useMotionValue(0);
+  const flightTurn = useMotionValue(0);
   const debugPower = useMotionValue(0);
   const landing = useMotionValue(0);
   const landWidth = useTransform(landing, [0, 2.5], [1, 1.035]);
@@ -156,15 +159,21 @@ export default function MascotOverlay({ open, chat, label }: Props) {
     };
     let landingMotion: ReturnType<typeof animateValue> | undefined;
     let seatMotion: ReturnType<typeof animateValue>[] = [];
-    const move = async (point: Point, duration: number, fall = false) => {
+    const move = async (point: Point, duration: number, fall = false, flareOnArrival = true) => {
       const startX = x.get(), startY = y.get(), startRotate = rotate.get();
       const vx = speedOf(x), vy = speedOf(y);
       const dx = point.x - startX, dy = point.y - startY;
-      // Give powered flight room to bank and brake. A power cut still drops quickly.
+      const dir = Math.abs(dx) < 10 ? 0 : dx < 0 ? -1 : 1;
+      const smooth = (u: number) => {
+        const c = Math.max(0, Math.min(1, u));
+        return c * c * (3 - 2 * c);
+      };
+      // Give powered flight room to cruise in 3/4 stance, bank, and flare cleanly into landing.
       const seconds = duration / 1000 * (fall ? 1 : 1.24);
-      const arc = Math.min(104, Math.max(28, Math.hypot(dx, dy) * 0.16));
+      const arc = Math.min(110, Math.max(32, Math.hypot(dx, dy) * 0.16));
       if (!fall) setScene(current => ({ ...current, power: 1, tilt: -Math.max(-16, Math.min(16, dx / 28)) * 0.7 }));
       const initialThrust = thrust.get();
+      const initialTurn = flightTurn.get();
       // One continuous trajectory: retain incoming momentum on interruption,
       // arc above the destination, then brake to zero velocity at contact.
       // Completion follows the final animation frame, never a competing timer.
@@ -183,10 +192,15 @@ export default function MascotOverlay({ open, chat, label }: Props) {
             const momentumSpeed = rest * (1 - 3 * t);
             const speedX = dx * travelSpeed + vx * momentumSpeed;
             if (!fall) {
-              const ignition = Math.min(1, t / 0.17);
+              const ignition = Math.min(1, t / 0.14);
               const braking = Math.min(1, rest / 0.24);
               const power = (initialThrust + (1 - initialThrust) * ignition) * braking;
               thrust.set(power);
+              // Smoothly turn into 3/4 directional flight, then flare upright toward viewer before landing
+              const enterTurn = smooth(t / 0.15);
+              const flareTurn = flareOnArrival ? 1 - smooth((t - 0.70) / 0.30) : 1;
+              const targetTurn = dir * enterTurn * flareTurn;
+              flightTurn.set(initialTurn * (1 - enterTurn) + targetTurn);
               if (playback) {
                 const speedY = dy * travelSpeed + vy * momentumSpeed - arc * 32 * t * rest * (1 - 2 * t) / seconds;
                 debugPower.set(power * Math.min(1.7, 0.5 + Math.hypot(speedX, speedY) / 850));
@@ -198,7 +212,7 @@ export default function MascotOverlay({ open, chat, label }: Props) {
               : startY + dy * travel + vy * seconds * momentum - arc * 16 * t * t * rest * rest);
             rotate.set(fall
               ? startRotate + (26 - startRotate) * t * t
-              : startRotate * rest * rest + Math.max(-16, Math.min(16, speedX / 60)) * Math.sin(Math.PI * t));
+              : startRotate * rest * rest + Math.max(-13, Math.min(13, speedX / 72)) * Math.sin(Math.PI * t));
           },
           onComplete: () => { signal.removeEventListener('abort', cancel); resolve(); },
         }));
@@ -212,6 +226,7 @@ export default function MascotOverlay({ open, chat, label }: Props) {
     };
     const perch = () => {
       playback?.markPhase();
+      flightTurn.set(0);
       setScene({ pose: { arms: 'seatedGrip', legs: 'dangling' }, flying: false, hovering: false, visible: true, power: 0, tilt: 0, motion: 'land' });
       landingMotion?.stop();
       if (!reduced) landingMotion = animateValue(landing, [landing.get(), 2.5, 0], { duration: 0.3, ease: 'easeOut' });
@@ -236,7 +251,7 @@ export default function MascotOverlay({ open, chat, label }: Props) {
         if (reduced) { const point = chatSeat(element); x.set(point.x); y.set(point.y); rotate.set(0); landing.set(0); perch(); dispatch({ type: 'LANDED' }); }
         else if (state.mode === 'FLYING_TO_CHAT') {
           fly();
-          await move(chatSeat(element), 850);
+          await move(chatSeat(element), 1350);
           dispatch({ type: 'LANDED' });
           return;
         }
@@ -270,6 +285,7 @@ export default function MascotOverlay({ open, chat, label }: Props) {
       if (state.mode === 'FREE_FALLING') {
         playback?.markPhase();
         thrust.set(0);
+        flightTurn.set(0);
         setScene({ pose: idlePose, flying: false, hovering: false, visible: true, power: 0, tilt: 0 });
         await move({ x: x.get() + 25, y: innerHeight + 150 }, 720, true);
         hide(); dispatch({ type: 'FALLEN' }); return;
@@ -309,14 +325,17 @@ export default function MascotOverlay({ open, chat, label }: Props) {
             const bob = animateValue(y, [beside.y, beside.y - 5, beside.y], { duration: 1.8, repeat: Infinity, ease: 'easeInOut' });
             await wait(step.duration); bob.stop(); break;
           }
-          case 'depart': fly('depart'); await move(exit(), step.duration); hide(); break;
+          case 'depart': fly('depart'); await move(exit(), step.duration, false, false); hide(); break;
           case 'peek': {
             await prepareMascotArt();
             if (signal.aborted) return;
             playback?.markPhase();
             const { rect } = anchor;
-            const edges = (['top', 'left', 'right'] as const).filter(edge => canPeek(rect, edge, innerWidth));
-            const edge = state.scenario.peekEdge ?? edges[Math.floor(Math.random() * edges.length)];
+            const otherRects = [...document.querySelectorAll<HTMLElement>('[data-mascot-anchor]')]
+              .filter(el => el !== anchor.element && (!el.checkVisibility || el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })))
+              .map(el => el.getBoundingClientRect());
+            const edges = (['top', 'left', 'right'] as const).filter(edge => canPeek(rect, edge, innerWidth, otherRects));
+            const edge = state.scenario.peekEdge ?? (edges.length ? edges[Math.floor(Math.random() * edges.length)] : 'top');
             const point = peekPoint(rect, edge, target.x);
             // The canvas stays registered to the card for the whole shot.
             // Each drawing masks the body at the edge and paints the paws over it.
@@ -336,7 +355,7 @@ export default function MascotOverlay({ open, chat, label }: Props) {
       if (track) { window.removeEventListener('resize', track); window.removeEventListener('lcc:chat-settled', track); window.visualViewport?.removeEventListener('resize', track); window.visualViewport?.removeEventListener('scroll', track); }
       if (cardScroll) { window.removeEventListener('scroll', cardScroll, true); window.removeEventListener('resize', cardScroll); }
     };
-  }, [state.mode, state.scenario, desktop, reduced, pageVisible, x, y, rotate, landing, thrust, debugPower, playback, schedule, speedOf]);
+  }, [state.mode, state.scenario, desktop, reduced, pageVisible, x, y, rotate, landing, thrust, flightTurn, debugPower, playback, schedule, speedOf]);
 
   // Suspending a tab or changing mobile/reduced-motion guards releases a run.
   useEffect(() => {
@@ -372,9 +391,9 @@ export default function MascotOverlay({ open, chat, label }: Props) {
   useEffect(() => {
     if (stationaryClip && stationaryClip !== 'land' && visible) playback?.markPhase();
   }, [playback, stationaryClip, cue, visible]);
-  const peekHitArea = scene.peek?.edge === 'top' ? 'inset(5px 15px 25px 14px)'
-    : scene.peek?.edge === 'left' ? 'inset(10px 33px 15px 19px)'
-      : scene.peek ? 'inset(10px 19px 15px 33px)' : undefined;
+  const peekHitArea = scene.peek?.edge === 'top' ? 'inset(0px 8px 22px 8px)'
+    : scene.peek?.edge === 'left' ? 'inset(0px 32px 0px 0px)'
+      : scene.peek ? 'inset(0px 0px 0px 32px)' : undefined;
   const cute = () => dispatch({ type: 'CUTE', reaction: Math.random() > 0.5 ? 'head_shake' : 'paw_face_touch' });
   const manualScenario = (id: string, edge?: PeekEdge) => {
     setPreview({}); setDebugMessage('');
@@ -421,6 +440,7 @@ export default function MascotOverlay({ open, chat, label }: Props) {
         <motion.div className="mascot-stage" style={{ transform: scene.peek ? undefined : landingTransform, transformOrigin: '48px 70px' }}>
           <MascotCanvas clip={clip} after={after} cue={cue} peek={scene.peek}
             expression={expression} power={scene.flying ? (playback ? debugPower : velocityPower) : scene.hovering ? scene.power : undefined} tilt={scene.tilt}
+            flightTurn={scene.flying ? flightTurn : 0}
             thinking={thinking} lightbulb={ready} burst={!falling && activeBurst > 0} smoke={falling} reduced={reduced} playback={playback} />
         </motion.div>
       </motion.button>}
@@ -466,6 +486,7 @@ export default function MascotOverlay({ open, chat, label }: Props) {
                     cue={sampleCue}
                     power={activeSample.power}
                     tilt={activeSample.tilt}
+                    flightTurn={activeSample.flightTurn}
                     thinking={activeSample.thinking}
                     lightbulb={activeSample.lightbulb}
                     burst={activeSample.burst}

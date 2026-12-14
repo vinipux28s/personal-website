@@ -47,6 +47,10 @@ export interface BearRigPose {
   coreMode: CoreMode;
   corePhase: number;
   nozzleFlare: number;
+  /** Horizontal 3/4 turn (-1 = facing left, 0 = front-facing, +1 = facing right) */
+  faceYaw: number;
+  /** Subtle speed-line intensity during fast directional cruise (0..1) */
+  speedLines: number;
   /** True when hovering vertically so flames aim gently downward */
   hovering?: boolean;
   peek?: {
@@ -64,6 +68,8 @@ export interface PoseInput {
   expression?: string;
   power?: number;
   tilt?: number;
+  /** Horizontal 3/4 flight facing (-1 left .. 0 front .. +1 right) */
+  flightTurn?: number;
   thinking?: boolean;
   lightbulb?: boolean;
   reduced?: boolean;
@@ -123,6 +129,8 @@ function basePose(): BearRigPose {
     coreMode: 'idle',
     corePhase: 0,
     nozzleFlare: 0,
+    faceYaw: 0,
+    speedLines: 0,
   };
 }
 
@@ -168,54 +176,98 @@ function blendPoses(a: BearRigPose, b: BearRigPose, t: number): BearRigPose {
     coreMode: u < 0.5 ? a.coreMode : b.coreMode,
     corePhase: b.corePhase,
     nozzleFlare: lerp(a.nozzleFlare, b.nozzleFlare, u),
+    faceYaw: lerp(a.faceYaw, b.faceYaw, u),
+    speedLines: lerp(a.speedLines, b.speedLines, u),
     hovering: u < 0.5 ? a.hovering : b.hovering,
     peek: u < 0.5 ? a.peek : b.peek,
   };
 }
 
 /**
- * Flight / hover pose with repulsor mittens & rocket-boots anchored seamlessly
- * right onto POWERED_NOZZLES: (18,68), (78,70), (32,89), (62,84).
+ * Dynamic 3/4 directional superhero flight pose!
+ * - When flightTurn = -1 (flying left) or +1 (flying right): turns 3/4 into the
+ *   flight path, leans heroically forward, sweeps trailing arm & boot back into
+ *   the slipstream, tucks leading knee, and streams plasma trails backward.
+ * - As flightTurn smoothly returns toward 0 during landing flare (or hover),
+ *   pitches gracefully upright into balanced retro-braking stance.
  */
-function evalFlightPose(t: number, tilt: number, power: number, hover = false): BearRigPose {
+function evalFlightPose(t: number, tilt: number, power: number, hover = false, flightTurn = 0): BearRigPose {
   const p = basePose();
   const s = t / 1000;
   const breath = Math.sin(s * (hover ? 4.2 : 7.0));
   const lag = Math.sin(s * (hover ? 4.2 : 7.0) - 0.65);
   const bank = clamp(tilt, -16, 16) / 16;
 
-  p.hovering = hover;
-  p.bodyY = hover ? Math.sin(s * 3.0) * 1.4 : breath * 0.85;
-  p.bodyTilt = hover ? Math.sin(s * 2.0) * 3.6 : bank * 4.5 + Math.sin(s * 5.0) * 1.3;
-  p.squashX = hover ? 1 + breath * 0.018 : 0.97 - breath * 0.015;
-  p.squashY = hover ? 1 - breath * 0.018 : 1.035 + breath * 0.015;
-  p.headX = hover ? Math.sin(s * 1.6) * 1.5 : bank * 1.6;
-  p.headY = -0.8 + lag * 0.55;
-  p.headTilt = hover ? Math.sin(s * 1.6) * 7.5 : -bank * 3.5 + lag * 1.8;
+  // In debug preview without an explicit flightTurn, infer a subtle 3/4 turn from tilt
+  const rawTurn = hover ? 0 : (flightTurn !== 0 ? flightTurn : (Math.abs(tilt) > 0.5 ? (tilt < 0 ? 0.85 : -0.85) : 0.85));
+  const yaw = clamp(rawTurn, -1, 1);
+  const dir = yaw >= 0 ? 1 : -1;
+  const turnAmt = Math.abs(yaw);
 
-  p.leftEarAngle = hover ? -3 + lag * 4 : -11 + lag * 3.2;
-  p.rightEarAngle = hover ? 3 - lag * 4 : 11 - lag * 3.2;
+  p.hovering = hover;
+  p.faceYaw = yaw;
+  p.speedLines = hover ? 0 : clamp(turnAmt * power * 1.15, 0, 1);
+
+  // Heroic forward pitch into the flight vector during 3/4 cruise, upright on hover/flare
+  p.bodyY = hover ? Math.sin(s * 3.0) * 1.4 : breath * 0.9 - turnAmt * 2.5;
+  p.bodyTilt = hover
+    ? Math.sin(s * 2.0) * 3.6
+    : yaw * 29 + bank * 4.0 + Math.sin(s * 5.2) * 1.4;
+  p.squashX = hover ? 1 + breath * 0.018 : lerp(0.97, 0.93, turnAmt) - breath * 0.014;
+  p.squashY = hover ? 1 - breath * 0.018 : lerp(1.035, 1.075, turnAmt) + breath * 0.014;
+
+  // Counter-tilt head slightly so Vini Jr. looks eagerly ahead along the flight path!
+  p.headX = hover ? Math.sin(s * 1.6) * 1.5 : yaw * 2.4;
+  p.headY = -0.8 + lag * 0.55 - turnAmt * 1.4;
+  p.headTilt = hover ? Math.sin(s * 1.6) * 7.5 : -yaw * 14 + lag * 1.8;
+
+  // Wind sweeps trailing ear further back while leading ear stays alert
+  p.leftEarAngle = hover ? -3 + lag * 4 : -10 - yaw * 10 + lag * 3.0;
+  p.rightEarAngle = hover ? 3 - lag * 4 : 10 - yaw * 10 - lag * 3.0;
   p.earPerk = hover ? 0.35 : -0.15;
 
-  // Palm repulsors sweep right onto (18, 68) & (78, 70) so plasma jets emerge seamlessly from the cuffs
-  const armWave = Math.sin(s * (hover ? 4.2 : 8.2)) * 0.7;
-  p.leftArm = { x: 18.8, y: 65.5 + armWave, cx: 24.5, cy: 55.5, angle: 34, glow: clamp(0.55 + power * 0.45, 0, 1) };
-  p.rightArm = { x: 77.2, y: 67.5 - armWave, cx: 71.5, cy: 56.5, angle: -34, glow: clamp(0.55 + power * 0.45, 0, 1) };
+  const armWave = Math.sin(s * (hover ? 4.2 : 8.2)) * 0.9;
+  const kick = Math.sin(s * (hover ? 3.8 : 8.5)) * 1.0;
+  const glow = clamp(0.55 + power * 0.45, 0, 1);
 
-  // Rocket-boot soles sit seamlessly over (32, 89) & (62, 84)
-  const kick = Math.sin(s * (hover ? 3.8 : 8.5)) * 0.9;
-  p.leftLeg = { x: 32.5, y: 84.2 + kick * 0.5, cx: 36.5, cy: 74, angle: 12, glow: clamp(0.55 + power * 0.45, 0, 1) };
-  p.rightLeg = { x: 61.5, y: 79.6 - kick * 0.5, cx: 58, cy: 73, angle: -12, glow: clamp(0.55 + power * 0.45, 0, 1) };
+  // Upright hover / braking flare stance (turnAmt = 0)
+  const frontLeftArm: LimbTarget = { x: 20, y: 65 + armWave, cx: 24.5, cy: 55.5, angle: 26, glow };
+  const frontRightArm: LimbTarget = { x: 76, y: 66 - armWave, cx: 71.5, cy: 56.5, angle: -26, glow };
+  const frontLeftLeg: LimbTarget = { x: 34, y: 83 + kick * 0.5, cx: 36.5, cy: 74, angle: 10, glow };
+  const frontRightLeg: LimbTarget = { x: 62, y: 80 - kick * 0.5, cx: 58, cy: 73, angle: -10, glow };
 
-  p.packLift = hover ? 0.8 : 0.96;
+  // Dynamic 3/4 Superhero Flight stance (defined for dir = +1 facing RIGHT, mirrored cleanly for dir = -1!)
+  const mx = (x: number) => (dir === 1 ? x : 96 - x);
+  // Leading arm reaches forward-outward stabilizing; trailing arm sweeps sleekly back like a jet wing!
+  const leadArm: LimbTarget = { x: mx(68), y: 54.5 - armWave, cx: mx(65), cy: 53.5, angle: dir * 24, glow };
+  const trailArm: LimbTarget = { x: mx(22), y: 67.5 + armWave, cx: mx(29), cy: 58.5, angle: dir * 48, glow };
+  // Leading leg tucks playfully forward (hero flight knee!); trailing leg extends smoothly back!
+  const leadLeg: LimbTarget = { x: mx(56), y: 76.5 - kick * 0.6, cx: mx(59), cy: 71, angle: dir * 26, glow };
+  const trailLeg: LimbTarget = { x: mx(31), y: 84.5 + kick * 0.6, cx: mx(36), cy: 76.5, angle: dir * 44, glow };
+
+  const cruiseLeftArm = dir === 1 ? trailArm : leadArm;
+  const cruiseRightArm = dir === 1 ? leadArm : trailArm;
+  const cruiseLeftLeg = dir === 1 ? trailLeg : leadLeg;
+  const cruiseRightLeg = dir === 1 ? leadLeg : trailLeg;
+
+  p.leftArm = lerpLimb(frontLeftArm, cruiseLeftArm, turnAmt);
+  p.rightArm = lerpLimb(frontRightArm, cruiseRightArm, turnAmt);
+  p.leftLeg = lerpLimb(frontLeftLeg, cruiseLeftLeg, turnAmt);
+  p.rightLeg = lerpLimb(frontRightLeg, cruiseRightLeg, turnAmt);
+
+  // Near/trailing arm cleanly overlaps torso with subtle Xo-style crease during 3/4 flight
+  p.leftArmFront = turnAmt > 0.35 && dir === 1;
+  p.rightArmFront = turnAmt > 0.35 && dir === -1;
+
+  p.packLift = hover ? 0.8 : 1.0;
   p.eyeMode = hover ? 'normal' : 'focused';
   p.mouthMode = hover ? 'smile' : 'determined';
   p.blink = blinkPulse(t, hover ? 2600 : 3400, 900);
-  p.lookX = hover ? Math.sin(s * 1.55) * 0.72 : clamp(-bank * 0.55, -0.6, 0.6);
-  p.lookY = hover ? Math.cos(s * 1.3) * 0.25 : 0.12;
-  p.blush = hover ? 0.68 : 0.48;
+  p.lookX = hover ? Math.sin(s * 1.55) * 0.72 : clamp(yaw * 0.78, -0.82, 0.82);
+  p.lookY = hover ? Math.cos(s * 1.3) * 0.25 : 0.05;
+  p.blush = hover ? 0.68 : 0.52;
   p.coreMode = 'overdrive';
-  p.corePhase = s * 3.2;
+  p.corePhase = s * 3.4;
   p.nozzleFlare = clamp(power, 0, 1);
   return p;
 }
@@ -323,10 +375,10 @@ function evalIdlePose(t: number, reduced: boolean): BearRigPose {
   return p;
 }
 
-function evalTakeoffPose(t: number, power: number, tilt: number, isDepart: boolean): BearRigPose {
+function evalTakeoffPose(t: number, power: number, tilt: number, isDepart: boolean, flightTurn = 0): BearRigPose {
   const total = clipDuration(isDepart ? 'depart' : 'takeoff');
   const u = clamp(t / total, 0, 1);
-  const flight = evalFlightPose(t, tilt, Math.max(power, 0.78), false);
+  const flight = evalFlightPose(t, tilt, Math.max(power, 0.78), false, flightTurn);
   const crouch = evalSeatedPose(0, true);
 
   if (u < 0.4) {
@@ -360,10 +412,10 @@ function evalTakeoffPose(t: number, power: number, tilt: number, isDepart: boole
   return pose;
 }
 
-function evalHopPose(t: number, power: number, tilt: number): BearRigPose {
+function evalHopPose(t: number, power: number, tilt: number, flightTurn = 0): BearRigPose {
   const total = clipDuration('hop');
   const u = clamp(t / total, 0, 1);
-  const flight = evalFlightPose(t, tilt, Math.max(power, 0.72), false);
+  const flight = evalFlightPose(t, tilt, Math.max(power, 0.72), false, flightTurn);
   const crouch = evalSeatedPose(0, true);
   if (u < 0.28) {
     const a = smoothstep(u / 0.28);
@@ -650,15 +702,16 @@ function evalSingleClip(clip: ClipName, elapsed: number, input: PoseInput): Bear
   const reduced = !!input.reduced;
   const power = input.power ?? 0;
   const tilt = input.tilt ?? 0;
+  const turn = input.flightTurn ?? 0;
 
   switch (clip) {
     case 'idle': return evalIdlePose(elapsed, reduced);
     case 'seated': return evalSeatedPose(elapsed, reduced);
-    case 'takeoff': return evalTakeoffPose(elapsed, power, tilt, false);
-    case 'depart': return evalTakeoffPose(elapsed, power, tilt, true);
-    case 'flight': return evalFlightPose(elapsed, tilt, power, false);
-    case 'hover': return evalFlightPose(elapsed, tilt, Math.max(power, 0.4), true);
-    case 'hop': return evalHopPose(elapsed, power, tilt);
+    case 'takeoff': return evalTakeoffPose(elapsed, power, tilt, false, turn);
+    case 'depart': return evalTakeoffPose(elapsed, power, tilt, true, turn);
+    case 'flight': return evalFlightPose(elapsed, tilt, power, false, turn);
+    case 'hover': return evalFlightPose(elapsed, tilt, Math.max(power, 0.4), true, 0);
+    case 'hop': return evalHopPose(elapsed, power, tilt, turn);
     case 'land': return evalLandPose(elapsed, reduced);
     case 'fall': return evalFallPose(elapsed, reduced);
     case 'thinking': return evalThinkingPose(elapsed, reduced);

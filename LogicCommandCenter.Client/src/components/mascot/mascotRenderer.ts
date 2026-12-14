@@ -148,41 +148,53 @@ function traceLegPath(ctx: CanvasRenderingContext2D, hx: number, hy: number, lim
   ctx.closePath();
 }
 
-function drawAeroPack(ctx: CanvasRenderingContext2D, lift: number, inkPass: boolean) {
+function drawAeroPack(ctx: CanvasRenderingContext2D, lift: number, faceYaw: number, inkPass: boolean) {
   if (lift < 0.14) return;
+  const yaw = Math.max(-1, Math.min(1, faceYaw));
   const spread = 16.5 + lift * 4.4;
   const topY = 50.5 - lift * 2.2;
   for (const side of [-1, 1] as const) {
+    // In 3/4 turn, the trailing-side jetpack pod steps prominently into view while the far pod tucks behind
+    const isTrailing = (yaw > 0 && side === -1) || (yaw < 0 && side === 1);
+    const xOffset = side * spread - yaw * (isTrailing ? 5.2 : 6.5);
+    const scale = isTrailing ? 1 + Math.abs(yaw) * 0.24 : Math.max(0.65, 1 - Math.abs(yaw) * 0.35);
     ctx.save();
-    ctx.translate(48 + side * spread, topY + 6);
-    ctx.rotate(side * (0.22 + lift * 0.15));
+    ctx.translate(48 + xOffset, topY + 6);
+    ctx.rotate((side * (0.22 + lift * 0.15)) - yaw * 0.12);
+    ctx.scale(scale, scale);
     ctx.beginPath();
     ctx.roundRect(-4.6, -7.2, 9.2, 14.5, 4.4);
     if (inkPass) {
       ctx.strokeStyle = INK;
-      ctx.lineWidth = INK_WIDTH;
+      ctx.lineWidth = INK_WIDTH / scale;
       ctx.stroke();
     } else {
       const grad = ctx.createLinearGradient(-4, -7, 4, 7);
-      grad.addColorStop(0, '#c8dfff');
+      grad.addColorStop(0, '#d2e6ff');
       grad.addColorStop(0.42, '#587ef2');
       grad.addColorStop(1, '#243898');
       ctx.fillStyle = grad;
       ctx.fill();
       // Glowing cyan aero-vent strip
-      ctx.fillStyle = '#75f6ff';
+      ctx.fillStyle = '#7ef8ff';
       ctx.beginPath();
-      ctx.roundRect(-1.8, 3.6, 3.6, 2.4, 1.2);
+      ctx.roundRect(-2.0, 3.2, 4.0, 2.8, 1.3);
       ctx.fill();
     }
     ctx.restore();
   }
 }
 
-function drawEar(ctx: CanvasRenderingContext2D, side: -1 | 1, angleDeg: number, perk: number, inkPass: boolean) {
+function drawEar(ctx: CanvasRenderingContext2D, side: -1 | 1, angleDeg: number, perk: number, faceYaw: number, inkPass: boolean) {
+  const yaw = Math.max(-1, Math.min(1, faceYaw));
+  const isFar = (yaw > 0 && side === 1) || (yaw < 0 && side === -1);
+  const absYaw = Math.abs(yaw);
+  const earX = side * (20.6 - absYaw * (isFar ? 4.8 : 2.2)) + yaw * 1.4;
+  const earScaleX = isFar ? 1 - absYaw * 0.16 : 1 + absYaw * 0.04;
   ctx.save();
-  ctx.translate(side * 20.6, -16.4 - perk * 1.4);
+  ctx.translate(earX, -16.4 - perk * 1.4);
   ctx.rotate((side * 24 + angleDeg) * DEG);
+  ctx.scale(earScaleX, 1);
   ctx.beginPath();
   ctx.ellipse(0, 0, 8.9, 9.3, 0, 0, Math.PI * 2);
   if (inkPass) {
@@ -204,7 +216,7 @@ function drawEar(ctx: CanvasRenderingContext2D, side: -1 | 1, angleDeg: number, 
     dishGrad.addColorStop(1, '#77d7ff');
     ctx.fillStyle = dishGrad;
     ctx.beginPath();
-    ctx.ellipse(0, 0.5, 4.9, 5.1, 0, 0, Math.PI * 2);
+    ctx.ellipse(yaw * 0.9, 0.5, 4.9, 5.1, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = 'rgba(38, 62, 160, 0.28)';
@@ -213,7 +225,7 @@ function drawEar(ctx: CanvasRenderingContext2D, side: -1 | 1, angleDeg: number, 
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
     ctx.beginPath();
-    ctx.ellipse(side * -1.4, -1.7, 1.4, 2.0, side * -0.35, 0, Math.PI * 2);
+    ctx.ellipse(side * -1.4 + yaw * 0.6, -1.7, 1.4, 2.0, side * -0.35, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -305,8 +317,10 @@ function drawMittenDetails(ctx: CanvasRenderingContext2D, sx: number, sy: number
 
 function drawChestCore(ctx: CanvasRenderingContext2D, pose: BearRigPose) {
   const y = pose.seated ? 54.8 : 55.6;
+  const yaw = pose.faceYaw ?? 0;
   ctx.save();
-  ctx.translate(48, y);
+  ctx.translate(48 + yaw * 5.2, y);
+  ctx.scale(1 - Math.abs(yaw) * 0.16, 1);
 
   ctx.fillStyle = '#141c48';
   ctx.strokeStyle = 'rgba(134, 184, 255, 0.48)';
@@ -362,7 +376,12 @@ function drawChestCore(ctx: CanvasRenderingContext2D, pose: BearRigPose) {
 }
 
 function drawVisorFace(ctx: CanvasRenderingContext2D, pose: BearRigPose) {
+  const yaw = pose.faceYaw ?? 0;
+  const absYaw = Math.abs(yaw);
   ctx.save();
+  // True 3/4 perspective shift & gentle horizontal foreshortening across the curved helmet dome!
+  ctx.translate(yaw * 5.4, 0);
+  ctx.scale(1 - absYaw * 0.14, 1);
   traceVisorPath(ctx);
   ctx.fillStyle = visorGradient(ctx);
   ctx.fill();
@@ -584,24 +603,28 @@ function drawVisorFace(ctx: CanvasRenderingContext2D, pose: BearRigPose) {
 }
 
 function drawHead(ctx: CanvasRenderingContext2D, pose: BearRigPose, inkPass: boolean) {
+  const yaw = pose.faceYaw ?? 0;
   ctx.save();
   ctx.translate(48 + pose.headX, 34.2 + pose.headY);
   ctx.rotate(pose.headTilt * DEG);
 
   if (inkPass) {
-    drawEar(ctx, -1, pose.leftEarAngle, pose.earPerk, true);
-    drawEar(ctx, 1, pose.rightEarAngle, pose.earPerk, true);
+    drawEar(ctx, -1, pose.leftEarAngle, pose.earPerk, yaw, true);
+    drawEar(ctx, 1, pose.rightEarAngle, pose.earPerk, yaw, true);
     traceHeadPath(ctx);
     ctx.strokeStyle = INK;
     ctx.lineWidth = INK_WIDTH;
     ctx.lineJoin = 'round';
     ctx.stroke();
   } else {
-    drawEar(ctx, -1, pose.leftEarAngle, pose.earPerk, false);
-    drawEar(ctx, 1, pose.rightEarAngle, pose.earPerk, false);
+    // Draw far ear behind head dome, near ear subtly forward for rich 3/4 depth!
+    const farSide: -1 | 1 = yaw >= 0 ? 1 : -1;
+    const nearSide: -1 | 1 = yaw >= 0 ? -1 : 1;
+    drawEar(ctx, farSide, farSide === -1 ? pose.leftEarAngle : pose.rightEarAngle, pose.earPerk, yaw, false);
+    drawEar(ctx, nearSide, nearSide === -1 ? pose.leftEarAngle : pose.rightEarAngle, pose.earPerk, yaw, false);
 
     traceHeadPath(ctx);
-    ctx.fillStyle = bodyGradient(ctx, -22, -22, 24, 22);
+    ctx.fillStyle = bodyGradient(ctx, -22 - yaw * 6, -22, 24 - yaw * 6, 22);
     ctx.fill();
 
     ctx.save();
@@ -610,21 +633,21 @@ function drawHead(ctx: CanvasRenderingContext2D, pose: BearRigPose, inkPass: boo
     ctx.strokeStyle = 'rgba(26, 38, 114, 0.26)';
     ctx.lineWidth = 5.5;
     ctx.beginPath();
-    ctx.arc(-4, -5, 25, 0.15, Math.PI * 0.65);
+    ctx.arc(-4 - yaw * 4, -5, 25, 0.15, Math.PI * 0.65);
     ctx.stroke();
 
-    // Sleek glossy ceramic highlight on top-left helmet dome
+    // Sleek glossy ceramic highlight slides smoothly with the 3/4 dome turn
     ctx.strokeStyle = 'rgba(220, 240, 255, 0.8)';
     ctx.lineWidth = 2.15;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(-18.0, -6.5);
-    ctx.quadraticCurveTo(-13.5, -17.0, -1.5, -18.4);
+    ctx.moveTo(-18.0 + yaw * 2.5, -6.5);
+    ctx.quadraticCurveTo(-13.5 + yaw * 2.5, -17.0, -1.5 + yaw * 2.5, -18.4);
     ctx.stroke();
 
     ctx.fillStyle = 'rgba(228, 244, 255, 0.85)';
     ctx.beginPath();
-    ctx.arc(3.8, -18.2, 1.15, 0, Math.PI * 2);
+    ctx.arc(3.8 + yaw * 2.5, -18.2, 1.15, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
@@ -797,10 +820,13 @@ function drawPeekBear(ctx: CanvasRenderingContext2D, pose: BearRigPose) {
       drawChestCore(ctx, pose);
       drawHead(ctx, pose, false);
     } else {
-      // Lean sideways cleanly out from behind x = 54 so the full charming face & ears peek out!
+      // Pivot neatly at the card edge (54, 52) so the whole head & outer ear stay
+      // comfortably inside x = 6..54 with zero clipping!
       const slideX = (1 - headOut) * 34;
-      ctx.translate(-16.5 + slideX, 17);
-      ctx.rotate(-21 * headOut * DEG);
+      ctx.translate(54, 52);
+      ctx.rotate(-17 * headOut * DEG);
+      ctx.scale(0.86, 0.86);
+      ctx.translate(-68 + slideX, -41);
       ctx.save();
       traceTorsoPath(ctx, true);
       ctx.strokeStyle = INK;
@@ -917,15 +943,49 @@ function drawFeedbackVFX(ctx: CanvasRenderingContext2D, effects: RenderEffects) 
   }
 }
 
+function drawSpeedLines(ctx: CanvasRenderingContext2D, pose: BearRigPose, timeMs: number) {
+  if (pose.speedLines < 0.12) return;
+  const yaw = pose.faceYaw;
+  const dir = yaw >= 0 ? 1 : -1;
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    const phase = ((timeMs / 240 + i * 0.37) % 1);
+    const alpha = Math.sin(phase * Math.PI) * pose.speedLines * 0.42;
+    const len = 10 + (i % 2) * 5;
+    const startX = 48 - dir * (16 + i * 6 + phase * 18);
+    const y = 22 + i * 24 + Math.sin(timeMs / 180 + i) * 1.5;
+    ctx.strokeStyle = `rgba(148, 232, 255, ${alpha})`;
+    ctx.lineWidth = 1.55 - i * 0.2;
+    ctx.beginPath();
+    ctx.moveTo(startX, y);
+    ctx.lineTo(startX - dir * len, y + 2.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function transformBodyPoint(pose: BearRigPose, lx: number, ly: number): [number, number] {
+  const rad = pose.bodyTilt * DEG;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const sx = (lx - 48) * pose.squashX;
+  const sy = (ly - 70) * pose.squashY;
+  return [
+    48 + pose.bodyX + sx * cos - sy * sin,
+    70 + pose.bodyY + sx * sin + sy * cos,
+  ];
+}
+
 export function renderMechanicalBear(
   ctx: CanvasRenderingContext2D,
   pose: BearRigPose,
   effects: RenderEffects
-) {
+): [number, number][] {
   if (pose.peek) {
     drawPeekBear(ctx, pose);
     drawFeedbackVFX(ctx, effects);
-    return;
+    return [];
   }
 
   // 1. Free-fall power-cut smoke puffs
@@ -933,13 +993,9 @@ export function renderMechanicalBear(
     drawSmokePuffs(ctx, effects.elapsed);
   }
 
-  // 2. Powered Plasma Thruster Plumes (tucked cleanly into palm & boot repulsor ports!)
-  if (effects.power > 0.01) {
-    const p = Math.min(1, effects.power);
-    POWERED_NOZZLES.forEach(([nx, ny, baseAngle], index) => {
-      const nozzleAngle = pose.hovering ? baseAngle * 0.35 : baseAngle + effects.tilt;
-      drawPlasmaPlume(ctx, nx, ny, p, nozzleAngle, effects.timestamp, index);
-    });
+  // 2. Subtle cartoon aero wind-rush speed lines during fast 3/4 cruise
+  if (!effects.reduced && pose.speedLines > 0.12) {
+    drawSpeedLines(ctx, pose, effects.timestamp);
   }
 
   // 3. Organic squash-and-stretch character pass around seat anchor (48, 70)
@@ -955,6 +1011,48 @@ export function renderMechanicalBear(
   const lHipX = 40.0;
   const rHipX = 56.0;
   const hipY = pose.seated ? 67.2 : 70.5;
+  const yaw = pose.faceYaw ?? 0;
+
+  // Limb-locked Plasma Thruster Plumes (drawn in exact body space right behind cuffs & boots!)
+  const plumeSamples: [number, number][] = [];
+  if (effects.power > 0.01) {
+    const p = Math.min(1, effects.power);
+    const armNozzle = (sx: number, sy: number, limb: LimbTarget, fallbackAngle: number): [number, number, number] => {
+      const dx = limb.x - sx;
+      const dy = limb.y - sy;
+      const len = Math.max(1, Math.hypot(dx, dy));
+      const nx = limb.x + (dx / len) * 2.2;
+      const ny = limb.y + (dy / len) * 2.2;
+      // In 3/4 cruise, angle plasma jets smoothly backward into the slipstream!
+      const slipAngle = pose.hovering
+        ? fallbackAngle * 0.35
+        : fallbackAngle * (1 - Math.abs(yaw) * 0.45) + yaw * 26 + effects.tilt * 0.45;
+      return [nx, ny, slipAngle];
+    };
+    const bootNozzle = (limb: LimbTarget, side: -1 | 1, fallbackAngle: number): [number, number, number] => {
+      const nx = limb.x + side * 0.4;
+      const ny = limb.y + 5.2;
+      const slipAngle = pose.hovering
+        ? fallbackAngle * 0.35
+        : fallbackAngle * (1 - Math.abs(yaw) * 0.3) + yaw * 24 + effects.tilt * 0.35;
+      return [nx, ny, slipAngle];
+    };
+
+    const nozzles: [number, number, number][] = [
+      armNozzle(lShoulderX, shoulderY, pose.leftArm, 14),
+      armNozzle(rShoulderX, shoulderY, pose.rightArm, -14),
+      bootNozzle(pose.leftLeg, -1, 8),
+      bootNozzle(pose.rightLeg, 1, -8),
+    ];
+    nozzles.forEach(([nx, ny, angle], index) => {
+      drawPlasmaPlume(ctx, nx, ny, p, angle, effects.timestamp, index);
+      // Sample point ~5.5px down the flame core in 96x96 canvas coords for runtime checks
+      const rad = angle * DEG;
+      const sx = nx - Math.sin(rad) * 5.5;
+      const sy = ny - 3.5 + Math.cos(rad) * 5.5;
+      plumeSamples.push(transformBodyPoint(pose, sx, sy));
+    });
+  }
 
   // PASS 1: UNIFIED OUTER INK SILHOUETTE
   ctx.save();
@@ -963,7 +1061,7 @@ export function renderMechanicalBear(
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  drawAeroPack(ctx, pose.packLift, true);
+  drawAeroPack(ctx, pose.packLift, yaw, true);
   traceLegPath(ctx, lHipX, hipY, pose.leftLeg, -1);
   ctx.stroke();
   traceLegPath(ctx, rHipX, hipY, pose.rightLeg, 1);
@@ -994,9 +1092,9 @@ export function renderMechanicalBear(
   ctx.restore();
 
   // PASS 2: UNIFIED INTERIOR COBALT FILLS (seamless hand-drawn body!)
-  drawAeroPack(ctx, pose.packLift, false);
+  drawAeroPack(ctx, pose.packLift, yaw, false);
 
-  const fillGrad = bodyGradient(ctx);
+  const fillGrad = bodyGradient(ctx, 24 - yaw * 6, 10, 74 - yaw * 6, 84);
 
   traceLegPath(ctx, lHipX, hipY, pose.leftLeg, -1);
   ctx.fillStyle = fillGrad;
@@ -1035,16 +1133,16 @@ export function renderMechanicalBear(
   ctx.fill();
   ctx.fillStyle = 'rgba(22, 33, 102, 0.16)';
   ctx.beginPath();
-  ctx.ellipse(61, 65.5, 12, 16, 0.25, 0, Math.PI * 2);
+  ctx.ellipse(61 - yaw * 6, 65.5, 12, 16, 0.25, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  // Porcelain ice-white rounded belly panel
+  // Porcelain ice-white rounded belly panel (shifts smoothly with 3/4 yaw!)
   const bellyY = pose.seated ? 64.2 : 66.2;
   const bellyRy = pose.seated ? 5.9 : 7.8;
   ctx.fillStyle = bellyGradient(ctx);
   ctx.beginPath();
-  ctx.ellipse(48, bellyY, 10.8, bellyRy, 0, 0, Math.PI * 2);
+  ctx.ellipse(48 + yaw * 5.4, bellyY, 10.8 * (1 - Math.abs(yaw) * 0.16), bellyRy, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = 'rgba(46, 70, 175, 0.22)';
   ctx.lineWidth = 0.95;
@@ -1074,4 +1172,5 @@ export function renderMechanicalBear(
 
   // 4. Interactive VFX overlays
   drawFeedbackVFX(ctx, effects);
+  return plumeSamples;
 }

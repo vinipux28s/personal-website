@@ -8,10 +8,26 @@ export interface Peek {
 export const PEEK_APPROACH = 420;
 export const PEEK_RELEASE = 420;
 
-export function canPeek(rect: DOMRectReadOnly, edge: PeekEdge, viewportWidth: number) {
+export function canPeek(
+  rect: DOMRectReadOnly,
+  edge: PeekEdge,
+  viewportWidth: number,
+  others: readonly DOMRectReadOnly[] = []
+) {
   if (edge === 'top') return true;
   if (rect.height < 82) return false;
-  return edge === 'left' ? rect.left >= 42 : rect.right <= viewportWidth - 42;
+  const hasViewportRoom = edge === 'left' ? rect.left >= 48 : rect.right <= viewportWidth - 48;
+  if (!hasViewportRoom) return false;
+  const bandTop = rect.top + Math.max(4, Math.min(20, (rect.height - 85) / 2));
+  const bandBottom = bandTop + 82;
+  return !others.some(other => {
+    if (other === rect) return false;
+    const overlapsY = other.bottom > bandTop && other.top < bandBottom;
+    if (!overlapsY) return false;
+    return edge === 'left'
+      ? other.right > rect.left - 56 && other.left < rect.left
+      : other.left < rect.right + 56 && other.right > rect.right;
+  });
 }
 
 export function peekPoint(rect: DOMRectReadOnly, edge: PeekEdge, topX: number): Point {

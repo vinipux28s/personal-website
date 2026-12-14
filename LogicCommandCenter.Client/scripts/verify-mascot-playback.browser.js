@@ -127,7 +127,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const mechanical = panel.locator('canvas[data-mascot-variant="mechanical"][data-frame]');
   await mechanical.waitFor();
   const idlePixels = await mechanical.evaluate(node => node.toDataURL());
-  await panel.getByRole('button', { name: 'Flight', exact: true }).click();
+  await panel.getByRole('button', { name: 'Flight (Left)', exact: true }).click();
   await page.waitForFunction(pixels => document.querySelector('[data-mascot-debug] canvas[data-mascot-variant="mechanical"]')?.toDataURL() !== pixels, idlePixels);
   await freeze();
   const robotFrame = await mechanical.evaluate(node => node.toDataURL());
