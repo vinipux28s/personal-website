@@ -49,10 +49,10 @@ export function ReactionBar({
               type="button"
               disabled={disabled}
               onClick={() => onToggle(kind)}
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-xl border transition-all ${
+              className={`liquid-glass-pill inline-flex h-9 w-9 items-center justify-center rounded-full transition-all ${
                 active
-                  ? 'border-[#0070f3]/50 bg-[#0070f3]/15 text-[#0070f3]'
-                  : `${theme.ghost}`
+                  ? 'liquid-glass-pill-accent'
+                  : ''
               } disabled:opacity-50`}
               title={t(meta.label)}
               aria-label={t(meta.label)}

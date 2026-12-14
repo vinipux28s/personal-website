@@ -17,6 +17,7 @@ import { bg, de, enUS, ru, uk } from 'date-fns/locale';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { portfolioPolishCopy } from '../../../i18n/portfolio-polish-copy';
 import { useThemeMode } from '../../../hooks/useThemeMode';
+import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 
 const dateFnsLocaleMap = {
   en: enUS,
@@ -307,6 +308,13 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
   const { status, gtdVelocity, developmentDashboard, isConnected, loading, error, lastSynced } = useSystemStatus();
   
   const [isOpen, setIsOpen] = useState(initiallyOpen);
+  const drawerGlassRef = useLiquidGlassRef<HTMLDivElement>({
+    material: 'regular',
+    refraction: 16,
+    dispersion: 0.08,
+    blur: 1,
+    interactive: false,
+  }, isOpen);
   useEffect(() => { if (isOpen) recordExploration('status.open'); }, [isOpen]);
   useEffect(() => { if (isOpen && status) recordExploration('status.data'); }, [isOpen, status]);
   const [highlightedSection, setHighlightedSection] = useState<'gym' | 'github' | 'gtd' | null>(null);
@@ -455,15 +463,16 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
 
             {/* Sidebar */}
             <motion.div
+              ref={drawerGlassRef}
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="fixed right-0 top-0 z-50 h-screen w-full max-w-xl overflow-y-auto border-l border-slate-200 bg-white text-slate-900 shadow-2xl scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400 dark:border-white/10 dark:bg-[#0a0a0f] dark:text-white dark:scrollbar-thumb-white/10 dark:hover:scrollbar-thumb-white/20"
+              className="liquid-glass-modal fixed right-0 top-0 z-50 h-screen w-full max-w-xl overflow-y-auto border-l text-slate-900 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400 dark:text-white dark:scrollbar-thumb-white/10 dark:hover:scrollbar-thumb-white/20"
               style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}
             >
               {/* Header */}
-              <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-6 py-4 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a0a0f]/95">
+              <div className={`sticky top-0 z-10 border-b px-6 py-4 backdrop-blur-xl ${isLightTheme ? 'border-slate-900/10 bg-white/60' : 'border-white/12 bg-[#0d1422]/55'}`}>
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-2">
@@ -488,12 +497,11 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                     )}
                     <Tooltip content={isRefreshing ? s.syncing : s.refresh}>
                       <motion.button
-                        whileHover={{ scale: isRefreshing ? 1 : 1.1 }}
-                        whileTap={{ scale: isRefreshing ? 1 : 0.9 }}
+                        whileHover={{ scale: isRefreshing ? 1 : 1.08 }}
+                        whileTap={{ scale: isRefreshing ? 1 : 0.92 }}
                         onClick={handleRefresh}
-                        aria-label={s.refresh}
                         disabled={isRefreshing}
-                        className={`flex h-8 w-8 items-center justify-center rounded-lg border ${iconButtonClass}
+                        className={`liquid-glass-pill flex h-9 w-9 items-center justify-center rounded-full
                           ${isRefreshing ? 'cursor-not-allowed opacity-60' : ''}`}
                         aria-label={s.refreshData}
                         aria-busy={isRefreshing}
@@ -502,11 +510,11 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                       </motion.button>
                     </Tooltip>
                     <motion.button
-                      whileHover={{ scale: 1.1, rotate: 90 }}
-                      whileTap={{ scale: 0.9 }}
+                      whileHover={{ scale: 1.08, rotate: 90 }}
+                      whileTap={{ scale: 0.92 }}
                       onClick={() => setIsOpen(false)}
                       aria-label={developmentCopy.close}
-                      className={`flex h-8 w-8 items-center justify-center rounded-lg border ${iconButtonClass}`}
+                      className="liquid-glass-pill flex h-9 w-9 items-center justify-center rounded-full"
                     >
                       <X className="h-4 w-4" />
                     </motion.button>

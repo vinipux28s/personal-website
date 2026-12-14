@@ -2,9 +2,10 @@ import { ExploreTrigger } from './ExploreTrigger';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { Activity, BookOpen, BriefcaseBusiness, Code2, Mail, Trophy, UserRound } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useInterfaceCopy } from '../../i18n/interface-copy';
+import { useLiquidGlassRef } from '../../hooks/useLiquidGlass';
 import './section-toc.css';
 import { pendingPortfolioAction, useHydrated } from '../../lib/render-state';
 
@@ -48,7 +49,29 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
   const [logoOpen, setLogoOpen] = useState(false);
   const reducedMotion = useReducedMotion();
   const layoutGroupId = useId();
-  const glassId = `toc-glass-${layoutGroupId.replaceAll(':', '')}`;
+  const wordmarkGlassRef = useLiquidGlassRef<HTMLAnchorElement>({
+    material: 'clear',
+    refraction: 16,
+    dispersion: 0.14,
+    blur: 0.8,
+    interactive: true,
+    elastic: false,
+  });
+  const tocPillGlassRef = useLiquidGlassRef<HTMLDivElement>({
+    material: 'clear',
+    refraction: 18,
+    dispersion: 0.12,
+    blur: 0.8,
+    interactive: true,
+    elastic: false,
+  });
+  const tocDescriptionGlassRef = useLiquidGlassRef<HTMLDivElement>({
+    material: 'regular',
+    refraction: 14,
+    dispersion: 0.08,
+    blur: 1,
+    interactive: false,
+  }, isOpen);
   const spring = reducedMotion ? { duration: 0 } : { type: 'spring' as const, stiffness: 420, damping: 34, mass: 0.75 };
   const highlightedIndex = isOpen ? chosenIndex : activeIndex;
   const wordmarkExpanded = isAtTop || logoOpen;
@@ -147,27 +170,17 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
         className="portfolio-navigation-dock"
         data-theme={isLightTheme ? 'light' : 'dark'}
         data-wordmark-expanded={wordmarkExpanded}
-        data-glass-refraction={hydrated && /\b(?:Chrome|Chromium|Edg|OPR)\//.test(navigator.userAgent)}
-        style={{ '--toc-glass-filter': `url("#${glassId}")` } as CSSProperties}
         initial={false}
         animate={{ opacity: 1, y: 0 }}
         transition={spring}
       >
-        <svg className="portfolio-glass-definitions" aria-hidden="true" focusable="false">
-          <defs>
-            <filter id={glassId} x="-10%" y="-30%" width="120%" height="160%" colorInterpolationFilters="sRGB">
-              <feTurbulence type="fractalNoise" baseFrequency="0.018 0.04" numOctaves="1" seed="7" result="noise" />
-              <feGaussianBlur in="noise" stdDeviation="2" result="softNoise" />
-              <feDisplacementMap in="SourceGraphic" in2="softNoise" scale="12" xChannelSelector="R" yChannelSelector="G" />
-            </filter>
-          </defs>
-        </svg>
         <div className="portfolio-brand-group"><motion.a
+          ref={wordmarkGlassRef}
           layout="position"
           transition={spring}
           href="#about"
           role="button"
-          className="portfolio-wordmark"
+          className="portfolio-wordmark liquid-glass-pill"
           aria-label={`OV. Oleksandr Vinichenko - ${labels.about}`}
           onClick={event => { if (hydrated) { event.preventDefault(); onSectionSelect('about'); } }}
           onHoverStart={() => setLogoOpen(true)}
@@ -182,7 +195,7 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
           </motion.span>
         </motion.a>
         <ExploreTrigger /></div>
-        <motion.div layout="position" transition={spring} className="portfolio-navigation-pill">
+        <motion.div ref={tocPillGlassRef} layout="position" transition={spring} className="portfolio-navigation-pill liquid-glass-pill">
           <nav className="portfolio-section-nav" aria-label={ariaLabel} onPointerEnter={handlePointerEnter} onPointerLeave={handlePointerLeave}>
             <div
               ref={navRef}
@@ -241,8 +254,9 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
             <AnimatePresence initial={false} mode="wait">
               {isOpen && (
                 <motion.div
+                  ref={tocDescriptionGlassRef}
                   key={chosenSection.id}
-                  className="portfolio-toc-description"
+                  className="portfolio-toc-description liquid-glass-modal"
                   initial={{ opacity: 0, y: reducedMotion ? 0 : -6, scale: reducedMotion ? 1 : 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: reducedMotion ? 0 : -4, scale: reducedMotion ? 1 : 0.98 }}

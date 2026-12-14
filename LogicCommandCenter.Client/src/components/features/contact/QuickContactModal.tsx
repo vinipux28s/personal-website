@@ -6,6 +6,7 @@ import emailjs from '@emailjs/browser';
 import { canSubmit, recordSubmission } from '../../../utils/rateLimiter';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { useThemeMode } from '../../../hooks/useThemeMode';
+import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 
 interface QuickContactModalProps {
   isOpen: boolean;
@@ -24,6 +25,13 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
     return () => dialog?.close();
   }, [isOpen]);
   const { isLightTheme } = useThemeMode();
+  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>({
+    material: 'regular',
+    refraction: 18,
+    dispersion: 0.08,
+    blur: 1,
+    interactive: false,
+  }, isOpen);
   useEffect(() => { if (isOpen) recordExploration('contact.open'); }, [isOpen]);
   const [formData, setFormData] = useState({
     name: '',
@@ -37,19 +45,15 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
   const [errorMessage, setErrorMessage] = useState('');
 
   const shellClass = isLightTheme
-    ? 'border-slate-200/80 bg-white/98 text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.14)]'
-    : 'border-white/20 bg-[#0a0a0a]/95 text-white shadow-2xl';
-  const headerBorderClass = isLightTheme ? 'border-slate-200/80' : 'border-white/10';
-  const labelClass = isLightTheme ? 'text-slate-700' : 'text-gray-300';
+    ? 'text-slate-950'
+    : 'text-white';
+  const headerBorderClass = isLightTheme ? 'border-slate-900/10' : 'border-white/15';
+  const labelClass = isLightTheme ? 'text-slate-700' : 'text-gray-200';
   const inputClass = isLightTheme
-    ? 'w-full rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition-all focus:border-[#0070f3]/50 focus:outline-none focus:ring-2 focus:ring-[#0070f3]/20'
-    : 'w-full rounded-lg border border-white/20 bg-white/5 px-4 py-2.5 text-sm text-white placeholder-gray-500 backdrop-blur-sm transition-all focus:border-[#0070f3]/50 focus:outline-none focus:ring-2 focus:ring-[#0070f3]/20';
-  const cancelButtonClass = isLightTheme
-    ? 'flex-1 rounded-lg border border-slate-300 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-800 transition-all hover:border-slate-400 hover:bg-slate-100'
-    : 'flex-1 rounded-lg border border-white/20 bg-white/5 px-4 py-2.5 text-sm font-medium backdrop-blur-sm transition-all hover:border-white/30 hover:bg-white/10';
-  const closeButtonClass = isLightTheme
-    ? 'flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800'
-    : 'flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-white/10 hover:text-white';
+    ? 'w-full rounded-xl border border-slate-900/12 bg-white/70 px-4 py-2.5 text-sm text-slate-900 placeholder-slate-400 transition-all focus:border-[#0070f3]/60 focus:outline-none focus:ring-2 focus:ring-[#0070f3]/20'
+    : 'w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-sm text-white placeholder-gray-400 transition-all focus:border-[#83c3ff]/60 focus:outline-none focus:ring-2 focus:ring-[#0070f3]/25';
+  const cancelButtonClass = 'liquid-glass-pill flex-1 rounded-full px-4 py-2.5 text-sm font-medium';
+  const closeButtonClass = 'liquid-glass-pill flex h-9 w-9 items-center justify-center rounded-full';
   const statusTitleClass = isLightTheme ? 'text-lg font-semibold text-slate-950 mb-2' : 'text-lg font-semibold text-white mb-2';
   const statusBodyClass = isLightTheme ? 'text-sm text-slate-600 max-w-sm' : 'text-sm text-gray-400 max-w-sm';
 
@@ -176,9 +180,9 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 20 }}
             transition={reduceMotion ? { duration: 0 } : { type: 'spring', damping: 20, stiffness: 300 }}
-            className="fixed left-1/2 top-1/2 z-50 m-0 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto border-0 bg-transparent p-0 backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+            className="fixed left-1/2 top-1/2 z-50 m-0 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-visible border-0 bg-transparent p-0 backdrop:bg-black/40"
           >
-            <div className={`relative overflow-hidden rounded-2xl border backdrop-blur-xl ${shellClass}`}>
+            <div ref={modalGlassRef} className={`liquid-glass-modal relative max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border ${shellClass}`}>
               <div className={`flex items-center justify-between border-b px-6 py-4 ${headerBorderClass}`}>
                 <div className="flex items-center gap-2">
                   <Mail className="h-5 w-5 text-[#0070f3]" />
@@ -328,7 +332,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                         disabled={isSubmitting}
                         whileHover={{ scale: 1.02 }}
                         whileTap={{ scale: 0.98 }}
-                        className="flex-1 inline-flex items-center justify-center gap-2 rounded-lg bg-[#0070f3] px-4 py-2.5 text-sm font-medium text-white transition-all hover:bg-[#0060d3] disabled:cursor-not-allowed disabled:opacity-50 hover:shadow-[0_0_30px_rgba(0,112,243,0.3)]"
+                        className="liquid-glass-pill liquid-glass-pill-accent flex-1 inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {isSubmitting ? (
                           <>
