@@ -188,7 +188,7 @@ export function useSystemStatus(): UseSystemStatusResult {
     const connection = new signalR.HubConnectionBuilder()
       .withUrl(apiConfig.signalR.systemHealthHub)
       .withAutomaticReconnect()
-      .configureLogging(signalR.LogLevel.Information)
+      .configureLogging(import.meta.env.DEV ? signalR.LogLevel.Warning : signalR.LogLevel.None)
       .build();
 
     connection.on('ReceiveSystemStatus', (newStatus: SystemStatusResponse) => {
@@ -324,7 +324,7 @@ export function useSystemStatus(): UseSystemStatusResult {
         await connection.start();
         setIsConnected(true);
       } catch (err) {
-        console.error('Error connecting to SystemHealthHub:', err);
+        if (import.meta.env.DEV) console.warn('Error connecting to SystemHealthHub:', err);
         setIsConnected(false);
         setLoading(false);
       }

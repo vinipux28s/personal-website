@@ -12,28 +12,29 @@ export async function activateActivity(host: HTMLElement) {
     if (!response.ok) throw new Error('Published articles unavailable');
     const items: BlogPostListItem[] = await response.json();
     const posts = items.filter(post => post.status === 'Published')
-      .sort((a, b) => (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0)).slice(0, 2);
+      .sort((a, b) => (Date.parse(b.publishedAt ?? '') || 0) - (Date.parse(a.publishedAt ?? '') || 0)).slice(0, 3);
     if (!posts.length) status.textContent = section.dataset.emptyLabel!;
     else {
       const list = document.createElement('ul');
-      list.className = 'space-y-1';
+      list.className = 'about-activity-list';
       const arrow = section.querySelector<HTMLTemplateElement>('[data-activity-arrow]')!;
       for (const post of posts) {
         const row = document.createElement('li');
+        row.className = 'about-activity-item';
         const link = document.createElement('a');
         link.addEventListener('click', () => recordExploration('blog.latest'));
         link.href = `/blog/${encodeURIComponent(post.slug)}`;
-        link.className = 'group flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-emerald-400 pf-theme-4-3';
+        link.className = 'group flex items-start justify-between gap-2.5 rounded-xl px-2.5 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-[#83c3ff] pf-theme-4-3';
         const text = document.createElement('span');
         text.className = 'min-w-0 flex-1';
         const title = document.createElement('span');
-        title.className = 'block line-clamp-2 text-[12px] font-medium leading-snug pf-theme-4-4';
+        title.className = 'block line-clamp-2 text-[13px] font-medium leading-snug pf-theme-4-4';
         title.textContent = post.title;
         text.append(title);
         if (post.publishedAt) {
           const time = document.createElement('time');
           time.dateTime = post.publishedAt;
-          time.className = 'mt-0.5 block text-[10px] pf-theme-4-5';
+          time.className = 'mt-1 block text-[11px] tabular-nums pf-theme-4-5';
           time.textContent = new Date(post.publishedAt).toLocaleDateString(section.dataset.intlLocale, { month: 'short', day: 'numeric' });
           text.append(time);
         }
