@@ -120,17 +120,49 @@ export function initExploration() {
   observeSection();
   const updateTriggers = () => {
     // React owns its trigger text, including still-hydrating Suspense content.
-    if (!document.documentElement.hasAttribute('data-portfolio-native')) return;
+    if (!document.documentElement?.hasAttribute('data-portfolio-native')) return;
     const { done, total } = explorationCount();
     document.querySelectorAll<HTMLElement>('[data-explore-progress]').forEach(el => {
       el.textContent = done === total ? '✓' : `${done}/${total}`;
       const trigger = el.closest<HTMLElement>('[data-explore-trigger]');
       if (trigger) {
         trigger.dataset.exploreComplete = String(done === total);
-        trigger.setAttribute('aria-label', `${el.previousElementSibling?.textContent} ${done === total ? '✓ ' : ''}${done}/${total}`);
+        const labelText = trigger.querySelector('.explore-trigger-label')?.textContent ?? el.previousElementSibling?.textContent ?? '';
+        trigger.setAttribute('aria-label', `${labelText} ${done === total ? '✓ ' : ''}${done}/${total}`);
       }
     });
   };
+  let glassLoading = false;
+  const enhanceNativeTriggers = () => {
+    if (glassLoading || !document.documentElement?.hasAttribute('data-portfolio-native')) return;
+    const triggers = [...document.querySelectorAll<HTMLElement>('[data-explore-trigger]')].filter(el => !el.dataset.liquidGlass);
+    if (!triggers.length) return;
+    glassLoading = true;
+    void import('./liquid-glass').then(({ attachLiquidGlass }) => {
+      triggers.forEach(trigger => {
+        if (trigger.isConnected) {
+          attachLiquidGlass(trigger, {
+            material: 'clear',
+            refraction: 16,
+            dispersion: 0.14,
+            blur: 0.8,
+            interactive: true,
+            elastic: true,
+          });
+        }
+      });
+    }).catch(() => { glassLoading = false; });
+  };
+  const scheduleGlass = () => {
+    if (!document.documentElement) return;
+    if ('requestIdleCallback' in window) (window as Window & { requestIdleCallback: (cb: () => void, opt?: { timeout: number }) => void }).requestIdleCallback(enhanceNativeTriggers, { timeout: 1800 });
+    else setTimeout(enhanceNativeTriggers, 250);
+  };
+  document.addEventListener('pointerenter', event => {
+    if (event.target instanceof Element && event.target.closest('[data-explore-trigger]')) enhanceNativeTriggers();
+  }, { capture: true, passive: true });
+  window.addEventListener('lcc:portfolio-ready', scheduleGlass, { once: true });
+  scheduleGlass();
   window.addEventListener('lcc:exploration-change', updateTriggers);
   window.addEventListener('lcc:locale-change', updateTriggers);
   window.addEventListener('pageshow', event => {
