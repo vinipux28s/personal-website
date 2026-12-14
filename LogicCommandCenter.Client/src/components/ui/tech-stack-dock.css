@@ -1,0 +1,319 @@
+/* Tilted, overlapping app-icon dock adapted from 21st.dev/@carolinaraulino/components/techstack.
+   Pure CSS (:hover, :focus-within, :has) so it works identically in zero-hydration SSG native mode and hydrated React. */
+
+.tech-dock {
+  --dock-tile-size: clamp(46px, 4.3vw, 54px);
+  --dock-overlap: -8px;
+  --dock-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dock-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 4px 6px;
+  flex: 1;
+}
+
+.tech-dock-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tech-dock-row:has(.tech-dock-tile:focus-visible) {
+  z-index: 20;
+}
+
+.tech-dock-item {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: var(--dock-overlap);
+  transition: transform 280ms var(--dock-spring);
+  will-change: transform;
+}
+
+.tech-dock-item:first-child {
+  margin-left: 0;
+}
+
+.tech-dock-tile {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--dock-tile-size);
+  height: var(--dock-tile-size);
+  padding: 0;
+  border-radius: 15px;
+  border: 1px solid var(--tile-border, rgb(255 255 255 / 0.18));
+  background: var(--tile-bg, #161b26);
+  color: var(--tile-fg, #ffffff);
+  cursor: pointer;
+  transform: translate3d(0, var(--offset-y, 0px), 0) rotate(var(--tilt, 0deg)) scale(1);
+  box-shadow:
+    0 6px 14px -4px rgb(2 6 23 / 0.45),
+    0 2px 4px rgb(2 6 23 / 0.28),
+    inset 0 1px 0.5px rgb(255 255 255 / 0.28),
+    inset 0 -1px 1px rgb(0 0 0 / 0.18);
+  transition:
+    transform 300ms var(--dock-spring),
+    box-shadow 240ms var(--dock-ease),
+    border-color 200ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-theme='light'] .tech-dock-tile {
+  box-shadow:
+    0 8px 18px -6px rgb(15 23 42 / 0.2),
+    0 2px 5px rgb(15 23 42 / 0.1),
+    inset 0 1px 0.5px rgb(255 255 255 / 0.55);
+}
+
+.tech-dock-icon {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.tech-dock-icon :is(svg, .portfolio-static-icon) {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+/* Crisp floating tooltip label above the active squircle tile */
+.tech-dock-tooltip {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  z-index: 40;
+  padding: 5px 11px;
+  border-radius: 9px;
+  border: 1px solid rgb(212 232 255 / 0.2);
+  background: rgb(16 24 39 / 0.96);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow:
+    0 10px 24px -4px rgb(0 4 14 / 0.5),
+    0 2px 6px rgb(0 4 14 / 0.3);
+  opacity: 0;
+  transform: translate3d(-50%, 6px, 0) scale(0.92);
+  transition:
+    opacity 180ms var(--dock-ease),
+    transform 240ms var(--dock-spring);
+}
+
+.tech-dock-tooltip::after {
+  content: '';
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  transform: rotate(45deg);
+  background: inherit;
+  border-right: 1px solid rgb(212 232 255 / 0.2);
+  border-bottom: 1px solid rgb(212 232 255 / 0.2);
+}
+
+html[data-theme='light'] .tech-dock-tooltip {
+  border-color: rgb(15 23 42 / 0.1);
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow:
+    0 10px 24px -6px rgb(15 23 42 / 0.18),
+    0 2px 6px rgb(15 23 42 / 0.08);
+}
+
+html[data-theme='light'] .tech-dock-tooltip::after {
+  border-right-color: rgb(15 23 42 / 0.1);
+  border-bottom-color: rgb(15 23 42 / 0.1);
+}
+
+/* Keyboard focus active state (all devices) */
+.tech-dock-item:has(.tech-dock-tile:focus-visible) {
+  z-index: 30;
+}
+
+.tech-dock-item:has(.tech-dock-tile:focus-visible) .tech-dock-tile {
+  transform: translate3d(0, -8px, 0) rotate(0deg) scale(1.24);
+  box-shadow:
+    0 16px 28px -6px rgb(2 6 23 / 0.58),
+    0 4px 10px rgb(2 6 23 / 0.32),
+    inset 0 1px 1px rgb(255 255 255 / 0.42);
+}
+
+html[data-theme='light'] .tech-dock-item:has(.tech-dock-tile:focus-visible) .tech-dock-tile {
+  box-shadow:
+    0 18px 30px -8px rgb(15 23 42 / 0.28),
+    0 4px 10px rgb(15 23 42 / 0.12),
+    inset 0 1px 1px rgb(255 255 255 / 0.72);
+}
+
+.tech-dock-item:has(.tech-dock-tile:focus-visible) .tech-dock-tooltip {
+  opacity: 1;
+  transform: translate3d(-50%, 0, 0) scale(1);
+}
+
+.tech-dock-item:has(+ .tech-dock-item .tech-dock-tile:focus-visible) {
+  transform: translate3d(-12px, 0, 0);
+}
+
+.tech-dock-item:has(+ .tech-dock-item + .tech-dock-item .tech-dock-tile:focus-visible) {
+  transform: translate3d(-5px, 0, 0);
+}
+
+.tech-dock-item:has(.tech-dock-tile:focus-visible) + .tech-dock-item {
+  transform: translate3d(12px, 0, 0);
+}
+
+.tech-dock-item:has(.tech-dock-tile:focus-visible) + .tech-dock-item + .tech-dock-item {
+  transform: translate3d(5px, 0, 0);
+}
+
+/* Touch / coarse pointer tap state */
+@media (hover: none), (pointer: coarse) {
+  .tech-dock-row:has(.tech-dock-item:focus-within) {
+    z-index: 20;
+  }
+
+  .tech-dock-item:focus-within {
+    z-index: 30;
+  }
+
+  .tech-dock-item:focus-within .tech-dock-tile {
+    transform: translate3d(0, -8px, 0) rotate(0deg) scale(1.22);
+  }
+
+  .tech-dock-item:focus-within .tech-dock-tooltip {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+
+  .tech-dock-item:has(+ .tech-dock-item:focus-within) {
+    transform: translate3d(-11px, 0, 0);
+  }
+
+  .tech-dock-item:focus-within + .tech-dock-item {
+    transform: translate3d(11px, 0, 0);
+  }
+}
+
+/* Pointer hover swell & neighbor parting (fine pointers only — avoids sticky hover on touch) */
+@media (hover: hover) and (pointer: fine) {
+  .tech-dock-row:has(.tech-dock-item:hover) {
+    z-index: 20;
+  }
+
+  .tech-dock-item:hover {
+    z-index: 30;
+  }
+
+  .tech-dock-item:hover .tech-dock-tile {
+    transform: translate3d(0, -8px, 0) rotate(0deg) scale(1.24);
+    box-shadow:
+      0 16px 28px -6px rgb(2 6 23 / 0.58),
+      0 4px 10px rgb(2 6 23 / 0.32),
+      inset 0 1px 1px rgb(255 255 255 / 0.42);
+  }
+
+  html[data-theme='light'] .tech-dock-item:hover .tech-dock-tile {
+    box-shadow:
+      0 18px 30px -8px rgb(15 23 42 / 0.28),
+      0 4px 10px rgb(15 23 42 / 0.12),
+      inset 0 1px 1px rgb(255 255 255 / 0.72);
+  }
+
+  .tech-dock-item:hover .tech-dock-tooltip {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+
+  /* Neighbors smoothly spread apart to make room for the swollen tile */
+  .tech-dock-item:has(+ .tech-dock-item:hover) {
+    transform: translate3d(-12px, 0, 0);
+  }
+
+  .tech-dock-item:has(+ .tech-dock-item + .tech-dock-item:hover) {
+    transform: translate3d(-5px, 0, 0);
+  }
+
+  .tech-dock-item:hover + .tech-dock-item {
+    transform: translate3d(12px, 0, 0);
+  }
+
+  .tech-dock-item:hover + .tech-dock-item + .tech-dock-item {
+    transform: translate3d(5px, 0, 0);
+  }
+}
+
+.tech-dock-tile:focus-visible {
+  outline: 2px solid var(--portfolio-accent-text, #0070f3);
+  outline-offset: 3px;
+}
+
+@media (max-width: 639px) {
+  .tech-dock {
+    --dock-tile-size: 48px;
+    --dock-overlap: -7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tech-dock-item,
+  .tech-dock-tile,
+  .tech-dock-tooltip {
+    transition: none;
+  }
+
+  .tech-dock-tile,
+  .tech-dock-item:hover .tech-dock-tile,
+  .tech-dock-item:has(.tech-dock-tile:focus-visible) .tech-dock-tile,
+  .tech-dock-item:focus-within .tech-dock-tile {
+    transform: none;
+  }
+
+  .tech-dock-item:has(+ .tech-dock-item:hover),
+  .tech-dock-item:has(+ .tech-dock-item + .tech-dock-item:hover),
+  .tech-dock-item:hover + .tech-dock-item,
+  .tech-dock-item:hover + .tech-dock-item + .tech-dock-item,
+  .tech-dock-item:has(+ .tech-dock-item .tech-dock-tile:focus-visible),
+  .tech-dock-item:has(+ .tech-dock-item + .tech-dock-item .tech-dock-tile:focus-visible),
+  .tech-dock-item:has(.tech-dock-tile:focus-visible) + .tech-dock-item,
+  .tech-dock-item:has(.tech-dock-tile:focus-visible) + .tech-dock-item + .tech-dock-item,
+  .tech-dock-item:has(+ .tech-dock-item:focus-within),
+  .tech-dock-item:focus-within + .tech-dock-item {
+    transform: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .tech-dock-tile {
+    background: ButtonFace !important;
+    color: ButtonText !important;
+    border-color: ButtonText !important;
+    box-shadow: none !important;
+  }
+
+  .tech-dock-tooltip {
+    background: Canvas !important;
+    color: CanvasText !important;
+    border-color: CanvasText !important;
+    box-shadow: none !important;
+  }
+}

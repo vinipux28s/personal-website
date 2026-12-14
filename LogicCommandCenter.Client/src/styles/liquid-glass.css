@@ -153,8 +153,9 @@ html[data-theme='light'] .liquid-glass-pill:not(.liquid-glass-pill-accent)[aria-
    2. Crisp Liquid Glass Modal / Panel (.liquid-glass-modal)
    ============================================================ */
 .liquid-glass-modal {
-  --lg-modal-bg: linear-gradient(166deg, rgb(22 33 52 / 0.82) 0%, rgb(12 18 31 / 0.86) 54%, rgb(9 14 24 / 0.9) 100%);
-  --lg-modal-bg-refract: linear-gradient(166deg, rgb(18 28 46 / 0.76) 0%, rgb(11 17 29 / 0.82) 58%, rgb(8 13 23 / 0.86) 100%);
+  /* Frame-0 translucency matches the refracted state so modals NEVER flash opaque on open */
+  --lg-modal-bg: linear-gradient(166deg, rgb(18 28 46 / 0.72) 0%, rgb(11 17 29 / 0.78) 58%, rgb(8 13 23 / 0.82) 100%);
+  --lg-modal-bg-refract: linear-gradient(166deg, rgb(18 28 46 / 0.72) 0%, rgb(11 17 29 / 0.78) 58%, rgb(8 13 23 / 0.82) 100%);
   --lg-modal-border: rgb(212 232 255 / 0.24);
   --lg-modal-shadow:
     0 24px 64px rgb(0 4 14 / 0.56),
@@ -167,8 +168,8 @@ html[data-theme='light'] .liquid-glass-pill:not(.liquid-glass-pill-accent)[aria-
   border-color: var(--lg-modal-border) !important;
   background: var(--lg-modal-bg) !important;
   box-shadow: var(--lg-modal-shadow) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(1.6);
-  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.65);
+  backdrop-filter: blur(22px) saturate(1.65);
 }
 
 .liquid-glass-modal[data-liquid-glass='refract'] {
@@ -181,8 +182,8 @@ html[data-theme='light'] .liquid-glass-modal,
 .blog-shell[data-theme='light'] .liquid-glass-modal,
 [data-theme='light'] .liquid-glass-modal,
 [data-feedback-theme='light'] .liquid-glass-modal {
-  --lg-modal-bg: linear-gradient(166deg, rgb(255 255 255 / 0.92) 0%, rgb(248 251 255 / 0.88) 56%, rgb(255 255 255 / 0.94) 100%);
-  --lg-modal-bg-refract: linear-gradient(166deg, rgb(255 255 255 / 0.78) 0%, rgb(248 251 255 / 0.72) 56%, rgb(255 255 255 / 0.82) 100%);
+  --lg-modal-bg: linear-gradient(166deg, rgb(255 255 255 / 0.76) 0%, rgb(248 251 255 / 0.70) 56%, rgb(255 255 255 / 0.80) 100%);
+  --lg-modal-bg-refract: linear-gradient(166deg, rgb(255 255 255 / 0.76) 0%, rgb(248 251 255 / 0.70) 56%, rgb(255 255 255 / 0.80) 100%);
   --lg-modal-border: rgb(15 23 42 / 0.14);
   --lg-modal-shadow:
     0 24px 64px rgb(15 23 42 / 0.14),

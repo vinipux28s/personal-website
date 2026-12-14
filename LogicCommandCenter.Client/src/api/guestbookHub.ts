@@ -84,7 +84,7 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
         .withAutomaticReconnect({
           nextRetryDelayInMilliseconds: () => reconnectInterval,
         })
-        .configureLogging(signalR.LogLevel.Information)
+        .configureLogging(import.meta.env.DEV ? signalR.LogLevel.Warning : signalR.LogLevel.None)
         .build();
 
       // Handle new comments
@@ -262,9 +262,9 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
       setIsConnected(true);
       setConnectionError(null);
 
-      console.log('Connected to GuestbookHub');
+      if (import.meta.env.DEV) console.log('Connected to GuestbookHub');
     } catch (error) {
-      console.error('Failed to connect to GuestbookHub:', error);
+      if (import.meta.env.DEV) console.warn('Failed to connect to GuestbookHub:', error);
       setConnectionError(error as Error);
       setIsConnected(false);
       connectionRef.current = null;

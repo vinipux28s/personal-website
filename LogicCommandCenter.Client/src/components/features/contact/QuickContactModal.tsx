@@ -1,12 +1,14 @@
 import { recordExploration } from '../../../lib/exploration';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { X, Mail, User, FileText, MessageSquare, Send, AlertCircle } from 'lucide-react';
-import { useState, useEffect, useRef, useId } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useId } from 'react';
 import emailjs from '@emailjs/browser';
 import { canSubmit, recordSubmission } from '../../../utils/rateLimiter';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { useThemeMode } from '../../../hooks/useThemeMode';
 import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
+
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface QuickContactModalProps {
   isOpen: boolean;
@@ -18,7 +20,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const reduceMotion = useReducedMotion();
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
     if (!isOpen) return;
     const dialog = dialogRef.current;
     dialog?.showModal();
@@ -176,10 +178,10 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
               const box = event.currentTarget.getBoundingClientRect();
               if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();
             }}
-            initial={reduceMotion ? false : { opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 20 }}
-            transition={reduceMotion ? { duration: 0 } : { type: 'spring', damping: 20, stiffness: 300 }}
+            initial={reduceMotion ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             className="fixed left-1/2 top-1/2 z-50 m-0 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-visible border-0 bg-transparent p-0 backdrop:bg-black/40"
           >
             <div ref={modalGlassRef} className={`liquid-glass-modal relative max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border ${shellClass}`}>

@@ -22,6 +22,7 @@ import { pendingPortfolioAction, useRenderState } from './lib/render-state';
 import { usePortfolioSections } from './lib/portfolio-sections';
 import { PortfolioIsland } from './lib/portfolio-island';
 import { ProfileAvatar } from './components/ui/ProfileAvatar';
+import { TechStackDock, type TechStackDockItem } from './components/ui/TechStackDock';
 import { portfolioPolishCopy } from './i18n/portfolio-polish-copy';
 import profile144 from './assets/profile-144.webp';
 import profile288 from './assets/profile-288.webp';
@@ -30,18 +31,18 @@ import profile432 from './assets/profile-432.webp';
 const SystemStatus = lazy(() => import('./components/features/dashboard/SystemStatus').then(module => ({ default: module.SystemStatus })));
 const QuickContactModal = lazy(() => import('./components/features/contact/QuickContactModal').then(module => ({ default: module.QuickContactModal })));
 
-// Tech stack with real icons
-const techStack = [
-  { name: '.NET', icon: <SiDotnet className="w-4 h-4" />, color: '#512BD4' },
-  { name: 'React', icon: <SiReact className="w-4 h-4" />, color: '#61DAFB' },
-  { name: 'TypeScript', icon: <SiTypescript className="w-4 h-4" />, color: '#3178C6' },
-  { name: 'PostgreSQL', icon: <SiPostgresql className="w-4 h-4" />, color: '#336791' },
-  { name: 'Docker', icon: <SiDocker className="w-4 h-4" />, color: '#2496ED' },
-  { name: 'Azure', icon: <VscAzure className="w-4 h-4" />, color: '#0078D4' },
-  { name: 'Google Cloud', icon: <SiGooglecloud className="w-4 h-4" />, color: '#4285F4' },
-  { name: 'C++', icon: <SiCplusplus className="w-4 h-4" />, color: '#00599C' },
-  { name: 'Python', icon: <SiPython className="w-4 h-4" />, color: '#3776AB' },
-  { name: 'Linux', icon: <SiLinux className="w-4 h-4" />, color: '#FCC624' },
+// Tech stack with signature app-icon squircle tiles (21st.dev/@carolinaraulino/components/techstack style)
+const techStack: TechStackDockItem[] = [
+  { name: '.NET', icon: <SiDotnet className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #6b3ff2 0%, #512bd4 100%)', tileFg: '#ffffff', tileBorder: 'rgb(196 181 253 / 0.34)', tilt: -6, offsetY: 2 },
+  { name: 'React', icon: <SiReact className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #1b2432 0%, #0d131d 100%)', tileFg: '#61dafb', tileBorder: 'rgb(97 218 251 / 0.24)', tilt: 5, offsetY: -2 },
+  { name: 'TypeScript', icon: <SiTypescript className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #3b88dc 0%, #2764a8 100%)', tileFg: '#ffffff', tileBorder: 'rgb(147 197 253 / 0.36)', tilt: -4, offsetY: 1 },
+  { name: 'PostgreSQL', icon: <SiPostgresql className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #ffffff 0%, #edf2f8 100%)', tileFg: '#336791', tileBorder: 'rgb(15 23 42 / 0.12)', tilt: 6, offsetY: -1 },
+  { name: 'Docker', icon: <SiDocker className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #102a49 0%, #08192e 100%)', tileFg: '#2496ed', tileBorder: 'rgb(56 189 248 / 0.28)', tilt: -5, offsetY: 2 },
+  { name: 'Azure', icon: <VscAzure className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #ffffff 0%, #eef5fc 100%)', tileFg: '#0078d4', tileBorder: 'rgb(15 23 42 / 0.12)', tilt: 5, offsetY: 1 },
+  { name: 'Google Cloud', icon: <SiGooglecloud className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #1c2433 0%, #101520 100%)', tileFg: '#60a5fa', tileBorder: 'rgb(147 197 253 / 0.26)', tilt: -5, offsetY: -2 },
+  { name: 'C++', icon: <SiCplusplus className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #0b6bc2 0%, #004482 100%)', tileFg: '#ffffff', tileBorder: 'rgb(147 197 253 / 0.34)', tilt: 4, offsetY: 2 },
+  { name: 'Python', icon: <SiPython className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #1e3b5c 0%, #12253d 100%)', tileFg: '#ffd43b', tileBorder: 'rgb(250 204 21 / 0.28)', tilt: -6, offsetY: -1 },
+  { name: 'Linux', icon: <SiLinux className="w-6 h-6" />, tileBg: 'linear-gradient(155deg, #ffffff 0%, #f3f4f6 100%)', tileFg: '#18181b', tileBorder: 'rgb(15 23 42 / 0.12)', tilt: 5, offsetY: 1 },
 ];
 
 // Keep the primary content centered on the viewport itself, not offset for floating UI.
@@ -224,173 +225,153 @@ export default function App() {
                 data-viewport-visible={visibleSections.has('about')}
                 className="portfolio-section-content"
               >
-        {/* Hero Section - Compact Bento Grid */}
-        <section id="about" className={`relative min-h-screen flex items-center justify-center overflow-hidden border-b py-16 sm:py-20 md:py-12 ${pageBorderClass}`}>
+        {/* Hero Section - Spotlight Bento Grid */}
+        <section id="about" className={`about-hero-section relative min-h-screen flex items-center justify-center overflow-hidden border-b py-16 sm:py-20 md:py-12 ${pageBorderClass}`}>
+          <div className="about-infinite-grid" aria-hidden="true" />
           <ParticleMesh active={visibleSections.has('about')} />
 
           <div className={`relative z-10 ${sectionContainerClass}`}>
-            {/* Main Bento Grid - More Compact */}
+            {/* Spotlight Bento Grid */}
             <div className="about-layout">
 
-              {/* Main Hero Card with Profile - Spans 8 columns */}
+              {/* Top-Left: Full-Bleed Portrait Spotlight Tile (4 cols) */}
+              <div
+                data-portfolio-enter
+                className={`about-portrait-card rounded-2xl border relative overflow-hidden ${cardClass}`}
+              >
+                <div className="about-portrait relative h-full w-full overflow-hidden">
+                  <img
+                    src={profile432}
+                    srcSet={`${profile144} 144w, ${profile288} 288w, ${profile432} 432w`}
+                    sizes="(min-width: 1024px) 360px, (min-width: 768px) 280px, 100vw"
+                    width={144}
+                    height={144}
+                    fetchPriority="high"
+                    decoding="async"
+                    alt="Oleksandr Vinichenko"
+                    className="about-portrait-image relative z-10 h-full w-full object-cover object-top"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                  />
+                  {/* Fallback with initials - always rendered behind image */}
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className="text-4xl font-bold text-white/90">OV</span>
+                  </div>
+                  <div className="about-portrait-scrim" aria-hidden="true" />
+
+                  {/* Top-Left Floating Availability Pill */}
+                  <div className="about-availability-pill">
+                    <span className="hero-availability-dot h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.7)]" aria-hidden="true" />
+                    <span>{copy.hero.available}</span>
+                  </div>
+
+                  {/* Bottom-Right Floating Social Icon Links */}
+                  <div className="about-portrait-socials">
+                    {[
+                      { icon: Gitlab, href: 'https://gitlab.com/vinipux28', label: 'GitLab' },
+                      { icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: copy.social.linkedin },
+                      { icon: Mail, href: 'mailto:viniwell2807@gmail.com', label: copy.social.email },
+                    ].map((social) => (
+                      <motion.a
+                        key={social.label}
+                        data-portfolio-hover="social"
+                        whileHover={{ scale: 1.08, y: -1 }}
+                        whileTap={{ scale: 0.95 }}
+                        href={social.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="about-portrait-social-btn"
+                        title={social.label}
+                        aria-label={social.label}
+                      >
+                        <social.icon className="h-4 w-4" aria-hidden="true" />
+                      </motion.a>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Top-Right: Hero Identity & Horizontal Primary CTAs (8 cols) */}
               <div
                 data-portfolio-enter data-mascot-anchor="hero-bento"
-                className={`about-intro rounded-2xl border p-6 md:p-8 relative overflow-hidden ${cardClass}`}
+                className={`about-intro rounded-2xl border p-6 md:p-8 relative overflow-hidden flex flex-col justify-between ${cardClass}`}
               >
-                <div className="relative flex flex-col md:flex-row md:items-center gap-6 md:gap-7">
-                  {/* Profile Image - Inline */}
-                  <div className="shrink-0">
-                    <div className="about-portrait relative w-28 h-28 md:w-36 md:h-36 rounded-2xl overflow-hidden border">
-                      <img
-                        src={profile288}
-                        srcSet={`${profile144} 144w, ${profile288} 288w, ${profile432} 432w`}
-                        sizes="(min-width: 768px) 144px, 112px"
-                        width={144}
-                        height={144}
-                        fetchPriority="high"
-                        decoding="async"
-                        alt="Oleksandr Vinichenko"
-                        className="w-full h-full object-cover scale-100 relative z-10"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
-                      />
-                      {/* Fallback with initials - always rendered behind image */}
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <span className="text-3xl font-bold text-white/90">OV</span>
-                      </div>
-                    </div>
-                  </div>
+                <div className="relative">
+                  <p className="about-eyebrow mb-3">{copy.hero.role} · .NET &amp; React</p>
+                  <h1
+                    id="about-heading" data-section-heading tabIndex={-1}
+                    className="about-title text-3xl md:text-4xl font-semibold mb-4 leading-tight"
+                  >
+                    <span className={"pf-theme-0-9"}>
+                      {copy.hero.title}{' '}
+                    </span>
+                    <span className="inline-block text-[.7em]" aria-hidden="true">
+                      👋
+                    </span>
+                  </h1>
 
-                  <div className="flex-1 min-w-0">
-                    <p className="about-eyebrow mb-3">{copy.hero.role} · .NET &amp; React</p>
-                    {/* Greeting */}
-                    <h1
-                      id="about-heading" data-section-heading tabIndex={-1}
-                      className="about-title text-3xl md:text-4xl font-semibold mb-4 leading-tight"
-                    >
-                      <span className={"pf-theme-0-9"}>
-                        {copy.hero.title}{' '}
-                      </span>
-                      <span className="inline-block text-[.7em]" aria-hidden="true">
-                        👋
-                      </span>
-                    </h1>
+                  <p
+                    className={`about-description text-base leading-relaxed ${mutedTextClass}`}
+                  >
+                    {copy.hero.specializationPrefix}{' '}
+                    <span className="about-accent font-medium">.NET</span> &{' '}
+                    <span className="about-accent font-medium">React</span>,
+                    {' '}{copy.hero.specializationSuffix}
+                  </p>
 
-                    <p
-                      className={`about-description text-base leading-relaxed ${mutedTextClass}`}
-                    >
-                      {copy.hero.specializationPrefix}{' '}
-                      <span className="about-accent font-medium">.NET</span> &{' '}
-                      <span className="about-accent font-medium">React</span>,
-                      {' '}{copy.hero.specializationSuffix}
-                    </p>
+                  <div className={`about-opportunity-meta mt-5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm ${mutedTextClass}`}>
+                    <span className={`font-medium ${headingTextClass}`}>{copy.hero.openTo}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="inline-flex items-center gap-1.5 text-xs">
+                      <Zap className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+                      <span>{copy.hero.responseTime}</span>
+                    </span>
                   </div>
+                </div>
+
+                {/* Horizontal Action Buttons */}
+                <div className="about-actions mt-6">
+                  <motion.button
+                    data-portfolio-hover="action"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    data-portfolio-action="contact"
+                    aria-busy={pendingPortfolioAction() === 'contact' || undefined}
+                    onClick={openQuickContact}
+                    className="about-primary flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors"
+                  >
+                    <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{copy.hero.quickContact}</span>
+                  </motion.button>
+                  <motion.a
+                    data-portfolio-hover="action"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    href={getCvHref()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`about-secondary flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors ${ghostButtonClass}`}
+                  >
+                    <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{copy.hero.downloadCv}</span>
+                  </motion.a>
+                  <motion.a
+                    data-portfolio-hover="action"
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.98 }}
+                    href="https://cal.com/oleksandr-vinichenko/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`about-secondary flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors ${ghostButtonClass}`}
+                  >
+                    <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{copy.hero.scheduleMeeting}</span>
+                  </motion.a>
                 </div>
               </div>
 
-              {/* Available for Work - Expanded Card - 4 columns */}
-              <div
-                data-portfolio-enter data-mascot-anchor="opportunities-card"
-                className={`about-opportunities rounded-2xl border p-5 sm:p-6 relative overflow-hidden flex flex-col ${subtleCardClass}`}
-              >
-                <div className="relative flex-1 flex flex-col">
-                  <div className="flex justify-between items-start gap-4 mb-5">
-                    <div className="flex flex-col gap-1">
-                      {/* Badge */}
-                      <div className="flex items-center gap-1.5 mb-2">
-                        <div
-                          className="hero-availability-dot h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
-                        />
-                        <span className="text-emerald-400 text-xs font-semibold uppercase tracking-widest">{copy.hero.available}</span>
-                      </div>
-
-                      {/* Headline */}
-                      <div>
-                        <h2 className={`text-xl font-semibold leading-snug ${headingTextClass}`}>{copy.hero.openTo}</h2>
-                        <p className={`text-sm mt-2 ${mutedTextClass}`}>{copy.hero.role} · {copy.hero.stack}</p>
-                        <div className={`flex items-center gap-1.5 text-xs mt-3 ${mutedTextClass}`}>
-                          <Zap className="h-3 w-3 text-amber-400" />
-                          <span>{copy.hero.responseTime}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Social links - Clustered on the right as per sketch */}
-                    <div className="flex shrink-0 flex-col gap-2">
-                      {[
-                        { icon: Gitlab, href: 'https://gitlab.com/vinipux28', label: 'GitLab' },
-                        { icon: Linkedin, href: 'https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/', label: copy.social.linkedin },
-                        { icon: Mail, href: 'mailto:viniwell2807@gmail.com', label: copy.social.email },
-                      ].map((social) => (
-                        <motion.a
-                          key={social.label}
-                          data-portfolio-hover="social"
-                          whileHover={{ scale: 1.1, x: -2 }}
-                          href={social.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`about-social flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
-                            "pf-theme-0-10"
-                          }`}
-                          title={social.label}
-                          aria-label={social.label}
-                        >
-                          <social.icon className="h-3.5 w-3.5" aria-hidden="true" />
-                        </motion.a>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="about-activity mt-5">
-                    <PortfolioIsland name="activity" Component={LatestBlogActivity} props={{ isLightTheme }} />
-                  </div>
-
-                  {/* Vertically Stacked Action Buttons */}
-                  <div className="about-actions flex flex-col gap-2 mt-auto">
-                    <motion.button
-                      data-portfolio-hover="action"
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      data-portfolio-action="contact"
-                      aria-busy={pendingPortfolioAction() === 'contact' || undefined}
-                      onClick={openQuickContact}
-                      className="about-primary flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors"
-                    >
-                      <Mail className="h-3.5 w-3.5" />
-                      {copy.hero.quickContact}
-                    </motion.button>
-                    <motion.a
-                      data-portfolio-hover="action"
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      href={getCvHref()}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`about-secondary flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${ghostButtonClass}`}
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      {copy.hero.downloadCv}
-                    </motion.a>
-
-                    <motion.a
-                      data-portfolio-hover="action"
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      href="https://cal.com/oleksandr-vinichenko/"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`about-secondary flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${ghostButtonClass}`}
-                    >
-                      <Calendar className="h-3.5 w-3.5" />
-                      {copy.hero.scheduleMeeting}
-                    </motion.a>
-                  </div>
-                </div>
-              </div>
-
-
-              {/* Compact location preview */}
+              {/* Bottom-Left: Compact location preview (4 cols) */}
               <div
                 data-portfolio-enter
                 className={`about-map rounded-2xl border overflow-hidden ${subtleCardClass}`}
@@ -398,34 +379,26 @@ export default function App() {
                 <PortfolioIsland name="map" Component={MapCard} props={{ active: visibleSections.has('about') }} />
               </div>
 
-              {/* Supporting technologies */}
+              {/* Bottom-Center: Supporting technologies (4 cols) */}
               <div
                 data-portfolio-enter
-                className={`about-stack rounded-2xl border p-4 ${subtleCardClass}`}
+                className={`about-stack rounded-2xl border p-4 sm:p-5 ${subtleCardClass}`}
               >
                 {/* Tech Stack */}
-                <div className="flex items-center gap-1.5 mb-2.5">
-                  <Code2 className="h-3.5 w-3.5 text-[#0070f3]" />
+                <div className="flex items-center gap-1.5 mb-2">
+                  <Code2 className="h-3.5 w-3.5 text-[#0070f3]" aria-hidden="true" />
                   <h2 className={`text-xs font-medium uppercase tracking-wider ${mutedTextClass}`}>{copy.hero.techStack}</h2>
                 </div>
-                <ul className="about-tech-list">
-                  {techStack.map((tech) => (
-                    <li
-                      key={tech.name}
-                      className="about-tech-item"
-                    >
-                      <span
-                        className="about-accent"
-                        aria-hidden="true"
-                      >
-                        {tech.icon}
-                      </span>
-                      <span className={`font-medium ${headingTextClass}`}>{tech.name}</span>
-                    </li>
-                  ))}
-                </ul>
+                <TechStackDock items={techStack} ariaLabel={copy.hero.techStack} />
               </div>
 
+              {/* Bottom-Right: Dedicated Latest Activity Card (4 cols) */}
+              <div
+                data-portfolio-enter data-mascot-anchor="opportunities-card"
+                className={`about-activity about-activity-card rounded-2xl border p-5 relative overflow-hidden ${subtleCardClass}`}
+              >
+                <PortfolioIsland name="activity" Component={LatestBlogActivity} props={{ isLightTheme }} />
+              </div>
 
             </div>
           </div>

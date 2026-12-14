@@ -1,10 +1,12 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { Github, X } from 'lucide-react';
 import { FcGoogle } from 'react-icons/fc';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { portfolioPolishCopy } from '../../../i18n/portfolio-polish-copy';
 import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 import './auth-modal.css';
+
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export type AuthMode = 'login' | 'signup';
 export type AuthProviderName = 'github' | 'google';
@@ -21,6 +23,20 @@ export function AuthModal({ open, onClose, onProvider }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
   const description = useId();
+
+  // Open the native <dialog> BEFORE attaching liquid glass so the panel already
+  // has non-zero layout dimensions on frame 0 and builds its optical filter synchronously.
+  useIsoLayoutEffect(() => {
+    const element = dialog.current;
+    if (!element || !open) return;
+    const trigger = document.activeElement as HTMLElement | null;
+    element.showModal();
+    return () => {
+      element.close();
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [open]);
+
   const panelGlassRef = useLiquidGlassRef<HTMLDivElement>({
     material: 'regular',
     refraction: 18,
@@ -44,17 +60,6 @@ export function AuthModal({ open, onClose, onProvider }: {
     interactive: true,
     elastic: true,
   }, open);
-
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element || !open) return;
-    const trigger = document.activeElement as HTMLElement | null;
-    element.showModal();
-    return () => {
-      element.close();
-      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
-    };
-  }, [open]);
 
   return (
     <dialog ref={dialog} className="auth-dialog" aria-labelledby={title} aria-describedby={description}
