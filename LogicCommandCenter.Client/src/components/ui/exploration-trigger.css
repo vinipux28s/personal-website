@@ -152,26 +152,26 @@
   outline-offset: 3px;
 }
 
-/* Light theme calibration — crystal-clear Apple Tahoe liquid glass */
+/* Light theme calibration — crystal-clear luminous Apple Tahoe liquid glass */
 html[data-theme='light'] .explore-trigger,
 .blog-shell[data-theme='light'] .explore-trigger {
-  --et-surface: linear-gradient(168deg, rgb(255 255 255 / 0.92) 0%, rgb(246 250 255 / 0.82) 55%, rgb(255 255 255 / 0.88) 100%);
-  --et-surface-refract: linear-gradient(168deg, rgb(255 255 255 / 0.78) 0%, rgb(250 252 255 / 0.62) 55%, rgb(255 255 255 / 0.72) 100%);
-  --et-surface-hover: linear-gradient(168deg, rgb(255 255 255 / 0.96) 0%, rgb(240 247 255 / 0.86) 55%, rgb(255 255 255 / 0.92) 100%);
-  --et-border: rgb(15 23 42 / 0.14);
-  --et-border-active: rgb(0 96 204 / 0.48);
+  --et-surface: linear-gradient(168deg, rgb(255 255 255 / 0.94) 0%, rgb(250 253 255 / 0.86) 55%, rgb(255 255 255 / 0.92) 100%);
+  --et-surface-refract: linear-gradient(168deg, rgb(255 255 255 / 0.82) 0%, rgb(252 254 255 / 0.68) 55%, rgb(255 255 255 / 0.78) 100%);
+  --et-surface-hover: linear-gradient(168deg, rgb(255 255 255 / 0.98) 0%, rgb(244 249 255 / 0.92) 55%, rgb(255 255 255 / 0.96) 100%);
+  --et-border: rgb(15 23 42 / 0.11);
+  --et-border-active: rgb(0 96 204 / 0.44);
   --et-fg: #0f172a;
-  --et-badge-bg: rgb(15 23 42 / 0.06);
-  --et-badge-border: rgb(15 23 42 / 0.12);
+  --et-badge-bg: rgb(0 96 204 / 0.08);
+  --et-badge-border: rgb(0 96 204 / 0.14);
   --et-badge-fg: #004ea8;
   --et-shadow:
-    0 2px 6px rgb(15 23 42 / 0.07),
-    0 10px 24px -8px rgb(15 23 42 / 0.12),
-    inset 0 1.5px 1px rgb(255 255 255 / 0.98),
-    inset 0 -1px 1.5px rgb(15 23 42 / 0.08),
-    inset 1px 0 1px rgb(255 255 255 / 0.85),
-    inset -1px 0 1px rgb(255 255 255 / 0.85);
-  --et-glow-color: rgb(255 255 255 / 0.86);
+    0 2px 6px rgb(15 23 42 / 0.05),
+    0 10px 24px -8px rgb(15 23 42 / 0.09),
+    inset 0 1.5px 1px rgb(255 255 255 / 1),
+    inset 0 -1px 1.5px rgb(15 23 42 / 0.06),
+    inset 1px 0 1px rgb(255 255 255 / 0.9),
+    inset -1px 0 1px rgb(255 255 255 / 0.9);
+  --et-glow-color: rgb(255 255 255 / 0.92);
 }
 
 html[data-theme='light'] .explore-trigger::before,

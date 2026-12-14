@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Mail, Linkedin, Gitlab, MessageSquare, Copy, Check } from 'lucide-react';
 import { useState } from 'react';
+import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 
 interface ContactModalProps {
   isOpen: boolean;
@@ -44,6 +45,13 @@ const contactOptions = [
 
 export function ContactModal({ isOpen, onClose }: ContactModalProps) {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>({
+    material: 'regular',
+    refraction: 18,
+    dispersion: 0.08,
+    blur: 1,
+    interactive: false,
+  }, isOpen);
 
   const handleCopy = async (value: string, index: number) => {
     await navigator.clipboard.writeText(value);
@@ -72,7 +80,7 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
             className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md"
           >
-            <div className="rounded-3xl border border-white/10 bg-[#0a0a0f]/95 backdrop-blur-xl shadow-2xl overflow-hidden">
+            <div ref={modalGlassRef} className="liquid-glass-modal rounded-3xl border overflow-hidden">
               {/* Header */}
               <div className="relative p-6 pb-4">
                 <div className="absolute -top-20 -right-20 w-40 h-40 bg-[#0070f3]/20 rounded-full blur-3xl" />
@@ -83,7 +91,7 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
                       whileHover={{ scale: 1.1 }}
                       whileTap={{ scale: 0.9 }}
                       onClick={onClose}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                      className="liquid-glass-pill flex h-9 w-9 items-center justify-center rounded-full"
                     >
                       <X className="h-4 w-4" />
                     </motion.button>
@@ -126,7 +134,7 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
                           whileHover={{ scale: 1.05 }}
                           whileTap={{ scale: 0.95 }}
                           onClick={() => handleCopy(option.value, index)}
-                          className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                          className="liquid-glass-pill flex h-9 w-9 items-center justify-center rounded-full"
                           title="Copy"
                         >
                           {copiedIndex === index ? (

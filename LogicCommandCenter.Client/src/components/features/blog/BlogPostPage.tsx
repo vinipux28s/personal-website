@@ -18,6 +18,7 @@ import { SocialProofBadges } from './SocialProofBadges';
 import { BlogTableOfContents } from './BlogTableOfContents';
 import { BlogShare } from './BlogShare';
 import { BlogImageGallery } from './BlogImageGallery';
+import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 
 export function BlogPostPage() {
   const { slug = '' } = useParams();
@@ -30,6 +31,9 @@ export function BlogPostPage() {
   const [modalKind, setModalKind] = useState<BlogReactionKind | null>(null);
   const articleRef = useRef<HTMLDivElement>(null);
   const loadVersion = useRef(0);
+  const pillGlass = { material: 'clear' as const, refraction: 14, dispersion: 0.12, blur: 0.8, interactive: true, elastic: true };
+  const editGlassRef = useLiquidGlassRef<HTMLAnchorElement>(pillGlass, Boolean(user?.isAdmin && post));
+  const allArticlesGlassRef = useLiquidGlassRef<HTMLAnchorElement>(pillGlass, Boolean(post));
 
   const load = useCallback(() => {
     if (!slug) return;
@@ -116,8 +120,9 @@ export function BlogPostPage() {
       actions={
         user?.isAdmin ? (
           <Link
+            ref={editGlassRef}
             to={`/blog/admin/${post.id}`}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${theme.ghost}`}
+            className="blog-nav-link liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
           >
             <Pencil className="h-3.5 w-3.5" />
             {t("Edit")}
@@ -181,8 +186,9 @@ export function BlogPostPage() {
               onShowUsers={setModalKind}
             />
             <Link
+              ref={allArticlesGlassRef}
               to="/blog"
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${theme.ghost}`}
+              className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {t("All articles")}

@@ -127,21 +127,18 @@ function detectEngine(): GlassEngine {
   return (detectedEngine = /(Chrome|Chromium|Edg|SamsungBrowser)\/\d+/.test(ua) && !/Firefox\//.test(ua) ? 'chromium' : 'webkit');
 }
 
-function resolveAppearance(element: HTMLElement): GlassAppearance {
-  const scoped = element.closest<HTMLElement>('[data-theme]');
-  if (scoped?.dataset.theme === 'light') return 'light';
-  if (scoped?.dataset.theme === 'dark') return 'dark';
+function resolveAppearance(): GlassAppearance {
   return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
 }
 
 const MATERIALS = {
   clear: {
-    light: { shadowLift: 0.16, highlightRolloff: 0 },
+    light: { shadowLift: 0.22, highlightRolloff: 0 },
     dark: { shadowLift: 0.14, highlightRolloff: 0.18 },
   },
   regular: {
     blur: 5,
-    light: { fillSigma: 14, fillOpacity: 0.36, tone: [0.38, 0.65, -0.105, 1.12] as const },
+    light: { fillSigma: 14, fillOpacity: 0.3, tone: [0.46, 0.58, -0.06, 1.08] as const },
     dark: { fillSigma: 14, fillOpacity: 0.62, tone: [0.1, 0.82, -0.19, 1.08] as const },
   },
 } as const;
@@ -156,13 +153,13 @@ function toneTable(material: GlassMaterial, appearance: GlassAppearance): string
     const v = n / 32;
     if (material === 'regular') {
       const [a, b, q] = (dark ? MATERIALS.regular.dark : MATERIALS.regular.light).tone;
-      const w = dark ? 0.9 : 0.82;
+      const w = dark ? 0.9 : 0.78;
       return sat(w * (a + b * v + q * v * v) + (1 - w) * v);
     }
     const spec = dark ? MATERIALS.clear.dark : MATERIALS.clear.light;
     const tone = v + spec.shadowLift * (1 - v) ** 3 - spec.highlightRolloff * v ** 3;
-    const tinted = dark ? 0.38 * v + 0.18 : 0.8 * v + 0.24;
-    const tw = dark ? 0.14 : 0.06;
+    const tinted = dark ? 0.38 * v + 0.18 : 0.92 * v + 0.12;
+    const tw = dark ? 0.14 : 0.08;
     return sat((1 - tw) * tone + tw * tinted);
   });
   const table = values.map(v => v.toFixed(5)).join(' ');
@@ -439,7 +436,7 @@ function renderCanvases(
         const outlineBand = ramp * sat((adjusted + 0.6) / aa + 0.5) * coverage;
         const wx = sat((nx - COS_SIDE) / (1 - COS_SIDE)) * outlineBand;
         const wy = sat((-nx - COS_SIDE) / (1 - COS_SIDE)) * outlineBand;
-        const shade = (wx / (1 + 0.4 * (1 - wx)) + wy / (1 + 0.4 * (1 - wy))) * (dark ? 0.42 : 0.22);
+        const shade = (wx / (1 + 0.4 * (1 - wx)) + wy / (1 + 0.4 * (1 - wy))) * (dark ? 0.42 : 0.14);
 
         const alpha = highlight + shade * (1 - highlight);
         if (alpha <= 0.004) continue;
@@ -884,7 +881,7 @@ export function attachLiquidGlass(element: HTMLElement, options: LiquidGlassAtta
     const h = Math.round(element.offsetHeight);
     if (w < 8 || h < 8) return;
 
-    const appearance = resolveAppearance(element);
+    const appearance = resolveAppearance();
     const dark = appearance === 'dark';
     const rawRadius = parseFloat(getComputedStyle(element).borderTopLeftRadius);
     const radius = Number.isFinite(rawRadius) ? Math.round(Math.max(0, Math.min(rawRadius, w / 2, h / 2))) : 0;

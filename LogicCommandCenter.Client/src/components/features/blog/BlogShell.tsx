@@ -4,6 +4,7 @@ import { ArrowLeft, Eye, LogIn, LogOut, PenSquare } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useBlogAuth, useBlogView } from './BlogViewContext';
 import { useThemeMode } from '../../../hooks/useThemeMode';
+import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 import { useBlogCopy } from '../../../i18n/blog-copy';
 import type { ReactNode } from 'react';
 import './blog-layout.css';
@@ -52,6 +53,11 @@ export function BlogShell({
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { t, locale } = useBlogCopy();
+  const pillGlass = { material: 'clear' as const, refraction: 14, dispersion: 0.12, blur: 0.8, interactive: true, elastic: true };
+  const portfolioGlassRef = useLiquidGlassRef<HTMLAnchorElement>(pillGlass);
+  const visitorGlassRef = useLiquidGlassRef<HTMLButtonElement>(pillGlass, Boolean(admin?.isAdmin));
+  const editorGlassRef = useLiquidGlassRef<HTMLAnchorElement>(pillGlass, Boolean(user?.isAdmin));
+  const authGlassRef = useLiquidGlassRef<HTMLButtonElement>(pillGlass);
 
   return (
     <div
@@ -67,8 +73,9 @@ export function BlogShell({
         <nav className="blog-shell-nav" aria-label={t('Blog')}>
           <div className="blog-shell-nav-brand">
             <a
+              ref={portfolioGlassRef}
               href={portfolioHref(locale)}
-              className={`blog-nav-link inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
+              className="blog-nav-link liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {t('Portfolio')}
@@ -82,13 +89,14 @@ export function BlogShell({
           <div className="blog-shell-nav-actions">
             {admin?.isAdmin && (
               <button
+                ref={visitorGlassRef}
                 type="button"
                 aria-pressed={visitorView}
                 onClick={() => {
                   setVisitorView(!visitorView);
                   if (pathname.startsWith('/blog/admin')) navigate('/blog');
                 }}
-                className={`blog-nav-link inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
+                className="blog-nav-link liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
               >
                 <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                 {t(visitorView ? 'Return to admin view' : 'View as visitor')}
@@ -97,8 +105,9 @@ export function BlogShell({
             {actions}
             {user?.isAdmin && (
               <Link
+                ref={editorGlassRef}
                 to="/blog/admin"
-                className="blog-nav-link inline-flex items-center gap-1.5 rounded-full bg-[#0070f3] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0060d3]"
+                className="blog-nav-link liquid-glass-pill liquid-glass-pill-accent inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold"
               >
                 <PenSquare className="h-3.5 w-3.5" />
                 {t('Editor')}
@@ -106,18 +115,20 @@ export function BlogShell({
             )}
             {!user ? (
               <button
+                ref={authGlassRef}
                 type="button"
                 onClick={() => openAuthModal('login')}
-                className={`blog-nav-link inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
+                className="blog-nav-link liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 {t('Sign in')}
               </button>
             ) : (
               <button
+                ref={authGlassRef}
                 type="button"
                 onClick={logout}
-                className={`blog-nav-link inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${theme.ghost}`}
+                className="blog-nav-link liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 {t('Sign out')}

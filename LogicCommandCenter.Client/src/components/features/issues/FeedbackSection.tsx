@@ -1,4 +1,5 @@
 import { recordExploration } from '../../../lib/exploration';
+import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 // Primer React imports
 
 import {
@@ -2292,6 +2293,14 @@ function CreateIssueModal({
     };
   }, [isOpen]);
 
+  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>({
+    material: 'regular',
+    refraction: 16,
+    dispersion: 0.08,
+    blur: 1,
+    interactive: false,
+  }, isOpen);
+
   if (!isOpen || typeof document === 'undefined') return null;
 
   const selectedAssignee = selectedAssigneeId === OWNER_ASSIGNEE.id ? OWNER_ASSIGNEE : undefined;
@@ -2316,11 +2325,12 @@ function CreateIssueModal({
         />
         <div className="relative flex h-full items-center justify-center p-4">
           <motion.div
+            ref={modalGlassRef}
             initial={false}
             animate={{ opacity: 1, scale: 1 }}
             exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
             transition={{ duration: reducedMotion ? 0 : .18 }}
-            className="feedback-modal-card flex max-h-[95vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px]"
+            className="feedback-modal-card liquid-glass-modal flex max-h-[95vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px]"
             onMouseDown={(e) => e.stopPropagation()}
             onClick={(e) => e.stopPropagation()}
           >

@@ -4,6 +4,7 @@
 @import './theme.css';
 @import './portfolio-theme.css';
 @import './portfolio-critical.css';
+@import './liquid-glass.css';
 
 html {
   scroll-behavior: smooth;

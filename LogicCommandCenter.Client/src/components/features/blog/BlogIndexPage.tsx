@@ -10,6 +10,7 @@ import { useBlogCopy } from '../../../i18n/blog-copy';
 import { BlogShell, useBlogTheme } from './BlogShell';
 import { takeInitialBlogPosts } from '../../../lib/blog-startup';
 import { BlogCoverImage } from './BlogCoverImage';
+import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 
 function PostCard({ post, featured = false, onPin, pinning = false }: {
   post: BlogPostListItem;
@@ -52,10 +53,10 @@ function PostCard({ post, featured = false, onPin, pinning = false }: {
           </div>
         </div>
       </Link>
-      {user?.isAdmin && <div className="blog-post-admin-actions"><Link to={`/blog/admin/${post.id}`} className="blog-manage-link">
+      {user?.isAdmin && <div className="blog-post-admin-actions"><Link to={`/blog/admin/${post.id}`} className="blog-manage-link liquid-glass-pill">
         <PenSquare size={13} aria-hidden="true" /> {t(post.status === 'Draft' ? 'Edit & publish draft' : 'Manage publishing')}
       </Link>
-        <button type="button" onClick={() => onPin(post)} disabled={pinning} aria-pressed={Boolean(post.isPinned)} className="blog-pin-button">
+        <button type="button" onClick={() => onPin(post)} disabled={pinning} aria-pressed={Boolean(post.isPinned)} className="blog-pin-button liquid-glass-pill">
           {post.isPinned ? <PinOff size={13} aria-hidden="true" /> : <Pin size={13} aria-hidden="true" />}
           {t(post.isPinned ? 'Unpin post' : 'Pin post')}
         </button>
@@ -77,6 +78,9 @@ export function BlogIndexPage() {
   const search = searchParams.get('q') ?? '';
   const tag = searchParams.get('tag') ?? '';
   const filtered = Boolean(search || tag);
+  const pillGlass = { material: 'clear' as const, refraction: 14, dispersion: 0.12, blur: 0.8, interactive: true, elastic: true };
+  const browseGlassRef = useLiquidGlassRef<HTMLAnchorElement>(pillGlass, !filtered);
+  const newPostGlassRef = useLiquidGlassRef<HTMLAnchorElement>(pillGlass, Boolean(user?.isAdmin));
 
   useEffect(() => {
     let cancelled = false;
@@ -122,7 +126,7 @@ export function BlogIndexPage() {
           <p className="blog-eyebrow">{t('Engineering notes')}</p>
           <h1>{t('Blog')}<span aria-hidden="true">.</span></h1>
           <p className="blog-landing-description">{t('Practical notes on .NET, React, operations, and the bits I keep relearning.')}</p>
-          <a href="#all-posts" className="blog-browse-link">{t('Browse all posts')} <ArrowDown size={15} aria-hidden="true" /></a>
+          <a ref={browseGlassRef} href="#all-posts" className="blog-browse-link liquid-glass-pill">{t('Browse all posts')} <ArrowDown size={15} aria-hidden="true" /></a>
         </div>
         <div className="blog-landing-latest">
           <p className="blog-eyebrow blog-latest-heading">/ {t(latest?.isPinned ? 'Pinned post' : 'Latest article')}</p>
@@ -134,7 +138,7 @@ export function BlogIndexPage() {
         <div className="blog-list-heading">
           {filtered ? <h1 className="text-3xl">{t('All posts')}</h1> : <h2 className="blog-eyebrow">{t('All posts')}</h2>}
           <span aria-hidden="true" />
-          {user?.isAdmin && <Link to="/blog/admin" className="blog-new-post-link"><PenSquare size={14} /> {t('New post')}</Link>}
+          {user?.isAdmin && <Link ref={newPostGlassRef} to="/blog/admin" className="blog-new-post-link liquid-glass-pill liquid-glass-pill-accent"><PenSquare size={14} /> {t('New post')}</Link>}
         </div>
         <div className="blog-list-tools">
           <label className={`blog-search border ${theme.border}`}>
@@ -143,8 +147,8 @@ export function BlogIndexPage() {
             {search && <button type="button" aria-label={t('Clear search')} onClick={() => setParam('q', '')}><X size={14} /></button>}
           </label>
           <div className="blog-topic-filters">
-            <button type="button" aria-pressed={!tag} onClick={() => setParam('tag', '')}>{t('All')}</button>
-            {tags.map(item => <button type="button" key={item} aria-pressed={tag === item} onClick={() => setParam('tag', item)}>{item}</button>)}
+            <button type="button" className="liquid-glass-pill" aria-pressed={!tag} onClick={() => setParam('tag', '')}>{t('All')}</button>
+            {tags.map(item => <button type="button" className="liquid-glass-pill" key={item} aria-pressed={tag === item} onClick={() => setParam('tag', item)}>{item}</button>)}
           </div>
         </div>
         {error ? <p role="alert" className="text-red-400">{t(error)}</p> : loading ? <div className="blog-post-list" aria-busy="true">
@@ -153,7 +157,7 @@ export function BlogIndexPage() {
           <div className={`rounded-lg border p-6 ${theme.card}`}>
             <p>{t(filtered ? 'No articles match your filters' : 'No published articles yet')}</p>
             <p className={`mt-2 text-sm ${theme.muted}`}>{t(filtered ? 'Try a different search term or clear the current filters.' : 'Drafts stay private until they are published from the editor.')}</p>
-            {filtered && <button type="button" onClick={() => setSearchParams(new URLSearchParams())} className="mt-4 text-sm text-[#0070f3]">{t('Clear filters')}</button>}
+            {filtered && <button type="button" onClick={() => setSearchParams(new URLSearchParams())} className="liquid-glass-pill mt-4 rounded-full px-4 py-2 text-xs font-medium">{t('Clear filters')}</button>}
           </div>}
       </section>
     </BlogShell>
