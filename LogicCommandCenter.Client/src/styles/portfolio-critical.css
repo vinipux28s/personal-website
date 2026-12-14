@@ -43,17 +43,6 @@ html[data-theme='light'] { --portfolio-page-bg: #f7fafc; --portfolio-ink: #0f172
 .about-social { color:var(--portfolio-muted-text); }
 .about-activity { margin:0 0 20px; }
 .about-activity section { margin-bottom:0; }
-.about-opportunities { container-type:inline-size; }
-.about-opportunity-heading {
-  display:grid;grid-template-columns:minmax(0,1fr) 72px;
-  grid-template-areas:"copy mascot" "response mascot";align-items:center;column-gap:10px;
-}
-.about-opportunity-copy { grid-area:copy; }
-.about-opportunity-response { grid-area:response; }
-.about-opportunity-heading .bear-portrait { grid-area:mascot; }
-@container (width < 285px) {
-  .about-opportunity-heading { grid-template-areas:"copy copy" "response mascot"; }
-}
 #about :is(a,button):focus-visible { outline:2px solid var(--portfolio-accent-text);outline-offset:4px; }
 @media (hover:hover) and (pointer:fine) {
   .about-primary:hover { background:#005ecc;border-color:#005ecc; }

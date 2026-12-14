@@ -1,4 +1,3 @@
-import { MascotPortrait } from './components/mascot/MascotPortrait';
 import { motion } from 'motion/react';
 import { Gitlab, Linkedin, Mail, Code2, Layers, Download, Calendar, Clock, Zap } from 'lucide-react';
 import { toast } from 'sonner';
@@ -307,13 +306,10 @@ export default function App() {
                       </div>
 
                       {/* Headline */}
-                      <div className="about-opportunity-heading">
-                        <div className="about-opportunity-copy">
-                          <h2 className={`text-xl font-semibold leading-snug ${headingTextClass}`}>{copy.hero.openTo}</h2>
-                          <p className={`text-sm mt-2 ${mutedTextClass}`}>{copy.hero.role} · {copy.hero.stack}</p>
-                        </div>
-                        <MascotPortrait pose="guide" />
-                        <div className={`about-opportunity-response flex items-center gap-1.5 text-xs mt-3 ${mutedTextClass}`}>
+                      <div>
+                        <h2 className={`text-xl font-semibold leading-snug ${headingTextClass}`}>{copy.hero.openTo}</h2>
+                        <p className={`text-sm mt-2 ${mutedTextClass}`}>{copy.hero.role} · {copy.hero.stack}</p>
+                        <div className={`flex items-center gap-1.5 text-xs mt-3 ${mutedTextClass}`}>
                           <Zap className="h-3 w-3 text-amber-400" />
                           <span>{copy.hero.responseTime}</span>
                         </div>

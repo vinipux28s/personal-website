@@ -3,6 +3,7 @@ import { pickScenario, scenarios } from './scenarios';
 import { MASCOT_SIZE, SEAT_Y } from './types';
 import { canPeek } from './mascotClips';
 import type { PeekEdge } from './mascotClips';
+import { scheduleInRealTime } from './mascotPlayback';
 import type { MascotAnchor, Point, ScenarioRun } from './types';
 
 export function seatOn(rect: Pick<DOMRect, 'left' | 'right' | 'top' | 'width'>): Point {
@@ -31,7 +32,7 @@ export function adjacent(a: MascotAnchor, b: MascotAnchor) {
   return a.element !== b.element && Math.abs(a.rect.top - b.rect.top) < 48 && Math.abs(a.rect.left - b.rect.left) < Math.max(a.rect.width, b.rect.width) + 100;
 }
 
-export function useMascotDirector(enabled: boolean, onRun: (run: ScenarioRun) => void, trackAnchors = true) {
+export function useMascotDirector(enabled: boolean, onRun: (run: ScenarioRun) => void, trackAnchors = true, schedule = scheduleInRealTime) {
   const visible = useRef(new Set<HTMLElement>());
   const previous = useRef<string | null>(null);
   useEffect(() => {
@@ -82,10 +83,10 @@ export function useMascotDirector(enabled: boolean, onRun: (run: ScenarioRun) =>
 
   useEffect(() => {
     if (!enabled) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const schedule = () => { timer = setTimeout(() => { const run = choose(); if (run) onRun(run); else schedule(); }, 8000 + Math.random() * 6000); };
-    schedule();
-    return () => clearTimeout(timer);
-  }, [enabled, choose, onRun]);
+    let cancel: () => void;
+    const queue = () => { cancel = schedule(() => { const run = choose(); if (run) onRun(run); else queue(); }, 8000 + Math.random() * 6000); };
+    queue();
+    return () => cancel();
+  }, [enabled, choose, onRun, schedule]);
   return choose;
 }

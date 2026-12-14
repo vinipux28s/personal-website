@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { animate, motion, useMotionTemplate, useMotionValue, useTransform } from 'motion/react';
+import type { MotionValue, ValueTransition } from 'motion/react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { MascotCanvas, prepareMascotArt } from './MascotCanvas';
 import { canPeek, peekPoint, PEEK_APPROACH, PEEK_RELEASE } from './mascotClips';
 import type { ClipName, Peek, PeekEdge } from './mascotClips';
+import { MascotPlayback, scheduleInRealTime } from './mascotPlayback';
 import { chatSeat, seatOn, useMascotDirector } from './useMascotDirector';
 import { useMascotMachine } from './useMascotMachine';
 import { scenarios } from './scenarios';
@@ -23,6 +25,34 @@ interface Scene {
   motion?: 'hop' | 'land' | 'depart';
 }
 
+const DEBUG_SAMPLES: readonly {
+  id: string;
+  label: string;
+  clip: ClipName;
+  after?: ClipName;
+  power?: number;
+  tilt?: number;
+  thinking?: boolean;
+  lightbulb?: boolean;
+  burst?: boolean;
+  smoke?: boolean;
+  peek?: Peek;
+}[] = [
+  { id: 'idle', label: 'Idle / Wave', clip: 'idle' },
+  { id: 'seated', label: 'Seated', clip: 'seated' },
+  { id: 'flight', label: 'Flight', clip: 'flight', power: 0.95, tilt: -6 },
+  { id: 'takeoff', label: 'Takeoff', clip: 'takeoff', after: 'flight', power: 1 },
+  { id: 'hover', label: 'Hover', clip: 'hover', power: 0.48 },
+  { id: 'thinking', label: 'Thinking', clip: 'thinking', thinking: true },
+  { id: 'ready', label: 'Excited', clip: 'ready', after: 'happy', lightbulb: true, burst: true },
+  { id: 'proud', label: 'Celebrate', clip: 'proud', burst: true },
+  { id: 'shake', label: 'Wink Dance', clip: 'shake', after: 'seated', burst: true },
+  { id: 'faceTouch', label: 'Cheek Squish', clip: 'faceTouch', after: 'seated' },
+  { id: 'fall', label: 'Free-Fall', clip: 'fall', smoke: true },
+  { id: 'peekTop', label: 'Peek Top', clip: 'peekTop', peek: { edge: 'top', hold: 2500 } },
+  { id: 'peekSide', label: 'Peek Side', clip: 'peekSide', peek: { edge: 'left', hold: 2500 } },
+];
+
 export default function MascotOverlay({ open, chat, label }: Props) {
   const reduced = !!useReducedMotion();
   const [desktop, setDesktop] = useState(() => innerWidth >= 768);
@@ -31,25 +61,37 @@ export default function MascotOverlay({ open, chat, label }: Props) {
   const [scene, setScene] = useState<Scene>({ pose: idlePose, flying: false, hovering: false, visible: false, power: 0, tilt: 0 });
   const [debug] = useState(() => import.meta.env.VITE_APP_ENV === 'development'
     && new URLSearchParams(location.search).get('mascotDebug') === '1');
+  const [playback] = useState(() => debug ? new MascotPlayback() : undefined);
+  const [speed, setSpeed] = useState(1);
+  const [frozen, setFrozen] = useState(false);
+  const [direction, setDirection] = useState(1);
+  const schedule = playback?.schedule ?? scheduleInRealTime;
   const [sampleOpen, setSampleOpen] = useState(false);
+  const [sampleId, setSampleId] = useState('idle');
+  const [sampleCue, setSampleCue] = useState(0);
+  const [sampleSurface, setSampleSurface] = useState<'dark' | 'light'>('dark');
+  const [recordingSample, setRecordingSample] = useState(false);
+  const sampleCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const [autoRoam, setAutoRoam] = useState(true);
   const [preview, setPreview] = useState<{ arms?: ArmPose; legs?: LegPose; expression?: MascotExpression }>({});
   const [activeBurst, setActiveBurst] = useState(0);
   const [debugMessage, setDebugMessage] = useState('');
-  const [guideAway, setGuideAway] = useState(false);
   const x = useMotionValue(innerWidth + 110);
   const y = useMotionValue(innerHeight * 0.4);
   const rotate = useMotionValue(0);
-  const scale = useMotionValue(1);
   const thrust = useMotionValue(0);
+  const debugPower = useMotionValue(0);
   const landing = useMotionValue(0);
   const landWidth = useTransform(landing, [0, 2.5], [1, 1.035]);
   const landHeight = useTransform(landing, [0, 2.5], [1, 0.96]);
   const landingTransform = useMotionTemplate`translateY(${landing}px) scale(${landWidth}, ${landHeight})`;
+  const speedOf = useCallback((value: MotionValue<number>) => value.getVelocity() / (playback?.speed || 1), [playback]);
   const velocityPower = useTransform([x, y, thrust], () =>
-    thrust.get() * Math.min(1.7, 0.5 + Math.hypot(x.getVelocity(), y.getVelocity()) / 850));
-  const transform = useMotionTemplate`translate3d(${x}px, ${y}px, 0) rotate(${rotate}deg) scale(${scale})`;
+    thrust.get() * Math.min(1.7, 0.5 + Math.hypot(speedOf(x), speedOf(y)) / 850));
+  const transform = useMotionTemplate`translate3d(${x}px, ${y}px, 0) rotate(${rotate}deg)`;
   const previous = useRef({ open: false, busy: false, completed: chat.completed });
+
+  useEffect(() => playback?.subscribe(() => setFrozen(playback.speed === 0)), [playback]);
 
   useEffect(() => { if (open) void prepareMascotArt().catch(() => {}); }, [open]);
 
@@ -75,40 +117,48 @@ export default function MascotOverlay({ open, chat, label }: Props) {
 
   useEffect(() => {
     setActiveBurst(state.burst);
-    const timer = setTimeout(() => setActiveBurst(0), 450);
-    return () => clearTimeout(timer);
-  }, [state.burst]);
+    return schedule(() => setActiveBurst(0), 450);
+  }, [schedule, state.burst]);
 
   useEffect(() => {
     if (state.activity !== 'chat_ready') return;
-    const timer = setTimeout(() => dispatch({ type: 'IDLE' }), 2800);
-    return () => clearTimeout(timer);
-  }, [state.activity, chat.completed]);
+    return schedule(() => dispatch({ type: 'IDLE' }), 2800);
+  }, [schedule, state.activity, chat.completed]);
   useEffect(() => {
     if (!state.reaction) return;
-    const timer = setTimeout(() => dispatch({ type: 'CUTE_DONE' }), 1200);
-    return () => clearTimeout(timer);
-  }, [state.reaction, state.reactionId]);
+    return schedule(() => dispatch({ type: 'CUTE_DONE' }), 1200);
+  }, [schedule, state.reaction, state.reactionId]);
 
   const startScenario = useCallback((run: ScenarioRun) => dispatch({ type: 'SCENARIO', run }), []);
-  const choose = useMascotDirector(autoRoam && desktop && !reduced && pageVisible && state.mode === 'ROAMING' && !state.scenario && !open, startScenario, desktop && !reduced && pageVisible);
+  const choose = useMascotDirector(autoRoam && desktop && !reduced && pageVisible && state.mode === 'ROAMING' && !state.scenario && !open, startScenario, desktop && !reduced && pageVisible, schedule);
 
   useEffect(() => {
     const abort = new AbortController();
     const { signal } = abort;
     const controls: { stop: () => void }[] = [];
-    const timers = new Set<ReturnType<typeof setTimeout>>();
-    const pause = (ms: number) => new Promise<void>((resolve, reject) => {
+    // Motion's default start time comes from the browser clock.
+    const timing = playback && { driver: playback.driver, startTime: undefined };
+    const wait = (ms: number, scheduleWait = schedule) => new Promise<void>((resolve, reject) => {
       if (signal.aborted) { reject(signal.reason); return; }
-      const done = () => { timers.delete(timer); signal.removeEventListener('abort', cancel); resolve(); };
-      const timer = setTimeout(done, ms);
-      const cancel = () => { clearTimeout(timer); timers.delete(timer); reject(signal.reason); };
-      timers.add(timer); signal.addEventListener('abort', cancel, { once: true });
+      const cancelWait = scheduleWait(() => { signal.removeEventListener('abort', cancel); resolve(); }, ms);
+      const cancel = () => { cancelWait(); reject(signal.reason); };
+      signal.addEventListener('abort', cancel, { once: true });
     });
+    const animateValue = (value: MotionValue<number>, target: number | number[], options: ValueTransition) => {
+      let stopped = false;
+      const animation = timing
+        ? animate(value.get(), target, { ...options, ...timing, velocity: speedOf(value), onUpdate: latest => { if (!stopped) value.set(latest); } })
+        : animate(value, target, options);
+      // Motion can sample against wall time when stopping. Keep the last debug frame.
+      const control = { stop: () => { if (!stopped) { stopped = true; animation.stop(); } } };
+      controls.push(control);
+      return control;
+    };
+    let landingMotion: ReturnType<typeof animateValue> | undefined;
+    let seatMotion: ReturnType<typeof animateValue>[] = [];
     const move = async (point: Point, duration: number, fall = false) => {
       const startX = x.get(), startY = y.get(), startRotate = rotate.get();
-      const startScale = scale.get();
-      const vx = x.getVelocity(), vy = y.getVelocity();
+      const vx = speedOf(x), vy = speedOf(y);
       const dx = point.x - startX, dy = point.y - startY;
       // Give powered flight room to bank and brake. A power cut still drops quickly.
       const seconds = duration / 1000 * (fall ? 1 : 1.24);
@@ -123,17 +173,24 @@ export default function MascotOverlay({ open, chat, label }: Props) {
         const cancel = () => reject(signal.reason);
         signal.addEventListener('abort', cancel, { once: true });
         controls.push(animate(0, 1, {
-          duration: seconds, ease: 'linear',
+          duration: seconds, ease: 'linear', ...timing,
           onUpdate: t => {
+            if (signal.aborted) return;
             const rest = 1 - t;
             const travel = t * t * (3 - 2 * t);
-            scale.set(startScale + (1 - startScale) * travel);
             const momentum = t * rest * rest;
-            const speedX = dx * 6 * t * rest / seconds + vx * rest * (1 - 3 * t);
+            const travelSpeed = 6 * t * rest / seconds;
+            const momentumSpeed = rest * (1 - 3 * t);
+            const speedX = dx * travelSpeed + vx * momentumSpeed;
             if (!fall) {
               const ignition = Math.min(1, t / 0.17);
               const braking = Math.min(1, rest / 0.24);
-              thrust.set((initialThrust + (1 - initialThrust) * ignition) * braking);
+              const power = (initialThrust + (1 - initialThrust) * ignition) * braking;
+              thrust.set(power);
+              if (playback) {
+                const speedY = dy * travelSpeed + vy * momentumSpeed - arc * 32 * t * rest * (1 - 2 * t) / seconds;
+                debugPower.set(power * Math.min(1.7, 0.5 + Math.hypot(speedX, speedY) / 850));
+              }
             }
             x.set(startX + dx * travel + vx * seconds * momentum);
             y.set(fall
@@ -148,15 +205,18 @@ export default function MascotOverlay({ open, chat, label }: Props) {
       });
     };
     const fly = (motion?: 'hop' | 'depart') => {
-      landing.stop(); controls.push(animate(landing, 0, { duration: 0.18 }));
+      playback?.markPhase();
+      debugPower.set(thrust.get() * 0.5);
+      landingMotion?.stop(); landingMotion = animateValue(landing, 0, { duration: 0.18 });
       setScene({ pose: { arms: 'flight', legs: 'flight' }, flying: true, hovering: false, visible: true, power: 1, tilt: 0, motion });
     };
     const perch = () => {
+      playback?.markPhase();
       setScene({ pose: { arms: 'seatedGrip', legs: 'dangling' }, flying: false, hovering: false, visible: true, power: 0, tilt: 0, motion: 'land' });
-      if (!reduced) controls.push(animate(landing, [landing.get(), 2.5, 0], { duration: 0.3, ease: 'easeOut' }));
+      landingMotion?.stop();
+      if (!reduced) landingMotion = animateValue(landing, [landing.get(), 2.5, 0], { duration: 0.3, ease: 'easeOut' });
     };
     const hide = () => {
-      setGuideAway(false);
       setScene(current => ({ ...current, visible: false, flying: false, hovering: false, peek: undefined }));
     };
     const drawer = () => document.querySelector<HTMLElement>('[data-mascot-chat]');
@@ -172,20 +232,9 @@ export default function MascotOverlay({ open, chat, label }: Props) {
         // The drawer is lazy too. Await its actual DOM rather than assuming both
         // chunks arrive in a particular order. Abort stops this retry on close.
         let element = drawer();
-        while (!element) { await pause(30); element = drawer(); }
-        const guide = !document.querySelector('[data-mascot-body]')
-          ? document.querySelector('[data-mascot-guide]')?.getBoundingClientRect()
-          : undefined;
-        const visibleGuide = guide && guide.top >= 0 && guide.bottom <= innerHeight && guide.width > 0;
-        if (visibleGuide) setGuideAway(true);
-        if (reduced) { const point = chatSeat(element); x.set(point.x); y.set(point.y); rotate.set(0); scale.set(1); landing.set(0); perch(); dispatch({ type: 'LANDED' }); }
+        while (!element) { await wait(30, scheduleInRealTime); element = drawer(); }
+        if (reduced) { const point = chatSeat(element); x.set(point.x); y.set(point.y); rotate.set(0); landing.set(0); perch(); dispatch({ type: 'LANDED' }); }
         else if (state.mode === 'FLYING_TO_CHAT') {
-          if (visibleGuide) {
-            x.jump(guide.left + guide.width / 2 - 48); y.jump(guide.bottom - 88);
-            rotate.jump(0); scale.jump(0.75);
-            setScene({ pose: idlePose, flying: false, hovering: false, visible: true, power: 0, tilt: 0 });
-            await pause(100);
-          }
           fly();
           await move(chatSeat(element), 850);
           dispatch({ type: 'LANDED' });
@@ -201,8 +250,9 @@ export default function MascotOverlay({ open, chat, label }: Props) {
               const point = chatSeat(panel);
               if (reduced) { x.set(point.x); y.set(point.y); }
               else if (Math.hypot(point.x - x.get(), point.y - y.get()) > 0.5) {
-                x.stop(); y.stop();
-                controls.push(animate(x, point.x, { type: 'spring', duration: 0.5, bounce: 0.1 }), animate(y, point.y, { type: 'spring', duration: 0.5, bounce: 0.1 }));
+                seatMotion.forEach(control => control.stop());
+                playback?.markPhase();
+                seatMotion = [animateValue(x, point.x, { type: 'spring', duration: 0.5, bounce: 0.1 }), animateValue(y, point.y, { type: 'spring', duration: 0.5, bounce: 0.1 })];
               }
             }
           }, 60);
@@ -218,12 +268,13 @@ export default function MascotOverlay({ open, chat, label }: Props) {
         return;
       }
       if (state.mode === 'FREE_FALLING') {
+        playback?.markPhase();
         thrust.set(0);
         setScene({ pose: idlePose, flying: false, hovering: false, visible: true, power: 0, tilt: 0 });
         await move({ x: x.get() + 25, y: innerHeight + 150 }, 720, true);
         hide(); dispatch({ type: 'FALLEN' }); return;
       }
-      if (state.mode === 'HIDDEN_COOLDOWN') { hide(); await pause(1800 + Math.random() * 700); dispatch({ type: 'COOLED' }); return; }
+      if (state.mode === 'HIDDEN_COOLDOWN') { playback?.markPhase(); hide(); await wait(1800 + Math.random() * 700); dispatch({ type: 'COOLED' }); return; }
       if (!state.scenario || !desktop || reduced) { hide(); return; }
       const { scenario, anchors } = state.scenario;
       // Cancel card choreography as soon as its geometry could become stale;
@@ -244,32 +295,34 @@ export default function MascotOverlay({ open, chat, label }: Props) {
         const target = seatOn(anchor.rect);
         switch (step.action) {
           case 'fly': fly(); await move(target, step.duration); break;
-          case 'perch': perch(); await pause(step.duration); break;
+          case 'perch': perch(); await wait(step.duration); break;
           case 'hop': anchorIndex = 1; fly('hop'); await move(seatOn(anchors[1].rect), step.duration); break;
-          case 'hide': hide(); await pause(2000 + Math.random() * 1500); anchorIndex = 1; break;
+          case 'hide': playback?.markPhase(); hide(); await wait(2000 + Math.random() * 1500); anchorIndex = 1; break;
           case 'hover': {
             // Measure the visible section heading once at the start of hover.
             const heading = anchor.element.closest('section, footer')?.querySelector('h2');
             const headingRect = heading?.getBoundingClientRect();
             const beside = headingRect ? { x: Math.min(innerWidth - 105, headingRect.right + 8), y: Math.max(35, headingRect.top - 32) } : { x: target.x, y: target.y - 28 };
             fly(); await move(beside, 350);
+            playback?.markPhase();
             setScene(current => ({ ...current, flying: false, hovering: true, pose: { arms: 'flight', legs: 'flight' }, power: 0.4 }));
-            controls.push(animate(y, [beside.y, beside.y - 5, beside.y], { duration: 1.8, repeat: Infinity, ease: 'easeInOut' }));
-            await pause(step.duration); y.stop(); break;
+            const bob = animateValue(y, [beside.y, beside.y - 5, beside.y], { duration: 1.8, repeat: Infinity, ease: 'easeInOut' });
+            await wait(step.duration); bob.stop(); break;
           }
           case 'depart': fly('depart'); await move(exit(), step.duration); hide(); break;
           case 'peek': {
             await prepareMascotArt();
             if (signal.aborted) return;
+            playback?.markPhase();
             const { rect } = anchor;
             const edges = (['top', 'left', 'right'] as const).filter(edge => canPeek(rect, edge, innerWidth));
             const edge = state.scenario.peekEdge ?? edges[Math.floor(Math.random() * edges.length)];
             const point = peekPoint(rect, edge, target.x);
             // The canvas stays registered to the card for the whole shot.
             // Each drawing masks the body at the edge and paints the paws over it.
-            x.jump(point.x); y.jump(point.y); rotate.jump(0); scale.jump(1); landing.jump(0);
+            x.jump(point.x); y.jump(point.y); rotate.jump(0); landing.jump(0);
             setScene({ pose: idlePose, flying: false, hovering: false, visible: true, peek: { edge, hold: step.duration }, power: 0, tilt: 0 });
-            await pause(PEEK_APPROACH + step.duration + PEEK_RELEASE);
+            await wait(PEEK_APPROACH + step.duration + PEEK_RELEASE);
             hide(); break;
           }
         }
@@ -278,12 +331,12 @@ export default function MascotOverlay({ open, chat, label }: Props) {
     };
     void run().catch(error => { if (!signal.aborted) { console.error('Mascot choreography failed', error); hide(); dispatch({ type: 'SCENARIO_DONE' }); } });
     return () => {
-      abort.abort(); controls.forEach(control => control.stop()); timers.forEach(clearTimeout);
+      abort.abort(); controls.forEach(control => control.stop());
       clearTimeout(resizeTimer); clearTimeout(settleTimer); resizeObserver?.disconnect();
       if (track) { window.removeEventListener('resize', track); window.removeEventListener('lcc:chat-settled', track); window.visualViewport?.removeEventListener('resize', track); window.visualViewport?.removeEventListener('scroll', track); }
       if (cardScroll) { window.removeEventListener('scroll', cardScroll, true); window.removeEventListener('resize', cardScroll); }
     };
-  }, [state.mode, state.scenario, desktop, reduced, pageVisible, x, y, rotate, scale, landing, thrust]);
+  }, [state.mode, state.scenario, desktop, reduced, pageVisible, x, y, rotate, landing, thrust, debugPower, playback, schedule, speedOf]);
 
   // Suspending a tab or changing mobile/reduced-motion guards releases a run.
   useEffect(() => {
@@ -314,6 +367,11 @@ export default function MascotOverlay({ open, chat, label }: Props) {
     clip = scene.motion === 'land' && !reduced ? 'land' : 'seated';
     if (clip === 'land') after = 'seated';
   }
+  const cue = state.reaction ? state.reactionId : state.burst;
+  const stationaryClip = falling || scene.flying || scene.hovering || scene.peek ? null : clip;
+  useEffect(() => {
+    if (stationaryClip && stationaryClip !== 'land' && visible) playback?.markPhase();
+  }, [playback, stationaryClip, cue, visible]);
   const peekHitArea = scene.peek?.edge === 'top' ? 'inset(5px 15px 25px 14px)'
     : scene.peek?.edge === 'left' ? 'inset(10px 33px 15px 19px)'
       : scene.peek ? 'inset(10px 19px 15px 33px)' : undefined;
@@ -325,50 +383,159 @@ export default function MascotOverlay({ open, chat, label }: Props) {
     if (run) startScenario(run); else setDebugMessage('Scroll to visible cards and headings; hops need two cards in one row.');
   };
 
+  const activeSample = DEBUG_SAMPLES.find(item => item.id === sampleId) ?? DEBUG_SAMPLES[0];
+  const recordSampleClip = () => {
+    const canvas = sampleCanvasRef.current;
+    if (!canvas || recordingSample || typeof MediaRecorder === 'undefined' || !('captureStream' in canvas)) {
+      setDebugMessage('Canvas recording is unavailable in this browser.');
+      return;
+    }
+    const stream = canvas.captureStream(60);
+    const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+    const recorder = new MediaRecorder(stream, { mimeType });
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = event => { if (event.data.size > 0) chunks.push(event.data); };
+    recorder.onstop = () => {
+      setRecordingSample(false);
+      stream.getTracks().forEach(track => track.stop());
+      const blob = new Blob(chunks, { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `vini-jr-${activeSample.id}.webm`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setDebugMessage(`Saved vini-jr-${activeSample.id}.webm`);
+    };
+    setRecordingSample(true);
+    setSampleCue(value => value + 1);
+    recorder.start();
+    window.setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, 3000);
+  };
+
   return createPortal(<>
-    <div data-mascot-overlay data-mode={state.mode} data-activity={state.activity} data-scenario={state.scenario?.scenario.id ?? ''} data-visible={visible} data-guide-away={visible && guideAway ? '' : undefined} style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 41, overflow: 'clip' }}>
+    <div data-mascot-overlay data-mode={state.mode} data-activity={state.activity} data-scenario={state.scenario?.scenario.id ?? ''} data-visible={visible} style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 41, overflow: 'clip' }}>
       {visible && <motion.button type="button" data-mascot-body aria-label={label} onClick={event => { event.stopPropagation(); cute(); }}
         style={{ position: 'absolute', left: 0, top: 0, width: 96, height: 96, padding: 0, border: 0, background: 'transparent', pointerEvents: 'auto', transform, transformOrigin: '48px 88px', clipPath: peekHitArea, cursor: 'pointer', borderRadius: 20 }}
         className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">
         <motion.div className="mascot-stage" style={{ transform: scene.peek ? undefined : landingTransform, transformOrigin: '48px 70px' }}>
-          <MascotCanvas clip={clip} after={after} cue={state.reaction ? state.reactionId : state.burst} peek={scene.peek}
-            expression={expression} power={scene.flying ? velocityPower : scene.hovering ? scene.power : undefined} tilt={scene.tilt}
-            thinking={thinking} lightbulb={ready} burst={!falling && activeBurst > 0} smoke={falling} reduced={reduced} />
+          <MascotCanvas clip={clip} after={after} cue={cue} peek={scene.peek}
+            expression={expression} power={scene.flying ? (playback ? debugPower : velocityPower) : scene.hovering ? scene.power : undefined} tilt={scene.tilt}
+            thinking={thinking} lightbulb={ready} burst={!falling && activeBurst > 0} smoke={falling} reduced={reduced} playback={playback} />
         </motion.div>
       </motion.button>}
     </div>
-    {debug && <aside data-mascot-debug aria-label="Mascot debug" className="[&_button]:rounded [&_button]:border [&_button]:border-slate-600 [&_button]:px-2 [&_button]:py-1 [&_button:hover]:bg-slate-700" style={{ position: 'fixed', zIndex: 60, left: 8, bottom: 8, maxWidth: 'min(340px, calc(100vw - 16px))', maxHeight: '50vh', overflow: 'auto', background: '#111318', color: '#e0f2fe', padding: 12, border: '1px solid #2e3444', borderRadius: 12, font: '12px monospace' }}>
-      <details onToggle={event => setSampleOpen(event.currentTarget.open)}>
-        <summary className="cursor-pointer">Canvas sample</summary>
-        {sampleOpen && <div className="mascot-stage overflow-hidden rounded-md bg-slate-950 outline outline-slate-600 [html[data-theme=light]_&]:bg-slate-100 [html[data-theme=light]_&]:outline-slate-300">
-          <MascotCanvas clip="idle" reduced={reduced} running={pageVisible} />
-        </div>}
-      </details>
-      <details open><summary>Mascot director</summary>
-        <p role="status">{state.mode} · {state.activity} {state.reaction ?? ''}</p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {['open', 'thinking', 'ready', 'close'].map(action => <button type="button" key={action} onClick={() => {
-            if (action === 'open' || action === 'close') window.dispatchEvent(new Event(`lcc:assistant-${action}`));
-            else dispatch({ type: action === 'thinking' ? 'THINK' : 'READY' });
-          }}>Chat {action}</button>)}
-          {(['head_shake', 'paw_face_touch'] as const).map(reaction => <button type="button" key={reaction} onClick={() => dispatch({ type: 'CUTE', reaction })}>{reaction}</button>)}
-          <button type="button" onClick={() => {
-            setPreview({});
-            if (state.open) dispatch({ type: chat.busy ? 'THINK' : 'IDLE' });
-          }}>Reset preview</button>
-          <button type="button" onClick={() => setAutoRoam(value => !value)}>
-            {autoRoam ? 'Pause automatic roaming' : 'Resume automatic roaming'}
-          </button>
-        </div>
-        <p>Arms</p><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{(['idle', 'flight', 'seatedGrip', 'thinking', 'faceTouch'] as const).map(arms => <button type="button" key={arms} onClick={() => setPreview(value => ({ ...value, arms }))}>Arms {arms}</button>)}</div>
-        <p>Legs</p><div style={{ display: 'flex', gap: 8 }}>{(['idle', 'flight', 'dangling'] as const).map(legs => <button type="button" key={legs} onClick={() => setPreview(value => ({ ...value, legs }))}>Legs {legs}</button>)}</div>
-        <p>Eyes</p><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{(['idle', 'flight', 'thinking', 'happy', 'surprised'] as const).map(expression => <button type="button" key={expression} onClick={() => setPreview(value => ({ ...value, expression }))}>Eyes {expression}</button>)}</div>
-        <p>Scenarios</p><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{scenarios.map(scenario => <button type="button" key={scenario.id} onClick={() => manualScenario(scenario.id)}>{scenario.id}</button>)}</div>
-        <div className="mt-2 flex flex-wrap gap-2">{(['top', 'left', 'right'] as const).map(edge =>
-          <button type="button" key={edge} onClick={() => manualScenario('card_edge_peek', edge)}>Peek {edge}</button>
-        )}</div>
-        {debugMessage && <p role="status">{debugMessage}</p>}
-      </details>
+    {playback && <aside data-mascot-debug aria-label="Mascot debug" className="flex flex-col overflow-hidden [&_button]:rounded [&_button]:border [&_button]:border-slate-600 [&_button]:px-2 [&_button]:py-1 [&_button:hover]:bg-slate-700" style={{ position: 'fixed', zIndex: 60, left: 8, bottom: desktop ? 8 : 72, maxWidth: 'min(340px, calc(100vw - 16px))', maxHeight: desktop ? '50vh' : '44vh', background: '#111318', color: '#e0f2fe', border: '1px solid #2e3444', borderRadius: 12, font: '12px monospace' }}>
+      <div role="group" aria-label="Animation playback" className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-700 p-3 text-xs [&_button]:text-xs [&_select]:text-xs">
+        <button type="button" onClick={() => playback.setRate(frozen ? direction * speed : 0)}>
+          {frozen ? 'Resume animation' : 'Freeze animation'}
+        </button>
+        <label className="flex items-center gap-2">
+          Playback speed
+          <select className="rounded border border-slate-600 bg-slate-900 p-1" value={speed} onChange={event => {
+            const next = Number(event.target.value);
+            setSpeed(next);
+            if (!frozen) playback.setRate(direction * next);
+          }}>
+            {[1, 0.5, 0.25, 0.1].map(rate => <option key={rate} value={rate}>{rate}×</option>)}
+          </select>
+        </label>
+        <button type="button" onClick={() => { setDirection(-direction); playback.setRate(-direction * speed); }}>
+          {direction === 1 ? 'Reverse' : 'Play forward'}
+        </button>
+        <button type="button" aria-label="Step back one frame" onClick={() => playback.step(-1)}>← Frame</button>
+        <button type="button" aria-label="Step forward one frame" onClick={() => playback.step(1)}>Frame →</button>
+        <button type="button" aria-label="Restart phase" onClick={() => { setDirection(1); playback.restart(); }}>Restart</button>
+      </div>
+      <div data-mascot-director-scroll className="min-h-0 overflow-y-auto overscroll-contain p-3">
+        <details onToggle={event => {
+          setSampleOpen(event.currentTarget.open);
+          if (event.currentTarget.open && !visible) playback.markPhase();
+        }}>
+          <summary className="cursor-pointer">Canvas sample</summary>
+          {sampleOpen && <div className="my-2 flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <figure>
+                <div
+                  className={`mascot-stage overflow-hidden rounded-md outline ${sampleSurface === 'light' ? 'bg-slate-100 outline-slate-300' : 'bg-slate-950 outline-slate-600'}`}
+                  style={{ transform: 'scale(1.25)', transformOrigin: 'top left', marginRight: 24, marginBottom: 24 }}
+                >
+                  <MascotCanvas
+                    clip={activeSample.clip}
+                    after={activeSample.after}
+                    cue={sampleCue}
+                    power={activeSample.power}
+                    tilt={activeSample.tilt}
+                    thinking={activeSample.thinking}
+                    lightbulb={activeSample.lightbulb}
+                    burst={activeSample.burst}
+                    smoke={activeSample.smoke}
+                    peek={activeSample.peek}
+                    variant="mechanical"
+                    reduced={reduced}
+                    running={pageVisible}
+                    playback={playback}
+                    canvasRef={node => { sampleCanvasRef.current = node; }}
+                  />
+                </div>
+                <figcaption className="mt-1 text-center">{activeSample.label}</figcaption>
+              </figure>
+              <div className="flex flex-col gap-1.5">
+                <button type="button" onClick={() => setSampleSurface(mode => mode === 'dark' ? 'light' : 'dark')}>
+                  Backdrop: {sampleSurface}
+                </button>
+                <button type="button" onClick={() => setSampleCue(value => value + 1)}>
+                  Replay pose
+                </button>
+                <button type="button" disabled={recordingSample} onClick={recordSampleClip}>
+                  {recordingSample ? 'Recording 3s…' : 'Record 3s WebM'}
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {DEBUG_SAMPLES.map(item => (
+                <button
+                  key={item.id}
+                  type="button"
+                  style={item.id === sampleId ? { background: '#263b7a', borderColor: '#67d4ff' } : undefined}
+                  onClick={() => {
+                    setSampleId(item.id);
+                    setSampleCue(value => value + 1);
+                    if (!visible) playback.markPhase();
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          </div>}
+        </details>
+        <details open><summary>Mascot director</summary>
+          <p role="status">{state.mode} · {state.activity} {state.reaction ?? ''}</p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {['open', 'thinking', 'ready', 'close'].map(action => <button type="button" key={action} onClick={() => {
+              if (action === 'open' || action === 'close') window.dispatchEvent(new Event(`lcc:assistant-${action}`));
+              else dispatch({ type: action === 'thinking' ? 'THINK' : 'READY' });
+            }}>Chat {action}</button>)}
+            {(['head_shake', 'paw_face_touch'] as const).map(reaction => <button type="button" key={reaction} onClick={() => dispatch({ type: 'CUTE', reaction })}>{reaction}</button>)}
+            <button type="button" onClick={() => {
+              setPreview({});
+              if (state.open) dispatch({ type: chat.busy ? 'THINK' : 'IDLE' });
+            }}>Reset preview</button>
+            <button type="button" onClick={() => setAutoRoam(value => !value)}>
+              {autoRoam ? 'Pause automatic roaming' : 'Resume automatic roaming'}
+            </button>
+          </div>
+          <p>Arms</p><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{(['idle', 'flight', 'seatedGrip', 'thinking', 'faceTouch'] as const).map(arms => <button type="button" key={arms} onClick={() => setPreview(value => ({ ...value, arms }))}>Arms {arms}</button>)}</div>
+          <p>Legs</p><div style={{ display: 'flex', gap: 8 }}>{(['idle', 'flight', 'dangling'] as const).map(legs => <button type="button" key={legs} onClick={() => setPreview(value => ({ ...value, legs }))}>Legs {legs}</button>)}</div>
+          <p>Eyes</p><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{(['idle', 'flight', 'thinking', 'happy', 'surprised'] as const).map(expression => <button type="button" key={expression} onClick={() => setPreview(value => ({ ...value, expression }))}>Eyes {expression}</button>)}</div>
+          <p>Scenarios</p><div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>{scenarios.map(scenario => <button type="button" key={scenario.id} onClick={() => manualScenario(scenario.id)}>{scenario.id}</button>)}</div>
+          <div className="mt-2 flex flex-wrap gap-2">{(['top', 'left', 'right'] as const).map(edge =>
+            <button type="button" key={edge} onClick={() => manualScenario('card_edge_peek', edge)}>Peek {edge}</button>
+          )}</div>
+          {debugMessage && <p role="status">{debugMessage}</p>}
+        </details>
+      </div>
     </aside>}
   </>, document.body);
 }

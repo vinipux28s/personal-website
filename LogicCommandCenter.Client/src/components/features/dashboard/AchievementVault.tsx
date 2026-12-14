@@ -139,7 +139,7 @@ export function AchievementVault() {
               {copy.vault.topHighlights}
             </h3>
             <span className="achievement-mascot" aria-hidden="true">
-              <MascotPortrait pose="celebrate" />
+              <MascotPortrait />
             </span>
           </div>
           <div className="achievement-spotlights">
