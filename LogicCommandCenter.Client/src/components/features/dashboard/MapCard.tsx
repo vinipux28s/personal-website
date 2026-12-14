@@ -30,9 +30,10 @@ export function MapCard({ active }: { active: boolean }) {
   const [near, setNear] = useState(false);
   useEffect(() => {
     if (!preview.current || near) return;
+    // Keep the preview until the map itself enters the viewport.
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) { setNear(true); observer.disconnect(); }
-    }, { rootMargin: '120px' });
+    });
     observer.observe(preview.current);
     return () => observer.disconnect();
   }, [near]);

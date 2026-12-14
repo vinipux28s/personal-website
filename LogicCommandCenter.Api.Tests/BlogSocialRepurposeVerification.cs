@@ -6,6 +6,7 @@ using LogicCommandCenter.Api.Models;
 using LogicCommandCenter.Api.Models.Blog;
 using LogicCommandCenter.Api.Services.Blog;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -101,7 +102,8 @@ internal static class BlogSocialRepurposeVerification
         catch (OperationCanceledException) { }
         Assert(handler.Models.Count == 0, "Cancellation must not become a provider fallback.");
 
-        var controller = new BlogPostsController(null!, new FailingOrchestrator(), new ConfigurationBuilder().Build(), null!, NullLogger<BlogPostsController>.Instance);
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        var controller = new BlogPostsController(null!, new FailingOrchestrator(), new ConfigurationBuilder().Build(), null!, memoryCache, NullLogger<BlogPostsController>.Instance);
         var failure = (await controller.Repurpose(Guid.NewGuid(), null, default)).Result as ObjectResult;
         Assert(failure?.StatusCode == 502, "Exhausted provider failures must produce 502 rather than an unhandled JSON/server error.");
         var failureJson = JsonSerializer.SerializeToElement(failure!.Value);

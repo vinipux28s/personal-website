@@ -33,7 +33,7 @@ export function LatestBlogActivity(_props: { isLightTheme: boolean }) {
         {t('Latest activity')}
       </h2>
       {loading || failed || !posts.length ? (
-        <p role="status" className={`py-2 text-[11px] ${"pf-theme-4-2"}`}>
+        <p role="status" className={`flex items-center py-2 text-[11px] ${"pf-theme-4-2"}`}>
           {loading && <span aria-hidden="true" className="mr-2 inline-block h-2.5 w-2.5 rounded-full border border-current border-r-transparent motion-safe:animate-spin" />}
           {t(loading ? 'Loading…' : failed ? 'Recent posts are unavailable.' : 'No published articles yet')}
         </p>

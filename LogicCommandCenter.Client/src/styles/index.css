@@ -4,6 +4,7 @@
 @import './theme.css';
 @import './portfolio-theme.css';
 @import './portfolio-critical.css';
+@import './liquid-glass.css';
 
 html {
   scroll-behavior: smooth;
@@ -112,23 +113,6 @@ html, body, * {
 
 .section-highlight {
   animation: section-highlight 2s ease-out;
-}
-
-@keyframes vini-jr-float {
-  0% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-10px);
-  }
-  100% {
-    transform: translateY(0);
-  }
-}
-
-.vini-jr-float {
-  animation: vini-jr-float 3.8s ease-in-out infinite;
-  will-change: transform;
 }
 
 /* ==================== Sonner Toast Custom Styles ==================== */

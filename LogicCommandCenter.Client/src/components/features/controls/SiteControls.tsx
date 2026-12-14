@@ -10,12 +10,15 @@ import type { AssistantUiAction } from '../../../types/assistant';
 import { isPortfolioPath, portfolioHref, portfolioLocale } from '../../../lib/portfolio-routing';
 import { preparePortfolioSections } from '../../../lib/portfolio-sections';
 import { readSiteControlState, writeSiteControlState } from '../../../lib/site-control-state';
+import { MascotLoader } from '../../mascot/MascotLoader';
+import type { MascotChatState } from '../../mascot/types';
 import { useHydrated } from '../../../lib/render-state';
 
 const ViniJrWidget = lazy(() => import('../assistant/ViniJrWidget').then(module => ({ default: module.ViniJrWidget })));
 
 export function SiteControls() {
   const hydrated = useHydrated();
+  const [mascotChat, setMascotChat] = useState<MascotChatState>({ busy: false, completed: 0 });
   const { locale, setLocale, copy } = useSiteLocale();
   const { themeMode } = useThemeMode();
   const { applyThemePreference } = useThemePreferenceWriter();
@@ -36,6 +39,11 @@ export function SiteControls() {
     setAssistantOpen(open);
     if (open) setAssistantLoaded(true);
   }, []);
+  useEffect(() => {
+    const close = () => setAssistantVisibility(false);
+    window.addEventListener('lcc:assistant-close', close);
+    return () => window.removeEventListener('lcc:assistant-close', close);
+  }, [setAssistantVisibility]);
   useEffect(() => {
     const restore = (event: PageTransitionEvent) => {
       if (event.persisted) setAssistantVisibility(readSiteControlState().assistantOpen);
@@ -119,7 +127,8 @@ export function SiteControls() {
   }, [pathname, navigate, changeLocale, copy.toasts]);
 
   return <>
-    {assistantLoaded && <Suspense fallback={null}><ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantVisibility} showLauncher={false} themeMode={themeMode} /></Suspense>}
+    <MascotLoader open={assistantOpen} chat={mascotChat} label={copy.assistant.mascotReact} />
+    {assistantLoaded && <Suspense fallback={null}><ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantVisibility} showLauncher={false} themeMode={themeMode} onMascotStateChange={setMascotChat} /></Suspense>}
     <SiteControlDock locale={locale} resolvedTheme={themeMode} isAssistantOpen={assistantOpen}
       onLocaleChange={changeLocale} onThemeCycle={() => { applyThemePreference(getNextThemePreference(readThemePreference())); recordExploration('controls.theme'); }}
       onAssistantToggle={() => setAssistantVisibility(!assistantOpen)} labels={copy.controls} />

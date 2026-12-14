@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { blogApi } from '../../../api/blog';
 import type { BlogReactionKind, BlogReactionUser } from '../../../types/blog';
 import { useBlogTheme } from './BlogShell';
+import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 
 export function ReactionUsersModal({
   open,
@@ -23,6 +24,13 @@ export function ReactionUsersModal({
   const { t } = useBlogCopy();
   const [users, setUsers] = useState<BlogReactionUser[]>([]);
   const [loading, setLoading] = useState(false);
+  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>({
+    material: 'regular',
+    refraction: 16,
+    dispersion: 0.08,
+    blur: 1,
+    interactive: false,
+  }, open);
 
   useEffect(() => {
     if (!open) return;
@@ -47,14 +55,15 @@ export function ReactionUsersModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div
-        className={`w-full max-w-sm rounded-2xl border p-5 backdrop-blur-xl ${theme.card}`}
+        ref={modalGlassRef}
+        className={`liquid-glass-modal w-full max-w-sm rounded-3xl border p-5 ${theme.heading}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-center justify-between">
           <h3 className={`text-sm font-semibold ${theme.heading}`}>{t('{reaction} reactions', { reaction: t(kind) })}</h3>
-          <button type="button" onClick={onClose} className={`rounded-lg p-1 ${theme.ghost}`}>
+          <button type="button" onClick={onClose} className="liquid-glass-pill flex h-8 w-8 items-center justify-center rounded-full">
             <X className="h-4 w-4" />
           </button>
         </div>

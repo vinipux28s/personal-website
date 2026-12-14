@@ -97,6 +97,12 @@ export function InteractiveMap({ active = true }: { active?: boolean }) {
           updateWhenIdle={true}
           updateWhenZooming={false}
           eventHandlers={{
+            tileloadstart: event => {
+              // Reserve the tile's intrinsic size as well as Leaflet's CSS size.
+              const size = (event.target as L.TileLayer).getTileSize();
+              event.tile.width = size.x;
+              event.tile.height = size.y;
+            },
             tileload: () => { hasLoadedTile.current = true; },
             load: () => { if (hasLoadedTile.current) setTilesReady(true); },
           }}

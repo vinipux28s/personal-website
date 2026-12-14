@@ -3,6 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, ExternalLink, FileText, Github, Gitlab, Play, X, Tag, Globe, Rocket } from 'lucide-react';
+import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 import type { LucideIcon } from 'lucide-react';
 import {
   SiReact,
@@ -291,17 +292,22 @@ export function ShowcaseDetailModal({
   }, [portalTarget]);
 
   useEffect(() => { if (portalTarget) recordExploration(explorationGroup === 'vault' ? 'vault.open' : 'projects.open'); }, [portalTarget, item.id, explorationGroup]);
+  const panelGlassRef = useLiquidGlassRef<HTMLDivElement>({
+    material: 'regular',
+    refraction: 16,
+    dispersion: 0.08,
+    blur: 1,
+    interactive: false,
+  }, Boolean(portalTarget));
   const source = item.links?.source ?? (item.links?.github ? { url: item.links.github, provider: 'github' as const } : undefined);
   const primaryLink = item.links?.live ?? item.links?.demo;
   const activeImage = inferredMedia?.[mediaIndex];
   const shellClass = isLightTheme
-    ? 'border-slate-200/90 bg-white text-slate-950 shadow-[0_24px_70px_rgba(15,23,42,0.12)]'
-    : 'border-white/10 bg-[#0a0a0f] text-white';
-  const mutedTextClass = isLightTheme ? 'text-slate-600' : 'text-gray-400';
+    ? 'text-slate-950'
+    : 'text-white';
+  const mutedTextClass = isLightTheme ? 'text-slate-600' : 'text-gray-300';
   const headingClass = isLightTheme ? 'text-slate-950' : 'text-white';
-  const closeButtonClass = isLightTheme
-    ? 'bg-slate-100 text-slate-500 hover:bg-slate-200 hover:text-slate-900'
-    : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white';
+  const closeButtonClass = 'liquid-glass-pill rounded-full';
   const tagClass = isLightTheme
     ? 'border-slate-200 bg-slate-50 text-slate-700'
     : 'border-white/10 bg-white/5 text-gray-300';
@@ -320,14 +326,15 @@ export function ShowcaseDetailModal({
         onClick={event => { if (event.target === event.currentTarget) onClose(); }}
       >
         <div
-          className={`showcase-detail-panel relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border p-8 ${shellClass}`}
+          ref={panelGlassRef}
+          className={`showcase-detail-panel liquid-glass-modal relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-3xl border p-8 ${shellClass}`}
           onClick={(event) => event.stopPropagation()}
         >
           <button
             type="button"
             aria-label={portfolioPolishCopy(locale).close}
             onClick={onClose}
-            className={`absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-lg ${closeButtonClass}`}
+            className={`absolute right-4 top-4 flex h-11 w-11 items-center justify-center ${closeButtonClass}`}
           >
             <X className="h-5 w-5" />
           </button>

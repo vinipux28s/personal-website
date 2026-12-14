@@ -55,6 +55,7 @@ export interface BlogPostListItem {
   publishedAt?: string | null;
   commentCount: number;
   reactionCount: number;
+  viewCount?: number;
   socialMetrics: BlogSocialMetric[];
 }
 
@@ -105,4 +106,10 @@ export interface PublishBlogPostResult {
   bufferDispatched: boolean;
   devToDispatched: boolean;
   message?: string | null;
+}
+
+export interface BlogPostViewResult {
+  postId: string;
+  viewCount: number;
+  counted: boolean;
 }

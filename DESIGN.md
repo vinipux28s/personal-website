@@ -485,3 +485,43 @@ Reduced motion retains the complete accent.
 The final reveal holds the viewport for 650ms so its 480ms fade can finish
 before wheel, touch, or scroll keys resume document scrolling. The hold is
 one-time; Escape/navigation and reduced motion still bypass it.
+
+Prepare the rail and reserved row heights within 200px of the viewport, then
+observe resizes. Batch row reads before height writes. Keep keyboard bypass
+handlers active before the rail is prepared, including Escape from the hero.
+
+## Vini jr. robo-bear
+
+Vini jr. is a fluid, hand-drawn-feeling cartoon mechanical bear rendered on a
+single Retina-scaled canvas (`mascotPose.ts` + `mascotRenderer.ts`). A unified
+cobalt-blue ceramic silhouette with deep-indigo outer contours, porcelain
+acoustic ear dishes, a glossy midnight-indigo bear-mask OLED visor, luminous
+ice-cyan eyes and expressions, coral-pink LED blushes, a live telemetry chest
+core, subtle twin aero-pack pods, and integrated palm/boot repulsor thrusters
+make powered flight, hovering, thinking telemetry, and power-cut free-fall
+visually cohesive. The achievement portrait (`art/vini-celebrate.webp`) exports
+the matching celebratory pose from the same renderer.
+
+The torso sits at y=70 and boots extend to y=88 in the 96px rig. A fixed portal above the chat
+places that seat 1px over the drawer edge, clear of its badge and controls. Chat
+events interrupt desktop roaming immediately. Successful answer completion shows
+the bulb for 2.8s; direct activation plays a brief reaction without toggling chat.
+Mobile has no roaming. Reduced motion uses static seating and expression swaps.
+Idle loading, viewport clipping and transform/opacity movement preserve layout.
+The five locales own the accessible activation label through `i18n/sections.ts`.
+
+Mascot movement stays spatially continuous: target the fixed chat frame before
+its entrance scale finishes, preserve current position and velocity on
+interruptions, and brake along a single arc before a small landing settle.
+Never reset position on flight-to-perch handoff. Drawer resizing retargets springs;
+the canvas plays complete poses for the landing, seated idle and reactions.
+Reduced motion retains immediate static seating.
+
+The achievement highlights use the celebratory pose and reserve space in the
+prerendered page. Opening chat from the dock launches the bear from offscreen
+or interrupts its current scene. The bear banks and brakes before seating.
+Plumes grow on ignition and fade on approach.
+
+For edge peeks, draw the reaching paws and the body in perspective for the
+selected edge. Plant the paws while the head rises, looks and sinks. The paw
+paint crosses the card edge, while the card occludes the body.

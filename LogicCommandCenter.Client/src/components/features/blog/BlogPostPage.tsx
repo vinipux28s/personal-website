@@ -2,10 +2,11 @@ import { recordExploration } from '../../../lib/exploration';
 import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight, Pencil } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Eye, Pencil } from 'lucide-react';
 import { ScrollProgress } from '../../ui/ScrollProgress';
 import { toast } from 'sonner';
 import { blogApi } from '../../../api/blog';
+import { trackBlogPostView } from '../../../lib/blog-views';
 import { useBlogAuth } from './BlogViewContext';
 import type { BlogPostDetail, BlogReactionKind } from '../../../types/blog';
 import { BlogMarkdown } from './BlogMarkdown';
@@ -17,11 +18,12 @@ import { SocialProofBadges } from './SocialProofBadges';
 import { BlogTableOfContents } from './BlogTableOfContents';
 import { BlogShare } from './BlogShare';
 import { BlogImageGallery } from './BlogImageGallery';
+import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 
 export function BlogPostPage() {
   const { slug = '' } = useParams();
   const theme = useBlogTheme();
-  const { t, intlLocale } = useBlogCopy();
+  const { t, intlLocale, formatViews } = useBlogCopy();
   const { user, token, openAuthModal } = useBlogAuth();
   const [post, setPost] = useState<BlogPostDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -29,6 +31,9 @@ export function BlogPostPage() {
   const [modalKind, setModalKind] = useState<BlogReactionKind | null>(null);
   const articleRef = useRef<HTMLDivElement>(null);
   const loadVersion = useRef(0);
+  const pillGlass = { material: 'clear' as const, refraction: 14, dispersion: 0.12, blur: 0.8, interactive: true, elastic: true };
+  const editGlassRef = useLiquidGlassRef<HTMLAnchorElement>(pillGlass, Boolean(user?.isAdmin && post));
+  const allArticlesGlassRef = useLiquidGlassRef<HTMLAnchorElement>(pillGlass, Boolean(post));
 
   const load = useCallback(() => {
     if (!slug) return;
@@ -54,6 +59,20 @@ export function BlogPostPage() {
     load();
     return () => { ++loadVersion.current; };
   }, [load]);
+
+  useEffect(() => {
+    if (!post || post.status !== 'Published') return;
+    let active = true;
+    void trackBlogPostView(post.id, blogApi.recordView).then((res) => {
+      if (!active || !res) return;
+      setPost((prev) =>
+        prev && prev.id === res.postId
+          ? { ...prev, viewCount: Math.max(prev.viewCount ?? 0, res.viewCount) }
+          : prev,
+      );
+    });
+    return () => { active = false; };
+  }, [post?.id, post?.status]);
 
   const toggleReaction = async (kind: BlogReactionKind) => {
     if (!token || !post) {
@@ -101,8 +120,9 @@ export function BlogPostPage() {
       actions={
         user?.isAdmin ? (
           <Link
+            ref={editGlassRef}
             to={`/blog/admin/${post.id}`}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${theme.ghost}`}
+            className="blog-nav-link liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
           >
             <Pencil className="h-3.5 w-3.5" />
             {t("Edit")}
@@ -127,6 +147,15 @@ export function BlogPostPage() {
               ) : <span>{t("Draft")}</span>}
               <span aria-hidden="true">/</span>
               <span>{t('{minutes} min read', { minutes: post.readingTimeMinutes })}</span>
+              {typeof post.viewCount === 'number' && (
+                <>
+                  <span aria-hidden="true">/</span>
+                  <span className="blog-view-count">
+                    <Eye size={13} aria-hidden="true" />
+                    {formatViews(post.viewCount)}
+                  </span>
+                </>
+              )}
             </div>
             <h1 className="blog-article-title">{post.title}</h1>
             {post.excerpt && <p className="blog-article-deck">{post.excerpt}</p>}
@@ -157,8 +186,9 @@ export function BlogPostPage() {
               onShowUsers={setModalKind}
             />
             <Link
+              ref={allArticlesGlassRef}
               to="/blog"
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${theme.ghost}`}
+              className="liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-medium"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               {t("All articles")}

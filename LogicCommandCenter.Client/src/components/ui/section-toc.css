@@ -39,19 +39,11 @@ html[data-theme='light'] .portfolio-navigation-dock {
 
 .portfolio-navigation-pill,
 .portfolio-wordmark {
-  border: 1px solid var(--toc-border);
   border-radius: 999px;
-  background: var(--toc-surface);
-  box-shadow: var(--toc-shadow);
-  -webkit-backdrop-filter: blur(12px) saturate(1.4);
-  backdrop-filter: blur(12px) saturate(1.4);
   pointer-events: auto;
 }
 
-.portfolio-glass-definitions { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .portfolio-navigation-pill { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px; min-width: 0; }
-.portfolio-navigation-dock[data-glass-refraction='true'] .portfolio-navigation-pill { backdrop-filter: var(--toc-glass-filter) blur(8px) saturate(1.4); }
-.portfolio-navigation-pill::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(155deg, rgba(255,255,255,0.22), transparent 38%, transparent 70%, rgba(137,191,255,0.1)); box-shadow: inset 0 1px 1px rgba(255,255,255,0.3), inset 0 -1px 1px rgba(137,191,255,0.15); pointer-events: none; }
 .portfolio-section-nav { position: relative; min-width: 0; }
 .portfolio-toc-toolbar { display: flex; align-items: center; gap: 2px; border-radius: 999px; outline: none; }
 .portfolio-toc-entry { position: relative; flex-shrink: 0; }
@@ -64,7 +56,7 @@ html[data-theme='light'] .portfolio-navigation-dock {
 .portfolio-toc-icon { display: none; }
 .portfolio-toc-toolbar:focus-visible { outline: 2px solid var(--toc-accent); outline-offset: 4px; }
 .portfolio-navigation-dock :is(button, a):focus-visible { outline: 2px solid var(--toc-accent); outline-offset: 4px; }
-.portfolio-toc-description { position: absolute; top: calc(100% + 18px); left: -6px; display: grid; gap: 6px; width: 100%; min-width: 220px; max-width: calc(100vw - 32px); padding: 16px 18px; border: 1px solid var(--toc-border); border-radius: 18px; color: var(--toc-muted); background: var(--toc-surface); backdrop-filter: blur(20px); box-shadow: var(--toc-shadow); font-size: 12px; line-height: 1.55; transform-origin: top center; pointer-events: none; }
+.portfolio-toc-description { position: absolute; top: calc(100% + 18px); left: -6px; display: grid; gap: 6px; width: 100%; min-width: 220px; max-width: calc(100vw - 32px); padding: 16px 18px; border: 1px solid var(--toc-border); border-radius: 18px; color: var(--toc-muted); font-size: 12px; line-height: 1.55; transform-origin: top center; pointer-events: none; }
 .portfolio-toc-description-title { color: var(--toc-text); font-size: 11px; font-weight: 650; }
 .portfolio-live-status { display: flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; height: 36px; padding: 0 16px; border: 1px solid rgba(62, 163, 129, 0.16); border-radius: 999px; background: var(--toc-status); color: var(--toc-status-ink); font-size: 12px; font-weight: 650; cursor: pointer; }
 .portfolio-live-dot { position:relative;width:5px;height:5px;border-radius:50%;background:var(--toc-status-ink); }

@@ -17,6 +17,7 @@ import { IssueThemeShell } from './IssueThemeShell';
 import { canManageComment, isAdminAuthor } from './admin-utils';
 import { OwnerBadge } from './components/OwnerBadge';
 import { LabelBadge, getLabelHexColor } from './components/LabelBadge';
+import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 
 // Primer React imports
 import {
@@ -313,6 +314,20 @@ export function IssueDetailModal({
   const isOpenStatus = localIssue.status === 'open';
   const createdDate = new Date(localIssue.createdAt);
   const issueAuthoredByAdmin = isAdminAuthor(localIssue);
+  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>({
+    material: 'regular',
+    refraction: 16,
+    dispersion: 0.08,
+    blur: 1,
+    interactive: false,
+  });
+  const deleteDialogGlassRef = useLiquidGlassRef<HTMLDivElement>({
+    material: 'regular',
+    refraction: 16,
+    dispersion: 0.08,
+    blur: 1,
+    interactive: false,
+  }, showDeleteIssueDialog);
   const timelineEntries = [
     ...flattenReplies(localIssue.replies || []),
     ...(localIssue.timelineEvents || []),
@@ -335,12 +350,12 @@ export function IssueDetailModal({
             />
             <div className="feedback-mobile-modal-scroll relative flex h-full items-center justify-center overflow-y-auto p-4">
               <motion.div
-                ref={modalRef}
+                ref={node => { modalRef.current = node; modalGlassRef(node); }}
                 initial={reducedMotion ? false : { opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
                 transition={{ duration: reducedMotion ? 0 : .18 }}
-                className="feedback-modal-card flex max-h-[95vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px]"
+                className="feedback-modal-card liquid-glass-modal flex max-h-[95vh] w-full max-w-7xl flex-col overflow-hidden rounded-[32px]"
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => e.stopPropagation()}
               >
@@ -891,11 +906,12 @@ export function IssueDetailModal({
                 onClick={() => !isDeletingIssue && setShowDeleteIssueDialog(false)}
               />
               <motion.div
+                ref={deleteDialogGlassRef}
                 role="alertdialog"
                 aria-modal="true"
                 aria-labelledby="delete-issue-dialog-title"
                 aria-describedby="delete-issue-dialog-description"
-                className="relative z-[81] w-full max-w-md rounded-2xl border border-red-500/20 bg-[#0d1117] p-6 shadow-2xl"
+                className="liquid-glass-modal relative z-[81] w-full max-w-md rounded-3xl border p-6"
                 initial={{ opacity: 0, scale: 0.96, y: 12 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.96, y: 12 }}

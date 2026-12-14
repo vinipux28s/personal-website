@@ -12,7 +12,7 @@ export function criticalPortfolioCss(css, markup, extraClasses = '') {
     // Keep global/reset rules, palette tokens, native controllers and keyframes.
     if (rule.parent.type === 'atrule' && /keyframes$/.test(rule.parent.name)) return;
     const names = [...rule.selector.matchAll(/(?<![\\\w])\.((?:\\.|[\w-])+)/g)].map(match => decode(match[1]));
-    if (!names.length || names.some(name => classes.has(name) || /^(portfolio-|section-|map-preview|theme-|control-)/.test(name))) return;
+    if (!names.length || names.some(name => classes.has(name) || /^(portfolio-|section-|map-preview|theme-|control-|liquid-glass-)/.test(name))) return;
     // Nested selectors belong to an already retained parent, not an unused class.
     if (rule.selector.includes('&')) return;
     rule.remove();

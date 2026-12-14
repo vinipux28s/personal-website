@@ -18,6 +18,7 @@ html[data-theme='light'] { --portfolio-page-bg: #f7fafc; --portfolio-ink: #0f172
 
 /* About keeps the shared palette; hierarchy comes from type and useful actions. */
 .about-layout { display:grid;grid-template-columns:minmax(0,1fr);gap:12px; }
+.about-layout > * { contain:layout style paint; }
 .about-map,.about-stack { min-width:0;min-height:220px; }
 .about-tech-list { display:flex;flex-wrap:wrap;align-content:start;gap:6px;margin:8px 0 0;padding:0;list-style:none; }
 .about-tech-item { display:flex;align-items:center;gap:8px;min-width:0;padding:8px 12px;border:1px solid color-mix(in srgb,var(--portfolio-muted-text) 20%,transparent);border-radius:8px;background:color-mix(in srgb,var(--portfolio-accent-text) 4%,transparent);font-size:14px;line-height:20px; }
@@ -119,7 +120,7 @@ html[data-theme='dark'] [data-theme-toggle] .theme-dark-icon { display:block; }
 .portfolio-section-entry,.portfolio-deferred-heading { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
 .project-gallery button { min-width:44px;min-height:44px; }
 .project-gallery-dot { display:grid;place-items:center; }
-.portfolio-section-content { contain:layout style; color:var(--portfolio-ink); }
+.portfolio-section-content { contain:layout style paint; color:var(--portfolio-ink); }
 .portfolio-page { --portfolio-nav-offset:82px; }
 @media (max-width:1023px) { .portfolio-page { --portfolio-nav-offset:74px; } }
 @media (max-width:767px) { .portfolio-page { --portfolio-nav-offset:64px; } }

@@ -38,6 +38,10 @@ const translations: Record<SiteLocale, Record<string, string>> = {
     "Browse all posts": "Browse all posts",
     "{minutes} min read": "{minutes} min read",
     "{count} comments": "{count} comments",
+    "Views": "Views",
+    "{count} view": "{count} view",
+    "{count} views (few)": "{count} views",
+    "{count} views": "{count} views",
     "Draft": "Draft",
     "Published": "Published",
     "Search articles": "Search articles",
@@ -248,6 +252,10 @@ const translations: Record<SiteLocale, Record<string, string>> = {
     "Browse all posts": "Разгледай всички статии",
     "{minutes} min read": "{minutes} мин. четене",
     "{count} comments": "{count} коментара",
+    "Views": "Прегледи",
+    "{count} view": "{count} преглед",
+    "{count} views (few)": "{count} прегледа",
+    "{count} views": "{count} прегледа",
     "Draft": "Чернова",
     "Published": "Публикувана",
     "Search articles": "Търси статии",
@@ -458,6 +466,10 @@ const translations: Record<SiteLocale, Record<string, string>> = {
     "Browse all posts": "Alle Artikel ansehen",
     "{minutes} min read": "{minutes} Min. Lesezeit",
     "{count} comments": "{count} Kommentare",
+    "Views": "Aufrufe",
+    "{count} view": "{count} Aufruf",
+    "{count} views (few)": "{count} Aufrufe",
+    "{count} views": "{count} Aufrufe",
     "Draft": "Entwurf",
     "Published": "Veröffentlicht",
     "Search articles": "Artikel suchen",
@@ -668,6 +680,10 @@ const translations: Record<SiteLocale, Record<string, string>> = {
     "Browse all posts": "Переглянути всі статті",
     "{minutes} min read": "{minutes} хв читання",
     "{count} comments": "{count} коментарів",
+    "Views": "Перегляди",
+    "{count} view": "{count} перегляд",
+    "{count} views (few)": "{count} перегляди",
+    "{count} views": "{count} переглядів",
     "Draft": "Чернетка",
     "Published": "Опубліковано",
     "Search articles": "Шукати статті",
@@ -878,6 +894,10 @@ const translations: Record<SiteLocale, Record<string, string>> = {
     "Browse all posts": "Посмотреть все статьи",
     "{minutes} min read": "{minutes} мин. чтения",
     "{count} comments": "{count} комментариев",
+    "Views": "Просмотры",
+    "{count} view": "{count} просмотр",
+    "{count} views (few)": "{count} просмотра",
+    "{count} views": "{count} просмотров",
     "Draft": "Черновик",
     "Published": "Опубликовано",
     "Search articles": "Искать статьи",
@@ -1055,10 +1075,31 @@ const translations: Record<SiteLocale, Record<string, string>> = {
   }
 };
 
+function getBlogViewPluralKey(count: number, locale: SiteLocale): '{count} view' | '{count} views (few)' | '{count} views' {
+  const n = Math.abs(Math.trunc(count));
+  if (locale === 'uk' || locale === 'ru') {
+    const mod10 = n % 10;
+    const mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return '{count} view';
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return '{count} views (few)';
+    return '{count} views';
+  }
+  return n === 1 ? '{count} view' : '{count} views';
+}
+
+export function formatBlogViews(count: number, locale: SiteLocale, intlLocale: string): string {
+  const safeCount = Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0;
+  const formatted = new Intl.NumberFormat(intlLocale).format(safeCount);
+  const key = getBlogViewPluralKey(safeCount, locale);
+  const template = translations[locale][key] ?? key;
+  return template.replaceAll('{count}', formatted);
+}
+
 export function useBlogCopy() {
   const { locale } = useSiteLocale();
   const t = useCallback((text: string, values: Record<string, string | number> = {}) =>
     Object.entries(values).reduce((result, [key, value]) => result.replaceAll(`{${key}}`, String(value)), translations[locale][text] ?? text), [locale]);
   const intlLocale = { en: 'en-US', bg: 'bg-BG', de: 'de-DE', uk: 'uk-UA', ru: 'ru-RU' }[locale];
-  return { t, locale, intlLocale };
+  const formatViews = useCallback((count: number) => formatBlogViews(count, locale, intlLocale), [locale, intlLocale]);
+  return { t, locale, intlLocale, formatViews };
 }

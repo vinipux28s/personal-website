@@ -3,6 +3,7 @@ import type {
   BlogComment,
   BlogPostDetail,
   BlogPostListItem,
+  BlogPostViewResult,
   BlogReactionSummary,
   BlogReactionUser,
   BlogReactionKind,
@@ -187,5 +188,32 @@ export const blogApi = {
     if (params.commentId) qs.set('commentId', params.commentId);
     if (params.kind) qs.set('kind', params.kind);
     return blogFetch<BlogReactionUser[]>(`/api/blog/reactions/users?${qs}`);
+  },
+
+  async recordView(postId: string): Promise<BlogPostViewResult | null> {
+    try {
+      const response = await fetch(`${apiConfig.baseUrl}/api/blog/posts/${encodeURIComponent(postId)}/views`, {
+        method: 'POST',
+        keepalive: true,
+      });
+      if (!response.ok) return null;
+      const data = await response.json();
+      if (
+        !data ||
+        typeof data !== 'object' ||
+        typeof data.postId !== 'string' ||
+        typeof data.viewCount !== 'number' ||
+        !Number.isFinite(data.viewCount)
+      ) {
+        return null;
+      }
+      return {
+        postId: data.postId,
+        viewCount: data.viewCount,
+        counted: Boolean(data.counted),
+      };
+    } catch {
+      return null;
+    }
   },
 };
