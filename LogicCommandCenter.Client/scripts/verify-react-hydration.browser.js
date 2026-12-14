@@ -8,6 +8,14 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     try {
       await context.addInitScript(() => {
         localStorage.setItem('lcc-theme-mode', 'light');
+        window.__hydrationCLS = 0;
+        window.__hydrationShifts = [];
+        new PerformanceObserver(list => {
+          for (const entry of list.getEntries()) if (!entry.hadRecentInput) {
+            window.__hydrationCLS += entry.value;
+            window.__hydrationShifts.push({ value: entry.value, nodes: entry.sources.map(source => source.node?.className) });
+          }
+        }).observe({ type: 'layout-shift', buffered: true });
         document.addEventListener('DOMContentLoaded', () => { window.__hydrationHero = document.querySelector('h1'); });
       });
       const target = await context.newPage();
@@ -19,6 +27,9 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
       await target.goto(`${baseURL}/${locale}/`);
       await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
       assert(await target.locator('link[data-portfolio-full-styles]').evaluate(link => Boolean(link.sheet)), 'Complete component CSS must load before hydration');
+      await target.waitForTimeout(150);
+      const shifts = await target.evaluate(() => ({ cls: window.__hydrationCLS, shifts: window.__hydrationShifts }));
+      assert(shifts.cls === 0, `${locale}: stylesheet handoff and hydration preserve zero CLS: ${JSON.stringify(shifts)}`);
       await target.waitForSelector('.leaflet-map-pane', { state: 'attached' });
       assert(await target.locator('.leaflet-map-pane').evaluate(node => getComputedStyle(node).position === 'absolute'), 'Leaflet runtime panes require full CSS, not just critical CSS');
       assert(await target.locator('.leaflet-tile').first().evaluate(node => getComputedStyle(node).position === 'absolute'), 'Map tiles must not enter normal layout and stretch the hero');
@@ -65,6 +76,12 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     await target.waitForFunction(() => document.documentElement.dataset.theme === 'dark');
     assert(await target.evaluate(() => window.__portfolioBoot.clicks.length === 0), 'Drain clicks exactly once');
     results.push('mobile delayed React: first theme and language clicks replay exactly once');
+    const map = target.locator('.about-map');
+    assert(await map.evaluate(node => node.getBoundingClientRect().top > innerHeight && !node.querySelector('.leaflet-container')), 'Off-screen mobile map keeps the static preview');
+    await map.scrollIntoViewIfNeeded();
+    await target.waitForSelector('.leaflet-map-pane', { state: 'attached' });
+    assert(await target.locator('.leaflet-tile').first().evaluate(tile => tile.width > 0 && tile.height > 0), 'Visible map activates with explicit tile dimensions');
+    results.push('mobile map: preview below viewport, interactive map on scroll, explicit tile dimensions');
   } finally { await context.close(); }
   const noJs = await browser.newContext({ javaScriptEnabled: false });
   try {

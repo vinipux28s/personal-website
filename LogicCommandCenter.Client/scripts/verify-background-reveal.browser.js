@@ -9,6 +9,8 @@ async (page, {baseURL = 'http://127.0.0.1:5173'} = {}) => {
       await p.emulateMedia({reducedMotion: 'no-preference'});
       await p.setViewportSize({width, height: 1000});
       await p.goto(baseURL);
+      await p.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
+      await p.locator('#background-heading').scrollIntoViewIfNeeded();
       await p.waitForFunction(() => document.querySelector('[data-timeline-rail]')?.getAttribute('d')?.length > 10);
       await p.locator('.background-entry-node').first().evaluate(e => window.scrollTo({top: scrollY + e.getBoundingClientRect().top + 6 - 420, behavior: 'instant'}));
       await p.mouse.move(width / 2, 500);
@@ -88,12 +90,14 @@ async (page, {baseURL = 'http://127.0.0.1:5173'} = {}) => {
       results.push(`${width}: line stays at 40%, monotonic progress, completion releases scrolling, bold line draws and retracts on revisits`);
     }
     await p.goto(baseURL);
+    await p.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
     await p.locator('.background-entry-node').first().waitFor();
     await p.keyboard.press('Escape');
     await p.waitForFunction(() => document.querySelectorAll('.background-entry-card[data-revealed=true]').length === 7);
     results.push('Escape bypass exposes all entries');
     await p.emulateMedia({reducedMotion: 'reduce'});
     await p.goto(baseURL);
+    await p.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
     await p.locator('.background-entry-card').first().waitFor();
     check(await p.locator('.background-entry-card').last().evaluate(e => getComputedStyle(e).opacity === '1'), 'Reduced motion exposes all content');
     results.push('Reduced motion bypass');

@@ -183,6 +183,7 @@ function ProjectCardEnhanced({
         y: 0,
       }}
       transition={{ duration: 0.3 }}
+      data-mascot-anchor={isActive ? 'project-card' : undefined}
       className="embla__slide group relative shrink-0 cursor-pointer"
       role="button" tabIndex={isActive ? 0 : -1}
       aria-hidden={!isActive} aria-haspopup="dialog"
@@ -267,6 +268,12 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
   const [autoscrollRestored, setAutoscrollRestored] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focusWithin, setFocusWithin] = useState(false);
+  const [carouselReady, setCarouselReady] = useState(false);
+  useEffect(() => {
+    // Embla measures every slide at startup. Wait until the gallery is needed,
+    // then keep the instance alive so leaving the section preserves selection.
+    if (active || viewport.visible || requestedProject || projectId) setCarouselReady(true);
+  }, [active, viewport.visible, requestedProject, projectId]);
   useEffect(() => {
     const gallery = viewport.ref.current;
     const focused = document.activeElement;
@@ -510,7 +517,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
               </div>
             </div>
 
-            <div className="project-gallery-viewport relative overflow-hidden" ref={emblaRef}>
+            <div className="project-gallery-viewport relative overflow-hidden" ref={carouselReady ? emblaRef : undefined}>
               <div className="project-gallery-track flex gap-3 py-6 sm:gap-4 md:gap-6">
                 {projectsData.map((project, idx) => (
                   <ProjectCardEnhanced

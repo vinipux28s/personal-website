@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import { useTypewriter } from '@/components/ui/ai-chat-card-utils/use-typewriter';
 
 export interface AIChatCardProps {
+  mascotAnchor?: boolean;
   title?: string;
   subtitle?: string;
   subtitleClassName?: string;
@@ -46,6 +47,7 @@ const DEFAULT_PROMPTS = [
 ];
 
 export function AIChatCard({
+  mascotAnchor = false,
   title = 'New Chat',
   subtitle = 'How can I help you today?',
   subtitleClassName,
@@ -116,6 +118,7 @@ export function AIChatCard({
   return (
     <div
       ref={rootRef}
+      data-mascot-chat={mascotAnchor ? '' : undefined}
       className={cn(
         'flex w-full flex-col overflow-hidden rounded-[24px] border border-[color-mix(in_srgb,var(--portfolio-muted-text)_20%,transparent)] text-foreground',
         'pf-theme-0-2 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.6)]',

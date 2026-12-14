@@ -26,6 +26,15 @@
         "value": "inter",
         "createdAt": "2026-11-18T20:36:15.563Z",
         "reason": "Agent reviewed: DESIGN.md lines 117 and 330 explicitly retain existing Inter/Geist typography; index.css toast font follows that established design."
+      },
+      {
+        "rule": "layout-transition",
+        "value": "*",
+        "files": [
+          "LogicCommandCenter.Client/src/styles/portfolio-critical.css"
+        ],
+        "createdAt": "2026-11-24T18:57:08.615Z",
+        "reason": "Codex triage: the sole flagged max-width transition at line 148 predates this session (present in HEAD) and is gated by html[data-portfolio-native]. DESIGN.md disables the legacy native controller; source has no setter for that attribute and the hydrated production page has zero matches for the flagged selector. Inactive legacy CSS, not a running layout animation or mascot regression."
       }
     ]
   }

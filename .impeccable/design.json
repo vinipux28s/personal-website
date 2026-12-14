@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-18T21:55:16.671397Z",
+  "generatedAt": "2026-11-24T18:35:14.043649Z",
   "title": "Design System: Oleksandr Vinichenko portfolio",
   "extensions": {
     "colorMeta": {
@@ -108,6 +108,16 @@
       {
         "name": "Active project preview",
         "body": "Featured Work pairs the existing carousel with a separate screenshot stack and localized project copy. The active project is frontmost; the next two projects stay visible behind it without hover. Desktop places the preview beside the carousel; mobile places it below. Use existing project media. The preview opens the existing project detail view. From 1024px, the section has a 1400px maximum width, 390px carousel slides, and 48px reserved for the image spread.",
+        "section": "components"
+      },
+      {
+        "name": "Vini jr. robo-bear",
+        "body": "Ink-and-paint blue astronaut bear drawn as complete poses for the live canvas and page illustrations. Edge peeks use custom reach, grip, glance and release drawings. The decorative guide launches from its card when the dock opens chat in view. Seat at y=70 with feet to y=88, fixed above the drawer with 1px border overlap and badge/control clearance. Chat interrupts desktop roaming; successful answers show the bulb for 2.8s. No mobile roaming; reduced motion uses static seating and expression swaps. Idle-load the overlay and preserve layout. Accessible activation labels use the five portfolio locales.",
+        "section": "components"
+      },
+      {
+        "name": "Timeline startup geometry",
+        "body": "Prepare the rail and reserved row heights within 200px of the viewport; batch row reads before height writes and observe resizes afterward. Keep keyboard bypass handlers active before rail preparation, including Escape from the hero.",
         "section": "components"
       }
     ],

@@ -2,6 +2,7 @@ import { beginAssistantExploration, recordExploration } from '../../../lib/explo
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
+import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { Activity, Award, Calendar, Download, FileText, Hourglass, Image as ImageIcon, Languages, Layers, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Sun, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -12,6 +13,8 @@ import { readSiteControlState } from '../../../lib/site-control-state';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import type { ResolvedThemeMode } from '../../../lib/theme-preference';
 import { AIChatCard } from '@/components/ui/ai-chat-card';
+
+import type { MascotChatState } from '../../mascot/types';
 
 const MAX_ATTACHMENT_COUNT = 3;
 const MAX_TEXT_ATTACHMENT_BYTES = 100 * 1024;
@@ -83,6 +86,7 @@ interface ViniJrWidgetProps {
   onOpenChange?: (isOpen: boolean) => void;
   showLauncher?: boolean;
   themeMode?: ResolvedThemeMode;
+  onMascotStateChange?: (state: MascotChatState) => void;
 }
 
 export function ViniJrWidget({
@@ -90,7 +94,10 @@ export function ViniJrWidget({
   onOpenChange,
   showLauncher = true,
   themeMode = 'dark',
+  onMascotStateChange,
 }: ViniJrWidgetProps) {
+  const reduced = useReducedMotion();
+  const [completedReplies, setCompletedReplies] = useState(0);
   const { copy, getCvHref, locale } = useSiteLocale();
   const navigate = useNavigate();
   const [restoredNavigation] = useState(readAssistantNavigation);
@@ -100,6 +107,7 @@ export function ViniJrWidget({
   const [phase, setPhase] = useState<AssistantPhase>('idle');
   const [conversationId, setConversationId] = useState<string | undefined>(restoredNavigation?.conversationId);
   const [isStreaming, setIsStreaming] = useState(false);
+  useEffect(() => { onMascotStateChange?.({ busy: isStreaming, completed: completedReplies }); }, [isStreaming, completedReplies, onMascotStateChange]);
   const [attachments, setAttachments] = useState<File[]>([]);
   const [attachmentError, setAttachmentError] = useState('');
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -341,6 +349,7 @@ export function ViniJrWidget({
     } finally {
       if (receivedDone && responseText.trim() && !didError && !abortController.signal.aborted) {
         recordExploration('assistant.reply');
+        setCompletedReplies(count => count + 1);
         setAttachments([]);
         setAttachmentError('');
       }
@@ -359,7 +368,8 @@ export function ViniJrWidget({
         };
       });
 
-      resetToIdleSoon(didError ? 1500 : 900);
+      if (didError) resetToIdleSoon(1500);
+      else setPhase('idle');
     }
   };
 
@@ -416,15 +426,17 @@ export function ViniJrWidget({
   const chatPanel = (
     <motion.div
       key="assistant-chat"
-      initial={{ opacity: 0, scale: 0.72, y: 28 }}
+      initial={reduced ? false : { opacity: 0, scale: 0.72, y: 28 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.72, y: 28 }}
-      transition={chatSpring}
+      exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.72, y: 28 }}
+      transition={reduced ? { duration: 0 } : chatSpring}
+      onAnimationComplete={() => window.dispatchEvent(new Event('lcc:chat-settled'))}
       style={{ transformOrigin: '100% 100%' }}
       className="pointer-events-auto ml-auto w-[min(calc(100vw-2rem),372px)] sm:w-[388px]"
       aria-label="Vini jr. assistant chat"
     >
       <AIChatCard
+        mascotAnchor
         title="Vini jr."
         subtitle={statusLabel}
         subtitleClassName={phase === 'idle'
@@ -449,7 +461,7 @@ export function ViniJrWidget({
         contentClassName={`space-y-3 px-4 py-4 scrollbar-thin scrollbar-track-transparent ${
           isLightTheme ? 'scrollbar-thumb-slate-300' : 'scrollbar-thumb-white/10'
         }`}
-        className="h-[min(560px,calc(100svh-7rem))] min-h-[400px]"
+        className="h-[min(560px,calc(100svh-12rem))] min-h-[min(400px,calc(100svh-12rem))]"
         attachments={
           <>
             <input
@@ -617,7 +629,7 @@ export function ViniJrWidget({
   );
 
   return (
-    <div className="pointer-events-none fixed bottom-20 right-4 z-40 sm:bottom-[5.5rem] sm:right-5">
+    <div data-mascot-chat-frame className="pointer-events-none fixed bottom-20 right-4 z-40 sm:bottom-[5.5rem] sm:right-5">
       <AnimatePresence>
         {isOpen ? (
           chatPanel
