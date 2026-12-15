@@ -28,8 +28,10 @@ import profile144 from './assets/profile-144.webp';
 import profile288 from './assets/profile-288.webp';
 import profile432 from './assets/profile-432.webp';
 
-const SystemStatus = lazy(() => import('./components/features/dashboard/SystemStatus').then(module => ({ default: module.SystemStatus })));
-const QuickContactModal = lazy(() => import('./components/features/contact/QuickContactModal').then(module => ({ default: module.QuickContactModal })));
+const loadSystemStatus = () => import('./components/features/dashboard/SystemStatus');
+const loadQuickContact = () => import('./components/features/contact/QuickContactModal');
+const SystemStatus = lazy(() => loadSystemStatus().then(module => ({ default: module.SystemStatus })));
+const QuickContactModal = lazy(() => loadQuickContact().then(module => ({ default: module.QuickContactModal })));
 
 // Tech stack with signature app-icon squircle tiles (21st.dev/@carolinaraulino/components/techstack style)
 const techStack: TechStackDockItem[] = [
@@ -48,20 +50,71 @@ const techStack: TechStackDockItem[] = [
 // Keep the primary content centered on the viewport itself, not offset for floating UI.
 const sectionContainerClass = 'mx-auto min-w-0 w-full max-w-[1240px] px-5 sm:px-8 lg:px-9 2xl:px-10';
 
+function PortfolioSectionNav({
+  onSectionSelect,
+  isLightTheme,
+  labels,
+  ariaLabel,
+  liveStatusLabel,
+  onLiveStatusOpen,
+  onLiveStatusPrefetch,
+}: {
+  onSectionSelect: (sectionId: (typeof tocSections)[number]['id']) => void;
+  isLightTheme: boolean;
+  labels: Parameters<typeof SectionToc>[0]['labels'];
+  ariaLabel: string;
+  liveStatusLabel: string;
+  onLiveStatusOpen: () => void;
+  onLiveStatusPrefetch?: () => void;
+}) {
+  const [activeSection, setActiveSection] = useState<(typeof tocSections)[number]['id']>('about');
+  const [isAtTop, setIsAtTop] = useState(true);
+
+  useEffect(() => {
+    const onSection = (event: Event) => {
+      const next = (event as CustomEvent<(typeof tocSections)[number]['id']>).detail;
+      if (next) setActiveSection(next);
+    };
+    const onTop = (event: Event) => setIsAtTop(Boolean((event as CustomEvent<boolean>).detail));
+    window.addEventListener('lcc:section-change', onSection);
+    window.addEventListener('lcc:top-change', onTop);
+    return () => {
+      window.removeEventListener('lcc:section-change', onSection);
+      window.removeEventListener('lcc:top-change', onTop);
+    };
+  }, []);
+
+  return (
+    <SectionToc
+      activeSection={activeSection}
+      onSectionSelect={onSectionSelect}
+      isLightTheme={isLightTheme}
+      labels={labels}
+      ariaLabel={ariaLabel}
+      liveStatusLabel={liveStatusLabel}
+      onLiveStatusOpen={onLiveStatusOpen}
+      onLiveStatusPrefetch={onLiveStatusPrefetch}
+      isAtTop={isAtTop}
+    />
+  );
+}
+
 export default function App() {
   const { AchievementVault, ProjectsSection, FeedbackSection, ExperienceEducation } = usePortfolioSections();
   const renderState = useRenderState();
   const { copy, getCvHref, locale } = useSiteLocale();
   const { t } = useInterfaceCopy();
-  const panelLoading = <div role="status" className="fixed right-6 top-24 z-50 rounded-xl border border-slate-400/30 bg-slate-900 px-5 py-4 text-white">{t('Loading…')}</div>;
   const [isQuickContactOpen, setIsQuickContactOpen] = useState(false);
   const [quickContactLoaded, setQuickContactLoaded] = useState(false);
   const [systemStatusLoaded, setSystemStatusLoaded] = useState(false);
-  const [activeSection, setActiveSection] = useState<(typeof tocSections)[number]['id']>('about');
+  const activeSectionRef = useRef<(typeof tocSections)[number]['id']>('about');
+  const visibleSectionsRef = useRef<Set<PortfolioSectionId>>(new Set(['about']));
   const [requestedProject, setRequestedProject] = useState<{ target: string }>();
   const { themeMode, isLightTheme } = portfolioTheme;
   const pageVisible = usePageVisibility();
   const systemStatusRef = useRef<{ toggleSidebar: () => void; openMetricDrawer: () => void }>(null);
+  const prefetchSystemStatus = useCallback(() => { void loadSystemStatus(); }, []);
+  const prefetchQuickContact = useCallback(() => { void loadQuickContact(); }, []);
   const openSystemStatus = useCallback(() => {
     setSystemStatusLoaded(true);
     systemStatusRef.current?.openMetricDrawer();
@@ -71,14 +124,12 @@ export default function App() {
     setIsQuickContactOpen(true);
   }, []);
   const navigation = useRef<ReturnType<typeof observePortfolioNavigation>>(null);
-  const [navigationAtTop, setNavigationAtTop] = useState(true);
-  const [visibleSections, setVisibleSections] = useState<Set<PortfolioSectionId>>(new Set(['about']));
   useEffect(() => {
     const root = document.querySelector<HTMLElement>('.portfolio-page')!;
     const controller = observePortfolioNavigation(root, {
-      onSectionChange: setActiveSection,
-      onVisibilityChange: setVisibleSections,
-      onTopChange: setNavigationAtTop,
+      onSectionChange: id => { activeSectionRef.current = id; },
+      onVisibilityChange: visible => { visibleSectionsRef.current = visible; },
+      onTopChange: () => {},
     });
     navigation.current = controller;
     const query = new URLSearchParams(location.search);
@@ -189,7 +240,7 @@ export default function App() {
     <AdminProvider>
       <div
         className="portfolio-page transition-colors duration-300"
-        data-theme={themeMode} data-active-section={activeSection} data-page-visible={pageVisible}
+        data-theme={themeMode} data-active-section={activeSectionRef.current} data-page-visible={pageVisible}
         style={{
           fontFamily: 'Inter, Geist, -apple-system, BlinkMacSystemFont, sans-serif',
           backgroundColor: 'var(--portfolio-page-bg)',
@@ -201,20 +252,19 @@ export default function App() {
             {/* Glowing particles for contact animation */}
             <GlowingParticles particles={particles} lightningBolts={lightningBolts} />
         {/* Quick Contact Modal */}
-        {quickContactLoaded && <Suspense fallback={panelLoading}><QuickContactModal isOpen={isQuickContactOpen} onClose={() => setIsQuickContactOpen(false)} /></Suspense>}
+        {quickContactLoaded && <Suspense fallback={null}><QuickContactModal isOpen={isQuickContactOpen} onClose={() => setIsQuickContactOpen(false)} /></Suspense>}
 
         {/* System Status Sidebar */}
-        {systemStatusLoaded && <Suspense fallback={panelLoading}><SystemStatus ref={systemStatusRef} showLauncher={false} initiallyOpen /></Suspense>}
+        {systemStatusLoaded && <Suspense fallback={null}><SystemStatus ref={systemStatusRef} showLauncher={false} initiallyOpen /></Suspense>}
 
-        <SectionToc
-          activeSection={activeSection}
+        <PortfolioSectionNav
           onSectionSelect={scrollToSection}
           isLightTheme={isLightTheme}
           labels={copy.nav}
           ariaLabel={copy.aria.sectionNavigation}
           liveStatusLabel={copy.systemStatus.liveStatus}
           onLiveStatusOpen={openSystemStatus}
-          isAtTop={navigationAtTop}
+          onLiveStatusPrefetch={prefetchSystemStatus}
         />
 
         <div className="portfolio-sections" role="main">
@@ -222,13 +272,13 @@ export default function App() {
             <div className="portfolio-section is-hero">
               <div
                 data-section-id="about"
-                data-viewport-visible={visibleSections.has('about')}
+                data-viewport-visible={visibleSectionsRef.current.has('about')}
                 className="portfolio-section-content"
               >
         {/* Hero Section - Spotlight Bento Grid */}
         <section id="about" className={`about-hero-section relative min-h-screen flex items-center justify-center overflow-hidden border-b py-16 sm:py-20 md:py-12 ${pageBorderClass}`}>
           <div className="about-infinite-grid" aria-hidden="true" />
-          <ParticleMesh active={visibleSections.has('about')} />
+          <ParticleMesh />
 
           <div className={`relative z-10 ${sectionContainerClass}`}>
             {/* Spotlight Bento Grid */}
@@ -339,6 +389,8 @@ export default function App() {
                     data-portfolio-action="contact"
                     aria-busy={pendingPortfolioAction() === 'contact' || undefined}
                     onClick={openQuickContact}
+                    onPointerEnter={prefetchQuickContact}
+                    onFocus={prefetchQuickContact}
                     className="about-primary flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors"
                   >
                     <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -376,7 +428,7 @@ export default function App() {
                 data-portfolio-enter
                 className={`about-map rounded-2xl border overflow-hidden ${subtleCardClass}`}
               >
-                <PortfolioIsland name="map" Component={MapCard} props={{ active: visibleSections.has('about') }} />
+                <PortfolioIsland name="map" Component={MapCard} props={{ active: true }} />
               </div>
 
               {/* Bottom-Center: Supporting technologies (4 cols) */}
@@ -409,7 +461,7 @@ export default function App() {
             <div className="portfolio-section">
               <div
                 data-section-id="background"
-                data-viewport-visible={visibleSections.has('background')}
+                data-viewport-visible={visibleSectionsRef.current.has('background')}
                 className="portfolio-section-content"
               >
 
@@ -428,7 +480,7 @@ export default function App() {
             <div className="portfolio-section">
               <div
                 data-section-id="projects"
-                data-viewport-visible={visibleSections.has('projects')}
+                data-viewport-visible={visibleSectionsRef.current.has('projects')}
                 className="portfolio-section-content"
               >
 
@@ -455,7 +507,7 @@ export default function App() {
               </p>
             </motion.div>
 
-            <Suspense fallback={null}><ProjectsSection active={visibleSections.has('projects')} requestedProject={requestedProject} /></Suspense>
+            <Suspense fallback={null}><ProjectsSection requestedProject={requestedProject} /></Suspense>
           </div>
         </section>
               </div>
@@ -464,7 +516,7 @@ export default function App() {
             <div className="portfolio-section">
               <div
                 data-section-id="achievements"
-                data-viewport-visible={visibleSections.has('achievements')}
+                data-viewport-visible={visibleSectionsRef.current.has('achievements')}
                 className="portfolio-section-content"
               >
 
@@ -480,7 +532,7 @@ export default function App() {
             <div className="portfolio-section">
               <div
                 data-section-id="contact"
-                data-viewport-visible={visibleSections.has('contact')}
+                data-viewport-visible={visibleSectionsRef.current.has('contact')}
                 className="portfolio-section-content"
               >
 
@@ -501,7 +553,7 @@ export default function App() {
                   <ProfileAvatar src={profile144} alt="Oleksandr Vinichenko" size={44} className="ring-1 ring-slate-400/20" />
                   <div>
                     <span className={`${headingTextClass} font-semibold text-base`}>Oleksandr Vinichenko</span>
-                    <p className={`text-xs ${quietTextClass}`}><PortfolioIsland name="precision" Component={PrecisionCarousel} props={{ active: visibleSections.has('contact') }} /></p>
+                    <p className={`text-xs ${quietTextClass}`}><PortfolioIsland name="precision" Component={PrecisionCarousel} props={{ active: true }} /></p>
                   </div>
                 </div>
 
@@ -542,6 +594,8 @@ export default function App() {
                     data-portfolio-action="contact"
                       aria-busy={pendingPortfolioAction() === 'contact' || undefined}
                       onClick={openQuickContact}
+                    onPointerEnter={prefetchQuickContact}
+                    onFocus={prefetchQuickContact}
                     className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#0070f3] px-5 py-3 text-sm font-semibold text-white transition-all hover:bg-[#0060d3] hover:shadow-[0_0_30px_rgba(0,112,243,0.4)] shadow-lg"
                   >
                     <Mail className="h-4 w-4" />

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
-import * as signalR from '@microsoft/signalr';
+import type * as SignalR from '@microsoft/signalr';
 import { toast } from 'sonner';
 import { apiConfig, apiFetch } from '../api/config';
 
@@ -207,143 +207,125 @@ export function useSystemStatus(): UseSystemStatusResult {
       setTimeout(() => { isInitialLoadRef.current = false; }, 2000);
     });
 
-    const connection = new signalR.HubConnectionBuilder()
-      .withUrl(apiConfig.signalR.systemHealthHub)
-      .withAutomaticReconnect()
-      .configureLogging(import.meta.env.DEV ? signalR.LogLevel.Warning : signalR.LogLevel.None)
-      .build();
+    let cancelled = false;
+    let connection: SignalR.HubConnection | null = null;
 
-    connection.on('ReceiveSystemStatus', (newStatus: SystemStatusResponse) => {
-      setStatus(newStatus);
-      setLoading(false);
-    });
-
-    // Gym update with REAL change detection
-    connection.on('ReceiveGymStatus', (gymStatus: GymStatus) => {
-      
-      const prev = prevGymRef.current;
-      
-      // Only show toast if data actually changed - track what changed for specific targeting
-      if (!isInitialLoadRef.current && prev) {
-        // Check streak change
-        if (prev.currentStreak !== gymStatus.currentStreak) {
-          const diff = gymStatus.currentStreak - prev.currentStreak;
-          showChangeToast('gym', `Streak ${diff > 0 ? '+' : ''}${diff} → ${gymStatus.currentStreak}d`, 'gym-streak');
-        }
-        // Check recovery change
-        if (prev.recoveryPercentage !== gymStatus.recoveryPercentage) {
-          showChangeToast('gym', `Recovery now ${gymStatus.recoveryPercentage}%`, 'gym-recovery');
-        }
-        // Check minutes change
-        if (prev.totalMinutesThisMonth !== gymStatus.totalMinutesThisMonth) {
-          const diff = gymStatus.totalMinutesThisMonth - prev.totalMinutesThisMonth;
-          if (diff > 0) showChangeToast('gym', `+${diff} min this month`, 'gym-minutes');
-        }
-        // Check for new PRs
-        const prevPRIds = new Set(prev.recentPRs?.map(p => `${p.exerciseName}-${p.weight}-${p.reps}`) ?? []);
-        const newPRs = gymStatus.recentPRs?.filter(p => !prevPRIds.has(`${p.exerciseName}-${p.weight}-${p.reps}`)) ?? [];
-        if (newPRs.length > 0) {
-          showChangeToast('gym', `🏆 ${newPRs.length} new PR${newPRs.length > 1 ? 's' : ''}!`, 'gym-prs');
-        }
-      }
-      
-      prevGymRef.current = gymStatus;
-      setStatus(prev => prev ? { ...prev, gym: gymStatus, timestamp: new Date().toISOString() } : prev);
-      setLastSynced(new Date());
-    });
-
-    // Server owns aggregation and commit notifications; duplicate snapshots never replay toasts.
-    connection.on('ReceiveDevelopmentDashboard', (data: DevelopmentDashboard) => {
-      developmentRevision.current++;
-      setDevelopmentDashboard(data);
-      if (data.lastUpdated) setLastSynced(new Date(data.lastUpdated));
-    });
-
-    // Full GTD metrics update (includes completed, total, velocity)
-    connection.on('ReceiveGtdMetrics', (metrics: GtdMetrics) => {
-      
-      const prevVelocity = prevGtdVelocityRef.current;
-      const prevCompleted = prevGtdCompletedRef.current;
-      const newVelocity = metrics.averageVelocity;
-      const newCompleted = metrics.tasksCompleted;
-      
-      if (!isInitialLoadRef.current) {
-        // Show velocity change toast (only if rounded diff is non-zero)
-        if (prevVelocity !== null) {
-          const diff = newVelocity - prevVelocity;
-          const roundedDiff = Math.round(diff * 10) / 10; // Round to 1 decimal
-          if (roundedDiff !== 0) {
-            showChangeToast('gtd', `${newVelocity.toFixed(1)} tasks/day (${roundedDiff > 0 ? '+' : ''}${roundedDiff.toFixed(1)})`, 'gtd-velocity');
-          }
-        }
-        
-        // Show tasks completed change toast
-        if (prevCompleted !== null && prevCompleted !== newCompleted) {
-          const diff = newCompleted - prevCompleted;
-          showChangeToast('gtd', `${newCompleted} completed (${diff > 0 ? '+' : ''}${diff})`, 'gtd-completed');
-        }
-      }
-      
-      prevGtdVelocityRef.current = newVelocity;
-      prevGtdCompletedRef.current = newCompleted;
-      setGtdVelocity(newVelocity);
-      
-      // Update full status with new GTD metrics
-      setStatus(prev => prev ? { 
-        ...prev, 
-        gtd: metrics, 
-        timestamp: new Date().toISOString() 
-      } : prev);
-      setLastSynced(new Date());
-    });
-
-    // GTD velocity only (legacy - no toast, just update state)
-    connection.on('ReceiveGtdVelocity', (velocity: number) => {
-      prevGtdVelocityRef.current = velocity;
-      setGtdVelocity(velocity);
-    });
-
-    // Project metrics update
-    connection.on('ReceiveProjectMetrics', (metrics: { activeProjects: number }) => {
-      
-      const prevProjects = prevActiveProjectsRef.current;
-      const newProjects = metrics.activeProjects;
-      
-      if (!isInitialLoadRef.current && prevProjects !== null && prevProjects !== newProjects) {
-        const diff = newProjects - prevProjects;
-        showChangeToast('gtd', `${newProjects} active projects (${diff > 0 ? '+' : ''}${diff})`, 'system-projects');
-      }
-      
-      prevActiveProjectsRef.current = newProjects;
-      
-      // Update system section with new project count
-      setStatus(prev => prev ? { 
-        ...prev, 
-        system: {
-          ...prev.system,
-          activeProjects: metrics.activeProjects
-        },
-        timestamp: new Date().toISOString() 
-      } : prev);
-      setLastSynced(new Date());
-    });
-
-    // Task event (created, completed, etc.)
-    connection.on('ReceiveTaskEvent', (event: { taskTitle: string; action: number; projectName?: string }) => {
-      
-      if (!isInitialLoadRef.current) {
-        // action: 0 = Created, 1 = Updated, 2 = Completed, 3 = Deleted
-        if (event.action === 0) {
-          showChangeToast('gtd', 'New task created', 'gtd-completed');
-        } else if (event.action === 2) {
-          showChangeToast('gtd', 'Task completed', 'gtd-completed');
-        }
-      }
-    });
-
-    const startConnection = async () => {
+    const connectHub = async () => {
       try {
-        await connection.start();
+        const signalR = await import('@microsoft/signalr');
+        if (cancelled) return;
+        const hub = new signalR.HubConnectionBuilder()
+          .withUrl(apiConfig.signalR.systemHealthHub)
+          .withAutomaticReconnect()
+          .configureLogging(import.meta.env.DEV ? signalR.LogLevel.Warning : signalR.LogLevel.None)
+          .build();
+        connection = hub;
+
+        hub.on('ReceiveSystemStatus', (newStatus: SystemStatusResponse) => {
+          setStatus(newStatus);
+          setLoading(false);
+        });
+
+        // Gym update with REAL change detection
+        hub.on('ReceiveGymStatus', (gymStatus: GymStatus) => {
+          const prev = prevGymRef.current;
+          if (!isInitialLoadRef.current && prev) {
+            if (prev.currentStreak !== gymStatus.currentStreak) {
+              const diff = gymStatus.currentStreak - prev.currentStreak;
+              showChangeToast('gym', `Streak ${diff > 0 ? '+' : ''}${diff} → ${gymStatus.currentStreak}d`, 'gym-streak');
+            }
+            if (prev.recoveryPercentage !== gymStatus.recoveryPercentage) {
+              showChangeToast('gym', `Recovery now ${gymStatus.recoveryPercentage}%`, 'gym-recovery');
+            }
+            if (prev.totalMinutesThisMonth !== gymStatus.totalMinutesThisMonth) {
+              const diff = gymStatus.totalMinutesThisMonth - prev.totalMinutesThisMonth;
+              if (diff > 0) showChangeToast('gym', `+${diff} min this month`, 'gym-minutes');
+            }
+            const prevPRIds = new Set(prev.recentPRs?.map(p => `${p.exerciseName}-${p.weight}-${p.reps}`) ?? []);
+            const newPRs = gymStatus.recentPRs?.filter(p => !prevPRIds.has(`${p.exerciseName}-${p.weight}-${p.reps}`)) ?? [];
+            if (newPRs.length > 0) {
+              showChangeToast('gym', `🏆 ${newPRs.length} new PR${newPRs.length > 1 ? 's' : ''}!`, 'gym-prs');
+            }
+          }
+          prevGymRef.current = gymStatus;
+          setStatus(prev => prev ? { ...prev, gym: gymStatus, timestamp: new Date().toISOString() } : prev);
+          setLastSynced(new Date());
+        });
+
+        hub.on('ReceiveDevelopmentDashboard', (data: DevelopmentDashboard) => {
+          developmentRevision.current++;
+          setDevelopmentDashboard(data);
+          if (data.lastUpdated) setLastSynced(new Date(data.lastUpdated));
+        });
+
+        hub.on('ReceiveGtdMetrics', (metrics: GtdMetrics) => {
+          const prevVelocity = prevGtdVelocityRef.current;
+          const prevCompleted = prevGtdCompletedRef.current;
+          const newVelocity = metrics.averageVelocity;
+          const newCompleted = metrics.tasksCompleted;
+          if (!isInitialLoadRef.current) {
+            if (prevVelocity !== null) {
+              const diff = newVelocity - prevVelocity;
+              const roundedDiff = Math.round(diff * 10) / 10;
+              if (roundedDiff !== 0) {
+                showChangeToast('gtd', `${newVelocity.toFixed(1)} tasks/day (${roundedDiff > 0 ? '+' : ''}${roundedDiff.toFixed(1)})`, 'gtd-velocity');
+              }
+            }
+            if (prevCompleted !== null && prevCompleted !== newCompleted) {
+              const diff = newCompleted - prevCompleted;
+              showChangeToast('gtd', `${newCompleted} completed (${diff > 0 ? '+' : ''}${diff})`, 'gtd-completed');
+            }
+          }
+          prevGtdVelocityRef.current = newVelocity;
+          prevGtdCompletedRef.current = newCompleted;
+          setGtdVelocity(newVelocity);
+          setStatus(prev => prev ? {
+            ...prev,
+            gtd: metrics,
+            timestamp: new Date().toISOString()
+          } : prev);
+          setLastSynced(new Date());
+        });
+
+        hub.on('ReceiveGtdVelocity', (velocity: number) => {
+          prevGtdVelocityRef.current = velocity;
+          setGtdVelocity(velocity);
+        });
+
+        hub.on('ReceiveProjectMetrics', (metrics: { activeProjects: number }) => {
+          const prevProjects = prevActiveProjectsRef.current;
+          const newProjects = metrics.activeProjects;
+          if (!isInitialLoadRef.current && prevProjects !== null && prevProjects !== newProjects) {
+            const diff = newProjects - prevProjects;
+            showChangeToast('gtd', `${newProjects} active projects (${diff > 0 ? '+' : ''}${diff})`, 'system-projects');
+          }
+          prevActiveProjectsRef.current = newProjects;
+          setStatus(prev => prev ? {
+            ...prev,
+            system: {
+              ...prev.system,
+              activeProjects: metrics.activeProjects
+            },
+            timestamp: new Date().toISOString()
+          } : prev);
+          setLastSynced(new Date());
+        });
+
+        hub.on('ReceiveTaskEvent', (event: { taskTitle: string; action: number; projectName?: string }) => {
+          if (!isInitialLoadRef.current) {
+            if (event.action === 0) {
+              showChangeToast('gtd', 'New task created', 'gtd-completed');
+            } else if (event.action === 2) {
+              showChangeToast('gtd', 'Task completed', 'gtd-completed');
+            }
+          }
+        });
+
+        await hub.start();
+        if (cancelled) {
+          void hub.stop();
+          return;
+        }
         setIsConnected(true);
       } catch (err) {
         if (import.meta.env.DEV) console.warn('Error connecting to SystemHealthHub:', err);
@@ -352,9 +334,12 @@ export function useSystemStatus(): UseSystemStatusResult {
       }
     };
 
-    startConnection();
+    void connectHub();
 
-    return () => { connection.stop(); };
+    return () => {
+      cancelled = true;
+      void connection?.stop();
+    };
   }, [fetchLatestStatus]);
 
   return { status, gtdVelocity, developmentDashboard, isConnected, loading, error, lastSynced, refreshStatus: fetchLatestStatus, applySnapshot };

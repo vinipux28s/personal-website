@@ -29,10 +29,11 @@ type SectionTocProps = {
   ariaLabel: string;
   liveStatusLabel: string;
   onLiveStatusOpen: () => void;
+  onLiveStatusPrefetch?: () => void;
   isAtTop?: boolean;
 };
 
-export function SectionToc({ activeSection, onSectionSelect, isLightTheme, labels, ariaLabel, liveStatusLabel, onLiveStatusOpen, isAtTop = true }: SectionTocProps) {
+export function SectionToc({ activeSection, onSectionSelect, isLightTheme, labels, ariaLabel, liveStatusLabel, onLiveStatusOpen, onLiveStatusPrefetch, isAtTop = true }: SectionTocProps) {
   const hydrated = useHydrated();
   const navigate = useNavigate();
   const { t } = useInterfaceCopy();
@@ -176,8 +177,6 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
       >
         <div className="portfolio-brand-group"><motion.a
           ref={wordmarkGlassRef}
-          layout="position"
-          transition={spring}
           href="#about"
           role="button"
           className="portfolio-wordmark liquid-glass-pill"
@@ -190,12 +189,12 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
           whileTap={reducedMotion ? undefined : { scale: 0.97 }}
         >
           <span className="portfolio-monogram">OV<span>.</span></span>
-          <motion.span className="portfolio-wordmark-name" initial={false} animate={{ width: wordmarkExpanded ? 'auto' : 0, opacity: wordmarkExpanded ? 1 : 0 }} transition={spring}>
+          <span className="portfolio-wordmark-name">
             <span>Oleksandr Vinichenko</span>
-          </motion.span>
+          </span>
         </motion.a>
         <ExploreTrigger /></div>
-        <motion.div ref={tocPillGlassRef} layout="position" transition={spring} className="portfolio-navigation-pill liquid-glass-pill">
+        <motion.div ref={tocPillGlassRef} className="portfolio-navigation-pill liquid-glass-pill">
           <nav className="portfolio-section-nav" aria-label={ariaLabel} onPointerEnter={handlePointerEnter} onPointerLeave={handlePointerLeave}>
             <div
               ref={navRef}
@@ -274,6 +273,8 @@ export function SectionToc({ activeSection, onSectionSelect, isLightTheme, label
             data-portfolio-action="status"
             aria-busy={pendingPortfolioAction() === 'status' || undefined}
             onClick={onLiveStatusOpen}
+            onPointerEnter={onLiveStatusPrefetch}
+            onFocus={onLiveStatusPrefetch}
             aria-label={liveStatusLabel}
             whileHover={reducedMotion ? undefined : { scale: 1.03 }}
             whileTap={reducedMotion ? undefined : { scale: 0.97 }}

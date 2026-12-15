@@ -235,7 +235,10 @@ export default function Timeline({
     const timeline = timelineRef.current;
     if (!timeline || reducedMotion || !rail) return;
     let frame = 0;
+    let nearViewport = false;
     const update = () => {
+      frame = 0;
+      if (!nearViewport) return;
       const state = walkthrough.current;
       if (state.pauseUntil && performance.now() >= state.pauseUntil) {
         state.complete = true;
@@ -252,14 +255,24 @@ export default function Timeline({
       progress.set(Math.max(0, Math.min(1, (innerHeight * 0.4 - start) / range)));
     };
     const scroll = () => {
+      if (!nearViewport) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(update);
     };
+    const observer = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(([entry]) => {
+          nearViewport = Boolean(entry?.isIntersecting);
+          if (nearViewport) scroll();
+        }, { rootMargin: '250px 0px' })
+      : null;
+    observer?.observe(timeline);
+    if (!observer) nearViewport = true;
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("resize", scroll);
     update();
     return () => {
       cancelAnimationFrame(frame);
+      observer?.disconnect();
       window.removeEventListener("scroll", scroll);
       window.removeEventListener("resize", scroll);
     };

@@ -73,7 +73,11 @@ export function observePortfolioNavigation(root: HTMLElement, callbacks: {
       window.dispatchEvent(new Event('lcc:section-visibility'));
     }
     const atTop = scrollY < 8;
-    if (wasAtTop !== atTop) { wasAtTop = atTop; callbacks.onTopChange(atTop); }
+    if (wasAtTop !== atTop) {
+      wasAtTop = atTop;
+      callbacks.onTopChange(atTop);
+      window.dispatchEvent(new CustomEvent('lcc:top-change', { detail: atTop }));
+    }
     if (destination && atDestination(destination)) { destination = undefined; clearPath(); }
   };
   const atDestination = (target: NonNullable<typeof destination>) => target.id === 'about' ? scrollY < 2

@@ -1,6 +1,6 @@
 import { StackedCardsInteraction } from '../../ui/stacked-cards-interaction';
 import { recordExploration } from '../../../lib/exploration';
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { usePageVisibility } from '../../../hooks/usePageVisibility';
@@ -17,7 +17,7 @@ import {
   Pause,
 } from 'lucide-react';
 import { getTagIcon } from '../showcase/tag-icons';
-import { ShowcaseDetailModal } from '../showcase/ShowcaseDetailModal';
+const ShowcaseDetailModal = lazy(() => import('../showcase/ShowcaseDetailModal').then(module => ({ default: module.ShowcaseDetailModal })));
 import { type ProjectData } from './projects-data';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { portfolioTheme } from '../../../lib/portfolio-theme';
@@ -491,7 +491,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
         </div>
       </div>
 
-      <AnimatePresence>
+      <Suspense fallback={null}>
         {selectedProject && (
           <ShowcaseDetailModal
             item={selectedProject}
@@ -503,7 +503,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
             primaryLinkLabel={copy.projects.liveDemo}
           />
         )}
-      </AnimatePresence>
+      </Suspense>
     </>
   );
 }

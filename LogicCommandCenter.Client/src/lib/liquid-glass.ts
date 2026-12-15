@@ -954,11 +954,22 @@ export function attachLiquidGlass(element: HTMLElement, options: LiquidGlassAtta
     }
   };
 
+  let resizeTimer = 0;
   const schedule = () => {
     if (!raf) raf = requestAnimationFrame(rebuild);
   };
+  const scheduleResize = () => {
+    // Frame 0 mounts immediately; debounce subsequent size transitions so width/hover
+    // animations do not rebuild PNG distortion fields and SVG filters every frame.
+    if (!lastKey) {
+      schedule();
+      return;
+    }
+    clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(schedule, 140);
+  };
 
-  const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+  const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleResize) : null;
   resizeObserver?.observe(element);
   activeRefreshers.add(schedule);
   // Build synchronously on mount when dimensions are already available so modals
@@ -970,12 +981,14 @@ export function attachLiquidGlass(element: HTMLElement, options: LiquidGlassAtta
 
   const handle: LiquidGlassHandle = {
     refresh: () => {
+      clearTimeout(resizeTimer);
       lastKey = '';
       if (element.offsetWidth >= 8 && element.offsetHeight >= 8) rebuild();
       else schedule();
     },
     dispose: () => {
       buildToken++;
+      clearTimeout(resizeTimer);
       cancelAnimationFrame(raf);
       resizeObserver?.disconnect();
       activeRefreshers.delete(schedule);
