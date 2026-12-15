@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { blogApi } from '../../../api/blog';
 import type { BlogReactionKind, BlogReactionUser } from '../../../types/blog';
 import { useBlogTheme } from './BlogShell';
-import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
+import { MODAL_LIQUID_GLASS, useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 
 export function ReactionUsersModal({
   open,
@@ -24,13 +24,7 @@ export function ReactionUsersModal({
   const { t } = useBlogCopy();
   const [users, setUsers] = useState<BlogReactionUser[]>([]);
   const [loading, setLoading] = useState(false);
-  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>({
-    material: 'regular',
-    refraction: 16,
-    dispersion: 0.08,
-    blur: 1,
-    interactive: false,
-  }, open);
+  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>(MODAL_LIQUID_GLASS, open);
 
   useEffect(() => {
     if (!open) return;

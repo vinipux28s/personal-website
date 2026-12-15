@@ -17,7 +17,7 @@ import { bg, de, enUS, ru, uk } from 'date-fns/locale';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { portfolioPolishCopy } from '../../../i18n/portfolio-polish-copy';
 import { useThemeMode } from '../../../hooks/useThemeMode';
-import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
+import { MODAL_LIQUID_GLASS, useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
 
 const dateFnsLocaleMap = {
@@ -310,13 +310,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
   const { status, gtdVelocity, developmentDashboard, isConnected, loading, error, lastSynced, refreshStatus, applySnapshot } = useSystemStatus();
   
   const [isOpen, setIsOpen] = useState(initiallyOpen);
-  const drawerGlassRef = useLiquidGlassRef<HTMLDivElement>({
-    material: 'regular',
-    refraction: 16,
-    dispersion: 0.08,
-    blur: 1,
-    interactive: false,
-  }, isOpen);
+  const drawerGlassRef = useLiquidGlassRef<HTMLDivElement>(MODAL_LIQUID_GLASS, isOpen);
   useEffect(() => { if (isOpen) recordExploration('status.open'); }, [isOpen]);
   useEffect(() => { if (isOpen && status) recordExploration('status.data'); }, [isOpen, status]);
   const [highlightedSection, setHighlightedSection] = useState<'gym' | 'github' | 'gtd' | null>(null);
@@ -480,7 +474,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsOpen(false)}
-              className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
+              className={`fixed inset-0 z-50 ${isLightTheme ? 'bg-slate-950/22' : 'bg-[#030812]/38'}`}
             />
 
             {/* Sidebar */}
@@ -495,8 +489,8 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
               }`}
             >
               {/* Header */}
-              <div className={`shrink-0 border-b px-6 py-4 backdrop-blur-xl ${
-                isLightTheme ? 'border-slate-900/10 bg-white/55' : 'border-white/12 bg-[#0d1422]/45'
+              <div className={`shrink-0 border-b px-6 py-4 ${
+                isLightTheme ? 'border-slate-900/10 bg-white/25' : 'border-white/12 bg-white/[0.03]'
               }`}>
                 <div className="flex items-center justify-between">
                   <div>
@@ -564,7 +558,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">{s.development}</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">GitHub + GitLab</span>
                   </div>
-                  <div className={`rounded-xl border bg-white/80 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-all duration-500 dark:bg-gradient-to-br dark:from-[#0a0a0f] dark:to-[#14141c] dark:text-white ${
+                  <div className={`rounded-xl border bg-white/55 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.06)] transition-all duration-500 dark:bg-white/[0.04] dark:text-white ${
                     highlightedSection === 'github' 
                       ? 'border-[#0070f3] shadow-[0_0_30px_rgba(0,112,243,0.6)] ring-2 ring-[#0070f3]/50' 
                       : sectionBorderClass
@@ -694,7 +688,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">{s.productivity}</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">{s.notionMigrationBadge}</span>
                   </div>
-                  <div className={`rounded-xl border bg-white/80 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-all duration-500 dark:bg-gradient-to-br dark:from-[#0a0a0f] dark:to-[#14141c] dark:text-white ${
+                  <div className={`rounded-xl border bg-white/55 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.06)] transition-all duration-500 dark:bg-white/[0.04] dark:text-white ${
                     highlightedSection === 'gtd' 
                       ? 'border-emerald-400 shadow-[0_0_30px_rgba(52,211,153,0.6)] ring-2 ring-emerald-400/50' 
                       : sectionBorderClass
@@ -830,7 +824,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">{s.gym}</h3>
                     <span className="text-[10px] text-gray-600 ml-auto">Hevy</span>
                   </div>
-                  <div className={`rounded-xl border bg-white/80 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-all duration-500 dark:bg-gradient-to-br dark:from-[#0a0a0f] dark:to-[#14141c] dark:text-white ${
+                  <div className={`rounded-xl border bg-white/55 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.06)] transition-all duration-500 dark:bg-white/[0.04] dark:text-white ${
                     highlightedSection === 'gym' 
                       ? 'border-purple-400 shadow-[0_0_30px_rgba(192,132,252,0.6)] ring-2 ring-purple-400/50' 
                       : sectionBorderClass
@@ -973,8 +967,8 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
               </div>
 
               {/* Footer */}
-              <div className={`shrink-0 border-t px-6 py-3 backdrop-blur-xl ${
-                isLightTheme ? 'border-slate-900/10 bg-white/55' : 'border-white/12 bg-[#0d1422]/45'
+              <div className={`shrink-0 border-t px-6 py-3 ${
+                isLightTheme ? 'border-slate-900/10 bg-white/25' : 'border-white/12 bg-white/[0.03]'
               }`}>
                 <div className="flex items-center justify-between text-xs text-gray-600 font-mono">
                   <span>

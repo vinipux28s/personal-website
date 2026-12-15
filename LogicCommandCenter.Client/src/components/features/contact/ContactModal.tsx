@@ -1,7 +1,7 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { X, Mail, Linkedin, Gitlab, MessageSquare, Copy, Check } from 'lucide-react';
 import { useState } from 'react';
-import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
+import { MODAL_LIQUID_GLASS, useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 
 interface ContactModalProps {
   isOpen: boolean;
@@ -45,13 +45,7 @@ const contactOptions = [
 
 export function ContactModal({ isOpen, onClose }: ContactModalProps) {
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
-  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>({
-    material: 'regular',
-    refraction: 18,
-    dispersion: 0.08,
-    blur: 1,
-    interactive: false,
-  }, isOpen);
+  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>(MODAL_LIQUID_GLASS, isOpen);
 
   const handleCopy = async (value: string, index: number) => {
     await navigator.clipboard.writeText(value);
@@ -69,7 +63,7 @@ export function ContactModal({ isOpen, onClose }: ContactModalProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50"
+            className="fixed inset-0 bg-[#030812]/40 z-50"
           />
           
           {/* Modal */}

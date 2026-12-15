@@ -19,6 +19,16 @@ if (typeof window !== 'undefined') {
   void loadLiquidGlass();
 }
 
+/** Shared crystal-clear optical preset for modal panels and drawers. */
+export const MODAL_LIQUID_GLASS: LiquidGlassAttachOptions = {
+  material: 'clear',
+  refraction: 20,
+  bezel: 32,
+  dispersion: 0.14,
+  blur: 4,
+  interactive: false,
+};
+
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 /**

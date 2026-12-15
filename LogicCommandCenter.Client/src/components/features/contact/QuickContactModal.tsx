@@ -6,7 +6,7 @@ import emailjs from '@emailjs/browser';
 import { canSubmit, recordSubmission } from '../../../utils/rateLimiter';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { useThemeMode } from '../../../hooks/useThemeMode';
-import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
+import { MODAL_LIQUID_GLASS, useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
@@ -27,13 +27,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
     return () => dialog?.close();
   }, [isOpen]);
   const { isLightTheme } = useThemeMode();
-  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>({
-    material: 'regular',
-    refraction: 18,
-    dispersion: 0.08,
-    blur: 1,
-    interactive: false,
-  }, isOpen);
+  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>(MODAL_LIQUID_GLASS, isOpen);
   useEffect(() => { if (isOpen) recordExploration('contact.open'); }, [isOpen]);
   const [formData, setFormData] = useState({
     name: '',
@@ -182,7 +176,9 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
             transition={reduceMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed left-1/2 top-1/2 z-50 m-0 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-visible border-0 bg-transparent p-0 backdrop:bg-black/40"
+            className={`fixed left-1/2 top-1/2 z-50 m-0 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-visible border-0 bg-transparent p-0 ${
+              isLightTheme ? 'backdrop:bg-slate-950/24' : 'backdrop:bg-[#030812]/40'
+            }`}
           >
             <div ref={modalGlassRef} className={`liquid-glass-modal relative flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-3xl border ${shellClass}`}>
               <div className={`flex shrink-0 items-center justify-between border-b px-6 py-4 ${headerBorderClass}`}>

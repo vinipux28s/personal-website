@@ -1,5 +1,5 @@
 import { recordExploration } from '../../../lib/exploration';
-import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
+import { MODAL_LIQUID_GLASS, useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 // Primer React imports
 
 import {
@@ -2293,13 +2293,7 @@ function CreateIssueModal({
     };
   }, [isOpen]);
 
-  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>({
-    material: 'regular',
-    refraction: 16,
-    dispersion: 0.08,
-    blur: 1,
-    interactive: false,
-  }, isOpen);
+  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>(MODAL_LIQUID_GLASS, isOpen);
 
   if (!isOpen || typeof document === 'undefined') return null;
 
@@ -2317,7 +2311,7 @@ function CreateIssueModal({
       <dialog ref={dialogRef} className="feedback-native-dialog" aria-label={f.createIssue}
         onCancel={event => { event.preventDefault(); onClose(); }}>
         <div
-          className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+          className="absolute inset-0"
           onMouseDown={(e) => {
             e.preventDefault();
             onClose();
