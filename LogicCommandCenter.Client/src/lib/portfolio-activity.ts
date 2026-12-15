@@ -24,21 +24,21 @@ export async function activateActivity(host: HTMLElement) {
         const link = document.createElement('a');
         link.addEventListener('click', () => recordExploration('blog.latest'));
         link.href = `/blog/${encodeURIComponent(post.slug)}`;
-        link.className = 'group flex items-start justify-between gap-2.5 rounded-xl px-2.5 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-[#83c3ff] pf-theme-4-3';
-        const text = document.createElement('span');
-        text.className = 'min-w-0 flex-1';
+        link.className = 'group flex items-center justify-between gap-2.5 rounded-lg px-2 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[#83c3ff] pf-theme-4-3';
         const title = document.createElement('span');
-        title.className = 'block line-clamp-2 text-[13px] font-medium leading-snug pf-theme-4-4';
+        title.className = 'min-w-0 flex-1 line-clamp-2 text-[12.5px] font-medium leading-[1.3] pf-theme-4-4';
         title.textContent = post.title;
-        text.append(title);
+        const meta = document.createElement('span');
+        meta.className = 'flex shrink-0 items-center gap-1.5';
         if (post.publishedAt) {
           const time = document.createElement('time');
           time.dateTime = post.publishedAt;
-          time.className = 'mt-1 block text-[11px] tabular-nums pf-theme-4-5';
+          time.className = 'whitespace-nowrap text-[11px] tabular-nums pf-theme-4-5';
           time.textContent = new Date(post.publishedAt).toLocaleDateString(section.dataset.intlLocale, { month: 'short', day: 'numeric' });
-          text.append(time);
+          meta.append(time);
         }
-        link.append(text, arrow.content.cloneNode(true));
+        meta.append(arrow.content.cloneNode(true));
+        link.append(title, meta);
         row.append(link); list.append(row);
       }
       status.replaceWith(list);

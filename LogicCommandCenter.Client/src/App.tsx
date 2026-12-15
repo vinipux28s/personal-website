@@ -395,7 +395,7 @@ export default function App() {
               {/* Bottom-Right: Dedicated Latest Activity Card (4 cols) */}
               <div
                 data-portfolio-enter data-mascot-anchor="opportunities-card"
-                className={`about-activity about-activity-card rounded-2xl border p-5 relative overflow-hidden ${subtleCardClass}`}
+                className={`about-activity about-activity-card rounded-2xl border p-4 relative overflow-hidden ${subtleCardClass}`}
               >
                 <PortfolioIsland name="activity" Component={LatestBlogActivity} props={{ isLightTheme }} />
               </div>
