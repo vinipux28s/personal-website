@@ -258,17 +258,19 @@ export function ShowcaseDetailModal({
       >
         <div
           ref={panelGlassRef}
-          className={`showcase-detail-panel liquid-glass-modal relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-3xl border p-8 ${shellClass}`}
+          className={`showcase-detail-panel liquid-glass-modal relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border ${shellClass}`}
           onClick={(event) => event.stopPropagation()}
         >
           <button
             type="button"
             aria-label={portfolioPolishCopy(locale).close}
             onClick={onClose}
-            className={`absolute right-4 top-4 flex h-11 w-11 items-center justify-center ${closeButtonClass}`}
+            className={`absolute right-4 top-4 z-20 flex h-11 w-11 items-center justify-center ${closeButtonClass}`}
           >
             <X className="h-5 w-5" />
           </button>
+
+          <div className="flex-1 overflow-y-auto p-8">
 
           <div className="mb-6 flex items-center gap-4">
             <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#0070f3]/10 ring-1 ring-[#0070f3]/20">
@@ -381,6 +383,7 @@ export function ShowcaseDetailModal({
               )}
             </div>
           )}
+          </div>
         </div>
 
         <AnimatePresence>

@@ -184,8 +184,8 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
             transition={reduceMotion ? { duration: 0 } : { duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             className="fixed left-1/2 top-1/2 z-50 m-0 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-visible border-0 bg-transparent p-0 backdrop:bg-black/40"
           >
-            <div ref={modalGlassRef} className={`liquid-glass-modal relative max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border ${shellClass}`}>
-              <div className={`flex items-center justify-between border-b px-6 py-4 ${headerBorderClass}`}>
+            <div ref={modalGlassRef} className={`liquid-glass-modal relative flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-3xl border ${shellClass}`}>
+              <div className={`flex shrink-0 items-center justify-between border-b px-6 py-4 ${headerBorderClass}`}>
                 <div className="flex items-center gap-2">
                   <Mail className="h-5 w-5 text-[#0070f3]" />
                   <h3 id={titleId} className="text-lg font-semibold">{copy.contact.quickTitle}</h3>
@@ -195,6 +195,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                 </button>
               </div>
 
+              <div className="flex-1 overflow-y-auto">
               <form onSubmit={handleSubmit} onFocusCapture={prepareCaptcha} onPointerDownCapture={prepareCaptcha} className="space-y-4 p-6">
                 {submitStatus === 'error' ? (
                   <motion.div
@@ -356,6 +357,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                   </>
                 )}
               </form>
+              </div>
             </div>
           </motion.dialog>
         </>

@@ -17,7 +17,6 @@ import { bg, de, enUS, ru, uk } from 'date-fns/locale';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { portfolioPolishCopy } from '../../../i18n/portfolio-polish-copy';
 import { useThemeMode } from '../../../hooks/useThemeMode';
-import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
 
 const dateFnsLocaleMap = {
@@ -310,13 +309,6 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
   const { status, gtdVelocity, developmentDashboard, isConnected, loading, error, lastSynced, refreshStatus, applySnapshot } = useSystemStatus();
   
   const [isOpen, setIsOpen] = useState(initiallyOpen);
-  const drawerGlassRef = useLiquidGlassRef<HTMLDivElement>({
-    material: 'regular',
-    refraction: 16,
-    dispersion: 0.08,
-    blur: 1,
-    interactive: false,
-  }, isOpen);
   useEffect(() => { if (isOpen) recordExploration('status.open'); }, [isOpen]);
   useEffect(() => { if (isOpen && status) recordExploration('status.data'); }, [isOpen, status]);
   const [highlightedSection, setHighlightedSection] = useState<'gym' | 'github' | 'gtd' | null>(null);
@@ -485,15 +477,18 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
 
             {/* Sidebar */}
             <motion.div
-              ref={drawerGlassRef}
               initial={reducedMotion ? false : { x: '100%' }}
               animate={{ x: 0 }}
               exit={reducedMotion ? { opacity: 0 } : { x: '100%' }}
               transition={reducedMotion ? { duration: 0 } : { type: 'spring', damping: 30, stiffness: 300 }}
-              className="liquid-glass-modal fixed right-0 top-0 z-50 flex h-dvh w-full max-w-xl flex-col overflow-hidden border-l text-slate-900 dark:text-white"
+              className={`fixed right-0 top-0 z-50 flex h-dvh w-full max-w-xl flex-col overflow-hidden border-l shadow-2xl ${
+                isLightTheme ? 'border-slate-200 bg-white text-slate-900' : 'border-white/10 bg-[#0a0a0f] text-white'
+              }`}
             >
               {/* Header */}
-              <div className={`shrink-0 border-b px-6 py-4 backdrop-blur-xl ${isLightTheme ? 'border-slate-900/10 bg-white/60' : 'border-white/12 bg-[#0d1422]/55'}`}>
+              <div className={`shrink-0 border-b px-6 py-4 backdrop-blur-xl ${
+                isLightTheme ? 'border-slate-200 bg-white/95' : 'border-white/10 bg-[#0a0a0f]/95'
+              }`}>
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-2">
@@ -518,11 +513,11 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                     )}
                     <Tooltip content={isRefreshing ? s.syncing : s.refresh}>
                       <motion.button
-                        whileHover={{ scale: isRefreshing ? 1 : 1.08 }}
-                        whileTap={{ scale: isRefreshing ? 1 : 0.92 }}
+                        whileHover={{ scale: isRefreshing ? 1 : 1.1 }}
+                        whileTap={{ scale: isRefreshing ? 1 : 0.9 }}
                         onClick={handleRefresh}
                         disabled={isRefreshing}
-                        className={`liquid-glass-pill flex h-9 w-9 items-center justify-center rounded-full
+                        className={`flex h-8 w-8 items-center justify-center rounded-lg border ${iconButtonClass}
                           ${isRefreshing ? 'cursor-not-allowed opacity-60' : ''}`}
                         aria-label={s.refreshData}
                         aria-busy={isRefreshing}
@@ -531,11 +526,11 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                       </motion.button>
                     </Tooltip>
                     <motion.button
-                      whileHover={{ scale: 1.08, rotate: 90 }}
-                      whileTap={{ scale: 0.92 }}
+                      whileHover={{ scale: 1.1, rotate: 90 }}
+                      whileTap={{ scale: 0.9 }}
                       onClick={() => setIsOpen(false)}
                       aria-label={developmentCopy.close}
-                      className="liquid-glass-pill flex h-9 w-9 items-center justify-center rounded-full"
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg border ${iconButtonClass}`}
                     >
                       <X className="h-4 w-4" />
                     </motion.button>
@@ -969,7 +964,9 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
               </div>
 
               {/* Footer */}
-              <div className="shrink-0 border-t border-slate-200 bg-white/95 px-6 py-3 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a0a0f]/95">
+              <div className={`shrink-0 border-t px-6 py-3 backdrop-blur-xl ${
+                isLightTheme ? 'border-slate-200 bg-white/95' : 'border-white/10 bg-[#0a0a0f]/95'
+              }`}>
                 <div className="flex items-center justify-between text-xs text-gray-600 font-mono">
                   <span>
                     <span className="text-[#0070f3]">$</span>{' '}
