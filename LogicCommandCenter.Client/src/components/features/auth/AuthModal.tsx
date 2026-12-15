@@ -3,7 +3,7 @@ import { Github, X } from 'lucide-react';
 import { FcGoogle } from 'react-icons/fc';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { portfolioPolishCopy } from '../../../i18n/portfolio-polish-copy';
-import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
+import { MODAL_LIQUID_GLASS, useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 import './auth-modal.css';
 
 const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -37,13 +37,7 @@ export function AuthModal({ open, onClose, onProvider }: {
     };
   }, [open]);
 
-  const panelGlassRef = useLiquidGlassRef<HTMLDivElement>({
-    material: 'regular',
-    refraction: 18,
-    dispersion: 0.08,
-    blur: 1,
-    interactive: false,
-  }, open);
+  const panelGlassRef = useLiquidGlassRef<HTMLDivElement>(MODAL_LIQUID_GLASS, open);
   const googleGlassRef = useLiquidGlassRef<HTMLButtonElement>({
     material: 'clear',
     refraction: 14,

@@ -17,7 +17,7 @@ import { IssueThemeShell } from './IssueThemeShell';
 import { canManageComment, isAdminAuthor } from './admin-utils';
 import { OwnerBadge } from './components/OwnerBadge';
 import { LabelBadge, getLabelHexColor } from './components/LabelBadge';
-import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
+import { MODAL_LIQUID_GLASS, useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 
 // Primer React imports
 import {
@@ -314,20 +314,8 @@ export function IssueDetailModal({
   const isOpenStatus = localIssue.status === 'open';
   const createdDate = new Date(localIssue.createdAt);
   const issueAuthoredByAdmin = isAdminAuthor(localIssue);
-  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>({
-    material: 'regular',
-    refraction: 16,
-    dispersion: 0.08,
-    blur: 1,
-    interactive: false,
-  });
-  const deleteDialogGlassRef = useLiquidGlassRef<HTMLDivElement>({
-    material: 'regular',
-    refraction: 16,
-    dispersion: 0.08,
-    blur: 1,
-    interactive: false,
-  }, showDeleteIssueDialog);
+  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>(MODAL_LIQUID_GLASS);
+  const deleteDialogGlassRef = useLiquidGlassRef<HTMLDivElement>(MODAL_LIQUID_GLASS, showDeleteIssueDialog);
   const timelineEntries = [
     ...flattenReplies(localIssue.replies || []),
     ...(localIssue.timelineEvents || []),
@@ -342,7 +330,7 @@ export function IssueDetailModal({
               else onClose();
             }}>
             <div
-              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+              className="absolute inset-0"
               onMouseDown={(e) => {
                 e.preventDefault();
                 onClose();
@@ -899,7 +887,7 @@ export function IssueDetailModal({
           {showDeleteIssueDialog && (
             <div className="fixed inset-0 z-[80] flex items-center justify-center px-4">
               <motion.div
-                className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+                className="absolute inset-0 bg-[#030812]/40"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}

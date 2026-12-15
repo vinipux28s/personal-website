@@ -1,6 +1,6 @@
 import { StackedCardsInteraction } from '../../ui/stacked-cards-interaction';
 import { recordExploration } from '../../../lib/exploration';
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { usePageVisibility } from '../../../hooks/usePageVisibility';
@@ -13,35 +13,11 @@ import {
   Brain,
   ChevronLeft,
   ChevronRight,
-  Tag,
   Play,
   Pause,
-  Globe,
-  Rocket,
 } from 'lucide-react';
-import {
-  SiReact,
-  SiTypescript,
-  SiNextdotjs,
-  SiNodedotjs,
-  SiDotnet,
-  SiPostgresql,
-  SiSqlite,
-  SiPrisma,
-  SiSignal,
-  SiRust,
-  SiTauri,
-  SiDocker,
-  SiGithubactions,
-  SiFastapi,
-  SiKubernetes,
-  SiGooglecloud,
-  SiRedis,
-  SiOpenai,
-} from 'react-icons/si';
-import { TbBrandCSharp, TbBinaryTree2, TbTopologyStar3, TbBrandOauth, TbBrandFramerMotion } from 'react-icons/tb';
-import { PiBracketsCurlyBold, PiBrainBold } from 'react-icons/pi';
-import { ShowcaseDetailModal } from '../showcase/ShowcaseDetailModal';
+import { getTagIcon } from '../showcase/tag-icons';
+const ShowcaseDetailModal = lazy(() => import('../showcase/ShowcaseDetailModal').then(module => ({ default: module.ShowcaseDetailModal })));
 import { type ProjectData } from './projects-data';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { portfolioTheme } from '../../../lib/portfolio-theme';
@@ -51,12 +27,17 @@ export { projectsData } from './projects-data';
 export { getProjectsData } from '../../../i18n/localized-data';
 
 const PROJECT_AUTOSCROLL_STORAGE_KEY = 'lcc-projects-autoscroll';
-type TagIconComponent = React.ComponentType<{ className?: string }>;
 
 const PROJECT_TARGET_ALIASES: Record<string, string> = {
   logiccommandcenter: 'personal-website',
   personalwebsite: 'personal-website',
   portfolio: 'personal-website',
+  autocar: 'autonomous-driving-car',
+  autocar009: 'autonomous-driving-car',
+  autonomouscar: 'autonomous-driving-car',
+  autonomousdrivingcar: 'autonomous-driving-car',
+  autocar009autonomousdrivingcar: 'autonomous-driving-car',
+  iroc: 'autonomous-driving-car',
   cloudcostallocation: 'atomity-frontend-challenge',
   cloudcost: 'atomity-frontend-challenge',
   atomity: 'atomity-frontend-challenge',
@@ -71,54 +52,8 @@ const iconMap = {
   brain: Brain,
 };
 
-const tagIconMap: Record<string, TagIconComponent> = {
-  react: SiReact,
-  typescript: SiTypescript,
-  'next.js': SiNextdotjs,
-  'node.js': SiNodedotjs,
-  'asp.net core': SiDotnet,
-  '.net': SiDotnet,
-  '.net 8': SiDotnet,
-  postgresql: SiPostgresql,
-  sqlite: SiSqlite,
-  prisma: SiPrisma,
-  'ef core': TbBrandCSharp,
-  signalr: SiSignal,
-  sse: TbTopologyStar3,
-  yjs: PiBracketsCurlyBold,
-  crdt: PiBracketsCurlyBold,
-  rust: SiRust,
-  tauri: SiTauri,
-  tiptap: PiBracketsCurlyBold,
-  docker: SiDocker,
-  'github actions': SiGithubactions,
-  oauth: TbBrandOauth,
-  monaco: PiBracketsCurlyBold,
-  fastapi: SiFastapi,
-  kubernetes: SiKubernetes,
-  'cloud run': SiGooglecloud,
-  redis: SiRedis,
-  cqrs: TbBinaryTree2,
-  'ai ide': PiBrainBold,
-  llm: PiBrainBold,
-  groq: PiBrainBold,
-  'computer vision': OpenAiVisionProxyIcon,
-  gamification: Rocket,
-  'local-first': Globe,
-  'framer motion': TbBrandFramerMotion,
-  openai: SiOpenai,
-};
-
-function OpenAiVisionProxyIcon(props: { className?: string }) {
-  return <SiOpenai className={props.className} />;
-}
-
 function normalizeProjectTarget(value: string): string {
   return value.toLowerCase().replace(/[^a-z0-9]/g, '');
-}
-
-function getTagIcon(tag: string): TagIconComponent {
-  return tagIconMap[tag.trim().toLowerCase()] ?? Tag;
 }
 
 function useProjectQueryParam() {
@@ -556,7 +491,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
         </div>
       </div>
 
-      <AnimatePresence>
+      <Suspense fallback={null}>
         {selectedProject && (
           <ShowcaseDetailModal
             item={selectedProject}
@@ -568,7 +503,7 @@ export function ProjectsSection({ active = true, requestedProject }: { active?: 
             primaryLinkLabel={copy.projects.liveDemo}
           />
         )}
-      </AnimatePresence>
+      </Suspense>
     </>
   );
 }

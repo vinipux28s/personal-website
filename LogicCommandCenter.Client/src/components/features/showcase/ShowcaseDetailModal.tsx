@@ -2,85 +2,16 @@ import { recordExploration } from '../../../lib/exploration';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, ExternalLink, FileText, Github, Gitlab, Play, X, Tag, Globe, Rocket } from 'lucide-react';
-import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
+import { ChevronLeft, ChevronRight, ExternalLink, FileText, Github, Gitlab, Play, X } from 'lucide-react';
+import { MODAL_LIQUID_GLASS, useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 import type { LucideIcon } from 'lucide-react';
-import {
-  SiReact,
-  SiTypescript,
-  SiNextdotjs,
-  SiNodedotjs,
-  SiDotnet,
-  SiPostgresql,
-  SiSqlite,
-  SiPrisma,
-  SiSignal,
-  SiRust,
-  SiTauri,
-  SiDocker,
-  SiGithubactions,
-  SiFastapi,
-  SiKubernetes,
-  SiGooglecloud,
-  SiRedis,
-  SiOpenai,
-} from 'react-icons/si';
-import { TbBrandCSharp, TbBinaryTree2, TbTopologyStar3, TbBrandOauth, TbBrandFramerMotion } from 'react-icons/tb';
-import { PiBracketsCurlyBold, PiBrainBold } from 'react-icons/pi';
+import { getTagIcon } from './tag-icons';
 import type { ShowcaseItem, ShowcaseMedia } from './showcase-types';
 import { useThemeMode } from '../../../hooks/useThemeMode';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { portfolioPolishCopy } from '../../../i18n/portfolio-polish-copy';
 import './showcase-detail-modal.css';
-
-type TagIconComponent = React.ComponentType<{ className?: string }>;
-
-const tagIconMap: Record<string, TagIconComponent> = {
-  react: SiReact,
-  typescript: SiTypescript,
-  'next.js': SiNextdotjs,
-  'node.js': SiNodedotjs,
-  'asp.net core': SiDotnet,
-  '.net': SiDotnet,
-  '.net 8': SiDotnet,
-  postgresql: SiPostgresql,
-  sqlite: SiSqlite,
-  prisma: SiPrisma,
-  'ef core': TbBrandCSharp,
-  signalr: SiSignal,
-  sse: TbTopologyStar3,
-  yjs: PiBracketsCurlyBold,
-  crdt: PiBracketsCurlyBold,
-  rust: SiRust,
-  tauri: SiTauri,
-  tiptap: PiBracketsCurlyBold,
-  docker: SiDocker,
-  'github actions': SiGithubactions,
-  oauth: TbBrandOauth,
-  monaco: PiBracketsCurlyBold,
-  fastapi: SiFastapi,
-  kubernetes: SiKubernetes,
-  'cloud run': SiGooglecloud,
-  redis: SiRedis,
-  cqrs: TbBinaryTree2,
-  'ai ide': PiBrainBold,
-  llm: PiBrainBold,
-  groq: PiBrainBold,
-  'computer vision': OpenAiVisionProxyIcon,
-  gamification: Rocket,
-  'local-first': Globe,
-  'framer motion': TbBrandFramerMotion,
-  openai: SiOpenai,
-};
-
-function OpenAiVisionProxyIcon(props: { className?: string }) {
-  return <SiOpenai className={props.className} />;
-}
-
-function getTagIcon(tag: string): TagIconComponent {
-  return tagIconMap[tag.trim().toLowerCase()] ?? Tag;
-}
 
 interface ShowcaseDetailModalProps {
   item: ShowcaseItem;
@@ -292,13 +223,7 @@ export function ShowcaseDetailModal({
   }, [portalTarget]);
 
   useEffect(() => { if (portalTarget) recordExploration(explorationGroup === 'vault' ? 'vault.open' : 'projects.open'); }, [portalTarget, item.id, explorationGroup]);
-  const panelGlassRef = useLiquidGlassRef<HTMLDivElement>({
-    material: 'regular',
-    refraction: 16,
-    dispersion: 0.08,
-    blur: 1,
-    interactive: false,
-  }, Boolean(portalTarget));
+  const panelGlassRef = useLiquidGlassRef<HTMLDivElement>(MODAL_LIQUID_GLASS, Boolean(portalTarget));
   const source = item.links?.source ?? (item.links?.github ? { url: item.links.github, provider: 'github' as const } : undefined);
   const primaryLink = item.links?.live ?? item.links?.demo;
   const activeImage = inferredMedia?.[mediaIndex];
@@ -322,22 +247,26 @@ export function ShowcaseDetailModal({
   return createPortal(
       <dialog data-exploration-blocking ref={dialog} aria-labelledby={titleId}
         onCancel={event => { event.preventDefault(); if (isImageZoomed) setIsImageZoomed(false); else onClose(); }}
-        className="showcase-detail-dialog fixed inset-0 z-50 m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center border-0 bg-black/80 p-4 open:flex"
+        className={`showcase-detail-dialog fixed inset-0 z-50 m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center border-0 p-4 open:flex ${
+          isLightTheme ? 'bg-slate-950/24' : 'bg-[#030812]/42'
+        }`}
         onClick={event => { if (event.target === event.currentTarget) onClose(); }}
       >
         <div
           ref={panelGlassRef}
-          className={`showcase-detail-panel liquid-glass-modal relative max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-3xl border p-8 ${shellClass}`}
+          className={`showcase-detail-panel liquid-glass-modal relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border ${shellClass}`}
           onClick={(event) => event.stopPropagation()}
         >
           <button
             type="button"
             aria-label={portfolioPolishCopy(locale).close}
             onClick={onClose}
-            className={`absolute right-4 top-4 flex h-11 w-11 items-center justify-center ${closeButtonClass}`}
+            className={`absolute right-4 top-4 z-20 flex h-11 w-11 items-center justify-center ${closeButtonClass}`}
           >
             <X className="h-5 w-5" />
           </button>
+
+          <div className="flex-1 overflow-y-auto p-8">
 
           <div className="mb-6 flex items-center gap-4">
             <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#0070f3]/10 ring-1 ring-[#0070f3]/20">
@@ -450,6 +379,7 @@ export function ShowcaseDetailModal({
               )}
             </div>
           )}
+          </div>
         </div>
 
         <AnimatePresence>

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, Layers } from 'lucide-react';
 import { blogApi } from '../../../api/blog';
 import { useInterfaceCopy } from '../../../i18n/interface-copy';
+import { formatActivityExcerpt } from '../../../lib/activity-format';
 import type { BlogPostListItem } from '../../../types/blog';
 
 export function LatestBlogActivity(_props: { isLightTheme: boolean }) {
@@ -35,7 +36,7 @@ export function LatestBlogActivity(_props: { isLightTheme: boolean }) {
       className="about-activity-section"
       aria-busy={loading}
     >
-      <h2 className={`mb-3 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider ${"pf-theme-4-1"}`}>
+      <h2 className={`mb-2 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider ${"pf-theme-4-1"}`}>
         <Layers className="h-3.5 w-3.5 text-[#0070f3]" aria-hidden="true" />
         {t('Latest activity')}
       </h2>
@@ -46,25 +47,35 @@ export function LatestBlogActivity(_props: { isLightTheme: boolean }) {
         </p>
       ) : (
         <ul className="about-activity-list">
-          {posts.map(post => (
-            <li key={post.id} className="about-activity-item">
-              <Link
-                onClick={() => recordExploration('blog.latest')}
-                to={`/blog/${post.slug}`}
-                className={`group flex items-start justify-between gap-2.5 rounded-xl px-2.5 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-[#83c3ff] ${"pf-theme-4-3"}`}
-              >
-                <span className="min-w-0 flex-1">
-                  <span className={`block line-clamp-2 text-[13px] font-medium leading-snug ${"pf-theme-4-4"}`}>{post.title}</span>
-                  {post.publishedAt && (
-                    <time dateTime={post.publishedAt} className={`mt-1 block text-[11px] tabular-nums ${"pf-theme-4-5"}`}>
-                      {new Date(post.publishedAt).toLocaleDateString(intlLocale, { month: 'short', day: 'numeric' })}
-                    </time>
+          {posts.map(post => {
+            const excerpt = formatActivityExcerpt(post.excerpt);
+            return (
+              <li key={post.id} className="about-activity-item">
+                <Link
+                  onClick={() => recordExploration('blog.latest')}
+                  to={`/blog/${post.slug}`}
+                  className={`group block rounded-lg px-2 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[#83c3ff] ${"pf-theme-4-3"}`}
+                >
+                  <span className="flex items-center justify-between gap-2.5">
+                    <span className={`min-w-0 flex-1 truncate text-[12.5px] font-medium leading-[1.3] ${"pf-theme-4-4"}`}>{post.title}</span>
+                    <span className="flex shrink-0 items-center gap-1.5">
+                      {post.publishedAt && (
+                        <time dateTime={post.publishedAt} className={`whitespace-nowrap text-[11px] tabular-nums ${"pf-theme-4-5"}`}>
+                          {new Date(post.publishedAt).toLocaleDateString(intlLocale, { month: 'short', day: 'numeric' })}
+                        </time>
+                      )}
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-emerald-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+                    </span>
+                  </span>
+                  {excerpt && (
+                    <span className={`mt-0.5 block truncate text-[11.5px] leading-[1.35] ${"pf-theme-4-2"}`}>
+                      {excerpt}
+                    </span>
                   )}
-                </span>
-                <ArrowUpRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

@@ -1,10 +1,10 @@
 import { MascotPortrait } from '../../mascot/MascotPortrait';
 import { recordExploration } from '../../../lib/exploration';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { ArrowDown, ArrowUp, ArrowUpRight, AtSign, Award, Code2, Flag, Globe2, MapPin, Medal, Search, Sparkles, Star, Trophy, X } from 'lucide-react';
-import { ShowcaseDetailModal } from '../showcase/ShowcaseDetailModal';
+const ShowcaseDetailModal = lazy(() => import('../showcase/ShowcaseDetailModal').then(module => ({ default: module.ShowcaseDetailModal })));
 import {
   achievementCategories,
   achievementSpotlightIds,
@@ -376,7 +376,7 @@ export function AchievementVault() {
         </motion.div>
       </div>
 
-      <AnimatePresence>
+      <Suspense fallback={null}>
         {selectedAchievement && (
           <ShowcaseDetailModal explorationGroup="vault"
             item={selectedAchievement}
@@ -389,7 +389,7 @@ export function AchievementVault() {
             primaryLinkLabel={copy.vault.open}
           />
         )}
-      </AnimatePresence>
+      </Suspense>
     </div>
   );
 }

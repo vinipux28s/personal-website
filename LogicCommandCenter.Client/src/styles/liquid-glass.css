@@ -1,11 +1,13 @@
 /* Shared Crisp Liquid Glass Surfaces (Pills, Nav Bars, Modals)
    Adapted from 21st.dev/@jahed/apple-tahoe-liquid-glass-button & 21st.dev/@designali-in/liquid-glass-button */
 
-.liquid-glass-pill,
-.liquid-glass-surface,
-.liquid-glass-modal {
-  position: relative;
-  isolation: isolate;
+@layer components {
+  .liquid-glass-pill,
+  .liquid-glass-surface,
+  .liquid-glass-modal {
+    position: relative;
+    isolation: isolate;
+  }
 }
 
 /* Shared optical layer positioning (injected by src/lib/liquid-glass.ts) */
@@ -153,23 +155,23 @@ html[data-theme='light'] .liquid-glass-pill:not(.liquid-glass-pill-accent)[aria-
    2. Crisp Liquid Glass Modal / Panel (.liquid-glass-modal)
    ============================================================ */
 .liquid-glass-modal {
-  /* Frame-0 translucency matches the refracted state so modals NEVER flash opaque on open */
-  --lg-modal-bg: linear-gradient(166deg, rgb(18 28 46 / 0.72) 0%, rgb(11 17 29 / 0.78) 58%, rgb(8 13 23 / 0.82) 100%);
-  --lg-modal-bg-refract: linear-gradient(166deg, rgb(18 28 46 / 0.72) 0%, rgb(11 17 29 / 0.78) 58%, rgb(8 13 23 / 0.82) 100%);
-  --lg-modal-border: rgb(212 232 255 / 0.24);
+  /* Translucent optical glass matching .liquid-glass-pill without blocking background refraction */
+  --lg-modal-bg: linear-gradient(168deg, rgb(255 255 255 / 0.14) 0%, rgb(131 195 255 / 0.08) 44%, rgb(10 17 30 / 0.60) 100%);
+  --lg-modal-bg-refract: linear-gradient(168deg, rgb(255 255 255 / 0.10) 0%, rgb(131 195 255 / 0.06) 44%, rgb(9 15 28 / 0.50) 100%);
+  --lg-modal-border: rgb(214 235 255 / 0.28);
   --lg-modal-shadow:
-    0 24px 64px rgb(0 4 14 / 0.56),
-    0 4px 18px rgb(0 4 14 / 0.34),
-    inset 0 1px 0.5px rgb(255 255 255 / 0.34),
-    inset 0 -1px 1px rgb(131 195 255 / 0.16),
-    inset 1px 0 1px rgb(255 255 255 / 0.09),
-    inset -1px 0 1px rgb(255 255 255 / 0.09);
+    0 24px 64px rgb(0 4 14 / 0.50),
+    0 4px 18px rgb(0 4 14 / 0.28),
+    inset 0 1px 0.5px rgb(255 255 255 / 0.44),
+    inset 0 -1px 1px rgb(131 195 255 / 0.20),
+    inset 1px 0 1px rgb(255 255 255 / 0.12),
+    inset -1px 0 1px rgb(255 255 255 / 0.12);
 
   border-color: var(--lg-modal-border) !important;
   background: var(--lg-modal-bg) !important;
   box-shadow: var(--lg-modal-shadow) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(1.65);
-  backdrop-filter: blur(22px) saturate(1.65);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
 }
 
 .liquid-glass-modal[data-liquid-glass='refract'] {
@@ -182,16 +184,16 @@ html[data-theme='light'] .liquid-glass-modal,
 .blog-shell[data-theme='light'] .liquid-glass-modal,
 [data-theme='light'] .liquid-glass-modal,
 [data-feedback-theme='light'] .liquid-glass-modal {
-  --lg-modal-bg: linear-gradient(166deg, rgb(255 255 255 / 0.76) 0%, rgb(248 251 255 / 0.70) 56%, rgb(255 255 255 / 0.80) 100%);
-  --lg-modal-bg-refract: linear-gradient(166deg, rgb(255 255 255 / 0.76) 0%, rgb(248 251 255 / 0.70) 56%, rgb(255 255 255 / 0.80) 100%);
-  --lg-modal-border: rgb(15 23 42 / 0.14);
+  --lg-modal-bg: linear-gradient(168deg, rgb(255 255 255 / 0.72) 0%, rgb(246 250 255 / 0.56) 54%, rgb(255 255 255 / 0.68) 100%);
+  --lg-modal-bg-refract: linear-gradient(168deg, rgb(255 255 255 / 0.58) 0%, rgb(246 250 255 / 0.40) 52%, rgb(255 255 255 / 0.54) 100%);
+  --lg-modal-border: rgb(255 255 255 / 0.68);
   --lg-modal-shadow:
-    0 24px 64px rgb(15 23 42 / 0.14),
-    0 4px 16px rgb(15 23 42 / 0.08),
-    inset 0 1.5px 1px rgb(255 255 255 / 0.98),
-    inset 0 -1px 1px rgb(15 23 42 / 0.08),
-    inset 1px 0 1px rgb(255 255 255 / 0.82),
-    inset -1px 0 1px rgb(255 255 255 / 0.82);
+    0 24px 64px rgb(15 23 42 / 0.12),
+    0 4px 16px rgb(15 23 42 / 0.06),
+    inset 0 1.5px 1px rgb(255 255 255 / 1),
+    inset 0 -1px 1.5px rgb(15 23 42 / 0.08),
+    inset 1px 0 1px rgb(255 255 255 / 0.9),
+    inset -1px 0 1px rgb(255 255 255 / 0.9);
 }
 
 /* Reduced motion / transparency / forced colors accessibility guarantees */

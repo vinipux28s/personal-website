@@ -20,9 +20,9 @@ const OFF_TOPIC_PATTERNS = [
 
 const MOCK_RESPONSES = [
   {
-    pattern: /\b(project|portfolio|dotlink|hivemind|synthi|work)\b/i,
+    pattern: /\b(project|portfolio|autocar|autonomous|iroc|dotlink|hivemind|synthi|work)\b/i,
     reply:
-      "Oleksandr builds product-style full-stack projects around .NET, React, real-time systems, and AI-native tooling. Good examples to ask about are DotLink, Hivemind, Synthi, and this Logic Command Center portfolio.",
+      "Oleksandr builds product-style full-stack and robotics systems around .NET, React, Python/OpenCV, real-time systems, and AI-native tooling. Good examples to ask about are AUTOCAR #009, DotLink, Motion, Synthi, Hivemind, and this Logic Command Center portfolio.",
   },
   {
     pattern: /\b(skill|stack|tech|technology|frontend|backend|react|\.net|typescript|postgres)\b/i,

@@ -95,9 +95,14 @@ api-test:
   <<: [*rules-app-code, *interruptible]
   stage: test
   image: mcr.microsoft.com/dotnet/sdk:10.0
+  timeout: 15 minutes
+  retry:
+    max: 1
+    when:
+      - server_timeout_running
+      - runner_system_failure
   services:
-    - name: postgres:16-alpine
-      alias: postgres
+    - postgres:16-alpine
   variables:
     POSTGRES_DB: assistant_ci
     POSTGRES_USER: assistant_ci
@@ -514,6 +519,8 @@ stop-environment:
   stage: cleanup
   image: alpine:latest
   needs: []
+  variables:
+    GIT_STRATEGY: none
   rules:
     - if: $CI_COMMIT_BRANCH && $CI_COMMIT_BRANCH != "main" && $CI_COMMIT_BRANCH != "master" && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH
       when: manual

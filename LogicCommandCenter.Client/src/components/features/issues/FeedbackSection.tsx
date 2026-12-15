@@ -1,5 +1,5 @@
 import { recordExploration } from '../../../lib/exploration';
-import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
+import { MODAL_LIQUID_GLASS, useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 // Primer React imports
 
 import {
@@ -34,7 +34,7 @@ import './github-dark-theme.css';
 import './feedback-section.css';
 import { IssueThemeShell } from './IssueThemeShell';
 
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
@@ -45,8 +45,8 @@ import { useAuth } from '../../../context/AuthContext';
 import { useAdmin } from '../../../context/AdminContext';
 export { AdminProvider, useAdmin } from '../../../context/AdminContext';
 
-import { IssueDetailModal } from './IssueDetailModal';
-import { MarkdownEditor } from './MarkdownEditor';
+const IssueDetailModal = lazy(() => import('./IssueDetailModal').then(module => ({ default: module.IssueDetailModal })));
+const MarkdownEditor = lazy(() => import('./MarkdownEditor').then(module => ({ default: module.MarkdownEditor })));
 import { OWNER_ASSIGNEE, normalizeComments } from '../../../types/guestbook';
 import type { Comment, CreateCommentRequest, AddReactionRequest, UpdateCommentRequest, UpdateStatusRequest, CommentStatus, CommentLabel } from '../../../types/guestbook';
 import { useGuestbookHub } from '../../../api/guestbookHub';
@@ -2207,7 +2207,7 @@ export function FeedbackSection() {
           </div>
 
           {/* Issue Detail Modal */}
-          <AnimatePresence>
+          <Suspense fallback={null}>
             {selectedIssue && (
               <IssueDetailModal
                 issue={selectedIssue}
@@ -2223,7 +2223,7 @@ export function FeedbackSection() {
                 onReact={handleAddReaction}
               />
             )}
-          </AnimatePresence>
+          </Suspense>
           </div>
         </div>
       </BaseStyles>
@@ -2293,13 +2293,7 @@ function CreateIssueModal({
     };
   }, [isOpen]);
 
-  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>({
-    material: 'regular',
-    refraction: 16,
-    dispersion: 0.08,
-    blur: 1,
-    interactive: false,
-  }, isOpen);
+  const modalGlassRef = useLiquidGlassRef<HTMLDivElement>(MODAL_LIQUID_GLASS, isOpen);
 
   if (!isOpen || typeof document === 'undefined') return null;
 
@@ -2317,7 +2311,7 @@ function CreateIssueModal({
       <dialog ref={dialogRef} className="feedback-native-dialog" aria-label={f.createIssue}
         onCancel={event => { event.preventDefault(); onClose(); }}>
         <div
-          className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+          className="absolute inset-0"
           onMouseDown={(e) => {
             e.preventDefault();
             onClose();
@@ -2406,12 +2400,14 @@ function CreateIssueModal({
                         }}
                       />
 
-                      <MarkdownEditor
-                        value={content}
-                        onChange={setContent}
-                        placeholder={f.bodyPlaceholder}
-                        minHeight="360px"
-                      />
+                      <Suspense fallback={null}>
+                        <MarkdownEditor
+                          value={content}
+                          onChange={setContent}
+                          placeholder={f.bodyPlaceholder}
+                          minHeight="360px"
+                        />
+                      </Suspense>
 
                       <div className="flex items-center gap-1.5 px-1 text-[12px] text-[#7d8590]">
                         <SmileyIcon size={14} />

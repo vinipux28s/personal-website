@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import * as signalR from '@microsoft/signalr';
+import type * as SignalR from '@microsoft/signalr';
 import { apiConfig } from './config';
 import { normalizeComment } from '../types/guestbook';
 import type { Comment, CommentMessage, IssueTimelineEvent, ReactionMessage } from '../types/guestbook';
@@ -63,18 +63,19 @@ export function useGuestbookHub(options: UseGuestbookHubOptions = {}): UseGuestb
   const [isConnected, setIsConnected] = useState(false);
   const [connectionError, setConnectionError] = useState<Error | null>(null);
 
-  const connectionRef = useRef<signalR.HubConnection | null>(null);
+  const connectionRef = useRef<SignalR.HubConnection | null>(null);
   const reconnectTimeoutRef = useRef<number | null>(null);
   const connectingRef = useRef(false);
 
   const connect = useCallback(async () => {
-    if (connectingRef.current || connectionRef.current?.state === signalR.HubConnectionState.Connected) {
+    if (connectingRef.current || connectionRef.current?.state === 'Connected') {
       return;
     }
 
     connectingRef.current = true;
 
     try {
+      const signalR = await import('@microsoft/signalr');
       const connection = new signalR.HubConnectionBuilder()
         .withUrl(`${apiConfig.baseUrl}/hubs/guestbook`, {
           withCredentials: true,

@@ -39,7 +39,8 @@
 .feedback-section-view .feedback-mobile-meta { margin-top:8px; }
 .feedback-section-view .feedback-mobile-meta-main { color:var(--feedback-muted);line-height:1.6; }
 .feedback-native-dialog { position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;color:inherit; }
-.feedback-native-dialog::backdrop { background:rgb(0 0 0 / 60%); }
+.feedback-native-dialog::backdrop { background:rgb(3 8 18 / 38%); }
+html[data-theme='light'] .feedback-native-dialog::backdrop { background:rgb(15 23 42 / 22%); }
 .feedback-native-dialog .feedback-modal-card { border-radius:16px; }
 .feedback-section-view :is(a,button,input):focus-visible { outline:2px solid var(--feedback-accent);outline-offset:3px; }
 .feedback-section-view .feedback-search-input:focus-visible { outline-offset:0; }
