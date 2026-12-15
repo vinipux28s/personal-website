@@ -24,6 +24,7 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
     private readonly IDevToPublishService _devTo;
     private readonly BlogOptions _options;
     private readonly ILogger<BlogPublishOrchestrator> _logger;
+    private readonly CancellationToken _shutdownToken;
 
     public BlogPublishOrchestrator(
         LogicCommandCenterContext db,
@@ -32,7 +33,8 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
         IBufferPublishService buffer,
         IDevToPublishService devTo,
         IOptions<BlogOptions> options,
-        ILogger<BlogPublishOrchestrator> logger)
+        ILogger<BlogPublishOrchestrator> logger,
+        IHostApplicationLifetime? appLifetime = null)
     {
         _db = db;
         _posts = posts;
@@ -41,6 +43,7 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
         _devTo = devTo;
         _options = options.Value;
         _logger = logger;
+        _shutdownToken = appLifetime?.ApplicationStopping ?? CancellationToken.None;
     }
 
     public async Task<SocialRepurposeResultDto> RepurposeAsync(
@@ -110,6 +113,12 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
         var devToOk = false;
         var messages = new List<string> { "Article published." };
 
+        // Once the article is published locally, do not let a client disconnect abort
+        // external social dispatches mid-flight or drop Buffer post IDs before persistence.
+        using var dispatchCts = CancellationTokenSource.CreateLinkedTokenSource(_shutdownToken);
+        dispatchCts.CancelAfter(TimeSpan.FromSeconds(90));
+        var dispatchCt = dispatchCts.Token;
+
         if (request.DispatchToBuffer)
         {
             var (li, x) = BlogSocialText.FromPost(post);
@@ -120,12 +129,12 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
                     .Where(metric => !string.IsNullOrWhiteSpace(metric.BufferUpdateId))
                     .ToDictionary(metric => metric.Platform, metric => metric.BufferUpdateId!);
                 if (request.CreateNewSocialPosts) existingPostIds.Clear();
-                var dispatch = await _buffer.DispatchAsync(li, x, media, request.IncludeArticleLink ? articleUrl : null, request.BufferPublishNow, existingPostIds, ct);
+                var dispatch = await _buffer.DispatchAsync(li, x, media, request.IncludeArticleLink ? articleUrl : null, request.BufferPublishNow, existingPostIds, dispatchCt);
                 bufferOk = dispatch.Attempted && dispatch.Results.Count > 0 && dispatch.Results.All(r => r.Success);
 
                 foreach (var platformResult in dispatch.Results)
                 {
-                    await UpsertMetricFromBufferAsync(post, platformResult, ct);
+                    await UpsertMetricFromBufferAsync(post, platformResult, _shutdownToken);
                     if (!platformResult.Success)
                     {
                         messages.Add($"{platformResult.Platform}: {platformResult.Error}");
@@ -142,8 +151,12 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
                 {
                     messages.Add("Buffer skipped (not configured).");
                 }
+                else if (dispatch.Results.Count == 0)
+                {
+                    messages.Add("Buffer skipped (LinkedIn and X social copy are empty).");
+                }
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !_shutdownToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "Buffer dispatch failed for post {PostId}; local publish kept", postId);
                 messages.Add($"Buffer error: {ex.Message}");
@@ -154,13 +167,13 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
         {
             try
             {
-                var result = await _devTo.PublishAsync(post.Title, post.ContentMarkdown, post.Tags, post.ImageUrls.FirstOrDefault(), ct);
+                var result = await _devTo.PublishAsync(post.Title, post.ContentMarkdown, post.Tags, post.ImageUrls.FirstOrDefault(), dispatchCt);
                 devToOk = result.Success;
                 if (result.Success && !string.IsNullOrWhiteSpace(result.Url))
                 {
                     post.DevToUrl = result.Url;
-                    await EnsureMetricAsync(post, SocialPlatform.DevTo, result.Url, null, ct);
-                    await _db.SaveChangesAsync(ct);
+                    await EnsureMetricAsync(post, SocialPlatform.DevTo, result.Url, null, _shutdownToken);
+                    await _db.SaveChangesAsync(_shutdownToken);
                 }
                 else if (result.Attempted)
                 {
@@ -171,14 +184,14 @@ public sealed class BlogPublishOrchestrator : IBlogPublishOrchestrator
                     messages.Add("DEV.to skipped (not configured).");
                 }
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not OperationCanceledException || !_shutdownToken.IsCancellationRequested)
             {
                 _logger.LogError(ex, "DEV.to dispatch failed for post {PostId}; local publish kept", postId);
                 messages.Add($"DEV.to error: {ex.Message}");
             }
         }
 
-        var detail = (await _posts.GetByIdAsync(postId, null, ct))!;
+        var detail = (await _posts.GetByIdAsync(postId, null, _shutdownToken))!;
         return new PublishBlogPostResultDto(
             detail,
             bufferOk,

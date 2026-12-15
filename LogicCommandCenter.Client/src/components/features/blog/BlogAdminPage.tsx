@@ -132,6 +132,7 @@ export function BlogAdminPage() {
   const { t, formatViews } = useBlogCopy();
   const { user, token, isLoading, openAuthModal } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const loadedPostIdRef = useRef<string | undefined>(undefined);
   const [form, setForm] = useState<CreateBlogPostPayload>(emptyForm);
   const [tagInput, setTagInput] = useState('');
   const [post, setPost] = useState<BlogPostDetail | null>(null);
@@ -163,10 +164,23 @@ export function BlogAdminPage() {
   }, [user, isLoading, openAuthModal, navigate]);
 
   useEffect(() => {
-    if (!id || !token || !user?.isAdmin) return;
+    if (!id) {
+      if (loadedPostIdRef.current !== undefined) {
+        loadedPostIdRef.current = undefined;
+        setPost(null);
+        setForm(emptyForm);
+        setTagInput('');
+        setPublishResult(null);
+        setImageRationale(null);
+        setCreateNewSocialPosts(false);
+      }
+      return;
+    }
+    if (!token || !user?.isAdmin || loadedPostIdRef.current === id) return;
     blogApi
       .getById(id, token)
       .then((data) => {
+        loadedPostIdRef.current = data.id;
         setPost(data);
         setForm({
           title: data.title,
@@ -237,7 +251,7 @@ export function BlogAdminPage() {
     });
   };
 
-  const save = async (navigateAfterSave = true): Promise<BlogPostDetail | null> => {
+  const save = async (navigateAfterSave = true, showToast = true): Promise<BlogPostDetail | null> => {
     if (!token) return null;
     setSaving(true);
     try {
@@ -250,9 +264,12 @@ export function BlogAdminPage() {
       const saved = targetId
         ? await blogApi.update(targetId, payload, token)
         : await blogApi.create(payload, token);
+      loadedPostIdRef.current = saved.id;
       setPost(saved);
       setForm(current => current.slug === payload.slug ? { ...current, slug: saved.slug } : current);
-      toast.success(saved.status === 'Published' ? t("Changes saved") : targetId ? t("Draft saved") : t("Draft created"));
+      if (showToast) {
+        toast.success(saved.status === 'Published' ? t("Changes saved") : targetId ? t("Draft saved") : t("Draft created"));
+      }
       if (!id && navigateAfterSave) navigate(`/blog/admin/${saved.id}`, { replace: true });
       return saved;
     } catch (err) {
@@ -265,13 +282,8 @@ export function BlogAdminPage() {
 
   const repurpose = async () => {
     if (!token) return;
-    let targetId = id ?? post?.id;
-    if (!targetId) {
-      const saved = await save();
-      targetId = saved?.id;
-    } else {
-      if (!await save()) return;
-    }
+    const saved = await save(false, false);
+    const targetId = saved?.id;
     if (!targetId) return;
 
     setRepurposing(true);
@@ -283,8 +295,10 @@ export function BlogAdminPage() {
         xCopy: result.xCopy,
         imageUrls: result.suggestedImageUrl ? appendUniqueUrls(prev.imageUrls, [result.suggestedImageUrl]) : prev.imageUrls,
       }));
+      setPost((prev) => prev ? { ...prev, linkedInCopy: result.linkedInCopy, xCopy: result.xCopy } : prev);
       setImageRationale(result.imageRationale);
       toast.success(t("Social copy ready to review"));
+      if (!id) navigate(`/blog/admin/${targetId}`, { replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("Repurpose failed"));
     } finally {
@@ -297,7 +311,7 @@ export function BlogAdminPage() {
     setPublishing(true);
     setPublishResult(null);
     try {
-      const saved = await save(false);
+      const saved = await save(false, false);
       if (!saved) return;
       const result = await blogApi.publish(saved.id, token, {
         dispatchToBuffer: dispatchBuffer,
@@ -308,6 +322,7 @@ export function BlogAdminPage() {
         linkedInCopyOverride: form.linkedInCopy,
         xCopyOverride: form.xCopy,
       });
+      loadedPostIdRef.current = result.post.id;
       setPost(result.post);
       setPublishResult(result);
       setCreateNewSocialPosts(false);
@@ -681,6 +696,11 @@ export function BlogAdminPage() {
               {isPublished ? t("This article is live. Unpublish returns it to a private draft.") : t("Saving keeps the article private. Publishing makes it visible on the blog.")}
               {dispatchBuffer && (bufferPublishNow ? t(" Social posts are sent for publishing immediately.") : t(" Social posts wait for your next Buffer queue slot."))}
             </p>
+            {dispatchBuffer && !form.linkedInCopy?.trim() && !form.xCopy?.trim() && (
+              <p className="text-xs text-amber-400">
+                {t("Social copy is empty. Fill LinkedIn or X copy below (or click Suggest) before publishing to share on social media.")}
+              </p>
+            )}
             {publishResult && <p role="status" className={`rounded-lg border p-3 text-sm ${theme.card}`}>{publishResult.message || t("Article published.")}</p>}
             {post && post.socialMetrics.length > 0 && (
               <div className="space-y-3">
@@ -742,6 +762,7 @@ export function BlogAdminPage() {
                 id="blog-linkedin-copy"
                 className={`mt-1 ${fieldClass}`}
                 rows={5}
+                placeholder={t("Leave empty to skip LinkedIn")}
                 value={form.linkedInCopy}
                 onChange={(e) => setForm({ ...form, linkedInCopy: e.target.value })}
               />
@@ -756,6 +777,7 @@ export function BlogAdminPage() {
                 id="blog-x-copy"
                 className={`mt-1 ${fieldClass}`}
                 rows={3}
+                placeholder={t("Leave empty to skip X")}
                 value={form.xCopy}
                 onChange={(e) => setForm({ ...form, xCopy: e.target.value })}
               />

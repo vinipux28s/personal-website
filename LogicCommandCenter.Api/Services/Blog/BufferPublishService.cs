@@ -70,11 +70,11 @@ public sealed class BufferPublishService : IBufferPublishService
             return new BufferDispatchResult(false, []);
         }
 
-        var results = new List<BufferPlatformResult>();
+        var tasks = new List<Task<BufferPlatformResult>>(2);
 
         if (!string.IsNullOrWhiteSpace(_options.Buffer.LinkedInChannelId) && !string.IsNullOrWhiteSpace(linkedInText))
         {
-            results.Add(await CreateUpdateAsync(
+            tasks.Add(CreateUpdateAsync(
                 SocialPlatform.LinkedIn,
                 _options.Buffer.LinkedInChannelId,
                 BlogSocialText.WithArticleUrl(linkedInText, articleUrl),
@@ -86,7 +86,7 @@ public sealed class BufferPublishService : IBufferPublishService
 
         if (!string.IsNullOrWhiteSpace(_options.Buffer.XChannelId) && !string.IsNullOrWhiteSpace(xText))
         {
-            results.Add(await CreateUpdateAsync(
+            tasks.Add(CreateUpdateAsync(
                 SocialPlatform.X,
                 _options.Buffer.XChannelId,
                 BlogSocialText.WithArticleUrl(xText, articleUrl),
@@ -96,10 +96,12 @@ public sealed class BufferPublishService : IBufferPublishService
                 ct));
         }
 
+        var results = await Task.WhenAll(tasks);
+
         _logger.LogInformation(
             "Buffer dispatch finished success={SuccessCount}/{Total}",
             results.Count(r => r.Success),
-            results.Count);
+            results.Length);
 
         return new BufferDispatchResult(true, results);
     }
@@ -275,7 +277,16 @@ public sealed class BufferPublishService : IBufferPublishService
             var shareUrl = createPost.GetProperty("post").TryGetProperty("externalLink", out var link) ? link.GetString() : null;
             return new BufferPlatformResult(platform, true, updateId, shareUrl, null);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException ex)
+        {
+            _logger.LogWarning(ex, "Buffer create timed out for platform={Platform}", platform);
+            return new BufferPlatformResult(platform, false, null, null, "Buffer request timed out. Check Buffer before retrying to avoid duplicate posts.");
+        }
+        catch (Exception ex)
         {
             _logger.LogError(ex, "Buffer create threw for platform={Platform}", platform);
             return new BufferPlatformResult(platform, false, null, null, ex.Message);

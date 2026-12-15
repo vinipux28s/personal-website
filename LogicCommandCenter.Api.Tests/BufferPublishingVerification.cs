@@ -1,10 +1,15 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using LogicCommandCenter.Api.Data;
+using LogicCommandCenter.Api.Models;
 using LogicCommandCenter.Api.Models.Blog;
 using LogicCommandCenter.Api.Services.Blog;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 internal static class BufferPublishingVerification
 {
@@ -120,7 +125,150 @@ internal static class BufferPublishingVerification
         handler.Metadata = pending.RootElement.Clone();
         var unavailable = await service.GetUpdateStatsAsync("existing-buffer-post", CancellationToken.None);
         Assert(unavailable?.ServiceUrl == "https://www.linkedin.com/posts/test" && unavailable.Likes is null && unavailable.Comments is null && unavailable.Shares is null, "Missing metrics must not become fabricated zero counts or hide an available publication link.");
+
+        // Timeout on one platform must not crash DispatchAsync or drop the other platform's result.
+        handler.Requests.Clear();
+        handler.TimeoutPlatformChannel = "x-channel";
+        var timedOut = await service.DispatchAsync("LinkedIn survives timeout", "X times out", [], articleUrl, true, new Dictionary<SocialPlatform, string>(), CancellationToken.None);
+        handler.TimeoutPlatformChannel = null;
+        Assert(timedOut.Attempted && timedOut.Results.Count == 2, "Timeout on one channel must return results for both channels.");
+        Assert(timedOut.Results.Single(r => r.Platform == SocialPlatform.LinkedIn).Success, "LinkedIn must succeed even when X times out.");
+        var timedOutX = timedOut.Results.Single(r => r.Platform == SocialPlatform.X);
+        Assert(!timedOutX.Success && timedOutX.Error!.Contains("timed out", StringComparison.OrdinalIgnoreCase), "X timeout must be reported clearly.");
+
+        // Caller cancellation must still propagate rather than masquerading as a Buffer error.
+        using var callerCts = new CancellationTokenSource();
+        callerCts.Cancel();
+        try
+        {
+            await service.DispatchAsync("Cancelled", "", [], articleUrl, true, new Dictionary<SocialPlatform, string>(), callerCts.Token);
+            throw new Exception("Caller cancellation should have propagated.");
+        }
+        catch (OperationCanceledException) { }
+
+        // DispatchAsync must run LinkedIn and X requests concurrently instead of blocking sequentially.
+        handler.Requests.Clear();
+        handler.RequireConcurrentPair = true;
+        var concurrent = await service.DispatchAsync("Concurrent LinkedIn", "Concurrent X", [], articleUrl, true, new Dictionary<SocialPlatform, string>(), CancellationToken.None);
+        handler.RequireConcurrentPair = false;
+        Assert(concurrent.Results.Count == 2 && concurrent.Results.All(r => r.Success), "LinkedIn and X must be dispatched concurrently.");
+
         Console.WriteLine("Buffer publishing verification passed.");
+    }
+
+    // TEST_BLOG_DATABASE_CONNECTION must point to local PostgreSQL. Uses and removes its own schema.
+    public static async Task RunPostgresAsync()
+    {
+        var connection = new NpgsqlConnectionStringBuilder(
+            Environment.GetEnvironmentVariable("TEST_BLOG_DATABASE_CONNECTION")
+            ?? throw new InvalidOperationException("Set TEST_BLOG_DATABASE_CONNECTION to local PostgreSQL."));
+        Assert(connection.Host is "localhost" or "127.0.0.1" or "::1", "This check must use local PostgreSQL.");
+
+        var schema = "buffer_publish_verify_" + Guid.NewGuid().ToString("N");
+        connection.SearchPath = schema;
+        connection.Pooling = false;
+
+        await using var sql = new NpgsqlConnection(connection.ConnectionString);
+        await sql.OpenAsync();
+        await using (var create = new NpgsqlCommand($"CREATE SCHEMA \"{schema}\"", sql))
+            await create.ExecuteNonQueryAsync();
+
+        try
+        {
+            var options = new DbContextOptionsBuilder<LogicCommandCenterContext>()
+                .UseNpgsql(connection.ConnectionString, postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory", schema))
+                .Options;
+
+            await using var db = new LogicCommandCenterContext(options);
+            await db.Database.MigrateAsync();
+
+            var author = new User
+            {
+                Id = Guid.NewGuid(),
+                Name = "Buffer publish verification",
+                Provider = "test",
+                ProviderId = schema,
+                Email = "buffer-verify@example.test"
+            };
+            db.Users.Add(author);
+            await db.SaveChangesAsync();
+
+            var blogOptions = Options.Create(new BlogOptions
+            {
+                PublicSiteBaseUrl = "https://portfolio.test",
+                Buffer = new BufferOptions
+                {
+                    AccessToken = "test-key",
+                    BaseUrl = "https://buffer.test",
+                    LinkedInChannelId = "linkedin-channel",
+                    XChannelId = "x-channel"
+                }
+            });
+
+            using var handler = new RecordingHandler();
+            using var client = new HttpClient(handler);
+            var buffer = new BufferPublishService(client, blogOptions, NullLogger<BufferPublishService>.Instance);
+            var posts = new BlogPostService(db, NullLogger<BlogPostService>.Instance, new ConfigurationBuilder().Build());
+            var orchestrator = new BlogPublishOrchestrator(
+                db,
+                posts,
+                null!,
+                buffer,
+                null!,
+                blogOptions,
+                NullLogger<BlogPublishOrchestrator>.Instance);
+
+            // 1. Draft created with empty strings -> edited -> published without social copy: must explain why Buffer was skipped.
+            var draft = await posts.CreateAsync(new CreateBlogPostRequest
+            {
+                Title = "Draft post",
+                ContentMarkdown = "Initial body",
+                LinkedInCopy = "",
+                XCopy = ""
+            }, author.Id, CancellationToken.None);
+
+            await posts.UpdateAsync(draft.Id, new UpdateBlogPostRequest
+            {
+                Title = "Edited draft post",
+                ContentMarkdown = "Updated body",
+                LinkedInCopy = "",
+                XCopy = ""
+            }, CancellationToken.None);
+
+            var skippedResult = await orchestrator.PublishAsync(
+                draft.Id,
+                new PublishBlogPostRequest { DispatchToBuffer = true },
+                "https://portfolio.test",
+                CancellationToken.None);
+            Assert(!skippedResult.BufferDispatched && handler.Requests.Count == 0, "Empty social drafts must not send Buffer requests.");
+            Assert(skippedResult.Message!.Contains("social copy are empty", StringComparison.OrdinalIgnoreCase), "Publishing with empty social copy must explain why Buffer was skipped.");
+
+            // 2. Disconnect mid-Buffer-dispatch must not abort the second platform or drop persisted social metrics.
+            using var clientDisconnectCts = new CancellationTokenSource();
+            handler.OnSend = () => clientDisconnectCts.Cancel();
+            var disconnectResult = await orchestrator.PublishAsync(
+                draft.Id,
+                new PublishBlogPostRequest
+                {
+                    DispatchToBuffer = true,
+                    BufferPublishNow = true,
+                    LinkedInCopyOverride = "Edited LinkedIn post",
+                    XCopyOverride = "Edited X post"
+                },
+                "https://portfolio.test",
+                clientDisconnectCts.Token);
+            handler.OnSend = null;
+
+            Assert(disconnectResult.BufferDispatched && handler.Requests.Count == 2, "Client disconnect after publish starts must still dispatch both LinkedIn and X.");
+            Assert(disconnectResult.Post.SocialMetrics.Count == 2, "Both LinkedIn and X social metrics must be persisted even if the HTTP client disconnects mid-dispatch.");
+
+            Console.WriteLine("Buffer publishing Postgres verification passed.");
+        }
+        finally
+        {
+            await using var drop = new NpgsqlCommand($"DROP SCHEMA IF EXISTS \"{schema}\" CASCADE", sql);
+            await drop.ExecuteNonQueryAsync();
+        }
     }
 
     private static void Assert(bool condition, string message)
@@ -140,18 +288,46 @@ internal static class BufferPublishingVerification
         public List<JsonElement> Requests { get; } = [];
         public bool Reject { get; set; }
         public JsonElement? Metadata { get; set; }
+        public string? TimeoutPlatformChannel { get; set; }
+        public bool RequireConcurrentPair { get; set; }
+        public Action? OnSend { get; set; }
+        private TaskCompletionSource? _firstEntered;
+        private TaskCompletionSource? _secondEntered;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            OnSend?.Invoke();
             using var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(cancellationToken));
-            Requests.Add(payload.RootElement.Clone());
+            lock (Requests) Requests.Add(payload.RootElement.Clone());
             if (payload.RootElement.GetProperty("query").GetString()!.Contains("GetPostMetrics", StringComparison.Ordinal))
             {
                 Assert(payload.RootElement.GetProperty("query").GetString()!.Contains("$id: PostId!", StringComparison.Ordinal), "Metadata lookup must use Buffer's PostId scalar.");
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(new { data = new { post = Metadata } }), Encoding.UTF8, "application/json") };
             }
             var input = payload.RootElement.GetProperty("variables").GetProperty("input");
-            var id = input.TryGetProperty("id", out var existingId) ? existingId.GetString() : input.GetProperty("channelId").GetString() + "-post";
+            var channel = input.TryGetProperty("channelId", out var channelProp) ? channelProp.GetString() : null;
+            if (RequireConcurrentPair)
+            {
+                var first = Interlocked.CompareExchange(ref _firstEntered, new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously), null);
+                if (first is null)
+                {
+                    _secondEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                    _firstEntered!.TrySetResult();
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                    await _secondEntered.Task.WaitAsync(timeout.Token);
+                }
+                else
+                {
+                    await first.Task;
+                    _secondEntered!.TrySetResult();
+                }
+            }
+            if (!string.IsNullOrEmpty(TimeoutPlatformChannel) && channel == TimeoutPlatformChannel)
+            {
+                throw new TaskCanceledException("Simulated HttpClient timeout.");
+            }
+            var id = input.TryGetProperty("id", out var existingId) ? existingId.GetString() : channel + "-post";
             object result = Reject ? new { message = "Post cannot be edited" } : new { post = new { id, externalLink = "https://x.com/test/status/1" } };
             return new HttpResponseMessage(HttpStatusCode.OK)
             {

@@ -26,6 +26,11 @@ if (args.Contains("--blog-views-postgres"))
     await BlogViewCountVerification.RunPostgresAsync();
     return;
 }
+if (args.Contains("--buffer-publish-postgres"))
+{
+    await BufferPublishingVerification.RunPostgresAsync();
+    return;
+}
 if (args.Contains("--assistant-knowledge-postgres") || args.Contains("--assistant-knowledge-pinecone"))
 {
     await AssistantKnowledgeVerification.RunPostgresAsync(args.Contains("--assistant-knowledge-pinecone"));
