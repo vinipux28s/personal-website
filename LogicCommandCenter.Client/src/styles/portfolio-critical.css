@@ -85,8 +85,8 @@ html[data-theme='light'] .about-activity-card {
   border-color:rgb(0 112 243 / 0.28)!important;
   box-shadow:0 12px 32px -14px rgb(0 112 243 / 0.16);
 }
-.about-activity-list { display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none; }
-.about-activity-item + .about-activity-item { border-top:1px solid color-mix(in srgb,var(--portfolio-muted-text) 14%,transparent);padding-top:2px; }
+.about-activity-list { display:flex;flex-direction:column;gap:3px;margin:0;padding:0;list-style:none; }
+.about-activity-item + .about-activity-item { border-top:1px solid color-mix(in srgb,var(--portfolio-muted-text) 14%,transparent);padding-top:3px; }
 @media (min-width:640px) {
   .about-actions { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
