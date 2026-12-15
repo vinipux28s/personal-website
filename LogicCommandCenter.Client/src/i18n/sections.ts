@@ -232,6 +232,10 @@ export type ExtendedSiteCopy = {
     noContributions: string;
     githubUnavailable: string;
     noTasks: string;
+    notionMigrationBadge: string;
+    notionMigrationTitle: string;
+    notionMigrationBody: string;
+    notionMigrationCta: string;
     noPrs: string;
     contributions: string;
     noData: string;
@@ -505,6 +509,10 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       noContributions: 'No contribution data yet. Sync GitHub to populate this view.',
       githubUnavailable: 'GitHub data not available right now.',
       noTasks: 'No tasks synced yet.',
+      notionMigrationBadge: 'Notion → Motion',
+      notionMigrationTitle: 'Migrating from Notion to Motion',
+      notionMigrationBody: 'Productivity metrics are paused while I migrate my task workflow from Notion to Motion, my local-first CRDT workspace.',
+      notionMigrationCta: 'Open Motion project card',
       noPrs: 'No PRs yet... the iron awaits its champion!',
       contributions: 'contributions',
       noData: 'No data',
@@ -770,6 +778,10 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       noContributions: 'Все още няма данни за приноси. Синхронизирай GitHub.',
       githubUnavailable: 'GitHub данните не са налични в момента.',
       noTasks: 'Все още няма синхронизирани задачи.',
+      notionMigrationBadge: 'Notion → Motion',
+      notionMigrationTitle: 'Мигриране от Notion към Motion',
+      notionMigrationBody: 'Метриките за продуктивност са временно спрени, докато прехвърлям задачите си от Notion към Motion — моето local-first CRDT приложение.',
+      notionMigrationCta: 'Виж проекта Motion',
       noPrs: 'Все още няма PR-и...',
       contributions: 'приноса',
       noData: 'Няма данни',
@@ -1035,6 +1047,10 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       noContributions: 'Noch keine Beitragsdaten. GitHub synchronisieren.',
       githubUnavailable: 'GitHub-Daten derzeit nicht verfügbar.',
       noTasks: 'Noch keine synchronisierten Aufgaben.',
+      notionMigrationBadge: 'Notion → Motion',
+      notionMigrationTitle: 'Migration von Notion zu Motion',
+      notionMigrationBody: 'Produktivitätsmetriken pausieren vorübergehend, während ich meinen Aufgaben-Workflow von Notion zu Motion, meinem Local-First-CRDT-Workspace, migriere.',
+      notionMigrationCta: 'Motion-Projektkarte öffnen',
       noPrs: 'Noch keine PRs...',
       contributions: 'Beiträge',
       noData: 'Keine Daten',
@@ -1300,6 +1316,10 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       noContributions: 'Ще немає даних про внески. Синхронізуй GitHub.',
       githubUnavailable: 'Дані GitHub зараз недоступні.',
       noTasks: 'Ще немає синхронізованих задач.',
+      notionMigrationBadge: 'Notion → Motion',
+      notionMigrationTitle: 'Міграція з Notion на Motion',
+      notionMigrationBody: 'Метрики продуктивності тимчасово призупинені, поки я переношу задачі з Notion у Motion — мій local-first CRDT workspace.',
+      notionMigrationCta: 'Відкрити картку проєкту Motion',
       noPrs: 'Ще немає PR...',
       contributions: 'внесків',
       noData: 'Немає даних',
@@ -1565,6 +1585,10 @@ export const extendedCopy: Record<SiteLocale, ExtendedSiteCopy> = {
       noContributions: 'Пока нет данных о вкладах. Синхронизируй GitHub.',
       githubUnavailable: 'Данные GitHub сейчас недоступны.',
       noTasks: 'Пока нет синхронизированных задач.',
+      notionMigrationBadge: 'Notion → Motion',
+      notionMigrationTitle: 'Миграция с Notion на Motion',
+      notionMigrationBody: 'Метрики продуктивности временно приостановлены, пока я переношу задачи из Notion в Motion — мой local-first CRDT workspace.',
+      notionMigrationCta: 'Открыть карточку проекта Motion',
       noPrs: 'Пока нет PR...',
       contributions: 'вкладов',
       noData: 'Нет данных',

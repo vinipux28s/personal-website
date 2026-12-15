@@ -95,6 +95,7 @@ public class GitHubBackgroundService : BackgroundService
                 catch (Exception ex)
                 {
                     // Never replace a valid cached snapshot with zero counts after a failed request.
+                    cache.UpdateDevelopmentProvider(previous with { Failed = true });
                     if (ex is DevelopmentRateLimitException rateLimit) retryAfter[source] = rateLimit.RetryAt;
                     logger.LogWarning("{Provider} development sync failed ({FailureType}); retaining saved data", source, ex.GetType().Name);
                     if (manual)

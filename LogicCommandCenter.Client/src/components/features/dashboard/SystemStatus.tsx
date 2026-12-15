@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { 
   Activity, X, ChevronLeft, Layers, Code2, RefreshCw, Dumbbell, Trophy, Clock, 
   Flame, Target, GitCommit, Gitlab, CheckCircle2, XCircle, Loader2,
-  GitPullRequest, AlertCircle, MessageSquare, ExternalLink,
+  GitPullRequest, AlertCircle, MessageSquare, ExternalLink, ArrowUpRight,
   Zap
 } from 'lucide-react';
 import { StatusBar } from './DashboardWidgets';
@@ -18,6 +18,7 @@ import { useSiteLocale } from '../../../i18n/locale-context';
 import { portfolioPolishCopy } from '../../../i18n/portfolio-polish-copy';
 import { useThemeMode } from '../../../hooks/useThemeMode';
 import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
+import { useReducedMotion } from '../../../hooks/useReducedMotion';
 
 const dateFnsLocaleMap = {
   en: enUS,
@@ -295,6 +296,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
   const { locale, copy } = useSiteLocale();
   const developmentCopy = portfolioPolishCopy(locale);
   const { isLightTheme } = useThemeMode();
+  const reducedMotion = useReducedMotion();
   const s = copy.systemStatus;
   const iconButtonClass = isLightTheme
     ? 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
@@ -305,7 +307,7 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
     ? 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-slate-100 hover:text-slate-900'
     : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10';
   // SignalR hook with change detection (sonner toasts handled internally)
-  const { status, gtdVelocity, developmentDashboard, isConnected, loading, error, lastSynced } = useSystemStatus();
+  const { status, gtdVelocity, developmentDashboard, isConnected, loading, error, lastSynced, refreshStatus, applySnapshot } = useSystemStatus();
   
   const [isOpen, setIsOpen] = useState(initiallyOpen);
   const drawerGlassRef = useLiquidGlassRef<HTMLDivElement>({
@@ -386,13 +388,33 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sources: ['hevy', 'github', 'gitlab'] }),
       });
-      if (response.ok) recordExploration('status.refresh');
+      if (response.ok) {
+        recordExploration('status.refresh');
+        const payload = await response.json().catch(() => null);
+        if (payload?.snapshot) {
+          applySnapshot(payload.snapshot);
+        } else {
+          setTimeout(() => { void refreshStatus(); }, 1800);
+        }
+      }
     } catch (err) {
       console.error('Sync trigger failed:', err);
     } finally {
       // Reset after 2 seconds to allow button animation
       setTimeout(() => setIsRefreshing(false), 2000);
     }
+  };
+
+  const openMotionCard = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    setIsOpen(false);
+    recordExploration('status.link');
+    setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('lcc:assistant-action', {
+        detail: { type: 'scroll_to_project', target: 'motion', label: 'Motion' },
+      }));
+    }, reducedMotion ? 0 : 180);
   };
 
   // Computed values from backend data
@@ -464,15 +486,14 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
             {/* Sidebar */}
             <motion.div
               ref={drawerGlassRef}
-              initial={{ x: '100%' }}
+              initial={reducedMotion ? false : { x: '100%' }}
               animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-              className="liquid-glass-modal fixed right-0 top-0 z-50 h-screen w-full max-w-xl overflow-y-auto border-l text-slate-900 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400 dark:text-white dark:scrollbar-thumb-white/10 dark:hover:scrollbar-thumb-white/20"
-              style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}
+              exit={reducedMotion ? { opacity: 0 } : { x: '100%' }}
+              transition={reducedMotion ? { duration: 0 } : { type: 'spring', damping: 30, stiffness: 300 }}
+              className="liquid-glass-modal fixed right-0 top-0 z-50 flex h-dvh w-full max-w-xl flex-col overflow-hidden border-l text-slate-900 dark:text-white"
             >
               {/* Header */}
-              <div className={`sticky top-0 z-10 border-b px-6 py-4 backdrop-blur-xl ${isLightTheme ? 'border-slate-900/10 bg-white/60' : 'border-white/12 bg-[#0d1422]/55'}`}>
+              <div className={`shrink-0 border-b px-6 py-4 backdrop-blur-xl ${isLightTheme ? 'border-slate-900/10 bg-white/60' : 'border-white/12 bg-[#0d1422]/55'}`}>
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-2">
@@ -522,6 +543,11 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                 </div>
               </div>
 
+              {/* Scrollable Body */}
+              <div
+                className="flex-1 overflow-y-auto scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-300 hover:scrollbar-thumb-slate-400 dark:scrollbar-thumb-white/10 dark:hover:scrollbar-thumb-white/20"
+                style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.1) transparent' }}
+              >
               {/* Error Banner */}
               {error && <ErrorBanner message={error} />}
 
@@ -657,12 +683,12 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                   </div>
                 </section>
 
-                {/* Productivity Section - Notion (now includes Projects) */}
+                {/* Productivity Section - Migrating from Notion to Motion */}
                 <section data-section="gtd">
                   <div className="flex items-center gap-2 mb-3">
                     <Target className="h-4 w-4 text-emerald-400" />
                     <h3 className="text-xs font-medium text-gray-400 uppercase tracking-wider">{s.productivity}</h3>
-                    <span className="text-[10px] text-gray-600 ml-auto">Notion</span>
+                    <span className="text-[10px] text-gray-600 ml-auto">{s.notionMigrationBadge}</span>
                   </div>
                   <div className={`rounded-xl border bg-white/80 p-4 text-slate-900 shadow-[0_14px_38px_rgba(15,23,42,0.08)] backdrop-blur-xl transition-all duration-500 dark:bg-gradient-to-br dark:from-[#0a0a0f] dark:to-[#14141c] dark:text-white ${
                     highlightedSection === 'gtd' 
@@ -670,7 +696,25 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                       : sectionBorderClass
                   }`}>
                     {!hasGtdData ? (
-                      <EmptyState icon={Target} message={s.noTasks} />
+                      <div className={`rounded-xl border p-4 ${isLightTheme ? 'border-emerald-500/25 bg-emerald-500/[0.06]' : 'border-emerald-400/20 bg-emerald-500/[0.07]'}`}>
+                        <div className="flex items-start gap-3">
+                          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-500 dark:text-emerald-400">
+                            <Layers className="h-4 w-4" aria-hidden="true" />
+                          </div>
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <p className="text-sm font-semibold text-slate-950 dark:text-white">{s.notionMigrationTitle}</p>
+                            <p className="text-xs leading-relaxed text-slate-600 dark:text-gray-300">{s.notionMigrationBody}</p>
+                            <a
+                              href="?project=motion#projects"
+                              onClick={openMotionCard}
+                              className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-[#0070f3] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#0060d3]"
+                            >
+                              <span>{s.notionMigrationCta}</span>
+                              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </a>
+                          </div>
+                        </div>
+                      </div>
                     ) : (
                       <div className="space-y-6">
                         
@@ -922,9 +966,10 @@ export const SystemStatus = forwardRef<{ toggleSidebar: () => void; openMetricDr
                   </div>
                 </div>
               </div>
+              </div>
 
               {/* Footer */}
-              <div className="sticky bottom-0 border-t border-slate-200 bg-white/95 px-6 py-3 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a0a0f]/95">
+              <div className="shrink-0 border-t border-slate-200 bg-white/95 px-6 py-3 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a0a0f]/95">
                 <div className="flex items-center justify-between text-xs text-gray-600 font-mono">
                   <span>
                     <span className="text-[#0070f3]">$</span>{' '}

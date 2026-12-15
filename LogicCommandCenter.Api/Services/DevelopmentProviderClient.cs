@@ -179,7 +179,7 @@ public class DevelopmentProviderClient(HttpClient http, IConfiguration configura
             }
             if (events.GetArrayLength() < 100) break;
         }
-        foreach (var repo in configuration.GetSection("GitLab:Repositories").Get<string[]>() ?? ["vinipux28/personal-website", "vinipux28/motion"])
+        foreach (var repo in configuration.GetSection("GitLab:Repositories").Get<string[]>() ?? ["vinipux28/personal-website", "vinipux28/motion", "vinipux28/autonomous-car"])
         {
             try
             {

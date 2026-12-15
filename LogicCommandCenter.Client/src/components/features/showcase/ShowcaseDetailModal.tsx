@@ -2,85 +2,16 @@ import { recordExploration } from '../../../lib/exploration';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, ExternalLink, FileText, Github, Gitlab, Play, X, Tag, Globe, Rocket } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, FileText, Github, Gitlab, Play, X } from 'lucide-react';
 import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 import type { LucideIcon } from 'lucide-react';
-import {
-  SiReact,
-  SiTypescript,
-  SiNextdotjs,
-  SiNodedotjs,
-  SiDotnet,
-  SiPostgresql,
-  SiSqlite,
-  SiPrisma,
-  SiSignal,
-  SiRust,
-  SiTauri,
-  SiDocker,
-  SiGithubactions,
-  SiFastapi,
-  SiKubernetes,
-  SiGooglecloud,
-  SiRedis,
-  SiOpenai,
-} from 'react-icons/si';
-import { TbBrandCSharp, TbBinaryTree2, TbTopologyStar3, TbBrandOauth, TbBrandFramerMotion } from 'react-icons/tb';
-import { PiBracketsCurlyBold, PiBrainBold } from 'react-icons/pi';
+import { getTagIcon } from './tag-icons';
 import type { ShowcaseItem, ShowcaseMedia } from './showcase-types';
 import { useThemeMode } from '../../../hooks/useThemeMode';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { portfolioPolishCopy } from '../../../i18n/portfolio-polish-copy';
 import './showcase-detail-modal.css';
-
-type TagIconComponent = React.ComponentType<{ className?: string }>;
-
-const tagIconMap: Record<string, TagIconComponent> = {
-  react: SiReact,
-  typescript: SiTypescript,
-  'next.js': SiNextdotjs,
-  'node.js': SiNodedotjs,
-  'asp.net core': SiDotnet,
-  '.net': SiDotnet,
-  '.net 8': SiDotnet,
-  postgresql: SiPostgresql,
-  sqlite: SiSqlite,
-  prisma: SiPrisma,
-  'ef core': TbBrandCSharp,
-  signalr: SiSignal,
-  sse: TbTopologyStar3,
-  yjs: PiBracketsCurlyBold,
-  crdt: PiBracketsCurlyBold,
-  rust: SiRust,
-  tauri: SiTauri,
-  tiptap: PiBracketsCurlyBold,
-  docker: SiDocker,
-  'github actions': SiGithubactions,
-  oauth: TbBrandOauth,
-  monaco: PiBracketsCurlyBold,
-  fastapi: SiFastapi,
-  kubernetes: SiKubernetes,
-  'cloud run': SiGooglecloud,
-  redis: SiRedis,
-  cqrs: TbBinaryTree2,
-  'ai ide': PiBrainBold,
-  llm: PiBrainBold,
-  groq: PiBrainBold,
-  'computer vision': OpenAiVisionProxyIcon,
-  gamification: Rocket,
-  'local-first': Globe,
-  'framer motion': TbBrandFramerMotion,
-  openai: SiOpenai,
-};
-
-function OpenAiVisionProxyIcon(props: { className?: string }) {
-  return <SiOpenai className={props.className} />;
-}
-
-function getTagIcon(tag: string): TagIconComponent {
-  return tagIconMap[tag.trim().toLowerCase()] ?? Tag;
-}
 
 interface ShowcaseDetailModalProps {
   item: ShowcaseItem;

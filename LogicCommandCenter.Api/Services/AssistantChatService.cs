@@ -210,7 +210,7 @@ public sealed class AssistantChatService : IAssistantChatService
             - Awards, olympiads, certificates, achievements -> [UI_ACTION: scroll_to_section, target="achievements", label="🏆 Open Achievements Vault"]
             - Contact section or footer -> [UI_ACTION: scroll_to_section, target="contact", label="✉️ Go to Contact"]
             scroll_to_project is allowed ONLY when the user explicitly asks about one portfolio project by name. Valid targets (use exact title):
-            Portfolio Website, DotLink, Synthi IDE / Vectant, Motion, Atomity Frontend Challenge, HiveMind: Connect. Conquer. Thrive.
+            Portfolio Website, AUTOCAR #009 — Autonomous Driving Car, DotLink, Synthi IDE / Vectant, Motion, Atomity Frontend Challenge, HiveMind: Connect. Conquer. Thrive.
             Example: [UI_ACTION: scroll_to_project, target="DotLink", label="🔍 Open DotLink"]
             If the user asks about work history without naming a portfolio project, use scroll_to_section target="background" — never invent project cards from job titles mentioned in your answer.
             Append each additional token below when the user's request matches:

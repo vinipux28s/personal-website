@@ -1,11 +1,13 @@
 /* Shared Crisp Liquid Glass Surfaces (Pills, Nav Bars, Modals)
    Adapted from 21st.dev/@jahed/apple-tahoe-liquid-glass-button & 21st.dev/@designali-in/liquid-glass-button */
 
-.liquid-glass-pill,
-.liquid-glass-surface,
-.liquid-glass-modal {
-  position: relative;
-  isolation: isolate;
+@layer components {
+  .liquid-glass-pill,
+  .liquid-glass-surface,
+  .liquid-glass-modal {
+    position: relative;
+    isolation: isolate;
+  }
 }
 
 /* Shared optical layer positioning (injected by src/lib/liquid-glass.ts) */

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import * as signalR from '@microsoft/signalr';
 import { toast } from 'sonner';
 import { apiConfig, apiFetch } from '../api/config';
@@ -81,6 +81,13 @@ export interface SystemStatusResponse {
   timestamp: string;
 }
 
+export interface SystemStatusSnapshot {
+  developmentData?: DevelopmentDashboard | null;
+  gymStatus?: GymStatus | null;
+  gtdMetrics?: GtdMetrics | null;
+  timestamp?: string;
+}
+
 export interface UseSystemStatusResult {
   status: SystemStatusResponse | null;
   gtdVelocity: number | null;
@@ -89,6 +96,8 @@ export interface UseSystemStatusResult {
   loading: boolean;
   error: string | null;
   lastSynced: Date | null;
+  refreshStatus: () => Promise<void>;
+  applySnapshot: (snapshot: SystemStatusSnapshot) => void;
 }
 
 // Custom event to trigger panel navigation
@@ -145,45 +154,58 @@ export function useSystemStatus(): UseSystemStatusResult {
   const prevActiveProjectsRef = useRef<number | null>(null);
   const isInitialLoadRef = useRef(true);
 
-  useEffect(() => {
-    const fetchInitialStatus = async () => {
-      try {
-        const revision = developmentRevision.current;
-        const [statusData, developmentData] = await Promise.all([
-          apiFetch<SystemStatusResponse>(apiConfig.endpoints.systemStatus),
-          apiFetch<DevelopmentDashboard>(`${apiConfig.endpoints.systemStatus}/development`).then(data => Array.isArray(data?.providers) ? data : null).catch(() => null)
-        ]);
-        
-        setStatus(statusData);
-        if (revision === developmentRevision.current) setDevelopmentDashboard(developmentData);
-        
-        // Set lastSynced from status timestamp or current time
-        if (statusData?.timestamp) {
-          setLastSynced(new Date(statusData.timestamp));
-        } else {
-          setLastSynced(new Date());
-        }
-        
-        // Store initial values (no toast on first load)
-        prevGymRef.current = statusData?.gym ?? null;
-        prevGtdVelocityRef.current = statusData?.gtd?.averageVelocity ?? null;
-        prevGtdCompletedRef.current = statusData?.gtd?.tasksCompleted ?? null;
-        prevActiveProjectsRef.current = statusData?.system?.activeProjects ?? null;
-        
-        setLoading(false);
-        setError(null);
-        
-        // Mark initial load complete after delay
-        setTimeout(() => { isInitialLoadRef.current = false; }, 2000);
-      } catch (err) {
-        console.error('Error fetching initial system status:', err);
-        setError('Failed to fetch status data');
-        setLoading(false);
-        isInitialLoadRef.current = false;
-      }
-    };
+  const fetchLatestStatus = useCallback(async () => {
+    try {
+      const revision = developmentRevision.current;
+      const [statusData, developmentData] = await Promise.all([
+        apiFetch<SystemStatusResponse>(apiConfig.endpoints.systemStatus),
+        apiFetch<DevelopmentDashboard>(`${apiConfig.endpoints.systemStatus}/development`).then(data => Array.isArray(data?.providers) ? data : null).catch(() => null)
+      ]);
 
-    fetchInitialStatus();
+      setStatus(statusData);
+      if (revision === developmentRevision.current && developmentData) setDevelopmentDashboard(developmentData);
+
+      if (statusData?.timestamp) {
+        setLastSynced(new Date(statusData.timestamp));
+      } else {
+        setLastSynced(new Date());
+      }
+
+      prevGymRef.current = statusData?.gym ?? null;
+      prevGtdVelocityRef.current = statusData?.gtd?.averageVelocity ?? null;
+      prevGtdCompletedRef.current = statusData?.gtd?.tasksCompleted ?? null;
+      prevActiveProjectsRef.current = statusData?.system?.activeProjects ?? null;
+
+      setLoading(false);
+      setError(null);
+    } catch (err) {
+      console.error('Error fetching system status:', err);
+      setError('Failed to fetch status data');
+      setLoading(false);
+    }
+  }, []);
+
+  const applySnapshot = useCallback((snapshot: SystemStatusSnapshot) => {
+    if (snapshot.developmentData && Array.isArray(snapshot.developmentData.providers)) {
+      developmentRevision.current++;
+      setDevelopmentDashboard(snapshot.developmentData);
+    }
+    if (snapshot.gymStatus || snapshot.gtdMetrics) {
+      setStatus(prev => ({
+        gtd: snapshot.gtdMetrics ?? prev?.gtd ?? { tasksCompleted: 0, totalTasks: 0, velocityPercentage: 0, averageVelocity: 0, syncStatus: 'Active' },
+        gym: snapshot.gymStatus ?? prev?.gym ?? { currentStreak: 0, sleepQuality: 0, recoveryPercentage: 0, status: 'Unknown', totalMinutesThisMonth: 0, averageSessionMinutes: 0, recentPRs: [] },
+        system: prev?.system ?? { activeProjects: 0, codeCommits: 0, commitTrend: '+0%' },
+        timestamp: snapshot.timestamp ?? new Date().toISOString(),
+      }));
+    }
+    setLastSynced(snapshot.timestamp ? new Date(snapshot.timestamp) : new Date());
+    setError(null);
+  }, []);
+
+  useEffect(() => {
+    void fetchLatestStatus().finally(() => {
+      setTimeout(() => { isInitialLoadRef.current = false; }, 2000);
+    });
 
     const connection = new signalR.HubConnectionBuilder()
       .withUrl(apiConfig.signalR.systemHealthHub)
@@ -333,7 +355,7 @@ export function useSystemStatus(): UseSystemStatusResult {
     startConnection();
 
     return () => { connection.stop(); };
-  }, []);
+  }, [fetchLatestStatus]);
 
-  return { status, gtdVelocity, developmentDashboard, isConnected, loading, error, lastSynced };
+  return { status, gtdVelocity, developmentDashboard, isConnected, loading, error, lastSynced, refreshStatus: fetchLatestStatus, applySnapshot };
 }
