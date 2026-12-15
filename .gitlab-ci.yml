@@ -285,16 +285,16 @@ package-client:
         mv deploy-out/.env.tmp deploy-out/.env
       done
 
-      # .NET 10 runtime: low-RAM for previews, max throughput for production
+      # .NET 10 runtime: Workstation GC and diagnostics off for single-vCPU VPS efficiency
       if [ "${ENV_NAME}" != "production" ]; then
         echo "Preview .NET flags: Workstation GC, diagnostics off, invariant globalization"
         DOTNET_gcServer=0
         DOTNET_EnableDiagnostics=0
         DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
       else
-        echo "Production .NET flags: Server GC, diagnostics on, full globalization"
-        DOTNET_gcServer=1
-        DOTNET_EnableDiagnostics=1
+        echo "Production .NET flags: Workstation GC (1-vCPU), diagnostics off, full globalization"
+        DOTNET_gcServer=0
+        DOTNET_EnableDiagnostics=0
         DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=0
       fi
 
@@ -357,7 +357,7 @@ package-client:
               max-file: "3"
           healthcheck:
             test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/api/systemstatus/health || exit 1"]
-            interval: 5s
+            interval: 15s
             timeout: 3s
             retries: 5
             start_period: 20s
@@ -365,7 +365,7 @@ package-client:
             caddy: "${DOM_API_LEGACY}, ${DOM_API}"
             caddy.reverse_proxy: "{{upstreams 8080}}"
             caddy.reverse_proxy.health_uri: /api/systemstatus/health
-            caddy.reverse_proxy.health_interval: 5s
+            caddy.reverse_proxy.health_interval: 15s
             caddy.reverse_proxy.health_timeout: 3s
 
         client:
@@ -381,7 +381,7 @@ package-client:
               max-file: "3"
           healthcheck:
             test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:3000/ || exit 1"]
-            interval: 5s
+            interval: 15s
             timeout: 3s
             retries: 3
             start_period: 10s
@@ -389,7 +389,7 @@ package-client:
             caddy: "${DOM_FRONT_LEGACY}, ${DOM_FRONT}"
             caddy.reverse_proxy: "{{upstreams 3000}}"
             caddy.reverse_proxy.health_uri: /
-            caddy.reverse_proxy.health_interval: 5s
+            caddy.reverse_proxy.health_interval: 15s
             caddy.reverse_proxy.health_timeout: 3s${AUTH_LABELS}
 
       networks:

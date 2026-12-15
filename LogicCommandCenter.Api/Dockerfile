@@ -22,11 +22,11 @@ RUN groupadd --system --gid 1001 appgroup && \
     useradd --system --uid 1001 --gid appgroup --no-create-home appuser
 
 # Copy published app
-COPY --from=build /app/publish .
+COPY --chown=appuser:appgroup --from=build /app/publish .
 
-# Set ownership
-RUN mkdir -p /app/wwwroot/blog-images
-RUN chown -R appuser:appgroup /app
+# Set ownership for writable media directory
+RUN mkdir -p /app/wwwroot/blog-images && \
+    chown appuser:appgroup /app/wwwroot/blog-images
 
 # Switch to non-root user
 USER appuser
