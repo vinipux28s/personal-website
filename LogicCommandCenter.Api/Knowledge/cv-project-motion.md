@@ -1,3 +1,5 @@
-# Technical Projects - Motion (Workspace Engine)
+# Motion, a local-first workspace
 
-Motion is a local-first, offline-first Notion alternative workspace engine built by Oleksandr Vinichenko. The system is engineered using Tauri, React, Rust, SQLite, Yjs CRDTs, and SignalR. Motion implements an offline-first architecture utilizing dual-storage persistence where data is simultaneously cached locally via SQLite + Yjs and synced over cloud relays. It features a high-performance local full-text search engine with localized database indexing, which automatically pushes state and documentation updates across clients via cloud real-time relays.
+Oleksandr built Motion with a React and Tiptap editor, a Rust and Tauri desktop layer and SQLite for local persistence. Yjs merges concurrent edits. The desktop sync engine can connect to a Hocuspocus relay over WebSockets. The desktop application keeps local editing available while the relay is offline.
+
+The guest workspace at https://motion.oleksandr-vinichenko.com/?guest=1 opens in a browser with sample notes. It keeps edits local to that browser and does not connect to a private account. The desktop implementation is available at https://gitlab.com/vinipux28/motion.

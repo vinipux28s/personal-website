@@ -45,6 +45,7 @@ public sealed partial class AssistantActionFilter
         foreach (Match match in ActionPattern().Matches(tail))
         {
             var type = match.Groups[1].Value;
+            if (type is "scroll_to_feedback" or "open_metric_drawer") continue;
             var fields = new Dictionary<string, string>();
             var valid = true;
             foreach (Match field in FieldPattern().Matches(match.Groups[2].Value))

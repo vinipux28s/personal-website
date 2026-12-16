@@ -43,31 +43,68 @@ internal static class DevelopmentMetricsVerification
                     push_data = bulk ? (object)new { commit_count = 0, ref_count = 2, commit_to = (string?)null, commit_title = (string?)null }
                         : new { commit_count = 1, commit_to = "abc123", commit_title = "Public work" }
                 };
-                return Json(uri.Query.Contains("page=2")
-                    ? new[] { Event(100), Event(101), new { id = 102, project_id = 1, created_at = now, action_name = "opened", target_type = "Issue", target_iid = 77, target_title = "secret confidential issue" } }
-                    : Enumerable.Range(1, 100).Select(i => Event(i, i == 1 ? 2 : 1, i == 2)).ToArray());
+                object Target(int id, string type, int iid) => new {
+                    id, project_id = 1, created_at = now, action_name = "opened", target_type = type,
+                    target_iid = iid, target_title = "secret title from token"
+                };
+                if (uri.Query.Contains("page=2"))
+                {
+                    var shortPage = Json(new[] { Event(100), Event(101), Target(102, "Issue", 77) });
+                    shortPage.Headers.Add("Link", "<https://untrusted.invalid/page>; rel=\"next\"");
+                    return shortPage;
+                }
+                if (uri.Query.Contains("page=3"))
+                    return Json(new[] { Target(103, "MergeRequest", 42), Target(104, "MergeRequest", 42), Target(105, "MergeRequest", 43) });
+                return Json(Enumerable.Range(1, 100).Select(i => Event(i, i == 1 ? 2 : 1, i == 2)).ToArray());
             }
-            if (uri.AbsolutePath == "/api/v4/projects/2")
+            Check(!request.Headers.Contains("PRIVATE-TOKEN"), "Project, target and pipeline visibility must be checked anonymously.");
+            Check(uri.AbsolutePath == "/api/graphql", "Public lookups must be batched.");
+            using var json = JsonDocument.Parse(request.Content!.ReadAsStringAsync().GetAwaiter().GetResult());
+            var query = json.RootElement.GetProperty("query").GetString()!;
+            var variables = json.RootElement.GetProperty("variables");
+            const string id = "gid://gitlab/Project/1";
+            const string fullPath = "vinipux28/public-project";
+            const string webUrl = "https://gitlab.com/vinipux28/public-project";
+            if (query.Contains("PublicProjects"))
+                return Json(new { data = new { projects = new { nodes = new[] {
+                    new { id, visibility = "public", fullPath, webUrl, repository = new { rootRef = "main" } },
+                    new { id = "gid://gitlab/Project/2", visibility = "private", fullPath = "secret", webUrl = "secret", repository = new { rootRef = "main" } }
+                } } } });
+            if (query.Contains("ActivityTargets"))
             {
-                Check(!request.Headers.Contains("PRIVATE-TOKEN"), "Visibility checks never use a privileged token.");
-                return new HttpResponseMessage(HttpStatusCode.NotFound);
+                Check(variables.GetProperty("path").GetString() == fullPath
+                    && variables.GetProperty("issues").GetArrayLength() == 1
+                    && variables.GetProperty("merges").EnumerateArray().Select(i => i.GetString()).SequenceEqual(["42", "43"]),
+                    "Batch both kinds of targets and deduplicate IIDs.");
+                return Json(new { data = new { project = new { id, visibility = "public",
+                    issues = new { nodes = new[] { new { iid = "77", confidential = true, title = "secret issue", webUrl = webUrl + "/-/issues/77" } } },
+                    mergeRequests = new { nodes = new[] { new { iid = "42", title = "Public merge request", webUrl = webUrl + "/-/merge_requests/42" } } }
+                } } });
             }
-            if (uri.AbsolutePath.EndsWith("/issues/77"))
-            {
-                Check(!request.Headers.Contains("PRIVATE-TOKEN"), "Confidential issue visibility is verified anonymously.");
-                return new HttpResponseMessage(HttpStatusCode.NotFound);
-            }
-            if (uri.AbsolutePath.EndsWith("/pipelines")) return Json(new[] { new { status = "success", @ref = "main", updated_at = now, web_url = "https://gitlab.com/vinipux28/public-project/-/pipelines/1" } });
-            Check(!request.Headers.Contains("PRIVATE-TOKEN"), "Project metadata is independently public.");
-            return Json(new { id = 1, visibility = "public", path_with_namespace = "vinipux28/public-project", web_url = "https://gitlab.com/vinipux28/public-project" });
+            Check(query.Contains("LatestBuilds"), "Only public build metadata remains.");
+            return Json(new { data = new { projects = new { nodes = new[] { new { fullPath, visibility = "public", pipelines = new { nodes = new[] {
+                new { status = "SUCCESS", @ref = "main", updatedAt = now, path = "/" + fullPath + "/-/pipelines/1" }
+            } } } } } } });
         });
         var client = new DevelopmentProviderClient(new HttpClient(handler), config);
         var data = await client.FetchAsync("gitlab", now, default);
         Check(data.CurrentCommits == 99, "Paginate, deduplicate events, exclude private projects and avoid inventing bulk commit counts.");
-        Check(data.Incomplete && data.Activities.Count == 100 && data.Builds.Count == 1, "Keep public activity and pipelines while marking bulk data incomplete.");
-        Check(data.Contributions.Sum(d => d.Count) == 100, "Bulk push still records an active day.");
+        Check(data.Incomplete && data.Activities.Count == 102 && data.Builds.Count == 1, "Keep public activity and pipelines while marking bulk data incomplete.");
+        Check(data.Contributions.Sum(d => d.Count) == 102, "Bulk push still records an active day.");
         Check(!JsonSerializer.Serialize(data).Contains("secret"), "Confidential issue titles never enter the public DTO.");
-        Check(requests.Count(r => r.RequestUri!.AbsolutePath == "/api/v4/projects/2") == 1, "Cache visibility checks within a sync cycle.");
+        Check(requests.Count(r => r.RequestUri!.AbsolutePath == "/api/graphql") == 3, "One batch each for visibility, targets and pipelines.");
+
+        Check(requests.Count == 6 && requests.All(r => r.RequestUri!.Host == "gitlab.com"), "Follow short pages, batch targets and reuse project metadata.");
+        Check(data.Activities.Count(a => a.Title == "Public merge request") == 2, "Repeated events only use independently public titles.");
+
+        var deletion = new FixtureHandler(request => request.RequestUri!.AbsolutePath.EndsWith("/events")
+            ? Json(new[] { new {
+                id = 1, project_id = 1, created_at = now, action_name = "deleted branch",
+                push_data = new { action = "removed", ref_count = (int?)null, commit_count = 0, commit_to = (string?)null }
+            } })
+            : handler.Respond(request));
+        var removed = await new DevelopmentProviderClient(new HttpClient(deletion), config).FetchAsync("gitlab", now, default);
+        Check(!removed.Incomplete && removed.CurrentCommits == 0 && removed.Activities.Count == 1, "A removed ref with no SHA is a valid event.");
 
         var unavailable = new DevelopmentProviderClient(new HttpClient(new FixtureHandler(_ => new(HttpStatusCode.TooManyRequests))), config);
         await MustFail(() => unavailable.FetchAsync("gitlab", now, default), "Rate limits fail without replacing data with zero.");
@@ -79,6 +116,15 @@ internal static class DevelopmentMetricsVerification
             throw new InvalidOperationException("Expected provider rate limit.");
         }
         catch (DevelopmentRateLimitException ex) { Check(ex.RetryAt > DateTimeOffset.UtcNow.AddMinutes(29), "Honor the provider Retry-After window."); }
+        var reset = DateTimeOffset.UtcNow.AddMinutes(42).ToUnixTimeSeconds();
+        var resetResponse = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+        resetResponse.Headers.Add("RateLimit-Reset", reset.ToString());
+        try
+        {
+            await new DevelopmentProviderClient(new HttpClient(new FixtureHandler(_ => resetResponse)), config).FetchAsync("gitlab", now, default);
+            throw new InvalidOperationException("Expected provider rate limit.");
+        }
+        catch (DevelopmentRateLimitException ex) { Check(ex.RetryAt.ToUnixTimeSeconds() == reset, "Honor the provider reset time without Retry-After."); }
         await MustFail(() => new DevelopmentProviderClient(new HttpClient(handler), new ConfigurationBuilder().Build()).FetchAsync("gitlab", now, default), "Missing token is unavailable, not a genuine zero.");
         var brokenGithub = new DevelopmentProviderClient(new HttpClient(new FixtureHandler(_ => Json(new { errors = new[] { new { message = "Account unavailable" } } }))),
             new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["GitHub:Accounts:0:Username"] = "fixture" }).Build());
@@ -116,6 +162,7 @@ internal static class DevelopmentMetricsVerification
     }
     private sealed class FixtureHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) => Task.FromResult(respond(request));
+        public HttpResponseMessage Respond(HttpRequestMessage request) => respond(request);
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) => Task.FromResult(Respond(request));
     }
 }

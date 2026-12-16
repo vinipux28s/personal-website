@@ -155,6 +155,13 @@ internal static class AssistantKnowledgeVerification
         try
         {
             await db.Database.MigrateAsync();
+            // The synchronization scenarios below use their own isolated set of sources.
+            var article = await db.BlogPosts.Include(p => p.Author).SingleAsync(p => p.Slug == "autocar-opencv-second-lap");
+            Assert(article.Status == BlogPostStatus.Published && article.Author is { IsAdmin: false, Provider: "byline" }
+                && article.ContentMarkdown.Contains("3,009") && article.ContentMarkdown.Contains("4.297 ms"),
+                "Fresh preview databases include the engineering article without a privileged user.");
+            db.BlogPosts.Remove(article);
+            await db.SaveChangesAsync();
             if (live)
             {
                 var bundledKnowledge = Path.Combine(AppContext.BaseDirectory, "Knowledge");
