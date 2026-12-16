@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://oleksandr-vinichenko.com/sitemap.xml

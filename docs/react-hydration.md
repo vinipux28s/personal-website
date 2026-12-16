@@ -1,45 +1,13 @@
-# Portfolio React hydration
+# Portfolio rendering
 
-The production build emits the same component/provider tree used by the browser,
-including SVGs and Suspense boundaries. It no longer packs the page into native
-templates and icon masks or starts `portfolio-shell.ts`. Critical CSS, five static
-locale documents, the pre-paint theme preference and the responsive portrait
-preload remain. Offscreen sections retain content-visibility containment.
+`scripts/build-ssg.mjs` produces localized documents in `dist/{en,bg,de,uk,ru}/`. The English fallback at `/` uses the saved language, preserving query and hash. With JavaScript disabled it displays the English document. The other routes start from `spa.html`, so the blog, editor and DotLink demo never flash portfolio content.
 
-After first paint, `preparePortfolioStyles` fetches the complete stylesheet in
-parallel with React. Hydration waits for it: critical CSS only covers initial
-markup and cannot supply runtime Leaflet positioning or all interactive states.
-With Vite's `cssCodeSplit: false`, removing the original stylesheet link means
-dynamic imports do not fetch that CSS themselves. Both startup and the client
-mount share one stylesheet promise, including a retry after a failed request.
+`entry-server.tsx` and `entry-client.tsx` use the same components, locale, year, identifier prefix and provider order. The build rejects network requests during server rendering and checks generated asset references. The initial DOM contains five roles, five projects and eight selected awards. Each résumé link points to a static PDF.
 
-`main.tsx` starts React after first contentful paint, or on earlier interaction
-intent. The bootstrap retains clicks on prerendered controls until child effects
-are installed; Shell then replays them once in order. React owns subsequent
-navigation, locale updates, the spring dock and all section interactions. Existing
-dynamic imports still defer Leaflet and assistant/contact/status panels.
+The pre-paint bootstrap reads theme and language preferences if storage is available. The responsive portrait has explicit dimensions, a size hint and high fetch priority. Let the browser select one of the source images. A separate low-resolution preload would waste bandwidth.
 
-Native exploration text updates must not mutate React-owned or still-hydrating
-boundaries. Persisted assistant state is restored after the matching initial
-server/client render. The native-only activity arrow template was removed because
-React cannot hydrate its inert template content as ordinary children.
+`main.tsx` starts the interactive client after first contentful paint or earlier user intent. It loads React and the full stylesheet together. The client resolves all rendered sections before hydration to keep React from replacing their markup. Clicks on pending buttons replay once after handlers are ready. Native links work immediately. An early language selection follows the corresponding localized document.
 
-## Validation
+Map tiles, assistant, contact and gallery load on demand. The map reserves the time label width and keeps a local preview if the tile service fails. Public controls live in the header. Chat restores the conversation on request and starts closed on each page load.
 
-- Production build and `npx tsc --noEmit` pass.
-- `scripts/verify-react-hydration.browser.js`: five locales without hydration
-  errors, retained hero DOM, actual panel resizing, theme/locale switching,
-  reduced motion, narrow-screen early click replay with React's bundle delayed,
-  and complete static sections with JavaScript disabled.
-- The complete stylesheet is present before hydration; Leaflet panes and tiles
-  use absolute positioning so runtime map content cannot stretch the hero grid.
-- Persisted dark theme and an open assistant restore without hydration errors.
-- Three mobile-viewport localhost runs with 4x CPU throttling and stubbed APIs:
-  FCP/LCP 272–376ms; CLS approximately 0.00028. Startup long tasks ranged from
-  53–275ms. These are local observations, not production network measurements
-  or evidence of unchanged performance against the previous native shell.
-
-Full hydration loads and executes more JavaScript than the former native shell.
-It restores the actual React experience; it does not guarantee identical TBT/INP
-on slower devices. Compare deployed cold-cache metrics before claiming a
-performance improvement or zero regression.
+See [client verification](../LogicCommandCenter.Client/README.md) for the static-document, hydration, layout, keyboard and accessibility checks.

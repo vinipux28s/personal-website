@@ -11,15 +11,15 @@ try {
     const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'no-preference' });
     await context.addInitScript(() => {
       localStorage.setItem('lcc-theme-mode', 'dark');
-      localStorage.setItem('lcc-projects-autoscroll', 'false');
     });
     const page = await context.newPage();
     await page.route('**/api/**', route => route.fulfill({ json: [] }));
     await page.route('**/hubs/**', route => route.abort());
     await page.goto(`${baseURL}/en/`);
     await page.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
-    await page.locator(`#section-toc-${section}`).click();
-    const trigger = page.locator(section === 'projects' ? '.project-preview-image-button' : '.achievement-spotlight').first();
+    if (await page.locator('.navigation-toggle').isVisible()) await page.locator('.navigation-toggle').click();
+        await page.locator('#section-links a[href="#' + section + '"]').click();
+    const trigger = page.locator(section === 'projects' ? 'button.project-preview' : '.award-highlights button').first();
     await trigger.scrollIntoViewIfNeeded();
     await page.waitForTimeout(700);
     const cdp = await context.newCDPSession(page);
@@ -37,7 +37,7 @@ try {
           observer.observe({ type: 'longtask', buffered: true });
           const frame = now => {
             state.frames.push(now - previous); previous = now;
-            const dialog = document.querySelector('dialog[open][data-exploration-blocking]');
+            const dialog = document.querySelector('dialog[open].showcase-detail-dialog');
             if (dialog) {
               state.shown ??= now - state.start;
               const panel = dialog.firstElementChild;
@@ -53,7 +53,7 @@ try {
       });
       const before = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m => [m.name, m.value]));
       await trigger.click();
-      await page.locator('dialog[open][data-exploration-blocking]').waitFor();
+      await page.locator('dialog[open].showcase-detail-dialog').waitFor();
       await page.waitForFunction(() => window.__modalMeasure && performance.now() - window.__modalMeasure.start > 650);
       const sample = await page.evaluate(() => window.__modalMeasure);
       const after = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m => [m.name, m.value]));
@@ -65,7 +65,7 @@ try {
         layoutMs: (after.LayoutDuration - before.LayoutDuration) * 1000,
         styleMs: (after.RecalcStyleDuration - before.RecalcStyleDuration) * 1000 });
       await page.keyboard.press('Escape');
-      await page.locator('dialog[open][data-exploration-blocking]').waitFor({ state: 'hidden' });
+      await page.locator('dialog[open].showcase-detail-dialog').waitFor({ state: 'hidden' });
     }
     await context.close();
   }

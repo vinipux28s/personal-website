@@ -10,6 +10,7 @@ import { useTypewriter } from '@/components/ui/ai-chat-card-utils/use-typewriter
 export interface AIChatCardProps {
   mascotAnchor?: boolean;
   title?: string;
+  headerIcon?: React.ReactNode;
   subtitle?: string;
   subtitleClassName?: string;
   greeting?: string;
@@ -49,6 +50,7 @@ const DEFAULT_PROMPTS = [
 export function AIChatCard({
   mascotAnchor = false,
   title = 'New Chat',
+  headerIcon,
   subtitle = 'How can I help you today?',
   subtitleClassName,
   greeting = 'Hi, I am Vini jr.!',
@@ -91,12 +93,25 @@ export function AIChatCard({
   });
 
   const message = controlled ? value : userActive || !autoType ? draft : typedMessage;
-  React.useLayoutEffect(() => {
+  const fitDraft = React.useCallback(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
     textarea.style.height = 'auto';
     textarea.style.height = `${Math.min(textarea.scrollHeight, 112)}px`;
-  }, [message]);
+  }, []);
+  React.useLayoutEffect(fitDraft, [fitDraft, message]);
+  React.useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    let width = textarea.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (width === textarea.clientWidth) return;
+      width = textarea.clientWidth;
+      fitDraft();
+    });
+    observer.observe(textarea);
+    return () => observer.disconnect();
+  }, [controlled, userActive, autoType, fitDraft]);
 
   const updateMessage = (nextValue: string) => {
     if (controlled) onValueChange?.(nextValue);
@@ -121,15 +136,17 @@ export function AIChatCard({
       data-mascot-chat={mascotAnchor ? '' : undefined}
       className={cn(
         'flex w-full flex-col overflow-hidden rounded-[24px] border border-[color-mix(in_srgb,var(--portfolio-muted-text)_20%,transparent)] text-foreground',
-        'pf-theme-0-2 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.6)]',
-        '!bg-[color-mix(in_srgb,var(--portfolio-page-bg)_90%,transparent)]',
+        'pf-theme-0-2 !bg-[var(--portfolio-page-bg)] shadow-[0_20px_50px_rgba(0,0,0,0.6)]',
         className,
       )}
     >
-      <header className="flex items-start justify-between gap-4 border-b border-[color-mix(in_srgb,var(--portfolio-muted-text)_20%,transparent)] px-5 pb-4 pt-5">
-        <div className="min-w-0">
-          <h2 className="truncate text-[16px] font-medium leading-6 text-foreground">{title}</h2>
-          <p className={cn('mt-0.5 truncate text-sm leading-5 text-muted-foreground', subtitleClassName)}>{subtitle}</p>
+      <div data-chat-header className="flex items-start justify-between gap-4 border-b border-[color-mix(in_srgb,var(--portfolio-muted-text)_20%,transparent)] px-5 pb-4 pt-5">
+        <div className="flex min-w-0 items-center gap-2">
+          {headerIcon}
+          <div className="min-w-0">
+            <h2 className="truncate text-[16px] font-medium leading-6 text-foreground">{title}</h2>
+            <p className={cn('mt-0.5 truncate text-sm leading-5 text-muted-foreground', subtitleClassName)}>{subtitle}</p>
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {onReset ? (
@@ -167,10 +184,11 @@ export function AIChatCard({
             </button>
           ) : null}
         </div>
-      </header>
+      </div>
 
       {children ? (
-        <div ref={contentRef} className={cn('min-h-0 flex-1 overflow-y-auto', contentClassName)}>
+        <div ref={contentRef} role="log" aria-label={title} aria-busy={busy} tabIndex={0}
+          className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring', contentClassName)}>
           {children}
         </div>
       ) : (
@@ -265,7 +283,7 @@ export function AIChatCard({
             </button>
           )}
           {attachments}
-          <div className="mt-1 flex items-center justify-between">
+          <div data-chat-tools className="mt-1 flex items-center justify-between">
             <motion.button
               type="button"
               onClick={onAttach}
@@ -285,7 +303,7 @@ export function AIChatCard({
               transition={{ duration: 0.4, ease: 'easeInOut' }}
               aria-label={sendLabel}
               title={sendLabel}
-              className="about-primary group flex h-[30px] w-[30px] items-center justify-center rounded-full text-white disabled:cursor-not-allowed disabled:opacity-35"
+              className="group flex size-9 items-center justify-center rounded-full bg-[#0864db] text-white enabled:hover:bg-[#0053bc] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-px" />}
             </motion.button>

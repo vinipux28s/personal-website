@@ -17,7 +17,7 @@ const loadPortfolio = async () => {
 // Start the home chunk before React renders the route's loading fallback.
 const portfolioPromise = (isPortfolioPath(window.location.pathname) || window.location.pathname === '/auth/callback') ? loadPortfolio() : undefined
 const App = lazy(() => portfolioPromise ?? loadPortfolio())
-loadSiteAnalytics()
+if (!window.location.pathname.startsWith('/demo/')) loadSiteAnalytics()
 
 async function mount() {
   await preparePortfolioStyles()

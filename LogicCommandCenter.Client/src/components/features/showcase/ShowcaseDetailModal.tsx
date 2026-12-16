@@ -1,19 +1,15 @@
-import { recordExploration } from '../../../lib/exploration';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, ExternalLink, FileText, Github, Gitlab, Play, X } from 'lucide-react';
-import { MODAL_LIQUID_GLASS, useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
+import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, FileText, Github, Gitlab, Play, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { getTagIcon } from './tag-icons';
 import type { ShowcaseItem, ShowcaseMedia } from './showcase-types';
 import { useThemeMode } from '../../../hooks/useThemeMode';
 import { useSiteLocale } from '../../../i18n/locale-context';
-import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { portfolioPolishCopy } from '../../../i18n/portfolio-polish-copy';
 import './showcase-detail-modal.css';
 
-interface ShowcaseDetailModalProps {
+export interface ShowcaseDetailModalProps {
   item: ShowcaseItem;
   onClose: () => void;
   icon: LucideIcon;
@@ -22,12 +18,34 @@ interface ShowcaseDetailModalProps {
   bulletsTitle?: string;
   tagsTitle?: string;
   primaryLinkLabel?: string;
-  explorationGroup?: 'projects' | 'vault';
+  note?: string;
+}
+
+function usePhotoSwipe(move: (direction: number) => void) {
+  const start = useRef<number | null>(null);
+  const swiped = useRef(false);
+  return {
+    swiped,
+    handlers: {
+      style: { touchAction: 'pan-y pinch-zoom' },
+      onPointerDown(event: PointerEvent) {
+        swiped.current = false;
+        start.current = event.isPrimary && event.pointerType === 'touch' ? event.clientX : null;
+      },
+      onPointerCancel() { start.current = null; },
+      onPointerUp(event: PointerEvent) {
+        const x = start.current;
+        start.current = null;
+        if (x === null || Math.abs(event.clientX - x) < 40) return;
+        swiped.current = true;
+        move(event.clientX < x ? 1 : -1);
+      },
+    },
+  };
 }
 
 function MediaViewer({
   media,
-  explorationGroup,
   currentIndex,
   onIndexChange,
   onImageClick,
@@ -36,7 +54,6 @@ function MediaViewer({
   copy,
 }: {
   media: ShowcaseMedia[];
-  explorationGroup: 'projects' | 'vault';
   currentIndex: number;
   onIndexChange: (index: number) => void;
   onImageClick: () => void;
@@ -48,7 +65,25 @@ function MediaViewer({
     mediaPreview: string;
   };
 }) {
+  const { copy: { projects } } = useSiteLocale();
   const current = media[currentIndex];
+  const swipe = usePhotoSwipe(direction => onIndexChange((currentIndex + direction + media.length) % media.length));
+
+  // Limit speculative work to the neighboring stills of the open gallery.
+  useEffect(() => {
+    const neighbors = new Set([(currentIndex + 1) % media.length, (currentIndex + media.length - 1) % media.length]);
+    const images: HTMLImageElement[] = [];
+    for (const index of neighbors) {
+      const entry = media[index];
+      if (index === currentIndex || entry.type !== 'image' || !entry.src) continue;
+      const image = new Image();
+      image.fetchPriority = 'low';
+      image.src = entry.src;
+      images.push(image);
+      void image.decode().catch(() => {});
+    }
+    return () => { images.length = 0; };
+  }, [media, currentIndex]);
   const isPdf = current.type === 'pdf' && current.src;
   const frameSrc = isPdf ? `${current.src}#toolbar=0&navpanes=0&scrollbar=1&view=FitH` : undefined;
   const viewerClassName = isPdf
@@ -72,9 +107,10 @@ function MediaViewer({
         {current.type === 'image' && current.src ? (
           <button
             type="button"
-            onClick={onImageClick}
+            {...swipe.handlers}
+            onClick={event => { if (!swipe.swiped.current || !event.detail) onImageClick(); }}
             className="group relative h-full w-full cursor-zoom-in"
-            aria-label="Open image preview"
+            aria-label={copy.clickToZoom}
           >
             <img
               decoding="async"
@@ -88,8 +124,10 @@ function MediaViewer({
           </button>
         ) : current.type === 'video' && current.src ? (
           <video
+            key={current.id}
+            aria-label={current.caption}
+            playsInline
             preload="metadata"
-            onPlaying={() => recordExploration(explorationGroup === 'vault' ? 'vault.media' : 'projects.video')}
             controls
             poster={current.thumbnail}
             className="h-full w-full"
@@ -114,7 +152,6 @@ function MediaViewer({
               </a>
             </div>
             <iframe
-              onLoad={() => recordExploration(explorationGroup === 'vault' ? 'vault.media' : 'projects.pdf')}
               src={frameSrc}
               title={current.caption ?? current.id}
               className="h-[32rem] w-full bg-white"
@@ -134,6 +171,7 @@ function MediaViewer({
           <>
             <button
               type="button"
+              aria-label={projects.previous}
               onClick={() => onIndexChange((currentIndex - 1 + media.length) % media.length)}
               className={`absolute left-4 top-1/2 z-10 flex -translate-y-1/2 items-center justify-center rounded-full p-3 transition-colors ${navButtonClass}`}
             >
@@ -141,6 +179,7 @@ function MediaViewer({
             </button>
             <button
               type="button"
+              aria-label={projects.next}
               onClick={() => onIndexChange((currentIndex + 1) % media.length)}
               className={`absolute right-4 top-1/2 z-10 flex -translate-y-1/2 items-center justify-center rounded-full p-3 transition-colors ${navButtonClass}`}
             >
@@ -151,22 +190,24 @@ function MediaViewer({
       </div>
 
       {media.length > 1 && (
-        <div className="mt-4 flex justify-center gap-2">
+        <div className="mt-2 flex flex-wrap justify-center">
           {media.map((entry, idx) => (
             <button
               key={entry.id}
               type="button"
+              aria-label={entry.caption || copy.mediaPreview + ' ' + (idx + 1)}
+              aria-pressed={idx === currentIndex}
               onClick={() => onIndexChange(idx)}
-              className={`h-2 w-2 rounded-full transition-colors ${
+              className="grid h-8 w-8 place-items-center"
+            ><span className={`h-2.5 w-2.5 rounded-full transition-colors ${
                 idx === currentIndex ? 'bg-[#0070f3]' : dotInactiveClass
-              }`}
-            />
+              }`} /></button>
           ))}
         </div>
       )}
 
       {current.caption && (
-        <p className="mt-2 text-center text-sm text-gray-500">{current.caption}</p>
+        <p aria-live="polite" className={`mt-2 text-center text-sm ${pdfTextClass}`}>{current.caption}</p>
       )}
     </div>
   );
@@ -181,11 +222,11 @@ export function ShowcaseDetailModal({
   bulletsTitle = 'Details',
   tagsTitle = 'Tags',
   primaryLinkLabel = 'Open',
-  explorationGroup = 'projects',
+  note,
 }: ShowcaseDetailModalProps) {
   const { copy, locale } = useSiteLocale();
-  const reducedMotion = useReducedMotion();
   const dialog = useRef<HTMLDialogElement>(null);
+  const zoomTrigger = useRef<HTMLElement | null>(null);
   const titleId = useId();
   const { isLightTheme } = useThemeMode();
   const [mediaIndex, setMediaIndex] = useState(0);
@@ -208,6 +249,13 @@ export function ShowcaseDetailModal({
   }, [item.id]);
 
   useLayoutEffect(() => {
+    if (!isImageZoomed && zoomTrigger.current) {
+      zoomTrigger.current.focus({ preventScroll: true });
+      zoomTrigger.current = null;
+    }
+  }, [isImageZoomed]);
+
+  useLayoutEffect(() => {
     const element = dialog.current;
     if (!element || !portalTarget) return;
     const trigger = document.activeElement as HTMLElement | null;
@@ -222,14 +270,13 @@ export function ShowcaseDetailModal({
     };
   }, [portalTarget]);
 
-  useEffect(() => { if (portalTarget) recordExploration(explorationGroup === 'vault' ? 'vault.open' : 'projects.open'); }, [portalTarget, item.id, explorationGroup]);
-  const panelGlassRef = useLiquidGlassRef<HTMLDivElement>(MODAL_LIQUID_GLASS, Boolean(portalTarget));
   const source = item.links?.source ?? (item.links?.github ? { url: item.links.github, provider: 'github' as const } : undefined);
   const primaryLink = item.links?.live ?? item.links?.demo;
+  const externalPrimary = primaryLink?.startsWith('https://');
   const activeImage = inferredMedia?.[mediaIndex];
   const shellClass = isLightTheme
-    ? 'text-slate-950'
-    : 'text-white';
+    ? 'bg-white border-slate-200 text-slate-950'
+    : 'bg-[#111720] border-white/10 text-white';
   const mutedTextClass = isLightTheme ? 'text-slate-600' : 'text-gray-300';
   const headingClass = isLightTheme ? 'text-slate-950' : 'text-white';
   const closeButtonClass = 'liquid-glass-pill rounded-full';
@@ -240,21 +287,36 @@ export function ShowcaseDetailModal({
     ? 'border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
     : 'border-white/10 text-gray-400 hover:bg-white/5';
 
+  const photos = inferredMedia?.flatMap((entry, index) => entry.type === 'image' && entry.src ? [index] : []) ?? [];
+  const movePhoto = (direction: number) => {
+    if (photos.length > 1) setMediaIndex(index => photos[(photos.indexOf(index) + direction + photos.length) % photos.length]);
+  };
+  const zoomSwipe = usePhotoSwipe(movePhoto);
+
   if (!portalTarget) {
     return null;
   }
 
   return createPortal(
-      <dialog data-exploration-blocking ref={dialog} aria-labelledby={titleId}
+      <dialog ref={dialog} aria-labelledby={titleId}
         onCancel={event => { event.preventDefault(); if (isImageZoomed) setIsImageZoomed(false); else onClose(); }}
+        onKeyDown={event => {
+          if (!inferredMedia || inferredMedia.length < 2 || event.altKey || event.ctrlKey || event.metaKey
+            || (event.target as HTMLElement).closest('video, iframe, input, textarea, select')) return;
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+          event.preventDefault();
+          const direction = event.key === 'ArrowRight' ? 1 : -1;
+          if (isImageZoomed) movePhoto(direction);
+          else setMediaIndex(index => (index + direction + inferredMedia.length) % inferredMedia.length);
+        }}
         className={`showcase-detail-dialog fixed inset-0 z-50 m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center border-0 p-4 open:flex ${
           isLightTheme ? 'bg-slate-950/24' : 'bg-[#030812]/42'
         }`}
         onClick={event => { if (event.target === event.currentTarget) onClose(); }}
       >
         <div
-          ref={panelGlassRef}
-          className={`showcase-detail-panel liquid-glass-modal relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border ${shellClass}`}
+          inert={isImageZoomed}
+          className={`showcase-detail-panel shadow-2xl relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border ${shellClass}`}
           onClick={(event) => event.stopPropagation()}
         >
           <button
@@ -266,29 +328,62 @@ export function ShowcaseDetailModal({
             <X className="h-5 w-5" />
           </button>
 
-          <div className="flex-1 overflow-y-auto p-8">
+          <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-8">
 
-          <div className="mb-6 flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-[#0070f3]/10 ring-1 ring-[#0070f3]/20">
+          <div className="mb-6 flex items-center gap-3 pr-12">
+            <div className="hidden h-14 w-14 shrink-0 items-center sm:flex justify-center rounded-xl bg-[#0070f3]/10 ring-1 ring-[#0070f3]/20">
               <Icon className={`h-7 w-7 ${accentColorClassName}`} />
             </div>
             <div>
-              <h2 id={titleId} className={`pr-8 text-2xl font-semibold ${headingClass}`}>{item.title}</h2>
+              <h2 id={titleId} className={`text-xl break-words font-semibold sm:text-2xl ${headingClass}`}>{item.title}</h2>
               {item.metrics && (
-                <p className={`text-sm ${accentColorClassName}`}>{item.metrics}</p>
+                <p className={`text-sm ${isLightTheme ? 'text-[#075bc7]' : 'text-[#86bdff]'}`}>{item.metrics}</p>
               )}
             </div>
           </div>
 
+          {(primaryLink || source || item.links?.audit) && (
+            <div className="mb-6 flex flex-wrap gap-3 text-sm">
+              {item.links?.audit && <a href={item.links.audit} target="_blank" rel="noopener noreferrer"
+                className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 ${secondaryLinkClass}`}>
+                <ExternalLink aria-hidden="true" className="h-4 w-4" /> PageSpeed Insights
+              </a>}
+              {primaryLink && (
+                <a
+                  href={primaryLink}
+                  target={item.links?.demo ? undefined : '_blank'}
+                  rel={item.links?.demo ? undefined : 'noopener noreferrer'}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#0760ca] px-4 py-2 text-white hover:bg-[#0060d3]"
+                >
+                  {externalPrimary ? <ExternalLink aria-hidden="true" className="h-4 w-4" /> : item.links?.demo
+                    ? <ArrowRight aria-hidden="true" className="h-4 w-4" /> : <FileText aria-hidden="true" className="h-4 w-4" />}
+                  {primaryLinkLabel}
+                </a>
+              )}
+              {source && (
+                <a
+                  href={source.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 ${secondaryLinkClass}`}
+                >
+                  {source.provider === 'gitlab' ? <Gitlab aria-hidden="true" className="h-4 w-4" /> : <Github aria-hidden="true" className="h-4 w-4" />}
+                  {copy.showcase.viewSource} · {source.provider === 'gitlab' ? 'GitLab' : 'GitHub'}
+                </a>
+              )}
+            </div>
+          )}
+
           {inferredMedia && inferredMedia.length > 0 && (
             <div className="mb-8">
-              <MediaViewer explorationGroup={explorationGroup}
+              <MediaViewer
                 media={inferredMedia}
                 currentIndex={mediaIndex}
-                onIndexChange={index => { setMediaIndex(index); recordExploration(explorationGroup === 'vault' ? 'vault.media' : 'projects.media'); }}
+                onIndexChange={index => { setMediaIndex(index); }}
                 onImageClick={() => {
                   if (inferredMedia?.[mediaIndex]?.type === 'image') {
-                    setIsImageZoomed(true); recordExploration(explorationGroup === 'vault' ? 'vault.media' : 'projects.zoom');
+                    zoomTrigger.current = document.activeElement as HTMLElement | null;
+                    setIsImageZoomed(true);
                   }
                 }}
                 accentColorClassName={accentColorClassName}
@@ -307,6 +402,11 @@ export function ShowcaseDetailModal({
             <p className={`leading-relaxed ${mutedTextClass}`}>
               {item.longDescription || item.description}
             </p>
+            {note && <p className={`mt-3 text-sm ${mutedTextClass}`}>{note}</p>}
+            {item.id === 'synthi' && <a href="https://vectant.dev/" target="_blank" rel="noopener noreferrer"
+              className="mt-2 inline-flex items-center gap-2 text-sm underline underline-offset-4">
+              {copy.hero.companySite} <ExternalLink aria-hidden="true" size={14} />
+            </a>}
           </div>
 
           {item.bullets && item.bullets.length > 0 && (
@@ -338,7 +438,7 @@ export function ShowcaseDetailModal({
                       key={tag}
                       className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${tagClass}`}
                     >
-                      <TagIcon className="h-4 w-4 shrink-0 text-[#66b3ff]" />
+                      <TagIcon aria-hidden="true" className={`h-4 w-4 shrink-0 ${isLightTheme ? 'text-[#0060cc]' : 'text-[#83c3ff]'}`} />
                       {tag}
                     </span>
                   );
@@ -347,84 +447,56 @@ export function ShowcaseDetailModal({
             </div>
           )}
 
-          {(primaryLink || source || item.links?.audit) && (
-            <div className="flex flex-wrap gap-4">
-              {item.links?.audit && <a href={item.links.audit} target="_blank" rel="noopener noreferrer"
-                className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 ${secondaryLinkClass}`}>
-                <ExternalLink aria-hidden="true" className="h-4 w-4" /> PageSpeed Insights
-              </a>}
-              {primaryLink && (
-                <a
-                  onClick={() => recordExploration(explorationGroup === 'vault' ? 'vault.link' : 'projects.link')}
-                  href={primaryLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#0070f3] px-4 py-2 text-white hover:bg-[#0060d3]"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  {primaryLinkLabel}
-                </a>
-              )}
-              {source && (
-                <a
-                  onClick={() => recordExploration(explorationGroup === 'vault' ? 'vault.link' : 'projects.link')}
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 ${secondaryLinkClass}`}
-                >
-                  {source.provider === 'gitlab' ? <Gitlab aria-hidden="true" className="h-4 w-4" /> : <Github aria-hidden="true" className="h-4 w-4" />}
-                  {copy.showcase.viewSource} · {source.provider === 'gitlab' ? 'GitLab' : 'GitHub'}
-                </a>
-              )}
-            </div>
-          )}
+
           </div>
         </div>
 
-        <AnimatePresence>
-          {isImageZoomed && activeImage?.type === 'image' && activeImage.src && (
-            <motion.div
-              initial={reducedMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: reducedMotion ? 0 : 0.12 }}
-              className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 p-4"
+        {isImageZoomed && activeImage?.type === 'image' && activeImage.src && (
+          <div
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 p-4"
+            onClick={(event) => {
+              event.stopPropagation();
+              setIsImageZoomed(false);
+            }}
+          >
+            <button
+              type="button"
               onClick={(event) => {
                 event.stopPropagation();
                 setIsImageZoomed(false);
               }}
+              className="absolute right-4 top-4 rounded-lg bg-white/10 p-2 text-white hover:bg-white/20"
+              autoFocus
+              aria-label={copy.showcase.closePreview}
             >
+              <X className="h-5 w-5" />
+            </button>
+            {photos.length > 1 && [-1, 1].map(direction => (
               <button
+                key={direction}
                 type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setIsImageZoomed(false);
-                }}
-                className="absolute right-4 top-4 rounded-lg bg-white/10 p-2 text-white hover:bg-white/20"
-                aria-label="Close image preview"
+                aria-label={direction < 0 ? copy.projects.previous : copy.projects.next}
+                className={`absolute top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/70 p-3 text-white hover:bg-black ${direction < 0 ? 'left-2' : 'right-2'}`}
+                onClick={event => { event.stopPropagation(); movePhoto(direction); }}
               >
-                <X className="h-5 w-5" />
+                {direction < 0 ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}
               </button>
-              <motion.img
-                decoding="async"
-                initial={reducedMotion ? false : { transform: 'scale(0.98)', opacity: 0 }}
-                animate={{ transform: 'scale(1)', opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: reducedMotion ? 0 : 0.16 }}
-                src={activeImage.src}
-                alt={activeImage.alt ?? activeImage.caption ?? activeImage.id}
-                className="max-h-[92vh] max-w-[92vw] object-contain"
-                onClick={(event) => event.stopPropagation()}
-              />
-              {activeImage.caption && (
-                <div className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm text-white/85">
-                  {activeImage.caption}
-                </div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+            ))}
+            <img
+              {...zoomSwipe.handlers}
+              decoding="async"
+              src={activeImage.src}
+              alt={activeImage.alt ?? activeImage.caption ?? activeImage.id}
+              className="max-h-[92vh] max-w-[92vw] object-contain"
+              onClick={(event) => event.stopPropagation()}
+            />
+            {activeImage.caption && (
+              <div aria-live="polite" className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm text-white/85">
+                {activeImage.caption}
+              </div>
+            )}
+          </div>
+        )}
       </dialog>,
     portalTarget
   );

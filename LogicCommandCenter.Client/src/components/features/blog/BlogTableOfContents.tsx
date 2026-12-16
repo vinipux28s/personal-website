@@ -1,4 +1,3 @@
-import { recordExploration } from '../../../lib/exploration';
 import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useEffect, useState, type RefObject } from 'react';
 import { List } from 'lucide-react';
@@ -40,17 +39,12 @@ export function BlogTableOfContents({
     setHeadings(entries);
 
     let frame = 0;
-    let userScroll = false;
-    const scrollIntent = (event: Event) => {
-      if (event instanceof KeyboardEvent && (!['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '].includes(event.key) || (event.target instanceof Element && event.target.closest('input,textarea,[contenteditable="true"]')))) return;
-      userScroll = true;
-    };
     const updateActive = () => {
       const current = elements.filter((element) => element.getBoundingClientRect().top <= 150).at(-1);
       setActiveId(current?.id ?? elements[0]?.id ?? '');
     };
     const onScroll = () => {
-      if (userScroll && !document.hidden && window.scrollY > 200) recordExploration('article.progress', true);
+
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(updateActive);
     };
@@ -60,16 +54,10 @@ export function BlogTableOfContents({
     try { hash = decodeURIComponent(hash); } catch { /* A malformed fragment has no matching heading. */ }
     elements.find((element) => element.id === hash)?.scrollIntoView();
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('wheel', scrollIntent, { passive: true });
-    window.addEventListener('touchmove', scrollIntent, { passive: true });
-    window.addEventListener('keydown', scrollIntent);
     window.addEventListener('resize', onScroll);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('wheel', scrollIntent);
-      window.removeEventListener('touchmove', scrollIntent);
-      window.removeEventListener('keydown', scrollIntent);
       window.removeEventListener('resize', onScroll);
     };
   }, [articleRef, content]);
@@ -87,7 +75,7 @@ export function BlogTableOfContents({
                 <a
                   href={`#${heading.id}`}
                   aria-current={activeId === heading.id ? 'location' : undefined}
-                  onClick={() => { setActiveId(heading.id); recordExploration('article.toc'); }}
+                  onClick={() => { setActiveId(heading.id); }}
                 >
                   {heading.label}
                 </a>

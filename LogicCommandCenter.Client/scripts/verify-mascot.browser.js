@@ -2,10 +2,16 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const assert = (value, message) => { if (!value) throw new Error(message); };
   const errors = [], warnings = [];
   page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => { if (message.type() === 'warning' && /animat/i.test(message.text())) warnings.push(message.text()); });
+  let emulatingReducedMotion = false;
+  page.on('console', message => {
+    if (message.type() !== 'warning' || !/animat/i.test(message.text())) return;
+    // Motion logs this development notice when the test enables reduced motion.
+    if (emulatingReducedMotion && message.text().includes('motion.dev/troubleshooting/reduced-motion-disabled')) return;
+    warnings.push(message.text());
+  });
   let failReply = false;
   let replyDelay = 5000;
-  await page.route('**/api/**', async route => {
+  await page.route(/^https?:\/\/[^/]+\/api\//, async route => {
     if (route.request().url().includes('/assistant/chat/stream')) {
       await new Promise(resolve => setTimeout(resolve, replyDelay));
       if (failReply) return route.fulfill({ status: 503, json: { message: 'Verification unavailable' } });
@@ -37,7 +43,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     const drawer = document.querySelector('[data-mascot-chat]');
     const bear = document.querySelector('[data-mascot-body]');
     const rect = element => element.getBoundingClientRect().toJSON();
-    return { drawer: rect(drawer), bear: rect(bear), badge: rect(drawer.querySelector('header > div')), close: rect(drawer.querySelector('header button:last-child')) };
+    return { drawer: rect(drawer), bear: rect(bear), badge: rect(drawer.querySelector('[data-chat-header] > div')), close: rect(drawer.querySelector('[data-chat-header] button:last-child')) };
   });
   const checkSeat = async () => {
     // Resizing now carries the bear to the new perch with a spring. Wait for
@@ -54,7 +60,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     assert(bear.top >= 0 && bear.right <= await page.evaluate(() => innerWidth), 'Bear remains within viewport');
   };
   await overlay.waitFor();
-  await page.waitForFunction(() => document.querySelector('.about-activity section')?.getAttribute('aria-busy') === 'false');
+  await page.waitForSelector('html[data-hydrated=true]');
   const startup = await page.evaluate(() => ({ cls: window.__mascotTestCLS, shifts: window.__mascotTestShifts }));
   assert(startup.cls === 0, `Startup and idle mascot loading cause no layout shift: ${JSON.stringify(startup)}`);
   assert(await body.count() === 0, 'Closed chat starts with no content obstruction');
@@ -207,6 +213,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   await debug.getByRole('button', { name: 'Chat ready', exact: true }).click();
   assert(await page.locator('[data-ready="true"]').count() === 1, 'Mobile lightbulb works');
   await close(); await waitMode('HIDDEN_COOLDOWN');
+  emulatingReducedMotion = true;
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open();
   await page.waitForFunction(() => document.querySelector('[data-mascot-overlay]')?.dataset.mode === 'PERCHED_ON_CHAT', null, { timeout: 250 });

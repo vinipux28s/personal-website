@@ -19,44 +19,44 @@ export type SiteCopy = {
     projects: string;
     achievements: string;
     contact: string;
-    descriptions: {
-      about: string;
-      background: string;
-      projects: string;
-      achievements: string;
-      contact: string;
-    };
   };
   hero: {
-    title: string;
-    specializationPrefix: string;
-    specializationSuffix: string;
     available: string;
     openTo: string;
-    role: string;
-    stack: string;
     responseTime: string;
+    role: string;
+    bio: string;
+    pronunciation: string;
     downloadCv: string;
+    viewWork: string;
+    highlights: string;
+    cloudIntern: string;
+    backendIntern: string;
+    award: string;
+    copyEmail: string;
+    copied: string;
+    source: string;
+    caseStudy: string;
+    guest: string;
+    feedDemo: string;
+    companySite: string;
+    watch: string;
+    former: string;
+    company: string;
+    moreCode: string;
+    awards: string;
+    moreAwards: string;
+    lessAwards: string;
+    contactIntro: string;
     quickContact: string;
     scheduleMeeting: string;
     techStack: string;
     featuredWork: string;
-    recentProjects: string;
-    projectsSubtitle: string;
   };
   footer: {
-    availability: string;
-    responseTime: string;
     getInTouch: string;
-    getInTouchSubtitle: string;
     quickContact: string;
     scheduleMeeting: string;
-    downloadCv: string;
-    connect: string;
-    connectSubtitle: string;
-    basedIn: string;
-    timezone: string;
-    rights: string;
   };
   controls: {
     open: string;
@@ -74,46 +74,46 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       about: 'About',
       background: 'Background',
       projects: 'Projects',
-      achievements: 'Vault',
+      achievements: 'Awards',
       contact: 'Contact',
-      descriptions: {
-        about: 'Intro, availability, and stack.',
-        background: 'Experience, education, timeline.',
-        projects: 'Featured work and demos.',
-        achievements: 'Awards, certs, milestones.',
-        contact: 'Message, feedback, or book a call.',
-      },
     },
     hero: {
-      title: "Hey, I'm Oleksandr",
-      specializationPrefix: 'Creative software developer specializing in',
-      specializationSuffix: 'building scalable AI-native infrastructure.',
+      role: "Full-stack & systems engineer",
+      bio: "I build .NET and React apps that work offline and sync in real time. I interned at Atomity and Technologica and co-founded Vectant.",
+      pronunciation: "How to pronounce my name",
+      downloadCv: "Resume (PDF)",
+      viewWork: "View experience",
+      highlights: "Career highlights",
+      cloudIntern: "Cloud dashboards",
+      backendIntern: ".NET and C++ internships",
+      award: "2nd place, international",
+      copyEmail: "Copy email address",
+      copied: "Email copied",
+      source: "Architecture & source",
+      caseStudy: "Case study",
+      guest: "Try workspace",
+      feedDemo: "Try feed demo",
+      companySite: "Current company site",
+      watch: "Watch demo",
+      former: "Former co-founder",
+      company: "I’m a former co-founder of Vectant. The current team manages vectant.dev and keeps the source code private.",
+      moreCode: "More on GitLab",
+      awards: "Awards & credentials",
+      moreAwards: "View all awards",
+      lessAwards: "Show highlights",
+      contactIntro: "I’m open to remote roles worldwide and on-site or hybrid work in Burgas.",
       available: 'Available',
       openTo: 'Open to opportunities',
-      role: 'Full-stack',
-      stack: '.NET & React',
       responseTime: '< 24h reply',
-      downloadCv: 'Download CV',
       quickContact: 'Quick Contact',
       scheduleMeeting: 'Schedule Meeting',
       techStack: 'Tech Stack',
-      featuredWork: 'Featured Work',
-      recentProjects: 'Recent Projects',
-      projectsSubtitle: 'Building the future of collaborative development and AI-native infrastructure',
+      featuredWork: 'Featured projects',
     },
     footer: {
-      availability: 'Available for opportunities',
-      responseTime: 'Responds within 24 hours',
       getInTouch: 'Get In Touch',
-      getInTouchSubtitle: "Let's build something useful together",
       quickContact: 'Quick Contact',
       scheduleMeeting: 'Schedule Meeting',
-      downloadCv: 'Download CV',
-      connect: 'Connect',
-      connectSubtitle: 'Find me on these platforms',
-      basedIn: 'Based in Burgas, Bulgaria',
-      timezone: 'UTC+2 (EET)',
-      rights: 'All rights reserved.',
     },
     controls: {
       open: 'Site controls',
@@ -131,44 +131,44 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       projects: 'Проекти',
       achievements: 'Постижения',
       contact: 'Контакт',
-      descriptions: {
-        about: 'Въведение, наличност и технологии.',
-        background: 'Опит, образование, път.',
-        projects: 'Избрани проекти и демота.',
-        achievements: 'Награди, сертификати, етапи.',
-        contact: 'Съобщение, feedback или среща.',
-      },
     },
     hero: {
-      title: 'Здравей, аз съм Олександр',
-      specializationPrefix: 'Креативен софтуерен разработчик, специализиран в',
-      specializationSuffix: 'и изграждане на мащабируема AI-native инфраструктура.',
+      role: "Full-stack и системен инженер",
+      bio: "Създавам приложения с .NET и React, които работят офлайн и се синхронизират в реално време. Бях стажант в Atomity и Technologica и съосновател на Vectant.",
+      pronunciation: "Произношение на името ми",
+      downloadCv: "CV (PDF)",
+      viewWork: "Виж опита ми",
+      highlights: "Професионален опит",
+      cloudIntern: "Облачни табла",
+      backendIntern: "Стажове по .NET и C++",
+      award: "2-ро място в света",
+      copyEmail: "Копирай имейла",
+      copied: "Имейлът е копиран",
+      source: "Архитектура и код",
+      caseStudy: "Подробно описание",
+      guest: "Пробвай приложението",
+      feedDemo: "Демо на емисията",
+      companySite: "Сайт на компанията",
+      watch: "Гледай демо",
+      former: "Бивш съосновател",
+      company: "Бях съосновател на Vectant. Екипът управлява vectant.dev и кодът е частен.",
+      moreCode: "Още в GitLab",
+      awards: "Награди и сертификати",
+      moreAwards: "Всички награди",
+      lessAwards: "Само избраните",
+      contactIntro: "Търся дистанционна работа навсякъде или присъствена и хибридна работа в Бургас.",
       available: 'Свободен',
       openTo: 'Отворен за възможности',
-      role: 'Full-stack',
-      stack: '.NET и React',
       responseTime: '< 24 ч. отговор',
-      downloadCv: 'Изтегли CV',
       quickContact: 'Бърз контакт',
       scheduleMeeting: 'Запази среща',
       techStack: 'Технологии',
       featuredWork: 'Избрани проекти',
-      recentProjects: 'Последни проекти',
-      projectsSubtitle: 'Изграждане на бъдещето на колаборативната разработка и AI-native инфраструктурата',
     },
     footer: {
-      availability: 'Отворен за възможности',
-      responseTime: 'Отговаря до 24 часа',
       getInTouch: 'Свържи се',
-      getInTouchSubtitle: 'Нека изградим нещо полезно заедно',
       quickContact: 'Бърз контакт',
       scheduleMeeting: 'Запази среща',
-      downloadCv: 'Изтегли CV',
-      connect: 'Връзки',
-      connectSubtitle: 'Намери ме в тези платформи',
-      basedIn: 'Базиран в Бургас, България',
-      timezone: 'UTC+2 (EET)',
-      rights: 'Всички права запазени.',
     },
     controls: {
       open: 'Контроли на сайта',
@@ -186,44 +186,44 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       projects: 'Projekte',
       achievements: 'Auszeichnungen',
       contact: 'Kontakt',
-      descriptions: {
-        about: 'Intro, Verfügbarkeit, Stack.',
-        background: 'Erfahrung, Ausbildung, Werdegang.',
-        projects: 'Ausgewählte Projekte und Demos.',
-        achievements: 'Auszeichnungen, Zerts, Meilensteine.',
-        contact: 'Nachricht, Feedback oder Termin.',
-      },
     },
     hero: {
-      title: 'Hallo, ich bin Oleksandr',
-      specializationPrefix: 'Kreativer Softwareentwickler mit Fokus auf',
-      specializationSuffix: 'und skalierbare AI-native Infrastruktur.',
+      role: "Full-Stack- und Systementwickler",
+      bio: "Ich entwickle mit .NET und React Apps, die offline funktionieren und sich in Echtzeit synchronisieren. Ich habe Praktika bei Atomity und Technologica absolviert und Vectant mitgegründet.",
+      pronunciation: "Aussprache meines Namens",
+      downloadCv: "Lebenslauf (PDF)",
+      viewWork: "Berufserfahrung",
+      highlights: "Stationen und Erfolge",
+      cloudIntern: "Cloud-Dashboards",
+      backendIntern: "Praktika in .NET und C++",
+      award: "2. Platz international",
+      copyEmail: "E-Mail-Adresse kopieren",
+      copied: "E-Mail-Adresse kopiert",
+      source: "Architektur & Quellcode",
+      caseStudy: "Fallstudie",
+      guest: "Workspace testen",
+      feedDemo: "Feed-Demo",
+      companySite: "Heutige Firmenwebsite",
+      watch: "Demo ansehen",
+      former: "Ehemaliger Mitgründer",
+      company: "Ich war Mitgründer von Vectant. Das Team betreibt vectant.dev und der Quellcode ist nicht öffentlich.",
+      moreCode: "Mehr auf GitLab",
+      awards: "Auszeichnungen & Zertifikate",
+      moreAwards: "Alle Auszeichnungen",
+      lessAwards: "Auswahl anzeigen",
+      contactIntro: "Ich bin offen für Remote-Stellen weltweit und für hybride Arbeit oder Stellen vor Ort in Burgas.",
       available: 'Verfügbar',
       openTo: 'Offen für Möglichkeiten',
-      role: 'Full-stack',
-      stack: '.NET & React',
       responseTime: '< 24h Antwort',
-      downloadCv: 'CV herunterladen',
       quickContact: 'Schnellkontakt',
       scheduleMeeting: 'Meeting planen',
       techStack: 'Tech-Stack',
       featuredWork: 'Ausgewählte Arbeiten',
-      recentProjects: 'Aktuelle Projekte',
-      projectsSubtitle: 'Zukunftsfähige kollaborative Entwicklung und AI-native Infrastruktur',
     },
     footer: {
-      availability: 'Offen für Möglichkeiten',
-      responseTime: 'Antwortet innerhalb von 24 Stunden',
       getInTouch: 'Kontakt aufnehmen',
-      getInTouchSubtitle: 'Lass uns gemeinsam etwas Nützliches bauen',
       quickContact: 'Schnellkontakt',
       scheduleMeeting: 'Meeting planen',
-      downloadCv: 'CV herunterladen',
-      connect: 'Vernetzen',
-      connectSubtitle: 'Du findest mich auf diesen Plattformen',
-      basedIn: 'Ansässig in Burgas, Bulgarien',
-      timezone: 'UTC+2 (EET)',
-      rights: 'Alle Rechte vorbehalten.',
     },
     controls: {
       open: 'Website-Steuerung',
@@ -241,44 +241,44 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       projects: 'Проєкти',
       achievements: 'Досягнення',
       contact: 'Контакт',
-      descriptions: {
-        about: 'Вступ, доступність, стек.',
-        background: 'Досвід, освіта, шлях.',
-        projects: 'Вибрані проєкти та демо.',
-        achievements: 'Нагороди, сертифікати, етапи.',
-        contact: 'Повідомлення, відгук або зустріч.',
-      },
     },
     hero: {
-      title: 'Привіт, я Олександр',
-      specializationPrefix: 'Креативний розробник, який спеціалізується на',
-      specializationSuffix: 'і створює масштабовану AI-native інфраструктуру.',
+      role: "Full-stack та системний інженер",
+      bio: "Створюю застосунки на .NET і React, які працюють офлайн і синхронізуються в реальному часі. Стажувався в Atomity та Technologica і був співзасновником Vectant.",
+      pronunciation: "Як вимовляти моє ім’я",
+      downloadCv: "Резюме (PDF)",
+      viewWork: "Досвід роботи",
+      highlights: "Основні здобутки",
+      cloudIntern: "Хмарні панелі",
+      backendIntern: "Стажування з .NET і C++",
+      award: "2-ге місце у світі",
+      copyEmail: "Скопіювати адресу",
+      copied: "Адресу скопійовано",
+      source: "Архітектура та код",
+      caseStudy: "Огляд проєкту",
+      guest: "Спробувати",
+      feedDemo: "Демо стрічки",
+      companySite: "Сайт компанії",
+      watch: "Переглянути демо",
+      former: "Колишній співзасновник",
+      company: "Я був співзасновником Vectant. Сайт vectant.dev належить команді, код закритий.",
+      moreCode: "Більше на GitLab",
+      awards: "Нагороди та сертифікати",
+      moreAwards: "Усі нагороди",
+      lessAwards: "Лише вибрані",
+      contactIntro: "Відкритий до віддаленої роботи у світі та гібридної або офісної роботи в Бургасі.",
       available: 'Доступний',
       openTo: 'Відкритий до можливостей',
-      role: 'Full-stack',
-      stack: '.NET і React',
       responseTime: '< 24 год відповідь',
-      downloadCv: 'Завантажити CV',
       quickContact: 'Швидкий контакт',
       scheduleMeeting: 'Запланувати зустріч',
       techStack: 'Технології',
       featuredWork: 'Вибрані роботи',
-      recentProjects: 'Останні проєкти',
-      projectsSubtitle: 'Створення майбутнього колаборативної розробки та AI-native інфраструктури',
     },
     footer: {
-      availability: 'Відкритий до можливостей',
-      responseTime: 'Відповідає протягом 24 годин',
       getInTouch: 'Звʼязатися',
-      getInTouchSubtitle: 'Побудуймо щось корисне разом',
       quickContact: 'Швидкий контакт',
       scheduleMeeting: 'Запланувати зустріч',
-      downloadCv: 'Завантажити CV',
-      connect: 'Соцмережі',
-      connectSubtitle: 'Знайди мене на цих платформах',
-      basedIn: 'Базується в Бургасі, Болгарія',
-      timezone: 'UTC+2 (EET)',
-      rights: 'Усі права захищено.',
     },
     controls: {
       open: 'Керування сайтом',
@@ -296,44 +296,44 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
       projects: 'Проекты',
       achievements: 'Достижения',
       contact: 'Контакт',
-      descriptions: {
-        about: 'Введение, доступность, стек.',
-        background: 'Опыт, образование, путь.',
-        projects: 'Избранные проекты и демо.',
-        achievements: 'Награды, сертификаты, этапы.',
-        contact: 'Сообщение, отзыв или встреча.',
-      },
     },
     hero: {
-      title: 'Привет, я Олександр',
-      specializationPrefix: 'Креативный разработчик, специализирующийся на',
-      specializationSuffix: 'и создании масштабируемой AI-native инфраструктуры.',
+      role: "Full-stack и системный инженер",
+      bio: "Создаю приложения на .NET и React, которые работают офлайн и синхронизируются в реальном времени. Стажировался в Atomity и Technologica и был сооснователем Vectant.",
+      pronunciation: "Как произносится моё имя",
+      downloadCv: "Резюме (PDF)",
+      viewWork: "Опыт работы",
+      highlights: "Ключевые достижения",
+      cloudIntern: "Облачные панели",
+      backendIntern: "Стажировки по .NET и C++",
+      award: "2-е место в мире",
+      copyEmail: "Скопировать адрес",
+      copied: "Адрес скопирован",
+      source: "Архитектура и код",
+      caseStudy: "Разбор проекта",
+      guest: "Открыть редактор",
+      feedDemo: "Демо ленты",
+      companySite: "Сайт компании",
+      watch: "Смотреть демо",
+      former: "Бывший сооснователь",
+      company: "Я был сооснователем Vectant. Сайтом vectant.dev управляет команда, код закрыт.",
+      moreCode: "Другие проекты на GitLab",
+      awards: "Награды и сертификаты",
+      moreAwards: "Все награды",
+      lessAwards: "Только избранные",
+      contactIntro: "Открыт к удалённой работе по всему миру и к гибридной или офисной работе в Бургасе.",
       available: 'Доступен',
       openTo: 'Открыт к возможностям',
-      role: 'Full-stack',
-      stack: '.NET и React',
       responseTime: '< 24 ч. ответ',
-      downloadCv: 'Скачать CV',
       quickContact: 'Быстрый контакт',
       scheduleMeeting: 'Запланировать встречу',
       techStack: 'Технологии',
       featuredWork: 'Избранные работы',
-      recentProjects: 'Недавние проекты',
-      projectsSubtitle: 'Создание будущего совместной разработки и AI-native инфраструктуры',
     },
     footer: {
-      availability: 'Открыт к возможностям',
-      responseTime: 'Отвечает в течение 24 часов',
       getInTouch: 'Связаться',
-      getInTouchSubtitle: 'Давайте построим что-то полезное вместе',
       quickContact: 'Быстрый контакт',
       scheduleMeeting: 'Запланировать встречу',
-      downloadCv: 'Скачать CV',
-      connect: 'Связи',
-      connectSubtitle: 'Найди меня на этих платформах',
-      basedIn: 'Находится в Бургасе, Болгария',
-      timezone: 'UTC+2 (EET)',
-      rights: 'Все права защищены.',
     },
     controls: {
       open: 'Управление сайтом',
@@ -359,7 +359,7 @@ export function getSiteCopy(locale: SiteLocale): SiteCopy {
 }
 
 export function getCvHref(locale: SiteLocale): string {
-  return `/cv.html?lang=${locale}`;
+  return locale === 'en' ? '/cv.pdf' : `/cv-${locale}.pdf`;
 }
 
 export const getNextLocale = (locale: SiteLocale) => {

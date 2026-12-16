@@ -1,5 +1,7 @@
 # Exploration guide interface review
 
+> Historical record. The public checklist and its notifications have been retired. See the [current interaction guide](../UX-CONTRACT.md).
+
 2026-10-23. Scope: the Explore entry, native dialog, activity groups, progress,
 notifications, and Reset. The Vite portfolio shell and React routes share the
 existing browser store, native dialog, scoped CSS, and five-language copy.

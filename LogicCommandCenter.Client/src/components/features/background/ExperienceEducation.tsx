@@ -1,57 +1,36 @@
-import { recordExploration } from '../../../lib/exploration';
-import { useState } from 'react';
 import { useSiteLocale } from '../../../i18n/locale-context';
-import { getBackgroundTimelineItems } from '../../../i18n/localized-data';
-import Timeline, { type TimelineExperience } from '../../ui/timeline-01';
-import { TimelineFilter, type TimelineFilterValue } from './TimelineFilter';
+import { getBackgroundItems, type BackgroundCategory } from '../../../i18n/data/background';
 import './background.css';
 
-export function ExperienceEducation() {
-  const { locale, copy } = useSiteLocale();
-  const items = getBackgroundTimelineItems(locale);
-  const [filter, setFilter] = useState<TimelineFilterValue>('all');
-  const [openId, setOpenId] = useState<string | null>(items[0]?.id ?? null);
-  const workCount = items.filter((entry) => entry.category === 'work').length;
-  const educationCount = items.length - workCount;
-  const visible = filter === 'all' ? items : items.filter((entry) => entry.category === filter);
-  const experiences: TimelineExperience[] = visible.map((entry) => ({
-    id: entry.id,
-    title: entry.title,
-    company: entry.organization,
-    period: entry.date,
-    description: entry.summary,
-    technologies: entry.skills,
-    category: entry.category,
-    details: entry.details,
-  }));
+export type ExperienceProps = { category: BackgroundCategory; setCategory: (value: BackgroundCategory) => void };
 
-  return (
-    <section className="background-panel" aria-labelledby="background-heading">
-      <header className="background-header">
-        <div>
-          <p className="background-eyebrow"><span>02</span><span aria-hidden="true" className="background-eyebrow-rule" />{copy.background.trajectory}</p>
-          <h2 id="background-heading" data-section-heading tabIndex={-1}>{copy.background.title.split(/(&)/).map((part, index) => part === '&' ? <span key={index}>{part}</span> : part)}</h2>
-          <dl className="background-counts">
-            <div><span className="background-count-work" aria-hidden="true" /><dt>{copy.background.experienceBadge}</dt><dd>{workCount}</dd></div>
-            <div><span className="background-count-education" aria-hidden="true" /><dt>{copy.background.educationTitle}</dt><dd>{educationCount}</dd></div>
-          </dl>
+export function ExperienceEducation({ category, setCategory }: ExperienceProps) {
+  const { locale, copy: { background } } = useSiteLocale();
+  const groups = {
+    work: getBackgroundItems(locale, 'work'),
+    education: getBackgroundItems(locale, 'education'),
+  };
+  return <>
+    <header className="background-header">
+      <h2 id="background-heading" data-section-heading tabIndex={-1}>{background.title}</h2>
+      <div role="group" aria-label={background.filtersLabel} className="background-filters">
+        {(['work', 'education'] as const).map(key =>
+          <button type="button" key={key} aria-pressed={key === category} aria-controls="background-list" onClick={() => setCategory(key)}>
+            {key === 'work' ? background.experienceBadge : background.educationTitle} <span>{groups[key].length}</span>
+          </button>)}
+      </div>
+    </header>
+    <ol className="background-list" id="background-list">
+      {groups[category].map(item => <li data-entry={item.id} key={item.id}>
+        <div className="work-period">
+          <span>{item.date}</span>
+          {item.context && <span className="work-context">{item.context}</span>}
         </div>
-        <TimelineFilter value={filter} onChange={value => { if (value !== filter) { setFilter(value); recordExploration('background.filter'); } }} label={copy.background.filtersLabel} options={[
-          { value: 'all', label: copy.background.allFilter, count: items.length },
-          { value: 'work', label: copy.background.experienceBadge, count: workCount },
-          { value: 'education', label: copy.background.educationTitle, count: educationCount },
-        ]} />
-      </header>
-      <Timeline
-        ariaLabel={copy.background.title}
-        experiences={experiences}
-        id="background-timeline"
-        onToggle={(id) => { if (openId !== id) recordExploration('background.open'); setOpenId(current => current === id ? null : id); }}
-        onReveal={id => setOpenId(id)}
-        openId={openId}
-        scrollHint={copy.background.scrollHint}
-      />
-      {visible.length === 0 && <p className="background-empty" role="status">{copy.background.empty}</p>}
-    </section>
-  );
+        <div className="work-description">
+          <h3>{item.title} <i aria-hidden="true">· </i><span>{item.organization}</span></h3>
+          <ul>{item.details.map(line => <li key={line}>{line}</li>)}</ul>
+        </div>
+      </li>)}
+    </ol>
+  </>;
 }

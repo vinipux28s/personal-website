@@ -1,5 +1,5 @@
 // Run with Playwright browser_run_code_unsafe(filename). APIs are mocked; no writes.
-async (page) => {
+async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const assert = (value, message) => { if (!value) throw new Error(message); };
   const makePost = (slug, status) => ({
     id: slug, slug, status, title: `${status} article`, excerpt: 'Article excerpt',
@@ -15,6 +15,8 @@ async (page) => {
     const request = route.request();
     const url = new URL(request.url());
     if (!url.pathname.startsWith('/api/')) return route.fallback();
+    if (request.method() === 'POST' && url.pathname.endsWith('/views'))
+      return route.fulfill({ json: { postId: url.pathname.split('/').at(-2), viewCount: 1, counted: true } });
     if (request.method() !== 'GET') throw new Error('This check must never write to an API.');
     if (url.pathname === '/api/auth/me') return route.fulfill({ json: { id: 'author', name: 'Oleksandr Vinichenko', isAdmin: true } });
     if (!url.pathname.startsWith('/api/blog/posts')) return route.fulfill({ json: [] });
@@ -32,11 +34,13 @@ async (page) => {
   await page.route('**/api/**', handler);
   try {
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto('http://localhost:5173/blog');
+    await page.goto(baseURL + '/blog');
     await page.getByRole('link', { name: /Edit & publish draft/ }).waitFor();
+    const visitorResponse = page.waitForResponse(response => response.url().endsWith('/api/blog/posts') && response.status() === 200);
     await page.getByRole('button', { name: 'View as visitor', exact: true }).click();
+    await visitorResponse;
     await page.getByRole('button', { name: 'Return to admin view', exact: true }).waitFor();
-    await page.waitForFunction(() => document.querySelectorAll('.blog-post-list .blog-post-entry').length === 1);
+    await page.waitForFunction(() => document.querySelectorAll('.blog-post-entry').length === 0 && document.querySelectorAll('.blog-featured-card').length === 1);
     assert(await page.locator('.blog-manage-link, .blog-new-post-link, a[href="/blog/admin"]').count() === 0, 'Visitor view must hide all admin controls.');
     assert(reads.at(-1).authenticated === false && reads.at(-1).drafts === false, 'Visitor list must use anonymous published-only requests.');
     assert(await page.evaluate(() => localStorage.getItem('auth_token')) === 'test-admin-token', 'Preview must preserve the real admin session.');

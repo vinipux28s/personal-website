@@ -18,7 +18,7 @@ public class DevelopmentProviderClient(HttpClient http, IConfiguration configura
     public Task<DevelopmentProviderData> FetchAsync(string provider, DateTime now, CancellationToken cancellationToken) =>
         provider == "gitlab" ? GitLabAsync(now, cancellationToken) : GitHubAsync(now, cancellationToken);
 
-    private async Task<JsonElement> ReadAsync(string url, string token, CancellationToken ct, object? body = null)
+    private async Task<JsonElement> ReadAsync(string url, string token, CancellationToken ct, object? body = null, Action<HttpResponseHeaders>? readHeaders = null)
     {
         using var request = new HttpRequestMessage(body == null ? HttpMethod.Get : HttpMethod.Post, url);
         request.Headers.UserAgent.ParseAdd("LogicCommandCenter/1.0");
@@ -30,9 +30,17 @@ public class DevelopmentProviderClient(HttpClient http, IConfiguration configura
         if (body != null) request.Content = JsonContent.Create(body);
         using var response = await http.SendAsync(request, ct);
         if (response.StatusCode == HttpStatusCode.TooManyRequests)
-            throw new DevelopmentRateLimitException(response.Headers.RetryAfter?.Date ??
-                DateTimeOffset.UtcNow.Add(response.Headers.RetryAfter?.Delta ?? TimeSpan.FromMinutes(10)));
+        {
+            var headers = response.Headers;
+            var now = DateTimeOffset.UtcNow;
+            var retry = headers.RetryAfter?.Date ?? now.Add(headers.RetryAfter?.Delta ?? TimeSpan.FromMinutes(10));
+            if (headers.RetryAfter == null && headers.TryGetValues("RateLimit-Reset", out var resets)
+                && long.TryParse(resets.FirstOrDefault(), out var epoch) && epoch > now.ToUnixTimeSeconds() && epoch <= DateTimeOffset.MaxValue.ToUnixTimeSeconds())
+                retry = DateTimeOffset.FromUnixTimeSeconds(epoch);
+            throw new DevelopmentRateLimitException(retry);
+        }
         response.EnsureSuccessStatusCode();
+        readHeaders?.Invoke(response.Headers);
         using var json = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(ct), cancellationToken: ct);
         return json.RootElement.Clone();
     }
@@ -112,12 +120,62 @@ public class DevelopmentProviderClient(HttpClient http, IConfiguration configura
         return new DevelopmentProviderData { Provider = "github", LastSuccessAt = now, CurrentCommits = current, PreviousCommits = previous, Contributions = contributions, Activities = activities, Builds = builds, Incomplete = incomplete };
     }
 
+    private sealed record PublicProject(string Path, string Url, bool HasPublicRepository);
+    private const string GitLabProjectPrefix = "gid://gitlab/Project/";
+
+    private async Task ReadPublicProjectsAsync(string userPath, string token, HashSet<long> ids,
+        Dictionary<long, PublicProject> projects, CancellationToken ct)
+    {
+        if (ids.Count == 0) return;
+
+        // Project visibility and repository visibility are independent. Verify both
+        // in one authenticated read, so an exhausted anonymous quota cannot hide
+        // the user's public pushes. Never use mere membership as proof of access.
+        var owned = await ReadAsync($"{userPath}/projects?visibility=public&per_page=100&order_by=id", token, ct);
+        foreach (var project in owned.EnumerateArray())
+        {
+            var id = project.GetProperty("id").GetInt64();
+            if (!ids.Remove(id) || Text(project, "visibility") != "public") continue;
+            var path = Text(project, "path_with_namespace");
+            var url = Text(project, "web_url");
+            if (path.Length == 0 || url != "https://gitlab.com/" + path) continue;
+            projects[id] = new PublicProject(path, url, Text(project, "repository_access_level") == "enabled"
+                && !string.IsNullOrEmpty(Text(project, "default_branch")));
+        }
+
+        // Projects in another namespace or beyond the first page still require
+        // independent proof of anonymous access. Never send the event token here.
+        foreach (var batch in ids.Chunk(100))
+        {
+            var result = await PublicGitLabQueryAsync("""
+                query PublicProjects($ids:[ID!]!) {
+                  projects(ids:$ids, first:100) {
+                    nodes { id visibility fullPath webUrl repository { rootRef } }
+                  }
+                }
+                """, new { ids = batch.Select(id => GitLabProjectPrefix + id) }, ct);
+            if (!result.TryGetProperty("projects", out var visible) || visible.ValueKind != JsonValueKind.Object)
+                throw new JsonException("GitLab project visibility could not be verified.");
+            foreach (var project in Nodes(result, "projects"))
+            {
+                var gid = Text(project, "id");
+                if (Text(project, "visibility") != "public" || !gid.StartsWith(GitLabProjectPrefix, StringComparison.Ordinal)
+                    || !long.TryParse(gid.AsSpan(GitLabProjectPrefix.Length), out var id) || !ids.Contains(id)) continue;
+                var path = Text(project, "fullPath");
+                var url = Text(project, "webUrl");
+                if (path.Length == 0 || url != "https://gitlab.com/" + path) continue;
+                projects[id] = new PublicProject(path, url, project.TryGetProperty("repository", out var repo)
+                    && repo.ValueKind == JsonValueKind.Object && !string.IsNullOrEmpty(Text(repo, "rootRef")));
+            }
+        }
+    }
+
     private async Task<DevelopmentProviderData> GitLabAsync(DateTime now, CancellationToken ct)
     {
         var username = configuration["GitLab:Username"] ?? "vinipux28";
         var token = configuration["GitLab:Token"];
         if (string.IsNullOrWhiteSpace(token)) throw new InvalidOperationException("GitLab is not configured.");
-        var projects = new Dictionary<long, JsonElement>();
+        var projects = new Dictionary<long, PublicProject>();
         var contributions = new Dictionary<DateTime, int>();
         var activities = new List<RecentActivity>();
         var builds = new List<BuildStatus>();
@@ -125,77 +183,196 @@ public class DevelopmentProviderClient(HttpClient http, IConfiguration configura
         var current = 0;
         var previous = 0;
         var incomplete = false;
-        // An unauthenticated read proves the project is publicly visible even when the sync token has private access.
-        async Task<JsonElement?> PublicProject(long id)
-        {
-            if (!projects.TryGetValue(id, out var project))
-            {
-                try { project = await ReadAsync($"https://gitlab.com/api/v4/projects/{id}", "", ct); }
-                catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden) { project = default; }
-                projects[id] = project;
-            }
-            return project.ValueKind == JsonValueKind.Object && Text(project, "visibility") == "public" ? project : null;
-        }
+        var items = new List<JsonElement>();
+        var userPath = $"https://gitlab.com/api/v4/users/{Uri.EscapeDataString(username)}";
+        var eventUrl = $"{userPath}/events?after={now.Date.AddDays(-365):yyyy-MM-dd}&before={now.Date.AddDays(1):yyyy-MM-dd}&sort=desc";
         for (var page = 1; ; page++)
         {
-            var events = await ReadAsync($"https://gitlab.com/api/v4/users/{Uri.EscapeDataString(username)}/events?after={now.Date.AddDays(-365):yyyy-MM-dd}&before={now.Date.AddDays(1):yyyy-MM-dd}&sort=desc&per_page=100&page={page}", token, ct);
+            // GitLab filters events after pagination. A short (even empty) page can have a successor.
+            // Build our own page URL so a Link header can never redirect the token to another host.
+            bool? more = null;
+            var events = await ReadAsync($"{eventUrl}&per_page=100&page={page}", token, ct, readHeaders: headers =>
+            {
+                if (headers.TryGetValues("Link", out var links))
+                    more = links.Any(link => link.Contains("rel=\"next\"", StringComparison.OrdinalIgnoreCase));
+                else if (headers.TryGetValues("X-Next-Page", out var pages))
+                    more = pages.Any(value => !string.IsNullOrWhiteSpace(value));
+            });
             foreach (var item in events.EnumerateArray())
             {
                 if (!seen.Add(item.GetProperty("id").GetInt64()) || !item.TryGetProperty("project_id", out var projectId) || projectId.ValueKind != JsonValueKind.Number) continue;
-                var project = await PublicProject(projectId.GetInt64());
-                if (project == null) continue;
                 var timestamp = item.GetProperty("created_at").GetDateTime().ToUniversalTime();
-                if (timestamp < now.Date.AddDays(-364) || timestamp > now) continue;
-                var action = Text(item, "action_name");
-                var title = Text(item, "target_title");
-                var url = Text(project.Value, "web_url");
-                var isPush = item.TryGetProperty("push_data", out var push) && push.ValueKind == JsonValueKind.Object;
-                if (!isPush)
-                {
-                    // A public repository may contain confidential issues or restricted discussions.
-                    // Read the target anonymously before publishing any token-visible title.
-                    var resource = Text(item, "target_type") switch { "Issue" => "issues", "MergeRequest" => "merge_requests", _ => "" };
-                    var iid = Text(item, "target_iid");
-                    if (resource.Length == 0 || !long.TryParse(iid, out var targetIid)) continue;
-                    JsonElement target;
-                    try { target = await ReadAsync($"https://gitlab.com/api/v4/projects/{projectId.GetInt64()}/{resource}/{targetIid}", "", ct); }
-                    catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden) { continue; }
-                    if (target.TryGetProperty("confidential", out var confidential) && confidential.GetBoolean()) continue;
-                    title = Text(target, "title");
-                    url = Text(target, "web_url");
-                }
-                if (isPush)
-                {
-                    var count = push.TryGetProperty("commit_count", out var commitCount) ? commitCount.GetInt32() : 0;
-                    var bulk = push.TryGetProperty("ref_count", out _) && string.IsNullOrEmpty(Text(push, "commit_to"));
-                    incomplete |= bulk;
-                    if (timestamp >= now.AddDays(-14)) current += count;
-                    else if (timestamp >= now.AddDays(-28)) previous += count;
-                    title = Text(push, "commit_title");
-                    if (Text(push, "commit_to") is { Length: > 0 } sha) url += "/-/commit/" + Uri.EscapeDataString(sha);
-                }
-                contributions[timestamp.Date] = contributions.GetValueOrDefault(timestamp.Date) + 1;
-                activities.Add(new RecentActivity { Id = item.GetProperty("id").ToString(), Provider = "gitlab", Type = isPush ? "commit" : "activity", Repository = Text(project.Value, "path_with_namespace"), Title = string.IsNullOrEmpty(title) ? action : title.Split('\n')[0], Url = url, Timestamp = timestamp });
+                if (timestamp >= now.Date.AddDays(-364) && timestamp <= now) items.Add(item);
             }
-            if (events.GetArrayLength() < 100) break;
+            if (!(more ?? events.GetArrayLength() == 100)) break;
         }
-        foreach (var repo in configuration.GetSection("GitLab:Repositories").Get<string[]>() ?? ["vinipux28/personal-website", "vinipux28/motion", "vinipux28/autonomous-car"])
+
+        DateTimeOffset? retryAt = null;
+        try
         {
+            await ReadPublicProjectsAsync(userPath, token,
+                items.Select(item => item.GetProperty("project_id").GetInt64()).ToHashSet(), projects, ct);
+        }
+        catch (DevelopmentRateLimitException limited) when (projects.Count > 0)
+        {
+            retryAt = limited.RetryAt;
+        }
+
+        foreach (var group in items.GroupBy(item => item.GetProperty("project_id").GetInt64()))
+        {
+            if (!projects.TryGetValue(group.Key, out var project)) continue;
+            var (repository, projectUrl, readable) = project;
+
+            void AddActivity(JsonElement item, string title, string url, string type)
+            {
+                var timestamp = item.GetProperty("created_at").GetDateTime().ToUniversalTime();
+                contributions[timestamp.Date] = contributions.GetValueOrDefault(timestamp.Date) + 1;
+                activities.Add(new RecentActivity {
+                    Id = Text(item, "id"), Provider = "gitlab", Type = type, Repository = repository,
+                    Title = string.IsNullOrWhiteSpace(title) ? Text(item, "action_name") : title.Split('\n')[0],
+                    Url = url, Timestamp = timestamp
+                });
+            }
+
+            foreach (var item in group)
+            {
+                if (!readable || !item.TryGetProperty("push_data", out var push) || push.ValueKind != JsonValueKind.Object) continue;
+                var count = push.TryGetProperty("commit_count", out var n) && n.ValueKind == JsonValueKind.Number ? n.GetInt32() : 0;
+                var sha = Text(push, "commit_to");
+                // Ordinary branch deletions have null commit_to and ref_count. Bulk pushes
+                // record the number of refs but omit individual commit counts and SHAs.
+                incomplete |= count == 0 && sha.Length == 0 && Text(push, "action") != "removed"
+                    && push.TryGetProperty("ref_count", out var refs) && refs.ValueKind == JsonValueKind.Number
+                    && refs.TryGetInt32(out var refCount) && refCount > 0;
+                var timestamp = item.GetProperty("created_at").GetDateTime().ToUniversalTime();
+                if (timestamp >= now.AddDays(-14)) current += count;
+                else if (timestamp >= now.AddDays(-28)) previous += count;
+                var url = sha.Length > 0 ? projectUrl + "/-/commit/" + Uri.EscapeDataString(sha) : projectUrl;
+                AddActivity(item, Text(push, "commit_title"), url, count > 0 ? "commit" : "activity");
+            }
+
+            // Several events can describe the same item. Query each public target only
+            // once, including both issues and merge requests in a single bounded request.
+            if (retryAt.HasValue) continue;
+            var targets = group.Where(item => Text(item, "target_type") is "Issue" or "MergeRequest"
+                    && long.TryParse(Text(item, "target_iid"), out var iid) && iid > 0)
+                .ToLookup(item => (Type: Text(item, "target_type"), Iid: Text(item, "target_iid")));
+            foreach (var batch in targets.Select(items => items.Key).Chunk(30))
+            {
+                var issues = batch.Where(item => item.Type == "Issue").Select(item => item.Iid).ToArray();
+                var merges = batch.Where(item => item.Type == "MergeRequest").Select(item => item.Iid).ToArray();
+                try
+                {
+                    var data = await PublicGitLabQueryAsync("""
+                        query ActivityTargets($path:ID!, $issues:[String!]!, $merges:[String!]!, $hasIssues:Boolean!, $hasMerges:Boolean!) {
+                          project(fullPath:$path) {
+                            id visibility
+                            issues(iids:$issues, first:30) @include(if:$hasIssues) {
+                              nodes { iid confidential title webUrl }
+                            }
+                            mergeRequests(iids:$merges, first:30) @include(if:$hasMerges) {
+                              nodes { iid title webUrl }
+                            }
+                          }
+                        }
+                        """, new { path = repository, issues, merges, hasIssues = issues.Length > 0, hasMerges = merges.Length > 0 }, ct);
+                    if (!data.TryGetProperty("project", out var visible) || visible.ValueKind != JsonValueKind.Object
+                        || Text(visible, "id") != GitLabProjectPrefix + group.Key || Text(visible, "visibility") != "public") continue;
+                    foreach (var (type, key) in new[] { ("Issue", "issues"), ("MergeRequest", "mergeRequests") })
+                    {
+                        foreach (var target in Nodes(visible, key))
+                        {
+                            if (type == "Issue" && (!target.TryGetProperty("confidential", out var flag) || flag.ValueKind != JsonValueKind.False)) continue;
+                            var url = Text(target, "webUrl");
+                            if (!url.StartsWith(projectUrl + "/-/", StringComparison.Ordinal)) continue;
+                            foreach (var item in targets[(type, Text(target, "iid"))])
+                                AddActivity(item, Text(target, "title"), url, "activity");
+                        }
+                    }
+                }
+                catch (DevelopmentRateLimitException limited)
+                {
+                    // Finish counting already verified pushes without further HTTP calls.
+                    retryAt = limited.RetryAt;
+                    break;
+                }
+                catch (Exception ex) when (ex is HttpRequestException or JsonException)
+                {
+                    incomplete = true;
+                }
+            }
+        }
+
+        var repositories = configuration.GetSection("GitLab:Repositories").Get<string[]>()
+            ?? ["vinipux28/personal-website", "vinipux28/motion", "vinipux28/autonomous-car"];
+        foreach (var paths in repositories.Distinct(StringComparer.OrdinalIgnoreCase).Chunk(10))
+        {
+            if (retryAt.HasValue) break;
             try
             {
-                var path = Uri.EscapeDataString(repo);
-                JsonElement project;
-                try { project = await ReadAsync($"https://gitlab.com/api/v4/projects/{path}", "", ct); }
-                catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden) { continue; }
-                if (Text(project, "visibility") != "public") continue;
-                var runs = await ReadAsync($"https://gitlab.com/api/v4/projects/{path}/pipelines?per_page=1&order_by=id&sort=desc", token, ct);
-                foreach (var run in runs.EnumerateArray().Take(1))
-                    builds.Add(new BuildStatus { Provider = "gitlab", Repository = repo, WorkflowName = "GitLab CI", Status = Text(run, "status") == "failed" ? "failure" : Text(run, "status"), Branch = Text(run, "ref"), LastRun = run.GetProperty("updated_at").GetDateTime(), Url = Text(run, "web_url") });
+                var response = await PublicGitLabQueryAsync("""
+                    query LatestBuilds($paths:[String!]!) {
+                      projects(fullPaths:$paths, first:10) {
+                        nodes {
+                          visibility fullPath
+                          pipelines(first:1) { nodes { status ref updatedAt path } }
+                        }
+                      }
+                    }
+                    """, new { paths }, ct);
+                foreach (var project in Nodes(response, "projects"))
+                {
+                    if (Text(project, "visibility") != "public") continue;
+                    foreach (var run in Nodes(project, "pipelines").Take(1))
+                    {
+                        var status = Text(run, "status").ToLowerInvariant();
+                        builds.Add(new BuildStatus
+                        {
+                            Provider = "gitlab", Repository = Text(project, "fullPath"), WorkflowName = "GitLab CI",
+                            Status = status == "failed" ? "failure" : status, Branch = Text(run, "ref"),
+                            LastRun = run.GetProperty("updatedAt").GetDateTime().ToUniversalTime(),
+                            Url = "https://gitlab.com/" + Text(run, "path").TrimStart('/')
+                        });
+                    }
+                }
             }
-            catch (Exception ex) when (ex is not DevelopmentRateLimitException && (ex is HttpRequestException or JsonException)) { incomplete = true; }
+            catch (DevelopmentRateLimitException limited)
+            {
+                retryAt = limited.RetryAt;
+                break;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or JsonException)
+            {
+                // Optional CI metadata must not turn a valid contribution history into a zero.
+                incomplete = true;
+            }
         }
-        return new DevelopmentProviderData { Provider = "gitlab", LastSuccessAt = now, CurrentCommits = current, PreviousCommits = previous, Contributions = contributions.Select(d => new ContributionDay { Date = d.Key, Count = d.Value }).ToList(), Activities = activities, Builds = builds, Incomplete = incomplete };
+        // A throttled refresh with no verified activity must retain the saved snapshot.
+        if (retryAt.HasValue && activities.Count == 0) throw new DevelopmentRateLimitException(retryAt.Value);
+        return new DevelopmentProviderData
+        {
+            Provider = "gitlab", LastSuccessAt = now, CurrentCommits = current, PreviousCommits = previous,
+            Contributions = contributions.Select(d => new ContributionDay { Date = d.Key, Count = d.Value }).ToList(),
+            Activities = activities, Builds = builds, Incomplete = incomplete || retryAt.HasValue, RetryAt = retryAt
+        };
     }
+
+    private async Task<JsonElement> PublicGitLabQueryAsync(string query, object variables, CancellationToken ct)
+    {
+        var result = await ReadAsync("https://gitlab.com/api/graphql", "", ct, new { query, variables });
+        if (result.TryGetProperty("errors", out _) || !result.TryGetProperty("data", out var data) || data.ValueKind != JsonValueKind.Object)
+            throw new JsonException("GitLab could not verify public data.");
+        return data;
+    }
+
+    private static IEnumerable<JsonElement> Nodes(JsonElement parent, string key)
+    {
+        if (parent.TryGetProperty(key, out var connection) && connection.ValueKind == JsonValueKind.Object &&
+            connection.TryGetProperty("nodes", out var nodeList) && nodeList.ValueKind == JsonValueKind.Array)
+            foreach (var node in nodeList.EnumerateArray())
+                if (node.ValueKind == JsonValueKind.Object) yield return node;
+    }
+
 
     private static string Text(JsonElement item, string property) => item.TryGetProperty(property, out var value) && value.ValueKind != JsonValueKind.Null ? value.ToString() : "";
 }

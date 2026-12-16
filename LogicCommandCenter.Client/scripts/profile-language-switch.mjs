@@ -30,14 +30,13 @@ try {
     });
     await page.goto(`${base}/en/`);
     await page.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
-    await page.locator('[data-site-controls-trigger]').click();
     for (const locale of ['bg', 'de', 'uk', 'ru', 'en']) {
       await page.evaluate(() => { window.__retainedHero = document.querySelector('#about h1'); });
       const documents = [];
       const onRequest = request => { if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documents.push(request.url()); };
       page.on('request', onRequest);
       const start = performance.now();
-      await page.locator('[data-locale-toggle]').click();
+      await page.locator('[data-locale-toggle]').selectOption(locale);
       await page.waitForURL(`**/${locale}/`);
       await page.waitForFunction(value => document.documentElement.lang === value && document.documentElement.dataset.hydrated === 'true' && document.querySelector('[data-locale-toggle]')?.getAttribute('aria-busy') !== 'true', locale);
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));

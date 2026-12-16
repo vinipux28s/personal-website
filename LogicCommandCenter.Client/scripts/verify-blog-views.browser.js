@@ -113,7 +113,7 @@ async (page, { baseURL = 'http://localhost:5173' } = {}) => {
   };
 
   await page.addInitScript(() => {
-    if (!window.name.includes('__blog_views_init__')) {
+    if (!window.name.startsWith('__blog_views_')) {
       localStorage.setItem('lcc-theme-mode', 'dark');
       localStorage.setItem('lcc-locale', 'en');
       localStorage.removeItem('auth_token');
@@ -129,45 +129,29 @@ async (page, { baseURL = 'http://localhost:5173' } = {}) => {
   const normalizeSpaces = (text) => text.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
 
   try {
-    // 1. Blog index: featured + regular cards, ArrowUpRight alignment, legacy post without viewCount
-    await page.setViewportSize({ width: 1440, height: 950 });
+    page.setDefaultTimeout(7500);
     await page.goto(`${baseURL}/blog`);
-    await page.locator('.blog-featured-card .blog-view-count').waitFor();
-
-    const featuredViewText = normalizeSpaces(await page.locator('.blog-featured-card .blog-view-count').textContent());
-    assert(featuredViewText === '1,234 views', `Expected featured view count "1,234 views", got "${featuredViewText}".`);
-    assert(
-      await page.locator('.blog-featured-card .blog-view-count').evaluate((el) => getComputedStyle(el).fontVariantNumeric.includes('tabular-nums')),
-      'View count should use tabular-nums.',
-    );
-
-    const singularCard = page.locator('.blog-post-entry').filter({ has: page.locator('a[href="/blog/post-singular"]') });
-    const singularViewText = normalizeSpaces(await singularCard.locator('.blog-view-count').textContent());
-    assert(singularViewText === '1 view', `Expected singular view count "1 view", got "${singularViewText}".`);
-
-    const legacyCard = page.locator('.blog-post-entry').filter({ has: page.locator('a[href="/blog/post-legacy"]') });
-    await legacyCard.waitFor();
-    assert(await legacyCard.locator('.blog-view-count').count() === 0, 'Legacy posts without viewCount must not render a view counter.');
-
-    // Verify ArrowUpRight stays right-aligned and Eye is not a direct child SVG of .blog-post-date
-    for (const selector of ['.blog-featured-card', '.blog-post-entry']) {
-      const card = page.locator(selector).first();
-      const layout = await card.locator('.blog-post-date').evaluate((container) => {
-        const directSvgs = Array.from(container.children).filter((child) => child.tagName.toLowerCase() === 'svg');
-        const containerRect = container.getBoundingClientRect();
-        const arrowRect = directSvgs[0]?.getBoundingClientRect();
-        const viewRect = container.querySelector('.blog-view-count')?.getBoundingClientRect();
-        return {
-          directSvgCount: directSvgs.length,
-          arrowNearRight: arrowRect ? Math.abs(containerRect.right - arrowRect.right) < 4 : false,
-          viewBeforeArrow: viewRect && arrowRect ? viewRect.right <= arrowRect.left + 1 : false,
-        };
-      });
-      assert(layout.directSvgCount === 1, `${selector}: .blog-post-date must have only ArrowUpRight as direct SVG child.`);
-      assert(layout.arrowNearRight, `${selector}: ArrowUpRight must stay pinned to the right edge.`);
-      assert(layout.viewBeforeArrow, `${selector}: view count must sit to the left of ArrowUpRight.`);
-    }
-
+    await page.locator('.blog-featured-card').waitFor();
+    assert(!await page.locator('.blog-view-count').count(), 'Public cards hide every view count.');
+    assert(!await page.locator('.blog-list-tools').count(), 'Small blogs do not need filters.');
+    assert(await page.locator('a[href="/blog/post-featured"]').count() === 1, 'Show the latest article only once.');
+    assert(await page.locator('.blog-post-date > .lucide-arrow-right').count() === 4, 'Article links use internal arrows.');
+    const extra = Array.from({ length: 11 }, (_, i) => makePost({
+      id: 'more-' + i, slug: 'more-' + i, title: 'More ' + i,
+      publishedAt: '2026-01-02T09:00:00Z', viewCount: i,
+    }));
+    posts.push(...extra.slice(1));
+    await page.reload();
+    await page.locator('.blog-featured-card').waitFor();
+    assert(!await page.locator('.blog-list-tools').count(), 'Fourteen articles still fit the simple index.');
+    posts.push(extra[0]);
+    await page.reload();
+    await page.locator('.blog-list-tools input').waitFor();
+    assert(!await page.locator('.blog-view-count').count(), 'Public filters do not expose counters.');
+    posts = posts.filter(item => !item.id.startsWith('more-'));
+    await page.goto(`${baseURL}/blog?q=example`);
+    await page.locator('.blog-clear-filters').click();
+    await page.locator('.blog-featured-card').waitFor();
     // Check dark & light theme contrast and mobile widths
     for (const theme of ['dark', 'light']) {
       await page.evaluate((mode) => {
@@ -180,6 +164,14 @@ async (page, { baseURL = 'http://localhost:5173' } = {}) => {
       }
     }
 
+    // The blog owner can still inspect the localized counters.
+    await page.evaluate(() => localStorage.setItem('auth_token', 'test-admin-token'));
+    await page.reload();
+    await page.locator('.blog-featured-card .blog-view-count').waitFor();
+    const singularCard = page.locator('.blog-post-entry').filter({ has: page.locator('a[href="/blog/post-singular"]') });
+    assert(await page.locator('.blog-featured-card .blog-view-count').evaluate(el =>
+      getComputedStyle(el).fontVariantNumeric.includes('tabular-nums')), 'Admin counts use tabular numbers.');
+
     // 2. All 5 locales: en, bg, de, uk, ru (verify plural forms: 1, 12, 1234)
     await page.setViewportSize({ width: 1440, height: 950 });
     const localeExpectations = [
@@ -190,10 +182,7 @@ async (page, { baseURL = 'http://localhost:5173' } = {}) => {
       { locale: 'ru', intl: 'ru-RU', one: 'просмотр', twelve: 'просмотров', big: 'просмотра' },
     ];
     for (const spec of localeExpectations) {
-      await page.evaluate((loc) => {
-        localStorage.setItem('lcc-locale', loc);
-        window.dispatchEvent(new CustomEvent('lcc:locale-change', { detail: { locale: loc } }));
-      }, spec.locale);
+      await page.locator('[data-locale-toggle]').selectOption(spec.locale);
       await page.waitForFunction((loc) => document.documentElement.lang === loc, spec.locale);
 
       const expectedOne = normalizeSpaces(`${new Intl.NumberFormat(spec.intl).format(1)} ${spec.one}`);
@@ -211,24 +200,13 @@ async (page, { baseURL = 'http://localhost:5173' } = {}) => {
       assert(actualBig === expectedBig, `[${spec.locale}] Expected "${expectedBig}", got "${actualBig}".`);
     }
 
-    // Switch back to English
-    await page.evaluate(() => {
-      localStorage.setItem('lcc-locale', 'en');
-      window.dispatchEvent(new CustomEvent('lcc:locale-change', { detail: { locale: 'en' } }));
-    });
-    await page.waitForFunction(() => document.documentElement.lang === 'en');
-
-    // 3. BlogPostPage: shows view count, fires POST /views ONCE, updates count from response, deduplicates across reload
+    await page.locator('[data-locale-toggle]').selectOption('en');
+    await page.evaluate(() => localStorage.removeItem('auth_token'));
     assert(viewPosts.length === 0, 'Blog index must not fire POST /views.');
-    await page.locator('.blog-featured-card .blog-post-link').click();
-    await page.locator('.blog-article-date .blog-view-count').waitFor();
-
-    // Wait for POST /views to resolve and update UI from 1,234 -> 1,235
-    await page.waitForFunction(() => {
-      const text = document.querySelector('.blog-article-date .blog-view-count')?.textContent?.replace(/\s+/g, ' ').trim();
-      return text === '1,235 views';
-    });
-    assert(viewPosts.length === 1 && viewPosts[0] === 'post-featured', `Expected exactly 1 POST /views for post-featured, got ${JSON.stringify(viewPosts)}.`);
+    await page.goto(`${baseURL}/blog/post-featured`);
+    await page.waitForFunction(() => sessionStorage.getItem('lcc-blog-viewed-v1')?.includes('post-featured'));
+    assert(!await page.locator('.blog-view-count').count(), 'The public article keeps its counter private.');
+    assert(viewPosts.length === 1 && viewPosts[0] === 'post-featured', 'One view per published post.');
 
     // Verify sessionStorage persisted the viewed post ID
     const storedIds = await page.evaluate(() => JSON.parse(sessionStorage.getItem('lcc-blog-viewed-v1') || '[]'));
@@ -236,11 +214,10 @@ async (page, { baseURL = 'http://localhost:5173' } = {}) => {
 
     // Reload same published post in same session: MUST NOT fire a second POST /views
     await page.reload();
-    await page.locator('.blog-article-date .blog-view-count').waitFor();
+    await page.locator('.blog-article-title').waitFor();
     await page.waitForTimeout(250);
     assert(viewPosts.length === 1, `Reload in same session must not fire duplicate POST /views (got ${viewPosts.length}).`);
-    const reloadedViewText = normalizeSpaces(await page.locator('.blog-article-date .blog-view-count').textContent());
-    assert(reloadedViewText === '1,235 views', `Expected "1,235 views" after reload, got "${reloadedViewText}".`);
+    assert(!await page.locator('.blog-view-count').count(), 'Reload keeps the count private.');
 
     // 4. Draft post: MUST NOT fire POST /views
     await page.evaluate(() => localStorage.setItem('auth_token', 'test-admin-token'));
@@ -277,17 +254,16 @@ async (page, { baseURL = 'http://localhost:5173' } = {}) => {
         });
       }
     });
-    await page.evaluate(() => { window.name = '__blog_views_blocked_storage__'; });
+    await page.evaluate(() => { localStorage.removeItem('auth_token'); window.name = '__blog_views_blocked_storage__'; });
+    const recorded = page.waitForResponse(response => response.url().endsWith('/post-singular/views'));
     await page.goto(`${baseURL}/blog/post-singular`);
-    await page.locator('.blog-article-date .blog-view-count').waitFor();
-    await page.waitForFunction(() => {
-      const text = document.querySelector('.blog-article-date .blog-view-count')?.textContent?.replace(/\s+/g, ' ').trim();
-      return text === '2 views';
-    });
+    await recorded;
+    await page.locator('.blog-article-title').waitFor();
+    assert(!await page.locator('.blog-view-count').count(), 'No public counts with blocked storage.');
     assert(viewPosts.filter((id) => id === 'post-singular').length === 1, 'Storage-blocked browser must still record view once without throwing.');
 
     assert(errors.length === 0, `Browser runtime errors: ${errors.join('; ')}`);
-    return 'Passed: blog index/featured/article/admin view counts, ArrowUpRight alignment, 5 locales + Slavic pluralization, single POST /views with session deduplication, draft guard, legacy post fallback, and both themes across viewports.';
+    return 'Passed: hidden public counts, admin totals, filter threshold, internal arrows, 5 locales + Slavic pluralization, single POST /views with session deduplication, draft guard, legacy post fallback, and both themes across viewports.';
   } finally {
     page.off('pageerror', onError);
     await page.unroute('**/api/**', handler);

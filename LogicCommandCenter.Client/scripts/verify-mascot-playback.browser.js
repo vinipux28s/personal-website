@@ -2,7 +2,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.route('**/api/**', route => route.fulfill({ json: [] }));
+  await page.route(/^https?:\/\/[^/]+\/api\//, route => route.fulfill({ json: [] }));
   await page.route('**/hubs/**', route => route.abort());
   await page.goto(`${baseURL}/en/?mascotDebug=1`);
   const panel = page.getByRole('complementary', { name: 'Mascot debug' });
@@ -27,7 +27,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   };
   const horizontalPosition = () => canvas.evaluate(node => new DOMMatrixReadOnly(getComputedStyle(node.closest('button')).transform).m41);
 
-  assert(await page.locator('.about-opportunities .bear-portrait, [data-mascot-guide]').count() === 0, 'The work card has no mascot portrait');
+  assert(await page.locator('.about-highlights .bear-portrait, [data-mascot-guide]').count() === 0, 'The work card has no mascot portrait');
   await button('Pause automatic roaming').click();
   const toolbar = panel.getByRole('group', { name: 'Animation playback' });
   const toolbarTop = (await toolbar.boundingBox()).y;

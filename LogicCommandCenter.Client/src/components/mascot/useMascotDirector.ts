@@ -17,8 +17,8 @@ export function chatSeat(drawer: HTMLElement): Point {
   const frame = drawer.closest('[data-mascot-chat-frame]')?.getBoundingClientRect() ?? rect;
   const scale = rect.width / drawer.offsetWidth || 1;
   const layoutX = (screenX: number) => frame.left + (screenX - rect.left) / scale;
-  const badge = drawer.querySelector('header > div');
-  const controls = drawer.querySelector('header > div:last-child');
+  const badge = drawer.querySelector('[data-chat-header] > div');
+  const controls = drawer.querySelector('[data-chat-header] > div:last-child');
   const badgeRight = badge ? layoutX(badge.getBoundingClientRect().right) : frame.left + 110;
   const controlsLeft = controls ? layoutX(controls.getBoundingClientRect().left) : frame.right - 70;
   // Keep the whole bear between the badge and controls. The close button lies

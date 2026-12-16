@@ -1,3 +1,3 @@
-# Oleksandr Vinichenko - Core Engineering Philosophy of the Portfolio Website
+# Portfolio design
 
-Oleksandr deliberately built his personal portfolio website as a custom 21.5k lines of code (LOC) backend-driven system rather than downloading a basic template. His goal was to immediately showcase his engineering capabilities to recruiters, HR managers, and regular viewers without forcing them to manually browse his GitHub repositories. From the first second a user loads the website, the complex real-time integrations and self-hosted observability stack visually validate his deep technical knowledge.
+The portfolio gives recruiters a short path from Oleksandr’s experience to the engineering work behind it. The landing page includes direct PDF, email, LinkedIn and GitLab links. Readers can inspect roles and projects without waiting for animations or signing in. The blog documents technical decisions and verification results. Suggestions and bug reports can be sent to viniwell2807@gmail.com.

@@ -32,7 +32,7 @@ The performance measurements were:
 - Cumulative Layout Shift: 0.001
 - Speed Index: 1.3 s
 
-[Open the mobile PageSpeed report](https://pagespeed.web.dev/analysis/https-oleksandr-vinichenko-xyz-en/x9c8dz3ur5?form_factor=mobile).
+[Run a new mobile test on the current .com site](https://pagespeed.web.dev/analysis?url=https%3A%2F%2Foleksandr-vinichenko.com%2Fen%2F&form_factor=mobile).
 
 ## The work behind the scores
 

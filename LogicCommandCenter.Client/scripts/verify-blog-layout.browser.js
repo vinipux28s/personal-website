@@ -1,5 +1,5 @@
 // Run with Playwright browser_run_code_unsafe(filename). All APIs and pin writes are mocked.
-async (page) => {
+async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const assert = (value, message) => { if (!value) throw new Error(message); };
   const makePost = (slug, publishedAt, status = 'Published') => ({
     id: slug, slug, title: `${slug} article with multiple images`, status, publishedAt, isPinned: false,
@@ -18,6 +18,8 @@ async (page) => {
     const request = route.request();
     const url = new URL(request.url());
     if (!url.pathname.startsWith('/api/')) return route.fallback();
+    if (request.method() === 'POST' && url.pathname.endsWith('/views'))
+      return route.fulfill({ json: { postId: url.pathname.split('/').at(-2), viewCount: 1, counted: true } });
     if (url.pathname === '/api/auth/me') return route.fulfill({ json: { id: 'author', name: 'Oleksandr Vinichenko', isAdmin: true } });
     if (!url.pathname.startsWith('/api/blog/posts')) return route.fulfill({ json: [] });
     const parts = url.pathname.split('/');
@@ -39,7 +41,7 @@ async (page) => {
   await page.route('**/__blog_layout__/**', imageHandler);
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('http://localhost:5173/blog');
+    await page.goto(baseURL + '/blog');
     await page.locator('.blog-featured-card .blog-post-link[href="/blog/Newer"]').waitFor();
     const row = page.locator('.blog-post-entry').filter({ has: page.locator('a[href="/blog/Older"]') });
     assert((await row.boundingBox()).height < 260, 'Desktop rows must remain compact.');
@@ -49,9 +51,9 @@ async (page) => {
     await page.reload();
     await page.locator('.blog-featured-card .blog-post-link[href="/blog/Older"]').waitFor();
     await page.getByRole('button', { name: 'View as visitor', exact: true }).click();
-    await page.waitForFunction(() => document.querySelectorAll('.blog-post-list .blog-post-entry').length === 2);
+    await page.waitForFunction(() => document.querySelectorAll('.blog-post-list .blog-post-entry').length === 1);
     assert(await page.locator('.blog-pin-button').count() === 0, 'Visitors must not see pin controls.');
-    assert(await page.locator('.blog-post-entry').first().locator('.blog-post-link').getAttribute('href') === '/blog/Older', 'Pinned published posts must lead the visitor list.');
+    assert(await page.locator('.blog-post-entry').first().locator('.blog-post-link').getAttribute('href') === '/blog/Newer', 'The pinned post is already featured and should not repeat in the list.');
     await page.locator('.blog-featured-card .blog-post-link').click();
     await page.getByRole('heading', { level: 1, name: posts[0].title }).waitFor();
     await page.waitForFunction(() => [...document.querySelectorAll('.blog-image-preview img, .blog-article-prose img')].every(img => img.complete && img.naturalWidth > 0));

@@ -23,8 +23,6 @@ export type AssistantUiActionType =
   | 'open_scheduler'
   | 'open_blog'
   | 'open_blog_post'
-  | 'scroll_to_feedback'
-  | 'open_metric_drawer'
   | 'switch_language'
   | 'set_theme';
 
