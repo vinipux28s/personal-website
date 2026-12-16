@@ -57,19 +57,33 @@ internal static class DevelopmentMetricsVerification
                     return Json(new[] { Target(103, "MergeRequest", 42), Target(104, "MergeRequest", 42), Target(105, "MergeRequest", 43) });
                 return Json(Enumerable.Range(1, 100).Select(i => Event(i, i == 1 ? 2 : 1, i == 2)).ToArray());
             }
-            Check(!request.Headers.Contains("PRIVATE-TOKEN"), "Project, target and pipeline visibility must be checked anonymously.");
+            const string id = "gid://gitlab/Project/1";
+            const string fullPath = "vinipux28/public-project";
+            const string webUrl = "https://gitlab.com/vinipux28/public-project";
+            if (uri.AbsolutePath == "/api/v4/users/vinipux28/projects")
+            {
+                Check(request.Headers.Contains("PRIVATE-TOKEN") && uri.Query.Contains("visibility=public"),
+                    "Verify owned repository access in one authenticated public-project listing.");
+                return Json(new[] {
+                    new { id = 1, visibility = "public", path_with_namespace = fullPath, web_url = webUrl, repository_access_level = "enabled", default_branch = "main" },
+                    new { id = 3, visibility = "public", path_with_namespace = "group/hidden", web_url = "https://gitlab.com/group/hidden", repository_access_level = "private", default_branch = "main" },
+                    new { id = 4, visibility = "private", path_with_namespace = "group/private", web_url = "https://gitlab.com/group/private", repository_access_level = "enabled", default_branch = "main" }
+                });
+            }
+            Check(!request.Headers.Contains("PRIVATE-TOKEN"), "Shared projects, targets and pipelines must be checked anonymously.");
             Check(uri.AbsolutePath == "/api/graphql", "Public lookups must be batched.");
             using var json = JsonDocument.Parse(request.Content!.ReadAsStringAsync().GetAwaiter().GetResult());
             var query = json.RootElement.GetProperty("query").GetString()!;
             var variables = json.RootElement.GetProperty("variables");
-            const string id = "gid://gitlab/Project/1";
-            const string fullPath = "vinipux28/public-project";
-            const string webUrl = "https://gitlab.com/vinipux28/public-project";
             if (query.Contains("PublicProjects"))
+            {
+                Check(variables.GetProperty("ids").EnumerateArray().All(i => i.GetString() != id),
+                    "Do not repeat project checks for already verified public projects.");
                 return Json(new { data = new { projects = new { nodes = new[] {
-                    new { id, visibility = "public", fullPath, webUrl, repository = new { rootRef = "main" } },
+                    new { id = "gid://gitlab/Project/5", visibility = "public", fullPath = "other/project", webUrl = "https://gitlab.com/other/project", repository = new { rootRef = "main" } },
                     new { id = "gid://gitlab/Project/2", visibility = "private", fullPath = "secret", webUrl = "secret", repository = new { rootRef = "main" } }
                 } } } });
+            }
             if (query.Contains("ActivityTargets"))
             {
                 Check(variables.GetProperty("path").GetString() == fullPath
@@ -94,9 +108,19 @@ internal static class DevelopmentMetricsVerification
         Check(!JsonSerializer.Serialize(data).Contains("secret"), "Confidential issue titles never enter the public DTO.");
         Check(requests.Count(r => r.RequestUri!.AbsolutePath == "/api/graphql") == 3, "One batch each for visibility, targets and pipelines.");
 
-        Check(requests.Count == 6 && requests.All(r => r.RequestUri!.Host == "gitlab.com"), "Follow short pages, batch targets and reuse project metadata.");
+        Check(requests.Count == 7 && requests.All(r => r.RequestUri!.Host == "gitlab.com"), "Follow short pages, batch targets and reuse project metadata.");
         Check(data.Activities.Count(a => a.Title == "Public merge request") == 2, "Repeated events only use independently public titles.");
-        foreach (var operation in new[] { "ActivityTargets", "LatestBuilds" })
+        var permissions = new FixtureHandler(request => request.RequestUri!.AbsolutePath.EndsWith("/events")
+            ? Json(Enumerable.Range(1, 5).Select(id => new {
+                id, project_id = id, created_at = now, action_name = "pushed to",
+                push_data = new { commit_count = 1, commit_to = "abc", commit_title = id is 1 or 5 ? "Public work" : "secret" }
+            }))
+            : handler.Respond(request));
+        var filtered = await new DevelopmentProviderClient(new HttpClient(permissions), config).FetchAsync("gitlab", now, default);
+        Check(filtered.CurrentCommits == 2 && filtered.Activities.Any(a => a.Repository == "other/project")
+            && !JsonSerializer.Serialize(filtered).Contains("secret"), "Only public repositories of public projects contribute, including shared projects.");
+
+        foreach (var operation in new[] { "PublicProjects", "ActivityTargets", "LatestBuilds" })
         {
             var stopped = false;
             using var throttled = new HttpClient(new FixtureHandler(request =>
@@ -115,7 +139,7 @@ internal static class DevelopmentMetricsVerification
             Check(stopped && partial.Incomplete && partial.RetryAt > DateTimeOffset.UtcNow.AddMinutes(44),
                 "The worker must receive a retry deadline even when optional data is throttled.");
             Check(partial.CurrentCommits == 99 && partial.Builds.Count == 0 &&
-                partial.Activities.Count == (operation == "ActivityTargets" ? 100 : 102),
+                partial.Activities.Count == (operation == "LatestBuilds" ? 102 : 100),
                 "Keep verified public pushes when later project metadata is throttled.");
         }
 

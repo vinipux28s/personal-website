@@ -120,12 +120,62 @@ public class DevelopmentProviderClient(HttpClient http, IConfiguration configura
         return new DevelopmentProviderData { Provider = "github", LastSuccessAt = now, CurrentCommits = current, PreviousCommits = previous, Contributions = contributions, Activities = activities, Builds = builds, Incomplete = incomplete };
     }
 
+    private sealed record PublicProject(string Path, string Url, bool HasPublicRepository);
+    private const string GitLabProjectPrefix = "gid://gitlab/Project/";
+
+    private async Task ReadPublicProjectsAsync(string userPath, string token, HashSet<long> ids,
+        Dictionary<long, PublicProject> projects, CancellationToken ct)
+    {
+        if (ids.Count == 0) return;
+
+        // Project visibility and repository visibility are independent. Verify both
+        // in one authenticated read, so an exhausted anonymous quota cannot hide
+        // the user's public pushes. Never use mere membership as proof of access.
+        var owned = await ReadAsync($"{userPath}/projects?visibility=public&per_page=100&order_by=id", token, ct);
+        foreach (var project in owned.EnumerateArray())
+        {
+            var id = project.GetProperty("id").GetInt64();
+            if (!ids.Remove(id) || Text(project, "visibility") != "public") continue;
+            var path = Text(project, "path_with_namespace");
+            var url = Text(project, "web_url");
+            if (path.Length == 0 || url != "https://gitlab.com/" + path) continue;
+            projects[id] = new PublicProject(path, url, Text(project, "repository_access_level") == "enabled"
+                && !string.IsNullOrEmpty(Text(project, "default_branch")));
+        }
+
+        // Projects in another namespace or beyond the first page still require
+        // independent proof of anonymous access. Never send the event token here.
+        foreach (var batch in ids.Chunk(100))
+        {
+            var result = await PublicGitLabQueryAsync("""
+                query PublicProjects($ids:[ID!]!) {
+                  projects(ids:$ids, first:100) {
+                    nodes { id visibility fullPath webUrl repository { rootRef } }
+                  }
+                }
+                """, new { ids = batch.Select(id => GitLabProjectPrefix + id) }, ct);
+            if (!result.TryGetProperty("projects", out var visible) || visible.ValueKind != JsonValueKind.Object)
+                throw new JsonException("GitLab project visibility could not be verified.");
+            foreach (var project in Nodes(result, "projects"))
+            {
+                var gid = Text(project, "id");
+                if (Text(project, "visibility") != "public" || !gid.StartsWith(GitLabProjectPrefix, StringComparison.Ordinal)
+                    || !long.TryParse(gid.AsSpan(GitLabProjectPrefix.Length), out var id) || !ids.Contains(id)) continue;
+                var path = Text(project, "fullPath");
+                var url = Text(project, "webUrl");
+                if (path.Length == 0 || url != "https://gitlab.com/" + path) continue;
+                projects[id] = new PublicProject(path, url, project.TryGetProperty("repository", out var repo)
+                    && repo.ValueKind == JsonValueKind.Object && !string.IsNullOrEmpty(Text(repo, "rootRef")));
+            }
+        }
+    }
+
     private async Task<DevelopmentProviderData> GitLabAsync(DateTime now, CancellationToken ct)
     {
         var username = configuration["GitLab:Username"] ?? "vinipux28";
         var token = configuration["GitLab:Token"];
         if (string.IsNullOrWhiteSpace(token)) throw new InvalidOperationException("GitLab is not configured.");
-        var projects = new Dictionary<long, JsonElement>();
+        var projects = new Dictionary<long, PublicProject>();
         var contributions = new Dictionary<DateTime, int>();
         var activities = new List<RecentActivity>();
         var builds = new List<BuildStatus>();
@@ -157,35 +207,21 @@ public class DevelopmentProviderClient(HttpClient http, IConfiguration configura
             if (!(more ?? events.GetArrayLength() == 100)) break;
         }
 
-        // A single anonymous lookup covers both owned and shared projects. Never assume
-        // a project is public just because it is visible to the event token.
-        const string prefix = "gid://gitlab/Project/";
-        foreach (var ids in items.Select(item => item.GetProperty("project_id").GetInt64()).Distinct().Chunk(100))
+        DateTimeOffset? retryAt = null;
+        try
         {
-            var result = await PublicGitLabQueryAsync("""
-                query PublicProjects($ids:[ID!]!) {
-                  projects(ids:$ids, first:100) {
-                    nodes { id visibility fullPath webUrl repository { rootRef } }
-                  }
-                }
-                """, new { ids = ids.Select(id => prefix + id) }, ct);
-            if (!result.TryGetProperty("projects", out var visible) || visible.ValueKind != JsonValueKind.Object)
-                throw new JsonException("GitLab project visibility could not be verified.");
-            foreach (var project in Nodes(result, "projects"))
-            {
-                var gid = Text(project, "id");
-                if (Text(project, "visibility") == "public" && gid.StartsWith(prefix, StringComparison.Ordinal)
-                    && long.TryParse(gid.AsSpan(prefix.Length), out var id)) projects[id] = project;
-            }
+            await ReadPublicProjectsAsync(userPath, token,
+                items.Select(item => item.GetProperty("project_id").GetInt64()).ToHashSet(), projects, ct);
+        }
+        catch (DevelopmentRateLimitException limited) when (projects.Count > 0)
+        {
+            retryAt = limited.RetryAt;
         }
 
-        DateTimeOffset? retryAt = null;
         foreach (var group in items.GroupBy(item => item.GetProperty("project_id").GetInt64()))
         {
             if (!projects.TryGetValue(group.Key, out var project)) continue;
-            var repository = Text(project, "fullPath");
-            var projectUrl = Text(project, "webUrl");
-            var readable = project.TryGetProperty("repository", out var repo) && repo.ValueKind == JsonValueKind.Object && !string.IsNullOrEmpty(Text(repo, "rootRef"));
+            var (repository, projectUrl, readable) = project;
 
             void AddActivity(JsonElement item, string title, string url, string type)
             {
@@ -241,7 +277,7 @@ public class DevelopmentProviderClient(HttpClient http, IConfiguration configura
                         }
                         """, new { path = repository, issues, merges, hasIssues = issues.Length > 0, hasMerges = merges.Length > 0 }, ct);
                     if (!data.TryGetProperty("project", out var visible) || visible.ValueKind != JsonValueKind.Object
-                        || Text(visible, "id") != Text(project, "id") || Text(visible, "visibility") != "public") continue;
+                        || Text(visible, "id") != GitLabProjectPrefix + group.Key || Text(visible, "visibility") != "public") continue;
                     foreach (var (type, key) in new[] { ("Issue", "issues"), ("MergeRequest", "mergeRequests") })
                     {
                         foreach (var target in Nodes(visible, key))
