@@ -10,6 +10,7 @@ import { useTypewriter } from '@/components/ui/ai-chat-card-utils/use-typewriter
 export interface AIChatCardProps {
   mascotAnchor?: boolean;
   title?: string;
+  headerIcon?: React.ReactNode;
   subtitle?: string;
   subtitleClassName?: string;
   greeting?: string;
@@ -49,6 +50,7 @@ const DEFAULT_PROMPTS = [
 export function AIChatCard({
   mascotAnchor = false,
   title = 'New Chat',
+  headerIcon,
   subtitle = 'How can I help you today?',
   subtitleClassName,
   greeting = 'Hi, I am Vini jr.!',
@@ -91,12 +93,25 @@ export function AIChatCard({
   });
 
   const message = controlled ? value : userActive || !autoType ? draft : typedMessage;
-  React.useLayoutEffect(() => {
+  const fitDraft = React.useCallback(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
     textarea.style.height = 'auto';
     textarea.style.height = `${Math.min(textarea.scrollHeight, 112)}px`;
-  }, [message]);
+  }, []);
+  React.useLayoutEffect(fitDraft, [fitDraft, message]);
+  React.useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    let width = textarea.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (width === textarea.clientWidth) return;
+      width = textarea.clientWidth;
+      fitDraft();
+    });
+    observer.observe(textarea);
+    return () => observer.disconnect();
+  }, [controlled, userActive, autoType, fitDraft]);
 
   const updateMessage = (nextValue: string) => {
     if (controlled) onValueChange?.(nextValue);
@@ -127,9 +142,12 @@ export function AIChatCard({
       )}
     >
       <div data-chat-header className="flex items-start justify-between gap-4 border-b border-[color-mix(in_srgb,var(--portfolio-muted-text)_20%,transparent)] px-5 pb-4 pt-5">
-        <div className="min-w-0">
-          <h2 className="truncate text-[16px] font-medium leading-6 text-foreground">{title}</h2>
-          <p className={cn('mt-0.5 truncate text-sm leading-5 text-muted-foreground', subtitleClassName)}>{subtitle}</p>
+        <div className="flex min-w-0 items-center gap-2">
+          {headerIcon}
+          <div className="min-w-0">
+            <h2 className="truncate text-[16px] font-medium leading-6 text-foreground">{title}</h2>
+            <p className={cn('mt-0.5 truncate text-sm leading-5 text-muted-foreground', subtitleClassName)}>{subtitle}</p>
+          </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {onReset ? (
@@ -266,7 +284,7 @@ export function AIChatCard({
             </button>
           )}
           {attachments}
-          <div className="mt-1 flex items-center justify-between">
+          <div data-chat-tools className="mt-1 flex items-center justify-between">
             <motion.button
               type="button"
               onClick={onAttach}

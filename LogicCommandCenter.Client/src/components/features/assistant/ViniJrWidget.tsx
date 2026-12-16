@@ -13,6 +13,7 @@ import type { ResolvedThemeMode } from '../../../lib/theme-preference';
 import { AIChatCard } from '@/components/ui/ai-chat-card';
 
 import type { MascotChatState } from '../../mascot/types';
+import chatAvatar from '../../mascot/art/vini-celebrate.webp';
 
 const MAX_ATTACHMENT_COUNT = 3;
 const MAX_TEXT_ATTACHMENT_BYTES = 100 * 1024;
@@ -74,6 +75,8 @@ const formatActionLabel = (label: string) => {
 const chatSpring = { type: 'spring' as const, stiffness: 520, damping: 38, mass: 0.75 };
 
 interface ViniJrWidgetProps {
+  viewport: { height: number; bottom: number };
+  inlineAvatar: boolean;
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
   showLauncher?: boolean;
@@ -82,6 +85,8 @@ interface ViniJrWidgetProps {
 }
 
 export function ViniJrWidget({
+  viewport,
+  inlineAvatar,
   isOpen: controlledIsOpen,
   onOpenChange,
   showLauncher = true,
@@ -461,6 +466,7 @@ export function ViniJrWidget({
     >
       <AIChatCard
         mascotAnchor
+        headerIcon={inlineAvatar && <img data-chat-avatar src={chatAvatar} alt="" width={38} height={38} />}
         title="Vini jr."
         subtitle={statusLabel}
         subtitleClassName={phase === 'idle'
@@ -649,7 +655,9 @@ export function ViniJrWidget({
   );
 
   return (
-    <div data-mascot-chat-frame className="pointer-events-none fixed right-4 bottom-4 z-[45] sm:right-5 sm:bottom-5">
+    <div data-mascot-chat-frame data-short-chat={viewport.height <= 480 ? '' : undefined}
+      style={{ '--chat-height': viewport.height + 'px', '--chat-inset': viewport.bottom + 'px' } as React.CSSProperties}
+      className="pointer-events-none fixed z-[45]">
       <AnimatePresence>
         {isOpen ? (
           chatPanel

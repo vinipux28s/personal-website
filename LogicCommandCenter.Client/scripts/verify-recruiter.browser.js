@@ -93,9 +93,11 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     assert(readable, 'Chat needs a visible fill behind the message and send icon');
   }
   const overlay = page.locator('[data-mascot-overlay]');
-  for (const [width, height] of [[1440, 720], [320, 568], [390, 667], [844, 390], [1440, 1000]]) {
+  for (const [width, height] of [[1440, 720], [320, 568], [390, 667], [844, 390], [390, 844], [1440, 1000]]) {
     await page.setViewportSize({ width, height });
-    await overlay.waitFor({ state: height < 760 ? 'detached' : 'attached' });
+    const compact = width < 768 || height < 760;
+    await overlay.waitFor({ state: compact ? 'detached' : 'attached' });
+    await chat.locator('[data-chat-header] [data-chat-avatar]').waitFor({ state: compact ? 'visible' : 'detached' });
     await page.waitForFunction(() => {
       const log = document.querySelector('#assistant-panel [role=log]');
       return log.scrollHeight - log.clientHeight - log.scrollTop <= 4;
@@ -108,6 +110,33 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
         log.scrollWidth <= log.clientWidth + 1 && panel.scrollWidth <= panel.clientWidth + 1;
     });
     assert(visible, 'Chat clipped at ' + width + ' × ' + height);
+    if (width === 390 && height === 844) {
+      // Simulate keyboards that only shrink or pan the visual viewport.
+      for (const [available, offset] of [[510, 0], [385, 35], [280, 0]]) {
+        await page.evaluate(([height, offsetTop]) => {
+          Object.defineProperties(visualViewport, {
+            height: { value: height, configurable: true },
+            offsetTop: { value: offsetTop, configurable: true },
+          });
+          visualViewport.dispatchEvent(new Event('resize'));
+        }, [available, offset]);
+        await page.waitForFunction(() => {
+          const panel = document.querySelector('#assistant-panel');
+          const bounds = panel.getBoundingClientRect();
+          const log = panel.querySelector('[role=log]');
+          const send = panel.querySelector('[type=submit]').getBoundingClientRect();
+          const input = panel.querySelector('textarea').getBoundingClientRect();
+          return bounds.top >= visualViewport.offsetTop && bounds.bottom <= visualViewport.height + visualViewport.offsetTop &&
+            send.bottom <= bounds.bottom && input.bottom <= bounds.bottom && input.width > 100 && log.clientHeight >= 72 &&
+            log.scrollHeight - log.clientHeight - log.scrollTop <= 4;
+        });
+      }
+      await page.evaluate(() => {
+        delete visualViewport.height;
+        delete visualViewport.offsetTop;
+        visualViewport.dispatchEvent(new Event('resize'));
+      });
+    }
   }
   await page.keyboard.press('Escape');
   await chat.waitFor({ state: 'hidden' });

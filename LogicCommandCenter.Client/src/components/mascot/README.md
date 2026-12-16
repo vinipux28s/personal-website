@@ -1,6 +1,6 @@
 # Vini Jr.
 
-Public pages mount the bear when the visitor opens chat. The bear uses one Retina-scaled `<canvas>` rendered by a unified organic
+Opening chat shows the bear inside the header on narrow or short screens. At 768 × 760 pixels or larger, the bear sits on the panel. The chat frame follows the space above the on-screen keyboard. The animated bear uses one Retina-scaled `<canvas>` rendered by a unified organic
 Bezier character engine (`mascotPose.ts` + `mascotRenderer.ts`). Vini Jr. is a
 fluid, hand-drawn-feeling cartoon mechanical bear: a seamless cobalt ceramic
 silhouette with glossy dome highlights, porcelain acoustic ear dishes, a curved

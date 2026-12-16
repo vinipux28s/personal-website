@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ControlsContext } from './SiteControlDock';
 import { languageNames, useSiteLocale } from '../../../i18n/locale-context';
@@ -13,6 +13,33 @@ import type { MascotChatState } from '../../mascot/types';
 
 const ViniJrWidget = lazy(() => import('../assistant/ViniJrWidget').then(module => ({ default: module.ViniJrWidget })));
 
+// On phones the software keyboard can shrink the visible viewport without
+// changing the layout viewport used by position: fixed and media queries.
+function useChatViewport(open: boolean) {
+  const [viewport, setViewport] = useState({ height: 0, bottom: 0, compact: true });
+  useLayoutEffect(() => {
+    if (!open) return;
+    const view = window.visualViewport;
+    const measure = () => {
+      const height = Math.round(view?.height ?? innerHeight);
+      const bottom = Math.max(0, Math.round(innerHeight - height - (view?.offsetTop ?? 0)));
+      const compact = innerWidth < 768 || height < 760;
+      setViewport(current => current.height === height && current.bottom === bottom && current.compact === compact
+        ? current : { height, bottom, compact });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    view?.addEventListener('resize', measure);
+    view?.addEventListener('scroll', measure);
+    return () => {
+      window.removeEventListener('resize', measure);
+      view?.removeEventListener('resize', measure);
+      view?.removeEventListener('scroll', measure);
+    };
+  }, [open]);
+  return viewport;
+}
+
 export function SiteControls({ children }: { children: ReactNode }) {
   const [mascotChat, setMascotChat] = useState<MascotChatState>({ busy: false, completed: 0 });
   const { locale, setLocale, copy } = useSiteLocale();
@@ -21,6 +48,9 @@ export function SiteControls({ children }: { children: ReactNode }) {
   // Conversation drafts can survive navigation. An open overlay never survives a reload.
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [assistantLoaded, setAssistantLoaded] = useState(false);
+  const viewport = useChatViewport(assistantOpen);
+  const [mascotDebug] = useState(() => import.meta.env.VITE_APP_ENV === 'development' && typeof window !== 'undefined'
+    && new URLSearchParams(location.search).get('mascotDebug') === '1');
   const [announcement, announce] = useState('');
   const setAssistantVisibility = useCallback((open: boolean) => {
     setAssistantOpen(open);
@@ -139,7 +169,12 @@ export function SiteControls({ children }: { children: ReactNode }) {
   return <ControlsContext.Provider value={{ assistantOpen, onLocaleChange: changeLocale, onAssistantToggle: () => setAssistantVisibility(!assistantOpen) }}>
     {children}
     <span role="status" className="sr-only">{announcement}</span>
-    <MascotLoader open={assistantOpen} chat={mascotChat} label={copy.assistant.mascotReact} />
-    {assistantLoaded && <Suspense fallback={null}><ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantVisibility} showLauncher={false} themeMode={themeMode} onMascotStateChange={setMascotChat} /></Suspense>}
+    <MascotLoader active={mascotDebug || (assistantOpen && !viewport.compact)}
+      open={assistantOpen} chat={mascotChat} label={copy.assistant.mascotReact} />
+    {assistantLoaded && <Suspense fallback={null}>
+      <ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantVisibility} showLauncher={false}
+        viewport={viewport} inlineAvatar={!mascotDebug && viewport.compact}
+        themeMode={themeMode} onMascotStateChange={setMascotChat} />
+    </Suspense>}
   </ControlsContext.Provider>;
 }
