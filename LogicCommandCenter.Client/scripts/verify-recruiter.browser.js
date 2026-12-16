@@ -33,10 +33,18 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   await intro.locator('.profile-email button').click();
   assert(await page.evaluate(() => navigator.clipboard.readText()) === 'viniwell2807@gmail.com', 'Copy address');
   const guide = page.locator('.pronunciation button');
+  const pronunciation = page.locator('.pronunciation audio');
+  assert(await pronunciation.evaluate(clip => clip.readyState === 0), 'No audio download before activation');
   await guide.click();
+  await page.waitForFunction(() => document.querySelector('.pronunciation audio').currentTime > 0);
   await page.locator('#pronunciation-guide').waitFor();
   await page.keyboard.press('Escape');
   await page.locator('#pronunciation-guide').waitFor({ state: 'hidden' });
+
+  assert(await pronunciation.evaluate(clip => clip.paused), 'Escape stops the pronunciation');
+  await guide.press('Enter');
+  await page.waitForFunction(() => document.querySelector('.pronunciation audio').ended);
+  await page.locator('.pronunciation button[aria-pressed=false]').waitFor();
 
   const jump = async id => {
     await page.locator('#section-links a[href="#' + id + '"]').click();
