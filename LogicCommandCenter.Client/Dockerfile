@@ -30,6 +30,7 @@ ENV VITE_ASSISTANT_STREAM_MODE=$VITE_ASSISTANT_STREAM_MODE
 ENV VITE_APP_ENV=$VITE_APP_ENV
 ENV VITE_CARTO_BASEMAP_KEY=$VITE_CARTO_BASEMAP_KEY
 
+ENV VITE_SAME_ORIGIN_CHAT=true
 RUN npm run build
 
 # Stage 2: Production with Nginx
@@ -40,6 +41,9 @@ RUN rm /etc/nginx/conf.d/default.conf
 
 # Copy custom nginx config
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+# The external Docker network contains multiple stacks with the alias "api".
+ARG CHAT_UPSTREAM=api
+RUN sed -i "s/set \$chat_backend api:8080/set \$chat_backend ${CHAT_UPSTREAM}:8080/" /etc/nginx/conf.d/default.conf
 
 # Copy built assets
 COPY --from=build /app/dist /usr/share/nginx/html

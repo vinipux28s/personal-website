@@ -1,5 +1,5 @@
 import { createContext, useContext, type MouseEvent } from 'react';
-import { Globe, MessageCircle, Moon, Sun } from 'lucide-react';
+import { ChevronDown, Globe, MessageCircle, Moon, Sun } from 'lucide-react';
 import { siteLocales, useSiteLocale, type SiteLocale } from '../../../i18n/locale-context';
 import { useThemeMode, useThemePreferenceWriter } from '../../../hooks/useThemeMode';
 import { getNextThemePreference, readThemePreference } from '../../../lib/theme-preference';
@@ -31,7 +31,8 @@ export function SiteControlDock() {
         <Sun className="theme-dark-icon" aria-hidden="true" size={18} />
       </button>
       <label className="language-control">
-        <Globe aria-hidden="true" size={16} /><span aria-hidden="true">{locale.toUpperCase()}</span>
+        <Globe aria-hidden="true" size={15} /><span aria-hidden="true">{locale.toUpperCase()}</span>
+        <ChevronDown aria-hidden="true" size={13} />
         <select data-locale-toggle aria-label={copy.controls.language} value={locale}
           onChange={event => onLocaleChange(event.currentTarget.value as SiteLocale)}>
           {siteLocales.map(code => <option key={code} value={code} lang={code}>{nativeNames[code]}</option>)}

@@ -633,6 +633,8 @@ internal static class AssistantChatServiceVerification
         var service = CreateService(new AssistantGuardrailService(), search, model);
         foreach (var (question, expected) in new[]
         {
+            (" Hi! ", "Hi! Want to explore"),
+            ("Привіт!", "проєкти"),
             ("What is your expected salary range?", "market-aligned compensation"),
             ("How do I pronounce your name?", "oh-lek-SAHN-dr vee-nee-CHEN-koh"),
             ("Where are you based?", "UTC+3 in summer"),
@@ -649,7 +651,7 @@ internal static class AssistantChatServiceVerification
         }
         Assert(search.CallCount == 0 && model.CallCount == 0, "Simple recruiting questions can be answered without upstream services.");
         await CollectAsync(service.StreamResponseAsync(new AssistantChatRequest
-            { Message = "How did you implement compensation in your project?" }, CancellationToken.None));
+            { Message = "Hi, how did you implement compensation in your project?" }, CancellationToken.None));
         Assert(model.CallCount == 1, "Do not replace unrelated questions with keyword replies.");
         var prompt = model.LastMessages.Single(message => message.Role == "system").Content;
         Assert(prompt.Contains("market-aligned compensation") && prompt.Contains("Europe/Sofia")

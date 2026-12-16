@@ -79,7 +79,7 @@ public sealed class AssistantChatService : IAssistantChatService
         }
 
         if (request.Attachments is not { Count: > 0 } && request.ImageAttachments is not { Count: > 0 }
-            && RecruiterInformation.Answer(message) is { } answer)
+            && RecruiterInformation.Answer(message, request.LayoutLocale) is { } answer)
         {
             yield return new AssistantTokenEvent(answer);
             yield return new AssistantDoneEvent(GetConversationId(request.ConversationId));

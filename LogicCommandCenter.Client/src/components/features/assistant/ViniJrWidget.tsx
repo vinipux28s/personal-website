@@ -358,7 +358,7 @@ export function ViniJrWidget({
         setPhase('error');
         updateAssistantMessage(assistantMessageId, (message) => ({
           ...message,
-          content: streamEvent.message,
+          content: streamEvent.code === 'server_error' ? copy.assistant.unavailable : streamEvent.message,
           status: 'error',
         }));
       }
@@ -366,13 +366,9 @@ export function ViniJrWidget({
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
         didError = true;
         setPhase('error');
-        const fallbackMessage =
-          error instanceof Error
-            ? error.message
-            : copy.assistant.unavailable;
         updateAssistantMessage(assistantMessageId, (message) => ({
           ...message,
-          content: fallbackMessage,
+          content: copy.assistant.unavailable,
           status: 'error',
         }));
       }

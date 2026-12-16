@@ -157,7 +157,7 @@ async function* streamAssistantResponseFromApi(
     yield {
       type: 'error',
       code: 'server_error',
-      message: buildNetworkErrorMessage(error),
+      message: 'The connection was interrupted. Please try again.',
     };
     return;
   }
@@ -248,7 +248,7 @@ async function* streamAssistantResponseFromApi(
     yield {
       type: 'error',
       code: 'server_error',
-      message: buildNetworkErrorMessage(error),
+      message: 'The connection was interrupted. Please try again.',
     };
     return;
   } finally {
@@ -273,13 +273,6 @@ function buildAssistantFormData(request: AssistantChatRequest) {
   if (request.layoutLocale) formData.append('layoutLocale', request.layoutLocale);
   request.files?.forEach((file) => formData.append('files', file, file.name));
   return formData;
-}
-
-function buildNetworkErrorMessage(error: unknown): string {
-  const endpoint = apiConfig.endpoints.assistantChatStream;
-  const detail = error instanceof Error ? error.message : 'Unknown network error';
-
-  return `Could not reach the assistant API at ${endpoint}. ${detail}`;
 }
 
 function parseServerSentEvent(rawMessage: string): AssistantStreamEvent | null {

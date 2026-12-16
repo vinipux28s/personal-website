@@ -33,6 +33,7 @@ try {
   const page = await browser.newPage();
   for (const locale of Object.keys(copy)) {
     await page.setContent(render(locale));
+    assert.equal(await page.locator('.project a').first().textContent(), 'Motion', locale + ' must lead with Motion');
     const content = await page.locator('body').innerText();
     for (const name of ['Atomity', 'Vectant', 'Coding Kids', 'Technologica', 'AUTOCAR #009', 'Motion', 'DotLink', '202/210']) {
       assert(content.includes(name), `${locale}: missing ${name}`);

@@ -214,6 +214,7 @@ package-client:
 
       echo "Building client with VITE_API_URL=https://$DOM_API"
       docker build \
+        --build-arg "CHAT_UPSTREAM=${STACK_NAME}-api" \
         --build-arg "VITE_API_URL=https://$DOM_API" \
         --build-arg "VITE_MOTION_GUEST_URL=$MOTION_PREVIEW" \
         --build-arg "VITE_EMAILJS_SERVICE_ID=$VITE_EMAILJS_SERVICE_ID" \
@@ -485,6 +486,10 @@ package-client:
       docker compose -p "${STACK_NAME}" pull
       docker compose -p "${STACK_NAME}" up -d --force-recreate --wait --wait-timeout 120
       docker compose -p "${STACK_NAME}" ps
+      # Exercise the same-origin proxy and deterministic greeting inside the
+      # deployed client, including password-protected preview environments.
+      docker exec "${STACK_NAME}-client" wget -T 10 -qO- --header='Content-Type: application/json' --post-data='{"message":"hi","layoutLocale":"en"}' http://127.0.0.1:3000/api/assistant/chat/stream | awk '/Hi! Want to explore/ { greeting=1 } /^event: done/ { done=1 } END { exit !(greeting && done) }'
+      echo "Assistant greeting streamed successfully through the client."
       docker image prune -f
       REMOTE
 

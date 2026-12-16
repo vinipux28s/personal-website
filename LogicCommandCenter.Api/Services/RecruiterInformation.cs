@@ -13,13 +13,30 @@ internal static class RecruiterInformation
     private const string Eligibility = "Oleksandr is based in Burgas, Bulgaria. His work authorization and sponsorship requirements for a particular country haven’t been published. Please confirm them with him at " + Email + ".";
     private const string Availability = "Oleksandr is looking for full-stack or systems engineering roles. He expects to graduate from VSCPI in 2027. For internship, part-time or full-time hours and a start date, please contact him at " + Email + ".";
 
+    private const string BulgarianGreeting = "Здравей! Какво те интересува — проектите на Олександр, опитът му или как да се свържеш с него?";
+    private const string GermanGreeting = "Hallo! Möchtest du mehr über Oleksandrs Projekte und Berufserfahrung erfahren oder ihn kontaktieren?";
+    private const string UkrainianGreeting = "Привіт! Що тебе цікавить — проєкти Олександра, його досвід чи як із ним зв’язатися?";
+    private const string RussianGreeting = "Привет! Что тебя интересует — проекты Александра, его опыт или как с ним связаться?";
+
     public const string Context = Pronunciation + "\n" + Compensation + "\n" + Location + "\n" + Flexibility + "\n" + Eligibility + "\n" + Availability;
 
-    public static string? Answer(string question)
+    public static string? Answer(string question, string? locale)
     {
         var normalized = question.Trim().TrimEnd('?', '.', '!').TrimEnd().ToLowerInvariant().Replace('’', '\'');
         return normalized switch
         {
+            "hi" or "hey" or "hello" or "hello there" or "hi there" or "👋" or "hi vini" or "hi vini jr" => locale switch
+            {
+                "bg" => BulgarianGreeting,
+                "de" => GermanGreeting,
+                "uk" => UkrainianGreeting,
+                "ru" => RussianGreeting,
+                _ => "Hi! Want to explore Oleksandr’s projects, his work experience, or how to get in touch?"
+            },
+            "здравей" or "здрасти" or "здравейте" => BulgarianGreeting,
+            "hallo" or "guten tag" => GermanGreeting,
+            "привіт" or "вітаю" => UkrainianGreeting,
+            "привет" or "здравствуйте" => RussianGreeting,
             "how do i pronounce your name" or "how do you pronounce your name" or
             "how do i pronounce his name" or "how do you pronounce his name" or
             "how do i pronounce oleksandr vinichenko" or "how do you pronounce oleksandr vinichenko" or
