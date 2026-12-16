@@ -184,5 +184,22 @@ html, body {
   background: rgba(0, 112, 243, 0.18);
 }
 
-/* Carousel geometry lives in portfolio-critical.css so deferred widgets do not
-   change size or position when this stylesheet arrives. Motion owns card scale. */
+[data-mascot-chat-frame] {
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  right: max(1rem, env(safe-area-inset-right));
+}
+#assistant-panel [data-mascot-chat] {
+  min-height: 0;
+  height: min(560px, 100dvh - 6.5rem - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+}
+@media (max-width: 760px) {
+  #assistant-panel textarea { font-size: 16px; }
+}
+@media (max-height: 480px) {
+  #assistant-panel [data-chat-header] { padding: 6px 12px; align-items: center; }
+  #assistant-panel [data-chat-header] p { display: none; }
+  #assistant-panel form { padding: 6px 10px 8px; }
+  #assistant-panel form > div { padding: 6px 10px; }
+  #assistant-panel textarea { max-height: 46px; }
+  #assistant-panel [role=log] { padding: 8px 12px; }
+}

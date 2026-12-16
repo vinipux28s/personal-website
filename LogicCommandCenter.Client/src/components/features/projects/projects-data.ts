@@ -48,7 +48,7 @@ const projects = {
     title: 'DotLink',
     thumbnail: '/projects/dotlink.webp',
     tags: ['ASP.NET Core', 'React', 'SignalR', 'PostgreSQL', 'Redis', 'Hangfire'],
-    media: [image('dotlink_screenshot2.png'), image('dotlink_screenshot.png')],
+    media: [image('projects/dotlink.webp'), image('dotlink_screenshot2.png'), image('dotlink_screenshot.png')],
     links: { demo: '/demo/dotlink', source: source('dotlink') },
   },
   'atomity-frontend-challenge': {

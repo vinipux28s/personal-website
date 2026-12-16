@@ -84,6 +84,31 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     await chat.getByText(answer, { exact: false }).first().waitFor();
   }
   assert(replies === 2, 'Both responses came from the local API');
+  await chat.locator('textarea').fill('Short screen check');
+  for (const selector of ['[data-chat-role=user]', '[type=submit]']) {
+    const readable = await chat.locator(selector).first().evaluate(element => {
+      const { color, backgroundColor } = getComputedStyle(element);
+      return backgroundColor !== 'rgba(0, 0, 0, 0)' && backgroundColor !== color;
+    });
+    assert(readable, 'Chat needs a visible fill behind the message and send icon');
+  }
+  const overlay = page.locator('[data-mascot-overlay]');
+  for (const [width, height] of [[1440, 720], [320, 568], [390, 667], [844, 390], [1440, 1000]]) {
+    await page.setViewportSize({ width, height });
+    await overlay.waitFor({ state: height < 760 ? 'detached' : 'attached' });
+    await page.waitForFunction(() => {
+      const log = document.querySelector('#assistant-panel [role=log]');
+      return log.scrollHeight - log.clientHeight - log.scrollTop <= 4;
+    });
+    const visible = await chat.evaluate(panel => {
+      const box = panel.getBoundingClientRect();
+      const header = document.querySelector('.portfolio-navigation-dock').getBoundingClientRect();
+      const log = panel.querySelector('[role=log]');
+      return box.top >= header.bottom && box.bottom <= innerHeight && log.clientHeight >= 75 &&
+        log.scrollWidth <= log.clientWidth + 1 && panel.scrollWidth <= panel.clientWidth + 1;
+    });
+    assert(visible, 'Chat clipped at ' + width + ' × ' + height);
+  }
   await page.keyboard.press('Escape');
   await chat.waitFor({ state: 'hidden' });
   assert(await toggle.evaluate(el => el === document.activeElement), 'Return keyboard focus to chat opener');

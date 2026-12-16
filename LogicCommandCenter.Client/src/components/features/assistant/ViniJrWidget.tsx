@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
@@ -103,6 +103,7 @@ export function ViniJrWidget({
   const [attachments, setAttachments] = useState<File[]>([]);
   const [attachmentError, setAttachmentError] = useState('');
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const followLatest = useRef(true);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const idleTimeoutRef = useRef<number | null>(null);
@@ -159,7 +160,7 @@ export function ViniJrWidget({
     ? 'border-red-300 bg-red-50 text-red-800'
     : 'border border-red-400/25 bg-red-500/12 text-red-50';
   const actionButtonClass = isLightTheme
-    ? 'border-[#0070f3]/25 bg-[#0070f3]/8 text-[#0070f3] hover:border-[#0070f3]/40 hover:bg-[#0070f3]/14'
+    ? 'border-[#0070f3]/25 bg-[#0070f3]/8 text-[#003e8a] hover:border-[#0070f3]/40 hover:bg-[#0070f3]/14'
     : 'border-[#0070f3]/25 bg-[#0070f3]/10 text-[#66b3ff] hover:border-[#0070f3]/45 hover:bg-[#0070f3]/16';
   useEffect(() => {
     setMessages((current) => {
@@ -190,12 +191,36 @@ export function ViniJrWidget({
     return copy.assistant.ready;
   }, [copy.assistant, phase]);
 
-  useEffect(() => {
-    scrollContainerRef.current?.scrollTo({
-      top: scrollContainerRef.current.scrollHeight,
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  useLayoutEffect(() => {
+    const log = scrollContainerRef.current;
+    if (!isOpen || !log) return;
+    // Keep the latest answer visible on rotation or when the composer grows.
+    // Someone scrolling through older answers should keep their place.
+    followLatest.current = true;
+    let width = log.clientWidth;
+    let height = log.clientHeight;
+    const trackEnd = () => {
+      if (width === log.clientWidth && height === log.clientHeight) {
+        followLatest.current = log.scrollHeight - height - log.scrollTop <= 4;
+      }
+    };
+    const observer = new ResizeObserver(() => {
+      width = log.clientWidth;
+      height = log.clientHeight;
+      if (followLatest.current) log.scrollTop = log.scrollHeight;
     });
-  }, [messages]);
+    observer.observe(log);
+    log.addEventListener('scroll', trackEnd, { passive: true });
+    return () => {
+      observer.disconnect();
+      log.removeEventListener('scroll', trackEnd);
+    };
+  }, [isOpen]);
+
+  useLayoutEffect(() => {
+    const log = scrollContainerRef.current;
+    if (isOpen && log && followLatest.current) log.scrollTop = log.scrollHeight;
+  }, [messages, isOpen]);
 
   useEffect(() => {
     const openAssistant = () => {
@@ -286,6 +311,7 @@ export function ViniJrWidget({
       idleTimeoutRef.current = null;
     }
 
+    followLatest.current = true;
     setMessages((currentMessages) => [...currentMessages, userMessage, assistantMessage]);
     setInputValue('');
     setPhase('thinking');
@@ -459,7 +485,6 @@ export function ViniJrWidget({
         contentClassName={`space-y-3 px-4 py-4 scrollbar-thin scrollbar-track-transparent ${
           isLightTheme ? 'scrollbar-thumb-slate-300' : 'scrollbar-thumb-white/10'
         }`}
-        className="h-[min(560px,calc(100dvh-7rem))] min-h-[min(400px,calc(100dvh-7rem))]"
         attachments={
           <>
             <input
@@ -502,12 +527,13 @@ export function ViniJrWidget({
             return (
               <div key={message.id} className={`flex ${isAssistant ? 'justify-start' : 'justify-end'}`}>
                 <div
-                  className={`max-w-[82%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                  data-chat-role={message.role}
+                  className={`min-w-0 max-w-[88%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere] ${
                     isAssistant
                       ? message.status === 'error'
                         ? assistantErrorBubbleClass
                         : assistantBubbleClass
-                      : 'about-primary border text-white shadow-[0_8px_24px_rgba(0,112,243,0.28)]'
+                      : 'border border-[#075cca] bg-[#0864db] text-white'
                   }`}
                 >
                   {isAssistant ? (
@@ -518,7 +544,7 @@ export function ViniJrWidget({
                       <div
                         className={`break-words [&_a]:underline [&_code]:rounded [&_code]:px-1 [&_code]:py-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0 [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:p-3 [&_pre]:text-[13px] [&_strong]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 ${
                           isLightTheme
-                            ? '[&_a]:text-[#0070f3] [&_code]:bg-slate-950/[0.06] [&_pre]:bg-slate-950/[0.04]'
+                            ? '[&_a]:text-[#004da4] [&_code]:bg-slate-950/[0.06] [&_pre]:bg-slate-950/[0.04]'
                             : '[&_a]:text-[#66b3ff] [&_code]:bg-white/8 [&_pre]:bg-black/25'
                         }`}
                       >

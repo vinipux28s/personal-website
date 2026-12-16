@@ -170,7 +170,8 @@ export function AIChatCard({
       </div>
 
       {children ? (
-        <div ref={contentRef} className={cn('min-h-0 flex-1 overflow-y-auto', contentClassName)}>
+        <div ref={contentRef} role="log" aria-label={title} aria-busy={busy} tabIndex={0}
+          className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring', contentClassName)}>
           {children}
         </div>
       ) : (
@@ -285,7 +286,7 @@ export function AIChatCard({
               transition={{ duration: 0.4, ease: 'easeInOut' }}
               aria-label={sendLabel}
               title={sendLabel}
-              className="about-primary group flex h-[30px] w-[30px] items-center justify-center rounded-full text-white disabled:cursor-not-allowed disabled:opacity-35"
+              className="group flex size-9 items-center justify-center rounded-full bg-[#0864db] text-white enabled:hover:bg-[#0053bc] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4 transition-transform duration-200 group-hover:-translate-y-px" />}
             </motion.button>

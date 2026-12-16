@@ -32,7 +32,7 @@ export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
       description: 'A developer community with personalized feeds, threaded discussions and real-time messaging, backed by ASP.NET Core.',
       longDescription: 'Try the feed with local sample posts and replies. The full platform uses a .NET API for accounts, moderation and private messages.',
       bullets: ['Separate commands and queries keep writes and feed reads independent.', 'SignalR handles live notifications and chat. Redis caches reads and Hangfire runs background jobs.'],
-      captions: ['Writing a community post', 'Sign-in screen'],
+      captions: ['Interactive sample feed', 'Writing a community post', 'Sign-in screen'],
     },
     'atomity-frontend-challenge': {
       description: 'An interactive cost breakdown that takes you from a category total to a single product and the metrics behind its cost.',
@@ -72,7 +72,7 @@ export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
       description: 'Общност за разработчици с персонализирани публикации, дискусии и съобщения в реално време, изградена с ASP.NET Core.',
       longDescription: 'Пробвайте емисията с локални примерни публикации и отговори. Платформата използва .NET API за профили, модериране и лични съобщения.',
       bullets: ['Командите за запис са отделени от заявките за четене.', 'SignalR обслужва чата и известията, Redis кешира данни, а Hangfire изпълнява фонови задачи.'],
-      captions: ['Създаване на публикация', 'Екран за вход'],
+      captions: ['Интерактивен пример с публикации', 'Създаване на публикация', 'Екран за вход'],
     },
     'atomity-frontend-challenge': {
       description: 'Интерактивен анализ на разходите от общата сума за категория до отделен продукт и показателите за неговата цена.',
@@ -112,7 +112,7 @@ export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
       description: 'Eine Community für Entwickler mit persönlichen Feeds, Diskussionssträngen und Echtzeitnachrichten auf Basis von ASP.NET Core.',
       longDescription: 'In der Demo lassen sich lokale Beispielbeiträge kommentieren und bewerten. Die vollständige Plattform nutzt eine .NET-API für Profile, Moderation und private Nachrichten.',
       bullets: ['Befehle und Abfragen trennen Schreibzugriffe von Lesezugriffen.', 'SignalR versorgt Chat und Benachrichtigungen. Redis puffert Abfragen und Hangfire führt Hintergrundaufgaben aus.'],
-      captions: ['Beitrag verfassen', 'Anmeldung'],
+      captions: ['Interaktiver Feed mit Beispielbeiträgen', 'Beitrag verfassen', 'Anmeldung'],
     },
     'atomity-frontend-challenge': {
       description: 'Eine interaktive Kostenanalyse von der Gesamtsumme einer Kategorie bis zu einzelnen Produkten und ihren Kostenfaktoren.',
@@ -152,7 +152,7 @@ export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
       description: 'Спільнота розробників із персональними стрічками, гілками обговорень та обміном повідомленнями в реальному часі на ASP.NET Core.',
       longDescription: 'Спробуйте стрічку з локальними прикладами дописів і відповідей. Повна платформа використовує .NET API для профілів, модерації та особистих повідомлень.',
       bullets: ['Команди запису відокремлені від запитів на читання стрічки.', 'SignalR забезпечує чат і сповіщення. Redis кешує дані, а Hangfire виконує фонові завдання.'],
-      captions: ['Створення допису', 'Вхід'],
+      captions: ['Інтерактивна стрічка з прикладами дописів', 'Створення допису', 'Вхід'],
     },
     'atomity-frontend-challenge': {
       description: 'Інтерактивний аналіз витрат від загальної суми за категорією до окремого продукту та складових його вартості.',
@@ -192,7 +192,7 @@ export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
       description: 'Сообщество разработчиков с персональными лентами, ветками обсуждений и обменом сообщениями в реальном времени на ASP.NET Core.',
       longDescription: 'Попробуйте ленту с локальными примерами записей и ответов. Полная платформа использует .NET API для профилей, модерации и личных сообщений.',
       bullets: ['Команды записи отделены от запросов чтения ленты.', 'SignalR обеспечивает чат и уведомления. Redis кеширует данные, а Hangfire выполняет фоновые задачи.'],
-      captions: ['Создание публикации', 'Экран входа'],
+      captions: ['Интерактивная лента с примерами публикаций', 'Создание публикации', 'Экран входа'],
     },
     'atomity-frontend-challenge': {
       description: 'Интерактивный анализ затрат от общей суммы по категории до отдельных продуктов и составляющих их стоимости.',
