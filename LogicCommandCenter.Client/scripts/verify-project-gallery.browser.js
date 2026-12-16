@@ -12,8 +12,8 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   await page.waitForSelector('html[data-hydrated=true]');
   const projects = page.locator('[data-project]');
   const order = await projects.evaluateAll(items => items.map(item => item.dataset.project));
-  assert(order.join() === 'motion,autonomous-driving-car,synthi,dotlink,atomity-frontend-challenge', 'Flagship ordering');
-  assert(await page.locator('.project-card a[href^="https://gitlab.com/"]').count() === 4, 'Public source links');
+  assert(order.join() === 'motion,sentinel-gate,autonomous-driving-car,synthi,dotlink,atomity-frontend-challenge', 'Flagship ordering');
+  assert(await page.locator('.project-card a[href^="https://gitlab.com/"]').count() === 5, 'Public source links');
   assert(await page.locator('.project-card a[href$="/?guest=1"]').count() === 1, 'Motion opens a guest workspace');
   assert(await page.locator('.project-card a[href*="vectant.dev"]').count() === 0, 'No cold link to a challenged company domain');
   assert(await page.locator('.project-card a[href*="github.com"]').count() === 0, 'Public code resides on GitLab');

@@ -10,6 +10,11 @@ type ProjectCopy = {
 
 export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
   en: {
+    'sentinel-gate': {
+      description: 'I built a .NET rate limiter and circuit breaker for streaming APIs. Try a traffic spike in the sandbox and watch which requests get through.',
+      longDescription: 'The circuit breaker measures the wait for the first byte. A long AI answer can keep streaming without counting as a slow response.',
+      captions: ['Live traffic and request log', 'Open circuit during a simulated outage'],
+    },
     motion: {
       description: 'An offline-first workspace. Edit notes without a connection and merge changes across devices when you reconnect.',
       longDescription: 'I built a desktop editor in Tauri with a Rust layer that stores documents in SQLite. An edit stays on the device even if the server is unreachable. The browser demo gives you a local workspace with sample notes, without an account.',
@@ -50,6 +55,11 @@ export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
     },
   },
   bg: {
+    'sentinel-gate': {
+      description: 'Създадох .NET библиотека за ограничаване на заявките и защита при сривове на API. В демото можеш да увеличиш трафика и да видиш кои заявки преминават.',
+      longDescription: 'Измервам времето до първия байт. Така дългият отговор на AI не се отчита като бавен само заради дължината си.',
+      captions: ['Трафик и списък със заявки', 'Временно спрени заявки при симулиран срив'],
+    },
     motion: {
       description: 'Работно пространство за бележки без постоянна връзка с интернет. При повторно свързване промените от различни устройства се обединяват.',
       longDescription: 'Разработих настолен редактор с Tauri и Rust, който съхранява документите в SQLite. Промените остават на устройството дори при недостъпен сървър. В браузъра можеш да изпробваш примерни бележки без регистрация.',
@@ -90,6 +100,11 @@ export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
     },
   },
   de: {
+    'sentinel-gate': {
+      description: 'Ich habe eine .NET-Bibliothek mit Ratenbegrenzung und Circuit Breaker für Streaming-APIs entwickelt. Simuliere eine Lastspitze und sieh, welche Anfragen durchkommen.',
+      longDescription: 'Der Circuit Breaker misst die Zeit bis zum ersten Byte. Eine lange KI-Antwort gilt dadurch nicht allein wegen ihrer Länge als langsam.',
+      captions: ['Live-Traffic und Anfragen', 'Offener Stromkreis bei einem simulierten Ausfall'],
+    },
     motion: {
       description: 'Ein Arbeitsbereich für Offline-Notizen. Sobald die Verbindung wieder steht, werden Änderungen von mehreren Geräten zusammengeführt.',
       longDescription: 'Mein Desktop-Editor nutzt Tauri und speichert Dokumente über Rust in SQLite. Änderungen bleiben auf dem Gerät, auch wenn der Server ausfällt. Die Browser-Demo bietet lokale Beispielnotizen ohne Anmeldung.',
@@ -130,6 +145,11 @@ export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
     },
   },
   uk: {
+    'sentinel-gate': {
+      description: 'Я створив бібліотеку .NET для обмеження частоти запитів і захисту від збоїв потокових API. У демо можна збільшити навантаження й побачити, які запити пройдуть.',
+      longDescription: 'Запобіжник вимірює час до першого байта. Тому довга відповідь ШІ не вважається повільною лише через її довжину.',
+      captions: ['Трафік і журнал запитів', 'Запобіжник під час імітації збою'],
+    },
     motion: {
       description: 'Простір для роботи з нотатками офлайн. Коли зв’язок відновлюється, зміни з різних пристроїв об’єднуються.',
       longDescription: 'Я розробив настільний редактор на Tauri з модулем на Rust для зберігання документів у SQLite. Зміни залишаються на пристрої, навіть якщо сервер недоступний. У браузері можна редагувати приклади нотаток без реєстрації.',
@@ -170,6 +190,11 @@ export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
     },
   },
   ru: {
+    'sentinel-gate': {
+      description: 'Я создал библиотеку .NET для ограничения частоты запросов и защиты от сбоев потоковых API. В демо можно увеличить нагрузку и увидеть, какие запросы пройдут.',
+      longDescription: 'Защита учитывает время до первого байта. Поэтому длинный ответ ИИ не считается медленным только из-за его длины.',
+      captions: ['Трафик и журнал запросов', 'Блокировка запросов при имитации сбоя'],
+    },
     motion: {
       description: 'Рабочее пространство для заметок офлайн. При восстановлении связи изменения с разных устройств объединяются.',
       longDescription: 'Я разработал настольный редактор на Tauri с модулем на Rust для хранения документов в SQLite. Изменения остаются на устройстве, даже если сервер недоступен. В браузере можно редактировать примеры заметок без регистрации.',
