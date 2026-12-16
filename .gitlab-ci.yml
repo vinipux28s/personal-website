@@ -198,9 +198,9 @@ package-client:
       VITE_ASSISTANT_STREAM_MODE="${VITE_ASSISTANT_STREAM_MODE:-api}"
       VITE_CARTO_BASEMAP_KEY="$(env_get VITE_CARTO_BASEMAP_KEY)"
 
-      # Only the paired feature previews share the unreleased guest workspace.
+      # Use the guest workspace preview for portfolio review until Motion ships.
       MOTION_PREVIEW=""
-      if [ "$CI_COMMIT_REF_SLUG" = "feat-recruiter-portfolio" ]; then
+      if [ "$CI_COMMIT_REF_SLUG" = "feat-recruiter-portfolio" ] || [ "$CI_COMMIT_BRANCH" = "dev" ]; then
         MOTION_PREVIEW="https://feat-guest-workspace.motion.preview.oleksandr-vinichenko.com/?guest=1"
       fi
 

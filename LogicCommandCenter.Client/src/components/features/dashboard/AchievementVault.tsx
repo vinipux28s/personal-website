@@ -1,11 +1,11 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { ShowcaseDialog } from '../showcase/ShowcaseDialog';
+import { useMemo, useState } from 'react';
 import { ArrowRight, Award, ChevronDown, ChevronUp, Medal, Search, Trophy } from 'lucide-react';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { getAchievementCategoryLabel, getAchievementScopeLabel, getAchievementsData } from '../../../i18n/localized-data';
 import { achievementCategories, achievementSpotlightIds, compareAchievements } from './achievement-data';
 import './achievements.css';
 
-const ShowcaseDetailModal = lazy(() => import('../showcase/ShowcaseDetailModal').then(module => ({ default: module.ShowcaseDetailModal })));
 const icons = [Medal, Trophy, Award];
 
 export function AchievementVault() {
@@ -68,9 +68,9 @@ export function AchievementVault() {
         </li>)}
       </ul> : <p role="status">{vault.empty}</p>}
     </div>
-    {selected && <Suspense fallback={null}><ShowcaseDetailModal key={selected.id} item={selected}
+    {selected && <ShowcaseDialog key={selected.id} item={selected}
       icon={icons[highlights.indexOf(selected)] ?? Award} onClose={() => select(undefined)}
       descriptionTitle={vault.context} bulletsTitle={vault.notes} tagsTitle={vault.tags} primaryLinkLabel={vault.open}
-    /></Suspense>}
+    />}
   </>;
 }

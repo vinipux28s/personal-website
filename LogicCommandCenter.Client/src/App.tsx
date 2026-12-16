@@ -93,7 +93,7 @@ function Pronunciation({ label }: { label: string }) {
   </div>;
 }
 
-function Hero({ onNavigate }: { onNavigate: (id: PortfolioSectionId) => void }) {
+function Hero({ onNavigate, onContact }: { onContact: () => void; onNavigate: (id: PortfolioSectionId) => void }) {
   const { copy } = useSiteLocale();
   const { hero } = copy;
   const go = (event: MouseEvent, id: PortfolioSectionId) => {
@@ -124,6 +124,9 @@ function Hero({ onNavigate }: { onNavigate: (id: PortfolioSectionId) => void }) 
           <a className="portfolio-button" href="#background" onClick={event => go(event, 'background')}>
             {hero.viewWork}<ArrowDown aria-hidden="true" size={16} />
           </a>
+          <button type="button" className="portfolio-button" aria-haspopup="dialog" onClick={onContact}>
+            <MessageSquare aria-hidden="true" size={16} />{copy.footer.quickContact}
+          </button>
         </div>
         <ProfileLinks />
       </div>
@@ -225,7 +228,7 @@ export default function App() {
     <a href="#about-heading" className="portfolio-skip-link">{t('Skip to content')}</a>
     <SectionToc activeSection={active} onSectionSelect={go} />
     <main>
-      <Section id="about"><Hero onNavigate={id => {
+      <Section id="about"><Hero onContact={() => setContactOpen(true)} onNavigate={id => {
         if (id === 'background') setCategory('work');
         go(id);
       }} /></Section>

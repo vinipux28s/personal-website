@@ -1,18 +1,15 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'motion/react';
 import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, FileText, Github, Gitlab, Play, X } from 'lucide-react';
-import { MODAL_LIQUID_GLASS, useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 import type { LucideIcon } from 'lucide-react';
 import { getTagIcon } from './tag-icons';
 import type { ShowcaseItem, ShowcaseMedia } from './showcase-types';
 import { useThemeMode } from '../../../hooks/useThemeMode';
 import { useSiteLocale } from '../../../i18n/locale-context';
-import { useReducedMotion } from '../../../hooks/useReducedMotion';
 import { portfolioPolishCopy } from '../../../i18n/portfolio-polish-copy';
 import './showcase-detail-modal.css';
 
-interface ShowcaseDetailModalProps {
+export interface ShowcaseDetailModalProps {
   item: ShowcaseItem;
   onClose: () => void;
   icon: LucideIcon;
@@ -22,6 +19,29 @@ interface ShowcaseDetailModalProps {
   tagsTitle?: string;
   primaryLinkLabel?: string;
   note?: string;
+}
+
+function usePhotoSwipe(move: (direction: number) => void) {
+  const start = useRef<number | null>(null);
+  const swiped = useRef(false);
+  return {
+    swiped,
+    handlers: {
+      style: { touchAction: 'pan-y pinch-zoom' },
+      onPointerDown(event: PointerEvent) {
+        swiped.current = false;
+        start.current = event.isPrimary && event.pointerType === 'touch' ? event.clientX : null;
+      },
+      onPointerCancel() { start.current = null; },
+      onPointerUp(event: PointerEvent) {
+        const x = start.current;
+        start.current = null;
+        if (x === null || Math.abs(event.clientX - x) < 40) return;
+        swiped.current = true;
+        move(event.clientX < x ? 1 : -1);
+      },
+    },
+  };
 }
 
 function MediaViewer({
@@ -47,6 +67,23 @@ function MediaViewer({
 }) {
   const { copy: { projects } } = useSiteLocale();
   const current = media[currentIndex];
+  const swipe = usePhotoSwipe(direction => onIndexChange((currentIndex + direction + media.length) % media.length));
+
+  // Limit speculative work to the neighboring stills of the open gallery.
+  useEffect(() => {
+    const neighbors = new Set([(currentIndex + 1) % media.length, (currentIndex + media.length - 1) % media.length]);
+    const images: HTMLImageElement[] = [];
+    for (const index of neighbors) {
+      const entry = media[index];
+      if (index === currentIndex || entry.type !== 'image' || !entry.src) continue;
+      const image = new Image();
+      image.fetchPriority = 'low';
+      image.src = entry.src;
+      images.push(image);
+      void image.decode().catch(() => {});
+    }
+    return () => { images.length = 0; };
+  }, [media, currentIndex]);
   const isPdf = current.type === 'pdf' && current.src;
   const frameSrc = isPdf ? `${current.src}#toolbar=0&navpanes=0&scrollbar=1&view=FitH` : undefined;
   const viewerClassName = isPdf
@@ -70,7 +107,8 @@ function MediaViewer({
         {current.type === 'image' && current.src ? (
           <button
             type="button"
-            onClick={onImageClick}
+            {...swipe.handlers}
+            onClick={event => { if (!swipe.swiped.current || !event.detail) onImageClick(); }}
             className="group relative h-full w-full cursor-zoom-in"
             aria-label={copy.clickToZoom}
           >
@@ -187,7 +225,6 @@ export function ShowcaseDetailModal({
   note,
 }: ShowcaseDetailModalProps) {
   const { copy, locale } = useSiteLocale();
-  const reducedMotion = useReducedMotion();
   const dialog = useRef<HTMLDialogElement>(null);
   const zoomTrigger = useRef<HTMLElement | null>(null);
   const titleId = useId();
@@ -233,14 +270,13 @@ export function ShowcaseDetailModal({
     };
   }, [portalTarget]);
 
-  const panelGlassRef = useLiquidGlassRef<HTMLDivElement>(MODAL_LIQUID_GLASS, Boolean(portalTarget));
   const source = item.links?.source ?? (item.links?.github ? { url: item.links.github, provider: 'github' as const } : undefined);
   const primaryLink = item.links?.live ?? item.links?.demo;
   const externalPrimary = primaryLink?.startsWith('https://');
   const activeImage = inferredMedia?.[mediaIndex];
   const shellClass = isLightTheme
-    ? 'text-slate-950'
-    : 'text-white';
+    ? 'bg-white border-slate-200 text-slate-950'
+    : 'bg-[#111720] border-white/10 text-white';
   const mutedTextClass = isLightTheme ? 'text-slate-600' : 'text-gray-300';
   const headingClass = isLightTheme ? 'text-slate-950' : 'text-white';
   const closeButtonClass = 'liquid-glass-pill rounded-full';
@@ -251,6 +287,12 @@ export function ShowcaseDetailModal({
     ? 'border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900'
     : 'border-white/10 text-gray-400 hover:bg-white/5';
 
+  const photos = inferredMedia?.flatMap((entry, index) => entry.type === 'image' && entry.src ? [index] : []) ?? [];
+  const movePhoto = (direction: number) => {
+    if (photos.length > 1) setMediaIndex(index => photos[(photos.indexOf(index) + direction + photos.length) % photos.length]);
+  };
+  const zoomSwipe = usePhotoSwipe(movePhoto);
+
   if (!portalTarget) {
     return null;
   }
@@ -259,13 +301,13 @@ export function ShowcaseDetailModal({
       <dialog ref={dialog} aria-labelledby={titleId}
         onCancel={event => { event.preventDefault(); if (isImageZoomed) setIsImageZoomed(false); else onClose(); }}
         onKeyDown={event => {
-          if (isImageZoomed || !inferredMedia || inferredMedia.length < 2 || event.altKey || event.ctrlKey || event.metaKey
+          if (!inferredMedia || inferredMedia.length < 2 || event.altKey || event.ctrlKey || event.metaKey
             || (event.target as HTMLElement).closest('video, iframe, input, textarea, select')) return;
           if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
           event.preventDefault();
           const direction = event.key === 'ArrowRight' ? 1 : -1;
-          const count = inferredMedia.length;
-          setMediaIndex(index => (index + direction + count) % count);
+          if (isImageZoomed) movePhoto(direction);
+          else setMediaIndex(index => (index + direction + inferredMedia.length) % inferredMedia.length);
         }}
         className={`showcase-detail-dialog fixed inset-0 z-50 m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center border-0 p-4 open:flex ${
           isLightTheme ? 'bg-slate-950/24' : 'bg-[#030812]/42'
@@ -274,8 +316,7 @@ export function ShowcaseDetailModal({
       >
         <div
           inert={isImageZoomed}
-          ref={panelGlassRef}
-          className={`showcase-detail-panel liquid-glass-modal relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border ${shellClass}`}
+          className={`showcase-detail-panel shadow-2xl relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border ${shellClass}`}
           onClick={(event) => event.stopPropagation()}
         >
           <button
@@ -287,7 +328,7 @@ export function ShowcaseDetailModal({
             <X className="h-5 w-5" />
           </button>
 
-          <div className="flex-1 overflow-y-auto p-5 sm:p-8">
+          <div className="flex-1 overflow-y-auto overscroll-contain p-5 sm:p-8">
 
           <div className="mb-6 flex items-center gap-3 pr-12">
             <div className="hidden h-14 w-14 shrink-0 items-center sm:flex justify-center rounded-xl bg-[#0070f3]/10 ring-1 ring-[#0070f3]/20">
@@ -296,7 +337,7 @@ export function ShowcaseDetailModal({
             <div>
               <h2 id={titleId} className={`text-xl break-words font-semibold sm:text-2xl ${headingClass}`}>{item.title}</h2>
               {item.metrics && (
-                <p className={`text-sm ${accentColorClassName}`}>{item.metrics}</p>
+                <p className={`text-sm ${isLightTheme ? 'text-[#075bc7]' : 'text-[#86bdff]'}`}>{item.metrics}</p>
               )}
             </div>
           </div>
@@ -410,50 +451,52 @@ export function ShowcaseDetailModal({
           </div>
         </div>
 
-        <AnimatePresence>
-          {isImageZoomed && activeImage?.type === 'image' && activeImage.src && (
-            <motion.div
-              initial={reducedMotion ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: reducedMotion ? 0 : 0.12 }}
-              className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 p-4"
+        {isImageZoomed && activeImage?.type === 'image' && activeImage.src && (
+          <div
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-black/95 p-4"
+            onClick={(event) => {
+              event.stopPropagation();
+              setIsImageZoomed(false);
+            }}
+          >
+            <button
+              type="button"
               onClick={(event) => {
                 event.stopPropagation();
                 setIsImageZoomed(false);
               }}
+              className="absolute right-4 top-4 rounded-lg bg-white/10 p-2 text-white hover:bg-white/20"
+              autoFocus
+              aria-label={copy.showcase.closePreview}
             >
+              <X className="h-5 w-5" />
+            </button>
+            {photos.length > 1 && [-1, 1].map(direction => (
               <button
+                key={direction}
                 type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setIsImageZoomed(false);
-                }}
-                className="absolute right-4 top-4 rounded-lg bg-white/10 p-2 text-white hover:bg-white/20"
-                autoFocus
-                aria-label={copy.showcase.closePreview}
+                aria-label={direction < 0 ? copy.projects.previous : copy.projects.next}
+                className={`absolute top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/70 p-3 text-white hover:bg-black ${direction < 0 ? 'left-2' : 'right-2'}`}
+                onClick={event => { event.stopPropagation(); movePhoto(direction); }}
               >
-                <X className="h-5 w-5" />
+                {direction < 0 ? <ChevronLeft size={20} /> : <ChevronRight size={20} />}
               </button>
-              <motion.img
-                decoding="async"
-                initial={reducedMotion ? false : { transform: 'scale(0.98)', opacity: 0 }}
-                animate={{ transform: 'scale(1)', opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: reducedMotion ? 0 : 0.16 }}
-                src={activeImage.src}
-                alt={activeImage.alt ?? activeImage.caption ?? activeImage.id}
-                className="max-h-[92vh] max-w-[92vw] object-contain"
-                onClick={(event) => event.stopPropagation()}
-              />
-              {activeImage.caption && (
-                <div className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm text-white/85">
-                  {activeImage.caption}
-                </div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+            ))}
+            <img
+              {...zoomSwipe.handlers}
+              decoding="async"
+              src={activeImage.src}
+              alt={activeImage.alt ?? activeImage.caption ?? activeImage.id}
+              className="max-h-[92vh] max-w-[92vw] object-contain"
+              onClick={(event) => event.stopPropagation()}
+            />
+            {activeImage.caption && (
+              <div aria-live="polite" className="pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm text-white/85">
+                {activeImage.caption}
+              </div>
+            )}
+          </div>
+        )}
       </dialog>,
     portalTarget
   );

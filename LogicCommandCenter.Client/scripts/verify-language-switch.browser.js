@@ -33,7 +33,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
           if (el.scrollWidth > el.clientWidth + 2 || rect(el).right > innerWidth + 1 || rect(el).left < -1)
             problems.push((el.className || el.outerHTML.slice(0, 42)) + ' overflow ' + (el.scrollWidth - el.clientWidth));
         }
-        const controls = all('.navigation-inner a, .navigation-inner button, .navigation-inner label, .about-actions a, .profile-links a, .profile-links button, .contact-actions > *, .background-filters button');
+        const controls = all('.navigation-inner a, .navigation-inner button, .navigation-inner label, .about-actions > *, .profile-links a, .profile-links button, .contact-actions > *, .background-filters button');
         for (let i = 0; i < controls.length; i++) {
           const a = rect(controls[i]);
           for (const other of controls.slice(i + 1)) {

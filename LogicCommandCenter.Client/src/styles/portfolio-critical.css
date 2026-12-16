@@ -204,6 +204,7 @@ html[data-theme='light'] {
 .about-bio strong { color: var(--portfolio-ink); font-weight: 580; }
 .about-actions, .contact-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .about-actions { margin-top: 24px; }
+.about-actions .portfolio-button { padding-inline: clamp(10px, 1.2vw, 18px); }
 .profile-links, .profile-links a, .profile-email, .profile-email button, .contact-meta a {
   display: flex; align-items: center; gap: 8px;
 }
@@ -244,7 +245,7 @@ html[data-theme='light'] {
 @media (scripting: none) {
   .portfolio-page :is(.pronunciation, .profile-email button, .map-toggle, .background-filters,
     .project-play, .project-links button, .award-heading button, .award-details, .award-list svg,
-    .contact-actions button, .site-scroll-progress) { display: none; }
+    .about-actions button, .contact-actions button, .site-scroll-progress) { display: none; }
   .portfolio-page :is(button.project-preview, button[data-award]) { cursor: auto; pointer-events: none; }
 }
 .contact-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 22px 0 30px; border-top: 1px solid var(--line); font-size: 13px; color: var(--portfolio-muted-text); }
@@ -270,6 +271,7 @@ html[data-theme='light'] {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-template-areas: 'photo photo intro intro intro intro' 'stack stack stack highlights highlights highlights' 'map map map map map map';
   }
+  .about-actions .portfolio-button { padding-inline: 8px; gap: 6px; flex-grow: 1; font-size: 13px; }
   .about-map { min-height: 176px; }
   .about-stack li { font-size: 11px; }
   .about-highlights a { font-size: 14px; }
@@ -291,6 +293,7 @@ html[data-theme='light'] {
   .about-bio { font-size: 15px; line-height: 1.6; }
   .about-actions { margin-top: 17px; gap: 8px; }
   .about-actions .portfolio-button { padding-inline: 8px; gap: 6px; flex: 1 1 118px; font-size: 13px; }
+  .about-actions button.portfolio-button { flex-basis: 100%; }
   .profile-links { margin-top: 10px; font-size: 13px; }
   .about-map { min-height: 200px; }
   .contact-content { padding-block: 42px; }

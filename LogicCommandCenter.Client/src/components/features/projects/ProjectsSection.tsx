@@ -1,11 +1,11 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ShowcaseDialog, warmDetails } from '../showcase/ShowcaseDialog';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, Car, ChartColumn, Code2, FileText, Gitlab, MessagesSquare, Play } from 'lucide-react';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import { useHydrated } from '../../../lib/render-state';
 import { getProjectsData, type ProjectData, type ProjectId } from './projects-data';
 import './projects.css';
 
-const ShowcaseDetailModal = lazy(() => import('../showcase/ShowcaseDetailModal').then(module => ({ default: module.ShowcaseDetailModal })));
 const external = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 const aliases: Record<string, ProjectId> = {
@@ -48,7 +48,7 @@ function ProjectPreview({ project, onOpen }: { project: ProjectData; onOpen: () 
       }} type="button"><Play fill="currentColor" size={16} aria-hidden="true" />{copy.hero.watch}</button>}
     </div>;
   }
-  return <button type="button" className="project-preview" onClick={onOpen}
+  return <button type="button" className="project-preview" onClick={onOpen} onPointerEnter={warmDetails} onFocus={warmDetails}
     aria-label={copy.projects.showProject + ' · ' + project.title} aria-haspopup="dialog">
     <img alt={first?.caption ?? project.title} decoding="async" loading="lazy" src={project.thumbnail} />
   </button>;
@@ -72,11 +72,13 @@ export function ProjectsSection({ requestedProject }: { requestedProject?: { tar
   }, [projects]);
 
   const open = useCallback((id: ProjectId) => {
+    const first = projects.find(project => project.id === id)?.media?.[0];
+    if (first?.type === 'image' && first.src) new Image().src = first.src;
     const url = new URL(window.location.href);
     url.searchParams.set('project', id);
     window.history.pushState({ ...window.history.state, projectDialog: id }, '', url);
     setSelectedId(id);
-  }, []);
+  }, [projects]);
 
   useEffect(() => {
     const syncHistory = () => setSelectedId(resolveTarget(new URLSearchParams(location.search).get('project') ?? ''));
@@ -130,7 +132,7 @@ export function ProjectsSection({ requestedProject }: { requestedProject?: { tar
               {project.links?.source && <a href={project.links.source.url} {...external}>
                 <Gitlab size={16} aria-hidden="true" />{copy.projects.viewSource}<ArrowUpRight size={15} aria-hidden="true" />
               </a>}
-              <button type="button" onClick={() => open(project.id)} aria-haspopup="dialog">
+              <button type="button" onPointerEnter={warmDetails} onFocus={warmDetails} onClick={() => open(project.id)} aria-haspopup="dialog">
                 {copy.vault.viewDetails}<span className="sr-only"> · {project.title}</span><ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
@@ -139,11 +141,11 @@ export function ProjectsSection({ requestedProject }: { requestedProject?: { tar
       ))}
     </div>
     <a className="project-more" href="https://gitlab.com/vinipux28" {...external}>{copy.hero.moreCode}<ArrowUpRight size={16} aria-hidden="true" /></a>
-    {selected && <Suspense fallback={null}><ShowcaseDetailModal
+    {selected && <ShowcaseDialog
       key={selected.id} item={selected} icon={icons[selected.id]} onClose={close}
       note={selected.id === 'synthi' ? copy.hero.company : undefined}
       descriptionTitle={copy.projects.about} bulletsTitle={copy.projects.features}
       tagsTitle={copy.projects.techStack} primaryLinkLabel={liveLabel(selected.id)}
-    /></Suspense>}
+    />}
   </>;
 }

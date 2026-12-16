@@ -29,6 +29,11 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   assert(!requests.some(path => /api\/|rastertiles|InteractiveMap|MascotOverlay|ViniJrWidget|QuickContact|ShowcaseDetailModal|recaptcha|\.mp4/.test(path)),
     'Opening the portfolio must not load optional panels, API data or video');
   assert(await page.locator('[data-section-id] [aria-busy=true]').count() === 0, 'No loading placeholders');
+  const contact = page.locator('.about-actions button');
+  await contact.click();
+  await page.locator('dialog[open] input[name=name]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.about-actions button:focus');
   const toggle = page.locator('button.map-toggle');
   await toggle.click();
   await page.locator('.leaflet-tile-loaded').first().waitFor();
