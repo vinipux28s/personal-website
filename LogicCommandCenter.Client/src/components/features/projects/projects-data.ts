@@ -61,7 +61,7 @@ const projects = {
   hivemind: {
     title: 'HiveMind',
     tags: ['Next.js', 'FastAPI', 'Prisma', 'PostgreSQL'],
-    media: [image('hivemind_screenshot.png'), video('demoaudiodadas.mp4')],
+    media: [image('hivemind_screenshot.png'), video('projects/hivemind-demo.mp4', '/hivemind_screenshot.png')],
     links: { source: source('hivemind') },
   },
   'personal-website': {

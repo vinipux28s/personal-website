@@ -24,13 +24,13 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   assert(!await video.evaluate(el => !el.paused || el.autoplay), 'No autoplay');
   await page.locator('.project-play').click();
   await page.waitForFunction(() => document.querySelector('.project-preview video').currentTime > .1);
-  await video.evaluate(el => el.pause());
 
   for (const id of order) {
     const card = page.locator('[data-project="' + id + '"]');
     const trigger = card.locator('.project-links button');
     await trigger.click();
     await dialog.waitFor();
+    assert(await video.evaluate(el => el.paused), 'Opening a gallery pauses the inline demo');
     assert(new URL(page.url()).searchParams.get('project') === id, id + ' is shareable');
     assert(await dialog.locator('h2').innerText() === await card.locator('h3').innerText(), id + ' detail title');
     const urls = await card.locator('a').evaluateAll(links => links.map(link => link.href));
@@ -63,6 +63,15 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   for (const [alias, title] of [['autocar', 'AUTOCAR'], ['portfolio', 'oleksandr-vinichenko.com'], ['hivemind', 'HiveMind']]) {
     await page.goto(baseURL + '/en/?project=' + alias);
     await dialog.getByText(title, { exact: false }).first().waitFor();
+    if (alias === 'hivemind') {
+      assert((await dialog.innerText()).includes('personal goals'), 'The shared link describes the habit tracker');
+      assert(await dialog.locator('a[href="https://gitlab.com/vinipux28/hivemind"]').isVisible(), 'HiveMind links to its own public source');
+      await page.keyboard.press('ArrowRight');
+      const demo = dialog.locator('video');
+      await demo.evaluate(async player => { player.muted = true; await player.play(); });
+      await page.waitForFunction(() => document.querySelector('dialog[open] video')?.currentTime > .1);
+      assert(await demo.evaluate(player => player.videoWidth > 0 && player.videoHeight > 0), 'HiveMind plays video, not just audio');
+    }
     await page.keyboard.press('Escape');
     await waitClosed();
   }

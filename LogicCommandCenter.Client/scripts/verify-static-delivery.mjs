@@ -56,9 +56,15 @@ for (const path of ['/en/', '/bg/', '/de/', '/uk/', '/ru/', '/blog', '/demo/dotl
   assert(xml.includes('<loc>https://oleksandr-vinichenko.com' + path + '</loc>'));
 }
 assert(!xml.includes('admin'));
-const video = await fetch(base + '/autocar_sim_demo.mp4', { headers: { Range: 'bytes=0-63' } });
-assert.equal(video.status, 206);
-assert.match(video.headers.get('content-type'), /video\/mp4/);
+const previousDemo = await fetch(base + '/demoaudiodadas.mp4', { redirect: 'manual' });
+assert.equal(previousDemo.status, 301);
+assert.equal(previousDemo.headers.get('location'), '/projects/hivemind-demo.mp4');
+for (const path of ['/autocar_sim_demo.mp4', '/autocar_showcase_demo.mp4', '/projects/hivemind-demo.mp4']) {
+  const video = await fetch(base + path, { headers: { Range: 'bytes=0-63' } });
+  assert.equal(video.status, 206, path);
+  assert.match(video.headers.get('content-type'), /video\/mp4/);
+  assert.equal((await video.arrayBuffer()).byteLength, 64);
+}
 for (const pathname of ['/assets/missing.js', '/entry-server.js', '/missing.pdf', '/missing.mp4']) assert.equal((await fetch(base + pathname)).status, 404);
 assert.equal((await fetch(base + '/.vite/manifest.json')).status, 403);
 console.log(JSON.stringify({ base, documents: results, pdfs: 5, previousResume: 301, favicon: 200, videoRange: 206, hashedAssetCaching: true, missingAssets: 404, serverBundle: 'not public', manifest: 403 }, null, 2));

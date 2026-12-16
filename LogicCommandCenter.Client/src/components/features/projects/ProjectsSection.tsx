@@ -59,7 +59,12 @@ export function ProjectsSection({ requestedProject }: { requestedProject?: { tar
   const projects = useMemo(() => getProjectsData(locale), [locale]);
   const [selectedId, setSelectedId] = useState<ProjectId>();
   const selected = projects.find(project => project.id === selectedId);
+  const grid = useRef<HTMLDivElement>(null);
   const handled = useRef<typeof requestedProject>(undefined);
+
+  useEffect(() => {
+    if (selectedId) grid.current?.querySelectorAll('video').forEach(player => player.pause());
+  }, [selectedId]);
 
   const resolveTarget = useCallback((target: string) => {
     const key = keyOf(target);
@@ -102,7 +107,7 @@ export function ProjectsSection({ requestedProject }: { requestedProject?: { tar
     : id === 'autonomous-driving-car' ? copy.hero.caseStudy : id === 'dotlink' ? copy.hero.feedDemo : copy.projects.liveDemo;
 
   return <>
-    <div className="project-grid">
+    <div ref={grid} className="project-grid">
       {projects.filter(project => project.thumbnail).map(project => (
         <article className="project-card" key={project.id} data-project={project.id} aria-labelledby={'project-' + project.id}>
           <ProjectPreview project={project} onOpen={() => open(project.id)} />
