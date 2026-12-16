@@ -96,6 +96,28 @@ internal static class DevelopmentMetricsVerification
 
         Check(requests.Count == 6 && requests.All(r => r.RequestUri!.Host == "gitlab.com"), "Follow short pages, batch targets and reuse project metadata.");
         Check(data.Activities.Count(a => a.Title == "Public merge request") == 2, "Repeated events only use independently public titles.");
+        foreach (var operation in new[] { "ActivityTargets", "LatestBuilds" })
+        {
+            var stopped = false;
+            using var throttled = new HttpClient(new FixtureHandler(request =>
+            {
+                Check(!stopped, "No more HTTP calls after the first 429.");
+                if (request.Content?.ReadAsStringAsync().GetAwaiter().GetResult().Contains(operation) == true)
+                {
+                    stopped = true;
+                    var response = new HttpResponseMessage(HttpStatusCode.TooManyRequests);
+                    response.Headers.RetryAfter = new System.Net.Http.Headers.RetryConditionHeaderValue(TimeSpan.FromMinutes(45));
+                    return response;
+                }
+                return handler.Respond(request);
+            }));
+            var partial = await new DevelopmentProviderClient(throttled, config).FetchAsync("gitlab", now, default);
+            Check(stopped && partial.Incomplete && partial.RetryAt > DateTimeOffset.UtcNow.AddMinutes(44),
+                "The worker must receive a retry deadline even when optional data is throttled.");
+            Check(partial.CurrentCommits == 99 && partial.Builds.Count == 0 &&
+                partial.Activities.Count == (operation == "ActivityTargets" ? 100 : 102),
+                "Keep verified public pushes when later project metadata is throttled.");
+        }
 
         var deletion = new FixtureHandler(request => request.RequestUri!.AbsolutePath.EndsWith("/events")
             ? Json(new[] { new {

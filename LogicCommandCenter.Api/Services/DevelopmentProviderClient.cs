@@ -179,6 +179,7 @@ public class DevelopmentProviderClient(HttpClient http, IConfiguration configura
             }
         }
 
+        DateTimeOffset? retryAt = null;
         foreach (var group in items.GroupBy(item => item.GetProperty("project_id").GetInt64()))
         {
             if (!projects.TryGetValue(group.Key, out var project)) continue;
@@ -216,6 +217,7 @@ public class DevelopmentProviderClient(HttpClient http, IConfiguration configura
 
             // Several events can describe the same item. Query each public target only
             // once, including both issues and merge requests in a single bounded request.
+            if (retryAt.HasValue) continue;
             var targets = group.Where(item => Text(item, "target_type") is "Issue" or "MergeRequest"
                     && long.TryParse(Text(item, "target_iid"), out var iid) && iid > 0)
                 .ToLookup(item => (Type: Text(item, "target_type"), Iid: Text(item, "target_iid")));
@@ -252,7 +254,13 @@ public class DevelopmentProviderClient(HttpClient http, IConfiguration configura
                         }
                     }
                 }
-                catch (Exception ex) when (ex is not DevelopmentRateLimitException && (ex is HttpRequestException or JsonException))
+                catch (DevelopmentRateLimitException limited)
+                {
+                    // Finish counting already verified pushes without further HTTP calls.
+                    retryAt = limited.RetryAt;
+                    break;
+                }
+                catch (Exception ex) when (ex is HttpRequestException or JsonException)
                 {
                     incomplete = true;
                 }
@@ -263,6 +271,7 @@ public class DevelopmentProviderClient(HttpClient http, IConfiguration configura
             ?? ["vinipux28/personal-website", "vinipux28/motion", "vinipux28/autonomous-car"];
         foreach (var paths in repositories.Distinct(StringComparer.OrdinalIgnoreCase).Chunk(10))
         {
+            if (retryAt.HasValue) break;
             try
             {
                 var response = await PublicGitLabQueryAsync("""
@@ -291,17 +300,24 @@ public class DevelopmentProviderClient(HttpClient http, IConfiguration configura
                     }
                 }
             }
-            catch (Exception ex) when (ex is not DevelopmentRateLimitException && (ex is HttpRequestException or JsonException))
+            catch (DevelopmentRateLimitException limited)
+            {
+                retryAt = limited.RetryAt;
+                break;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or JsonException)
             {
                 // Optional CI metadata must not turn a valid contribution history into a zero.
                 incomplete = true;
             }
         }
+        // A throttled refresh with no verified activity must retain the saved snapshot.
+        if (retryAt.HasValue && activities.Count == 0) throw new DevelopmentRateLimitException(retryAt.Value);
         return new DevelopmentProviderData
         {
             Provider = "gitlab", LastSuccessAt = now, CurrentCommits = current, PreviousCommits = previous,
             Contributions = contributions.Select(d => new ContributionDay { Date = d.Key, Count = d.Value }).ToList(),
-            Activities = activities, Builds = builds, Incomplete = incomplete
+            Activities = activities, Builds = builds, Incomplete = incomplete || retryAt.HasValue, RetryAt = retryAt
         };
     }
 
