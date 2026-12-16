@@ -12,7 +12,7 @@ I build full-stack software and real-time, local-first tools. This repository co
 | AUTOCAR #009 | Camera geometry, OpenCV lane tracking and recovery | [Case study](https://autonomous-car.oleksandr-vinichenko.com/) | [GitLab](https://gitlab.com/vinipux28/autonomous-car) |
 | Synthi IDE | Monaco, WebRTC and Rust hot reload at Vectant | [Project gallery](https://oleksandr-vinichenko.com/en/?project=synthi) | Private company project |
 | DotLink | ASP.NET Core, React and SignalR | [Local feed demo](https://oleksandr-vinichenko.com/demo/dotlink) | [GitLab](https://gitlab.com/vinipux28/dotlink) |
-| Cloud cost allocation | Interactive cost drilldowns for Atomity | [Demo](https://atomity-technical-task.vercel.app/) | [GitLab](https://gitlab.com/vinipux28/atomity-technical-task) |
+| Atomity Frontend Challenge | Explore sample inventory costs by category, product and metric | [Demo](https://atomity-technical-task.vercel.app/) | [GitLab](https://gitlab.com/vinipux28/atomity-technical-task) |
 
 ## Architecture
 

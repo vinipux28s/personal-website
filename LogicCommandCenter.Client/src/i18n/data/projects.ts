@@ -41,8 +41,8 @@ export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
       captions: ['Category breakdown in dark mode', 'Product breakdown in light mode'],
     },
     hivemind: {
-      description: 'A two-day hackathon project that turns a learning goal into a roadmap and checks submitted work using images.',
-      captions: ['Learning dashboard', 'Hackathon demonstration'],
+      description: 'A hackathon project that turns personal goals into four weeks of daily tasks and uses photos to check progress.',
+      captions: ['Weekly goals and habits', 'Hackathon demonstration'],
     },
     'personal-website': {
       description: 'I generate the portfolio in five languages with React and serve the blog, search and assistant with ASP.NET Core and PostgreSQL.',
@@ -81,8 +81,8 @@ export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
       captions: ['Разходи по категории в тъмен режим', 'Разходи по продукти в светъл режим'],
     },
     hivemind: {
-      description: 'Двудневен хакатон проект, който създава учебен план според зададена цел и проверява решенията по изображения.',
-      captions: ['Учебно табло', 'Демонстрация на хакатона'],
+      description: 'Проект от хакатон, който превръща личните цели в ежедневни задачи за четири седмици и проверява напредъка чрез снимки.',
+      captions: ['Седмични цели и навици', 'Демонстрация на хакатона'],
     },
     'personal-website': {
       description: 'Генерирам портфолиото на пет езика с React. Блогът, търсачката и асистентът използват ASP.NET Core и PostgreSQL.',
@@ -121,8 +121,8 @@ export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
       captions: ['Kategorien im dunklen Modus', 'Produkte im hellen Modus'],
     },
     hivemind: {
-      description: 'Ein zweitägiges Hackathon-Projekt, das aus einem Lernziel einen Plan erstellt und eingereichte Aufgaben anhand von Bildern prüft.',
-      captions: ['Lernübersicht', 'Hackathon-Demo'],
+      description: 'Ein Hackathon-Projekt, das persönliche Ziele in tägliche Aufgaben für vier Wochen aufteilt und den Fortschritt anhand von Fotos prüft.',
+      captions: ['Wochenziele und Gewohnheiten', 'Hackathon-Demo'],
     },
     'personal-website': {
       description: 'Ich generiere mein Portfolio mit React in fünf Sprachen. Blog, Suche und Assistent basieren auf ASP.NET Core und PostgreSQL.',
@@ -161,8 +161,8 @@ export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
       captions: ['Категорії в темній темі', 'Продукти у світлій темі'],
     },
     hivemind: {
-      description: 'Проєкт дводенного хакатону, який створює навчальний план за заданою метою та перевіряє завдання за зображеннями.',
-      captions: ['Навчальна панель', 'Демонстрація на хакатоні'],
+      description: 'Проєкт із хакатону, який перетворює особисті цілі на щоденні завдання на чотири тижні й перевіряє прогрес за фотографіями.',
+      captions: ['Цілі на тиждень і звички', 'Демонстрація на хакатоні'],
     },
     'personal-website': {
       description: 'Я генерую портфоліо п’ятьма мовами за допомогою React. Блог, пошук і асистент працюють на ASP.NET Core та PostgreSQL.',
@@ -201,8 +201,8 @@ export const projectCopy: Record<SiteLocale, Record<ProjectId, ProjectCopy>> = {
       captions: ['Категории в тёмной теме', 'Продукты в светлой теме'],
     },
     hivemind: {
-      description: 'Проект двухдневного хакатона, который создаёт учебный план по заданной цели и проверяет решения по изображениям.',
-      captions: ['Учебная панель', 'Демонстрация на хакатоне'],
+      description: 'Проект с хакатона, который превращает личные цели в ежедневные задания на четыре недели и проверяет прогресс по фотографиям.',
+      captions: ['Цели на неделю и привычки', 'Демонстрация на хакатоне'],
     },
     'personal-website': {
       description: 'Я генерирую портфолио на пяти языках с помощью React. Блог, поиск и ассистент работают на ASP.NET Core и PostgreSQL.',

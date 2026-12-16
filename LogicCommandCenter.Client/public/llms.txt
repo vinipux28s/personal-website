@@ -26,9 +26,9 @@
 - [Motion](https://gitlab.com/vinipux28/motion) is an offline-first collaborative editor.
 - [AUTOCAR #009](https://autonomous-car.oleksandr-vinichenko.com/) is a self-driving robot built with OpenCV.
 - [DotLink](https://gitlab.com/vinipux28/dotlink) is a developer community built with ASP.NET Core and React.
-- [Atomity](https://gitlab.com/vinipux28/atomity-technical-task) is an interactive cost breakdown.
+- [Atomity Frontend Challenge](https://gitlab.com/vinipux28/atomity-technical-task) breaks down sample inventory costs by category, product and metric.
 - [Hades](https://gitlab.com/vinipux28/hades-school-events) won AIBEST Tech Academy 2026.
-- [HiveMind](https://gitlab.com/vinipux28/hivemind) is a learning roadmap tool.
+- [HiveMind](https://gitlab.com/vinipux28/hivemind) turns personal goals into daily tasks and checks progress using photos.
 
 ## Demos and case studies
 
