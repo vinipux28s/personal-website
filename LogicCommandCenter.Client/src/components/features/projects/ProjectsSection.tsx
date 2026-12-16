@@ -9,6 +9,7 @@ import './projects.css';
 const external = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 const aliases: Record<string, ProjectId> = {
+  limitercore: 'sentinel-gate',
   logiccommandcenter: 'personal-website',
   portfoliowebsite: 'personal-website',
   portfolio: 'personal-website',
@@ -26,7 +27,7 @@ const aliases: Record<string, ProjectId> = {
 };
 
 const icons = {
-  motion: FileText, 'autonomous-driving-car': Car, synthi: Code2, dotlink: MessagesSquare,
+  'sentinel-gate': ChartColumn, motion: FileText, 'autonomous-driving-car': Car, synthi: Code2, dotlink: MessagesSquare,
   'atomity-frontend-challenge': ChartColumn, hivemind: MessagesSquare, 'personal-website': Code2,
 };
 

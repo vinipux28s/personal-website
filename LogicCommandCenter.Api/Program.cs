@@ -214,18 +214,28 @@ builder.Services.AddHttpClient<IGitHubService, GitHubService>(client =>
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 
+var retrievalCircuit = new Limiter.Core.CircuitBreaker(new Limiter.Core.CircuitOptions
+{
+    WindowSize = 16, MinimumCalls = 8, ErrorPercent = 50, SlowPercent = 75,
+    SlowThreshold = TimeSpan.FromSeconds(3), OpenDuration = TimeSpan.FromSeconds(10), ProbeCount = 1
+});
 builder.Services.AddHttpClient<IAssistantVectorSearchService, AssistantVectorSearchService>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(15);
-});
+}).AddHttpMessageHandler(() => new AssistantCircuitHandler(retrievalCircuit, TimeSpan.FromSeconds(8)));
 builder.Services.AddHttpClient<IAssistantKnowledgeIndex, AssistantKnowledgeIndex>(client => client.Timeout = TimeSpan.FromSeconds(30));
 builder.Services.AddScoped<AssistantSourceCatalog>();
 builder.Services.AddScoped<AssistantKnowledgeSync>();
 
+var groqCircuit = new Limiter.Core.CircuitBreaker(new Limiter.Core.CircuitOptions
+{
+    WindowSize = 20, MinimumCalls = 10, ErrorPercent = 50, SlowPercent = 70,
+    SlowThreshold = TimeSpan.FromSeconds(6), OpenDuration = TimeSpan.FromSeconds(15), ProbeCount = 1
+});
 builder.Services.AddHttpClient<IChatCompletionService, GroqChatCompletionService>(client =>
 {
     client.Timeout = Timeout.InfiniteTimeSpan;
-});
+}).AddHttpMessageHandler(() => new AssistantCircuitHandler(groqCircuit, TimeSpan.FromSeconds(12)));
 
 builder.Services.AddHttpClient<ISocialRepurposeService, GroqSocialRepurposeService>(client =>
 {

@@ -15,7 +15,7 @@ for (const pathname of ['/', '/en/', '/bg/', '/de/', '/uk/', '/ru/', '/blog', '/
     assert.match(body, /<h1/);
     assert.match(body, /id="background"/);
     assert.equal(body.match(/data-entry="/g)?.length, 5);
-    assert.equal(body.match(/data-project="/g)?.length, 5);
+    assert.equal(body.match(/data-project="/g)?.length, 6);
     assert.equal(body.match(/data-award="/g)?.length, 8);
     assert.match(body, /property="og:title" content="Oleksandr Vinichenko/);
     assert.doesNotMatch(body, /data-deferred-section|github\.com\/vinipux28|data-exploration|profile-144-/);

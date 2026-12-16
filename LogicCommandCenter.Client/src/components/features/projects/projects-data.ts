@@ -24,6 +24,17 @@ const projects = {
     media: [image('projects/motion-guest.webp'), image('motion_screenshot.png'), image('motion_screenshot2.png')],
     links: { live: import.meta.env?.VITE_MOTION_GUEST_URL || 'https://motion.oleksandr-vinichenko.com/?guest=1', source: source('motion') },
   },
+  'sentinel-gate': {
+    title: 'Sentinel Gate',
+    thumbnail: '/projects/sentinel-gate.webp',
+    tags: ['C#', '.NET 10', 'NuGet', 'Docker'],
+    media: [image('projects/sentinel-gate.webp'), image('projects/sentinel-circuit.webp')],
+    links: {
+      live: 'https://sentinel-gate.oleksandr-vinichenko.com/',
+      nuget: 'https://www.nuget.org/packages/Limiter.Core/0.1.0',
+      source: source('sentinel-gate'),
+    },
+  },
   'autonomous-driving-car': {
     title: 'AUTOCAR #009',
     thumbnail: '/projects/autocar.webp',

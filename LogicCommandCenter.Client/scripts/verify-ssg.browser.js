@@ -28,7 +28,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
       await target.goto(baseURL + path);
       assert((await target.locator('#about h1').innerText()) === 'Oleksandr Vinichenko', path + ' identity');
       assert(await target.locator('html').getAttribute('lang') === language, path + ' language');
-      for (const [selector, count] of [['#background-list > li', 5], ['[data-project]', 5], ['[data-award]', 8],
+      for (const [selector, count] of [['#background-list > li', 5], ['[data-project]', 6], ['[data-award]', 8],
         ['#section-links a', 6], ['.project-card a[href^="https://gitlab.com/"]', 4]]) {
         assert(await target.locator(selector).count() === count, path + ' ' + selector);
       }

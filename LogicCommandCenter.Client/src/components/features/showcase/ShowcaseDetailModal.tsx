@@ -360,6 +360,10 @@ export function ShowcaseDetailModal({
                   {primaryLinkLabel}
                 </a>
               )}
+              {item.links?.nuget && <a href={item.links.nuget} target="_blank" rel="noopener noreferrer"
+                className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 ${secondaryLinkClass}`}>
+                <ExternalLink aria-hidden="true" className="h-4 w-4" /> Limiter.Core · NuGet
+              </a>}
               {source && (
                 <a
                   href={source.url}

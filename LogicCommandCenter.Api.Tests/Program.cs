@@ -37,6 +37,7 @@ if (args.Contains("--assistant-knowledge-postgres") || args.Contains("--assistan
     return;
 }
 
+await CircuitVerification.RunAsync();
 await AssistantKnowledgeVerification.RunAsync();
 await AssistantChatServiceVerification.RunAsync();
 BlogPostHelpersVerification.Run();
