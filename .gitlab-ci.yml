@@ -119,6 +119,8 @@ api-test:
     - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release -- --development-metrics
     - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release -- --blog-pinning-postgres
     - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release -- --blog-views-postgres
+    - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release -- --buffer-publish-postgres
+    - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release -- --blog-media
 
 client-test:
   <<: [*rules-app-code, *interruptible]

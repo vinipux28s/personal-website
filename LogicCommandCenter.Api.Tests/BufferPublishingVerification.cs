@@ -156,17 +156,12 @@ internal static class BufferPublishingVerification
         Console.WriteLine("Buffer publishing verification passed.");
     }
 
-    // TEST_BLOG_DATABASE_CONNECTION must point to local PostgreSQL. Uses and removes its own schema.
+    // Creates and removes its own schema in the isolated test database.
     public static async Task RunPostgresAsync()
     {
-        var connection = new NpgsqlConnectionStringBuilder(
-            Environment.GetEnvironmentVariable("TEST_BLOG_DATABASE_CONNECTION")
-            ?? throw new InvalidOperationException("Set TEST_BLOG_DATABASE_CONNECTION to local PostgreSQL."));
-        Assert(connection.Host is "localhost" or "127.0.0.1" or "::1", "This check must use local PostgreSQL.");
-
+        var connection = PostgresFixture.Connection();
         var schema = "buffer_publish_verify_" + Guid.NewGuid().ToString("N");
         connection.SearchPath = schema;
-        connection.Pooling = false;
 
         await using var sql = new NpgsqlConnection(connection.ConnectionString);
         await sql.OpenAsync();
