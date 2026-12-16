@@ -8,7 +8,7 @@ All five sections share one scrolling document. The top progress line tracks the
 
 ## Reading and actions
 
-- The hero identifies Oleksandr, names his employers and co-founded startup, offers a pronunciation guide and links directly to the localized PDF, experience, GitLab, LinkedIn and email. A small Blog link shares the Tech Stack heading row. Quick Contact opens the same form as the footer. The address stays usable without clipboard access.
+- The hero identifies Oleksandr, names his employers and co-founded startup and links directly to the localized PDF, experience, GitLab, LinkedIn and email. The speaker button plays his name in Ukrainian on request. Hovering shows the text guide silently. A small Blog link shares the Tech Stack heading row. Quick Contact opens the same form as the footer. The address stays usable without clipboard access.
 - All five Work entries display their dates, context and two bullet points. Education is a separate choice. The introduction’s experience links return to Work.
 - The five project cards expose available sources and demos directly. The gallery prepares adjacent images and accepts horizontal swipes. Arrow keys move between stills while zoomed. The AUTOCAR clip waits for user input. The private Synthi project links to evidence in a gallery. The details explain former ownership and the external company domain.
 - Awards begin with three spotlights and five selected entries. Expanding the archive reveals search, subject filtering and all 24 records. Closing the archive clears filters.

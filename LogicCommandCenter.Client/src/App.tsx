@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, t
 import { Link } from 'react-router-dom';
 import { ControlsContext } from './components/features/controls/SiteControlDock';
 import type { BackgroundCategory } from './i18n/data/background';
-import { ArrowDown, ArrowRight, ArrowUpRight, Calendar, Check, Code2, Copy, Download, Gitlab, Linkedin, Mail, MessageSquare, Speech } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Calendar, Check, Code2, Copy, Download, Gitlab, Linkedin, Mail, MessageSquare, Volume2, Square } from 'lucide-react';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker, SiGooglecloud, SiCplusplus, SiPython, SiLinux } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
 import { ParticleMesh } from './components/ui/ParticleMesh';
@@ -71,13 +71,28 @@ function ResumeLink() {
 }
 
 function Pronunciation({ label }: { label: string }) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
   const [pinned, setPinned] = useState(false);
   const [hovering, setHovering] = useState(false);
-  const hide = () => { setPinned(false); setHovering(false); };
+  const hide = () => {
+    audio.current?.pause();
+    setPinned(false);
+    setHovering(false);
+  };
+  const playName = () => {
+    const clip = audio.current;
+    if (!clip) return;
+    if (!clip.paused) { hide(); return; }
+    setPinned(true);
+    clip.currentTime = 0;
+    // Keep the readable guide open if playback is blocked or the clip is offline.
+    void clip.play().catch(() => setPlaying(false));
+  };
   useEffect(() => {
     if (!hovering && !pinned) return;
     const dismiss = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setPinned(false); setHovering(false); }
+      if (event.key === 'Escape') hide();
     };
     document.addEventListener('keydown', dismiss);
     return () => document.removeEventListener('keydown', dismiss);
@@ -86,9 +101,12 @@ function Pronunciation({ label }: { label: string }) {
     if (event.pointerType === 'mouse') setHovering(true);
   }} onPointerLeave={() => setHovering(false)} onBlur={hide}>
     <button aria-label={label} type="button" aria-controls="pronunciation-guide" aria-expanded={pinned || hovering}
-      onClick={() => { if (pinned) hide(); else setPinned(true); }}>
-      <Speech aria-hidden="true" size={18} />
+      aria-pressed={playing} onClick={playName}>
+      {playing ? <Square aria-hidden="true" fill="currentColor" size={14} /> : <Volume2 aria-hidden="true" size={18} />}
     </button>
+    <audio ref={audio} preload="none" src="/oleksandr-vinichenko.mp3"
+      onPlaying={() => setPlaying(true)} onPause={() => setPlaying(false)}
+      onEnded={() => { setPlaying(false); setPinned(false); }} />
     <span id="pronunciation-guide" lang="en" hidden={!pinned && !hovering}>
       oh-lek-<strong>SAHN</strong>-dr vee-nee-<strong>CHEN</strong>-koh
     </span>

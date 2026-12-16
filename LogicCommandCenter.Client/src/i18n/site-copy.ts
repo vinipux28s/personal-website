@@ -80,7 +80,7 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
     hero: {
       role: "Full-stack & systems engineer",
       bio: "I build .NET and React apps that work offline and sync in real time. I interned at Atomity and Technologica and co-founded Vectant.",
-      pronunciation: "How to pronounce my name",
+      pronunciation: "Listen to my name",
       downloadCv: "Resume (PDF)",
       viewWork: "View experience",
       highlights: "Career highlights",
@@ -135,7 +135,7 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
     hero: {
       role: "Full-stack и системен инженер",
       bio: "Създавам приложения с .NET и React, които работят офлайн и се синхронизират в реално време. Бях стажант в Atomity и Technologica и съосновател на Vectant.",
-      pronunciation: "Произношение на името ми",
+      pronunciation: "Чуй как се произнася името ми",
       downloadCv: "CV (PDF)",
       viewWork: "Виж опита ми",
       highlights: "Професионален опит",
@@ -190,7 +190,7 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
     hero: {
       role: "Full-Stack- und Systementwickler",
       bio: "Ich entwickle mit .NET und React Apps, die offline funktionieren und sich in Echtzeit synchronisieren. Ich habe Praktika bei Atomity und Technologica absolviert und Vectant mitgegründet.",
-      pronunciation: "Aussprache meines Namens",
+      pronunciation: "Aussprache meines Namens anhören",
       downloadCv: "Lebenslauf (PDF)",
       viewWork: "Berufserfahrung",
       highlights: "Stationen und Erfolge",
@@ -245,7 +245,7 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
     hero: {
       role: "Full-stack та системний інженер",
       bio: "Створюю застосунки на .NET і React, які працюють офлайн і синхронізуються в реальному часі. Стажувався в Atomity та Technologica і був співзасновником Vectant.",
-      pronunciation: "Як вимовляти моє ім’я",
+      pronunciation: "Послухати, як звучить моє ім’я",
       downloadCv: "Резюме (PDF)",
       viewWork: "Досвід роботи",
       highlights: "Основні здобутки",
@@ -300,7 +300,7 @@ const baseSiteCopy: Record<SiteLocale, Omit<SiteCopy, keyof ExtendedSiteCopy>> =
     hero: {
       role: "Full-stack и системный инженер",
       bio: "Создаю приложения на .NET и React, которые работают офлайн и синхронизируются в реальном времени. Стажировался в Atomity и Technologica и был сооснователем Vectant.",
-      pronunciation: "Как произносится моё имя",
+      pronunciation: "Послушать, как звучит моё имя",
       downloadCv: "Резюме (PDF)",
       viewWork: "Опыт работы",
       highlights: "Ключевые достижения",
