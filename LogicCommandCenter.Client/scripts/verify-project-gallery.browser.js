@@ -1,106 +1,71 @@
-// Keep the project gallery's own Embla navigation and visibility-based autoplay.
+// The public grid is static. Only a selected project owns a media viewer.
 async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
-  const assert = (value, message) => { if (!value) throw new Error(message); };
-  const results = [];
-  for (const width of [1440, 390]) {
-    const context = await page.context().browser().newContext({ viewport: { width, height: 900 } });
-    const target = await context.newPage();
-    await target.route('**/api/**', route => route.fulfill({ json: [] }));
-    await target.route('**/hubs/**', route => route.abort());
-    const errors = [];
-    target.on('pageerror', error => errors.push(error.message));
-    try {
-      await target.goto(`${baseURL}/en/`);
-      const navigate = async id => {
-        await target.locator(`#section-toc-${id}`).click();
-        await target.waitForFunction(id => id === 'about' ? scrollY < 2 : (() => { const h = document.querySelector('[data-section-id="' + id + '"] [data-section-heading]'); return h && Math.abs(h.getBoundingClientRect().top - parseFloat(getComputedStyle(h).scrollMarginTop)) < 6; })(), id, { timeout: 10000 }).catch(async () => {
-          throw new Error(JSON.stringify(await target.evaluate(id => {
-            const h = document.querySelector('[data-section-id="' + id + '"] [data-section-heading]');
-            return { id, width: innerWidth, y: scrollY, top: h.getBoundingClientRect().top, margin: getComputedStyle(h).scrollMarginTop, active: document.activeElement.id, height: document.documentElement.scrollHeight };
-          }, id)));
-        });
-      };
-      await navigate('projects');
-      const gallery = target.locator('.project-gallery');
-      await gallery.waitFor();
-      await target.waitForFunction(() => document.querySelector('.project-gallery-track')?.style.transform);
-      const toggle = gallery.locator('button[aria-pressed]');
-      if (await toggle.getAttribute('aria-pressed') === 'true') await toggle.click();
-      const selected = () => gallery.locator('.project-gallery-dot').evaluateAll(dots => dots.findIndex(dot => dot.hasAttribute('aria-current')));
-      const initial = await selected();
-      const assertPreview = async () => {
-        const activeTitle = await gallery.locator('.embla__slide[aria-hidden="false"] h3').innerText();
-        await target.waitForFunction(title => document.querySelector('.project-preview-description h3')?.textContent === title,
-          activeTitle);
-        await target.waitForTimeout(350);
-        const preview = gallery.locator('.project-preview');
-        const activeId = await preview.getAttribute('data-active-project');
-        assert(await preview.locator('.project-image-stack-card').first().getAttribute('data-project-image') === activeId,
-          'The front image follows the active carousel project.');
-        assert(await preview.locator('.project-image-stack-card').count() === 3, 'Three images stay stacked at rest.');
-        assert(await preview.locator('img').first().evaluate(img => img.complete && img.naturalWidth > 0),
-          'The active project screenshot loads.');
-        assert(await preview.locator('.project-image-stack-card h3, .project-image-stack-card p').count() === 0,
-          'Text stays outside the image stack.');
-        const carouselBox = await gallery.locator('.project-gallery-carousel').boundingBox();
-        const previewBox = await preview.boundingBox();
-        assert(width >= 1024 ? previewBox.x > carouselBox.x + carouselBox.width : previewBox.y > carouselBox.y,
-          'The preview sits beside the carousel on desktop and below it on mobile.');
-        assert(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal overflow.');
-      };
-      await assertPreview();
-      await gallery.locator('button:has(.lucide-chevron-right)').click();
-      await target.waitForFunction(initial => [...document.querySelectorAll('.project-gallery .project-gallery-dot')].findIndex(dot => dot.hasAttribute('aria-current')) !== initial, initial);
-      await target.keyboard.press('ArrowLeft');
-      assert(await selected() === initial, 'Left arrow selects the previous project.');
-      await target.keyboard.press('ArrowRight');
-      assert(await selected() !== initial, 'Right arrow selects the next project.');
-      await gallery.locator('button:has(.lucide-chevron-left)').click();
-      assert(await selected() === initial, 'Previous returns to the original project.');
-      await gallery.locator('.project-gallery-dot').nth(2).click();
-      assert(await selected() === 2, 'Gallery dots select a project.');
-      await assertPreview();
-      await gallery.locator('.embla__slide[tabindex="0"]').focus();
-      await target.keyboard.press('ArrowRight');
-      await target.waitForFunction(() => document.activeElement.matches('.embla__slide[tabindex="0"][aria-hidden="false"]'));
-      assert(await selected() === 3, 'Card arrow navigation transfers focus to the newly exposed card.');
-      await target.keyboard.press('ArrowLeft');
-      await target.waitForFunction(() => document.activeElement.matches('.embla__slide[tabindex="0"][aria-hidden="false"]'));
-      assert(await selected() === 2, 'Reverse card navigation retains accessible focus.');
-      await assertPreview();
-      await gallery.locator('.project-preview-image-button').focus();
-      await target.keyboard.press('Enter');
-      await target.locator('[data-exploration-blocking]').waitFor();
-      await target.keyboard.press('Escape');
-      await target.locator('[data-exploration-blocking]').waitFor({ state: 'hidden' });
-      assert(await gallery.locator('.project-preview-image-button').evaluate(node => node === document.activeElement),
-        'Closing project details restores focus to the preview.');
-      await target.emulateMedia({ reducedMotion: 'reduce' });
-      await gallery.locator('.project-gallery-dot').nth(3).click();
-      await assertPreview();
-      await gallery.locator('.project-gallery-dot').nth(2).click();
-      await target.emulateMedia({ reducedMotion: 'no-preference' });
-      await gallery.evaluate(node => { window.__galleryNode = node.firstElementChild; });
-      await navigate('contact'); await navigate('projects');
-      assert(await selected() === 2 && await gallery.evaluate(node => node.firstElementChild === window.__galleryNode), 'Scrolling away retains gallery selection and nodes.');
-      await toggle.click();
-      const heldIndex = await selected();
-      await target.waitForTimeout(5500);
-      assert(await selected() === heldIndex, 'Keyboard focus must pause autoplay.');
-      await target.locator('#projects-heading').focus();
-      await target.waitForTimeout(5500);
-      assert(await selected() === heldIndex, 'Pointer hover must pause autoplay independently of focus.');
-      await target.mouse.move(0, 0);
-      await target.waitForFunction(() => !document.querySelectorAll('.project-gallery .project-gallery-dot')[2].hasAttribute('aria-current'), null, { timeout: 8000 });
-      await navigate('about');
-      const pausedIndex = await selected();
-      await target.waitForTimeout(5500);
-      assert(await selected() === pausedIndex, 'Autoplay pauses when the gallery leaves the viewport.');
-      await navigate('projects');
-      await target.waitForFunction(index => [...document.querySelectorAll('.project-gallery .project-gallery-dot')].findIndex(dot => dot.hasAttribute('aria-current')) !== index, pausedIndex, { timeout: 8000 });
-      assert(errors.length === 0, JSON.stringify(errors));
-      results.push({ width, nextPrevious: true, arrowKeys: true, dots: true, retainedState: true, autoplayVisibility: true, pauseOnHoverAndFocus: true });
-    } finally { await context.close(); }
+  const assert = (ok, message) => { if (!ok) throw new Error(message); };
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('response', r => { if (r.status() >= 400) errors.push(r.status() + ' ' + new URL(r.url()).pathname); });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  page.setDefaultTimeout(7500);
+  await page.goto(baseURL + '/en/#projects');
+  await page.waitForSelector('html[data-hydrated=true]');
+  const projects = page.locator('[data-project]');
+  const order = await projects.evaluateAll(items => items.map(item => item.dataset.project));
+  assert(order.join() === 'motion,autonomous-driving-car,synthi,dotlink,atomity-frontend-challenge', 'Flagship ordering');
+  assert(await page.locator('.project-card a[href^="https://gitlab.com/"]').count() === 4, 'Public source links');
+  assert(await page.locator('.project-card a[href$="/?guest=1"]').count() === 1, 'Motion opens a guest workspace');
+  assert(await page.locator('.project-card a[href*="vectant.dev"]').count() === 0, 'No cold link to a challenged company domain');
+  assert(await page.locator('.project-card a[href*="github.com"]').count() === 0, 'Public code resides on GitLab');
+  const dialog = page.locator('dialog[open]');
+  const waitClosed = async () => {
+    await dialog.waitFor({ state: 'detached' });
+    await page.waitForFunction(() => !new URLSearchParams(location.search).has('project'));
+  };
+  const video = page.locator('.project-preview video');
+  assert(!await video.evaluate(el => !el.paused || el.autoplay), 'No autoplay');
+  await page.locator('.project-play').click();
+  await page.waitForFunction(() => document.querySelector('.project-preview video').currentTime > .1);
+  await video.evaluate(el => el.pause());
+
+  for (const id of order) {
+    const card = page.locator('[data-project="' + id + '"]');
+    const trigger = card.locator('.project-links button');
+    await trigger.click();
+    await dialog.waitFor();
+    assert(new URL(page.url()).searchParams.get('project') === id, id + ' is shareable');
+    assert(await dialog.locator('h2').innerText() === await card.locator('h3').innerText(), id + ' detail title');
+    const urls = await card.locator('a').evaluateAll(links => links.map(link => link.href));
+    const details = await dialog.locator('a').evaluateAll(links => links.map(link => link.href));
+    assert(urls.every(url => details.includes(url)), id + ' card links match detail links');
+    if (id === 'synthi') assert((await dialog.innerText()).includes('former co-founder'), 'Former role and ownership note');
+    const frames = dialog.locator('button[aria-pressed]');
+    assert(await frames.count() >= 2, id + ' media choices');
+    await page.keyboard.press('ArrowRight');
+    assert(await frames.nth(1).getAttribute('aria-pressed') === 'true', 'Next media via keyboard');
+    const zoom = dialog.locator('.cursor-zoom-in');
+    await zoom.locator('img').evaluate(img => img.decode());
+    await zoom.click();
+    await dialog.locator('.showcase-detail-panel[inert]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.activeElement.matches('.cursor-zoom-in'));
+    assert(await dialog.isVisible(), 'Escape first closes the image');
+    await page.keyboard.press('Escape');
+    await waitClosed();
+    assert(await trigger.evaluate(el => el === document.activeElement), 'Return to ' + id + ' opener');
   }
-  return results;
+  await projects.first().locator('.project-preview').click();
+  await dialog.waitFor();
+  await page.goBack();
+  await waitClosed();
+  await page.goForward();
+  await dialog.waitFor();
+  await page.keyboard.press('Escape');
+  await waitClosed();
+  for (const [alias, title] of [['autocar', 'AUTOCAR'], ['portfolio', 'oleksandr-vinichenko.com'], ['hivemind', 'HiveMind']]) {
+    await page.goto(baseURL + '/en/?project=' + alias);
+    await dialog.getByText(title, { exact: false }).first().waitFor();
+    await page.keyboard.press('Escape');
+    await waitClosed();
+  }
+  assert(!errors.length, errors.join('\n'));
+  return { order, video: 'plays on demand', deepLinks: true, history: true, keyboard: true, focus: true };
 }

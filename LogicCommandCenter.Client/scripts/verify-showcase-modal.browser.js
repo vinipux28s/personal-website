@@ -5,7 +5,6 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     const context = await page.context().browser().newContext({ viewport: { width, height: 900 }, colorScheme: theme });
     await context.addInitScript(theme => {
       localStorage.setItem('lcc-theme-mode', theme);
-      localStorage.setItem('lcc-projects-autoscroll', 'false');
     }, theme);
     const target = await context.newPage();
     const errors = [];
@@ -16,8 +15,9 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
       await target.goto(`${baseURL}/en/`);
       await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
       for (const section of ['projects', 'achievements']) {
-        await target.locator(`#section-toc-${section}`).click();
-        const trigger = section === 'projects' ? target.locator('.project-preview-image-button') : target.locator('.achievement-spotlight').nth(1);
+        if (await target.locator('.navigation-toggle').isVisible()) await target.locator('.navigation-toggle').click();
+        await target.locator('#section-links a[href="#' + section + '"]').click();
+        const trigger = section === 'projects' ? target.locator('button.project-preview').first() : target.locator('.award-highlights button').nth(1);
         const dialog = target.locator('dialog.showcase-detail-dialog');
         const panel = dialog.locator('.showcase-detail-panel');
         const previousOverflow = await target.evaluate(() => document.body.style.overflow);
@@ -51,7 +51,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
           await target.keyboard.press('Tab');
           assert(await dialog.evaluate(el => el.contains(document.activeElement)), 'Native dialog contains keyboard focus');
         }
-        await dialog.getByRole('button', { name: 'Open image preview', exact: true }).click();
+        await dialog.getByRole('button', { name: 'Click to zoom', exact: true }).click();
         await dialog.getByRole('button', { name: 'Close image preview', exact: true }).waitFor();
         await target.keyboard.press('Escape');
         await dialog.getByRole('button', { name: 'Close image preview', exact: true }).waitFor({ state: 'hidden' });

@@ -1,62 +1,64 @@
-import { recordExploration } from '../../../lib/exploration';
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
-import { SiteControlDock } from './SiteControlDock';
+import { ControlsContext } from './SiteControlDock';
 import { languageNames, useSiteLocale } from '../../../i18n/locale-context';
 import { useThemeMode, useThemePreferenceWriter } from '../../../hooks/useThemeMode';
-import { getNextThemePreference, readThemePreference } from '../../../lib/theme-preference';
+import { readThemePreference } from '../../../lib/theme-preference';
 import type { AssistantUiAction } from '../../../types/assistant';
-import { isPortfolioPath, portfolioHref, portfolioLocale } from '../../../lib/portfolio-routing';
+import { isPortfolioPath, portfolioHref, portfolioLocale, portfolioLocales } from '../../../lib/portfolio-routing';
+import { portfolioMetadata } from '../../../lib/portfolio-metadata';
 import { preparePortfolioSections } from '../../../lib/portfolio-sections';
-import { readSiteControlState, writeSiteControlState } from '../../../lib/site-control-state';
 import { MascotLoader } from '../../mascot/MascotLoader';
 import type { MascotChatState } from '../../mascot/types';
-import { useHydrated } from '../../../lib/render-state';
 
 const ViniJrWidget = lazy(() => import('../assistant/ViniJrWidget').then(module => ({ default: module.ViniJrWidget })));
 
-export function SiteControls() {
-  const hydrated = useHydrated();
+export function SiteControls({ children }: { children: ReactNode }) {
   const [mascotChat, setMascotChat] = useState<MascotChatState>({ busy: false, completed: 0 });
   const { locale, setLocale, copy } = useSiteLocale();
   const { themeMode } = useThemeMode();
   const { applyThemePreference } = useThemePreferenceWriter();
-  const [assistantOpen, setAssistantOpen] = useState(() => hydrated && readSiteControlState().assistantOpen);
-  const [assistantLoaded, setAssistantLoaded] = useState(() => hydrated && readSiteControlState().assistantOpen);
-  useEffect(() => {
-    const open = readSiteControlState().assistantOpen;
-    setAssistantOpen(open);
-    if (open) setAssistantLoaded(true);
-  }, []);
-  useEffect(() => {
-    const open = () => { writeSiteControlState({ assistantOpen: true }); setAssistantOpen(true); setAssistantLoaded(true); };
-    window.addEventListener('lcc:assistant-open', open);
-    return () => window.removeEventListener('lcc:assistant-open', open);
-  }, []);
+  // Conversation drafts can survive navigation. An open overlay never survives a reload.
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [assistantLoaded, setAssistantLoaded] = useState(false);
+  const [announcement, announce] = useState('');
   const setAssistantVisibility = useCallback((open: boolean) => {
-    writeSiteControlState({ assistantOpen: open });
     setAssistantOpen(open);
     if (open) setAssistantLoaded(true);
+    else document.querySelector<HTMLElement>('[data-assistant-toggle]')?.focus({ preventScroll: true });
   }, []);
+
   useEffect(() => {
+    const open = () => setAssistantVisibility(true);
     const close = () => setAssistantVisibility(false);
-    window.addEventListener('lcc:assistant-close', close);
-    return () => window.removeEventListener('lcc:assistant-close', close);
-  }, [setAssistantVisibility]);
-  useEffect(() => {
-    const restore = (event: PageTransitionEvent) => {
-      if (event.persisted) setAssistantVisibility(readSiteControlState().assistantOpen);
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) setAssistantOpen(false); };
+    const escape = (event: KeyboardEvent) => {
+      if (assistantOpen && event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) close();
     };
+    window.addEventListener('lcc:assistant-open', open);
+    window.addEventListener('lcc:assistant-close', close);
     window.addEventListener('pageshow', restore);
-    return () => window.removeEventListener('pageshow', restore);
-  }, [setAssistantVisibility]);
+    window.addEventListener('keydown', escape);
+    return () => {
+      window.removeEventListener('lcc:assistant-open', open);
+      window.removeEventListener('lcc:assistant-close', close);
+      window.removeEventListener('pageshow', restore);
+      window.removeEventListener('keydown', escape);
+    };
+  }, [setAssistantVisibility, assistantOpen]);
   const { pathname } = useLocation();
+  const previousPath = useRef(pathname);
+  useEffect(() => {
+    const previous = previousPath.current;
+    previousPath.current = pathname;
+    if (previous === pathname || window.location.hash) return;
+    // A translated portfolio keeps its place. A new article starts at the title.
+    if (!isPortfolioPath(previous) || !isPortfolioPath(pathname)) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
   const navigate = useNavigate();
   const pendingAction = useRef<AssistantUiAction | null>(null);
   const changeLocale = useCallback((next: typeof locale) => {
     setLocale(next);
-    if (next !== locale) recordExploration('controls.language');
     if (isPortfolioPath(pathname)) {
       const active = document.querySelector<HTMLElement>('.portfolio-page')?.dataset.activeSection;
       navigate(portfolioHref(next) + window.location.search + (active && active !== 'about' ? '#' + active : ''), { preventScrollReset: true });
@@ -65,6 +67,16 @@ export function SiteControls() {
   useEffect(() => {
     document.querySelectorAll('[data-portfolio-seo]').forEach(element => element.remove());
     if (!isPortfolioPath(pathname)) return;
+    const { title, description, properties } = portfolioMetadata(locale);
+    document.title = title;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', description);
+    for (const [property, value] of Object.entries(properties)) {
+      const tag = document.createElement('meta');
+      tag.dataset.portfolioSeo = '';
+      tag.setAttribute('property', property);
+      tag.content = value;
+      document.head.appendChild(tag);
+    }
     const add = (rel: string, path: string, language?: string) => {
       const link = document.createElement('link');
       link.dataset.portfolioSeo = '';
@@ -74,7 +86,7 @@ export function SiteControls() {
       document.head.appendChild(link);
     };
     add('canonical', portfolioHref(locale));
-    for (const language of ['en', 'bg', 'de', 'uk', 'ru'] as const) add('alternate', portfolioHref(language), language);
+    for (const language of portfolioLocales) add('alternate', portfolioHref(language), language);
     add('alternate', '/en/', 'x-default');
   }, [pathname, locale]);
   useEffect(() => {
@@ -107,12 +119,10 @@ export function SiteControls() {
       if (!action) return;
       if (action.type === 'switch_language' && action.locale) {
         changeLocale(action.locale);
-        toast(copy.toasts.languageUpdated, { description: copy.toasts.languageDescription.replace('{language}', languageNames[action.locale]) });
+        announce(copy.toasts.languageDescription.replace('{language}', languageNames[action.locale]));
       } else if (action.type === 'set_theme' && action.mode) {
-        const changed = readThemePreference() !== action.mode;
         applyThemePreference(action.mode);
-        if (changed) recordExploration('controls.theme');
-        toast(action.mode === 'dark' ? copy.toasts.darkMode : copy.toasts.lightMode);
+        announce(action.mode === 'dark' ? copy.toasts.darkMode : copy.toasts.lightMode);
       } else if (!isPortfolioPath(pathname)) {
         pendingAction.current = action;
         preparePortfolioSections().then(() => navigate(portfolioHref(locale)));
@@ -126,11 +136,10 @@ export function SiteControls() {
     };
   }, [pathname, navigate, changeLocale, copy.toasts]);
 
-  return <>
+  return <ControlsContext.Provider value={{ assistantOpen, onLocaleChange: changeLocale, onAssistantToggle: () => setAssistantVisibility(!assistantOpen) }}>
+    {children}
+    <span role="status" className="sr-only">{announcement}</span>
     <MascotLoader open={assistantOpen} chat={mascotChat} label={copy.assistant.mascotReact} />
     {assistantLoaded && <Suspense fallback={null}><ViniJrWidget isOpen={assistantOpen} onOpenChange={setAssistantVisibility} showLauncher={false} themeMode={themeMode} onMascotStateChange={setMascotChat} /></Suspense>}
-    <SiteControlDock locale={locale} resolvedTheme={themeMode} isAssistantOpen={assistantOpen}
-      onLocaleChange={changeLocale} onThemeCycle={() => { applyThemePreference(getNextThemePreference(readThemePreference())); recordExploration('controls.theme'); }}
-      onAssistantToggle={() => setAssistantVisibility(!assistantOpen)} labels={copy.controls} />
-  </>;
+  </ControlsContext.Provider>;
 }

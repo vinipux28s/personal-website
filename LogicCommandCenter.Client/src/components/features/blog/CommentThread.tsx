@@ -1,4 +1,3 @@
-import { recordExploration } from '../../../lib/exploration';
 import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -37,7 +36,7 @@ function CommentItem({
     }
     try {
       const next = await blogApi.toggleReaction(token, kind, { commentId: comment.id });
-      setReactions(next); recordExploration('community.react');
+      setReactions(next);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("Reaction failed"));
     }
@@ -47,7 +46,7 @@ function CommentItem({
     if (!token || !replyText.trim()) return;
     setBusy(true);
     try {
-      await blogApi.addComment(postId, replyText.trim(), token, comment.id); recordExploration('community.reply');
+      await blogApi.addComment(postId, replyText.trim(), token, comment.id);
       setReplyText('');
       setReplyOpen(false);
       onRefresh();
@@ -61,7 +60,7 @@ function CommentItem({
   const remove = async () => {
     if (!token) return;
     try {
-      await blogApi.deleteComment(comment.id, token); recordExploration('community.manage');
+      await blogApi.deleteComment(comment.id, token);
       onRefresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("Delete failed"));
@@ -172,7 +171,7 @@ export function CommentThread({
     if (!text.trim()) return;
     setBusy(true);
     try {
-      await blogApi.addComment(postId, text.trim(), token); recordExploration('community.comment');
+      await blogApi.addComment(postId, text.trim(), token);
       setText('');
       onRefresh();
     } catch (err) {

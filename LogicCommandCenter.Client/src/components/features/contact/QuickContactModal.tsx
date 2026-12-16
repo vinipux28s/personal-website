@@ -1,4 +1,3 @@
-import { recordExploration } from '../../../lib/exploration';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { X, Mail, User, FileText, MessageSquare, Send, AlertCircle } from 'lucide-react';
 import { useState, useEffect, useLayoutEffect, useRef, useId } from 'react';
@@ -28,7 +27,7 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
   }, [isOpen]);
   const { isLightTheme } = useThemeMode();
   const modalGlassRef = useLiquidGlassRef<HTMLDivElement>(MODAL_LIQUID_GLASS, isOpen);
-  useEffect(() => { if (isOpen) recordExploration('contact.open'); }, [isOpen]);
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -37,8 +36,15 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
     honeypot: '',
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
-  const [errorMessage, setErrorMessage] = useState('');
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error' | 'rateLimited'>('idle');
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (submitStatus === 'success') {
+      const timer = setTimeout(onClose, 2500);
+      return () => clearTimeout(timer);
+    }
+    errorRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [submitStatus, onClose]);
 
   const shellClass = isLightTheme
     ? 'text-slate-950'
@@ -77,21 +83,15 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (formData.honeypot) {
+    if (formData.honeypot || isSubmitting) {
       return;
     }
 
-    const rateLimitCheck = canSubmit();
-    if (!rateLimitCheck.allowed) {
-      setSubmitStatus('error');
-      setErrorMessage(rateLimitCheck.reason || 'Too many requests');
-      setTimeout(() => {
-        setSubmitStatus('idle');
-        setErrorMessage('');
-      }, 5000);
+    if (!canSubmit().allowed) {
+      setSubmitStatus('rateLimited');
       return;
     }
-
+    setSubmitStatus('idle');
     setIsSubmitting(true);
 
     try {
@@ -117,35 +117,8 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
 
       recordSubmission();
       setSubmitStatus('success');
-      recordExploration('contact.message');
-      setTimeout(() => {
-        onClose();
-        setFormData({ name: '', email: '', subject: '', message: '', honeypot: '' });
-        setSubmitStatus('idle');
-      }, 2500);
-    } catch (error) {
+    } catch {
       setSubmitStatus('error');
-
-      let errorMsg = 'Failed to send message. ';
-
-      if (error instanceof Error) {
-        if (error.message.includes('reCAPTCHA')) {
-          errorMsg += 'reCAPTCHA verification failed. ';
-        } else if (error.message.includes('403') || error.message.includes('Forbidden')) {
-          errorMsg += 'Service configuration error. ';
-        } else if (error.message.includes('Invalid')) {
-          errorMsg += 'Invalid configuration. ';
-        } else {
-          errorMsg += `${error.message} `;
-        }
-      }
-
-      errorMsg += 'Please contact me directly at viniwell2807@gmail.com';
-      setErrorMessage(errorMsg);
-      setTimeout(() => {
-        setSubmitStatus('idle');
-        setErrorMessage('');
-      }, 5000);
     } finally {
       setIsSubmitting(false);
     }
@@ -164,7 +137,6 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
         <>
           <motion.dialog
             ref={dialogRef}
-            data-exploration-blocking
             aria-labelledby={titleId}
             onCancel={event => { event.preventDefault(); onClose(); }}
             onClick={event => {
@@ -193,25 +165,9 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
 
               <div className="flex-1 overflow-y-auto">
               <form onSubmit={handleSubmit} onFocusCapture={prepareCaptcha} onPointerDownCapture={prepareCaptcha} className="space-y-4 p-6">
-                {submitStatus === 'error' ? (
+                {submitStatus === 'success' ? (
                   <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex flex-col items-center justify-center py-8 text-center"
-                  >
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ type: 'spring', damping: 10, stiffness: 200 }}
-                      className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-red-500/20"
-                    >
-                      <AlertCircle className="h-8 w-8 text-red-400" />
-                    </motion.div>
-                    <h4 className={statusTitleClass}>{copy.contact.errorTitle}</h4>
-                    <p className={statusBodyClass}>{errorMessage}</p>
-                  </motion.div>
-                ) : submitStatus === 'success' ? (
-                  <motion.div
+                    role="status"
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="flex flex-col items-center justify-center py-8 text-center"
@@ -316,12 +272,19 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                       />
                     </div>
 
-                    <div className="flex gap-3 pt-2">
+                    {(submitStatus === 'error' || submitStatus === 'rateLimited') && (
+                      <p role="alert" ref={errorRef} className={statusBodyClass}>
+                        <AlertCircle aria-hidden="true" size={16} className="mr-1 inline" />
+                        {submitStatus === 'error' ? copy.contact.errorTitle : copy.contact.rateLimited}{' '}
+                        <a className="break-all underline" href="mailto:viniwell2807@gmail.com">viniwell2807@gmail.com</a>
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-3 pt-2">
                       <motion.button
                         type="button"
                         onClick={onClose}
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
+                        whileHover={reduceMotion ? undefined : { scale: 1.02 }}
+                        whileTap={reduceMotion ? undefined : { scale: 0.98 }}
                         className={cancelButtonClass}
                       >
                         {copy.contact.cancel}
@@ -329,8 +292,8 @@ export function QuickContactModal({ isOpen, onClose }: QuickContactModalProps) {
                       <motion.button
                         type="submit"
                         disabled={isSubmitting}
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
+                        whileHover={reduceMotion ? undefined : { scale: 1.02 }}
+                        whileTap={reduceMotion ? undefined : { scale: 0.98 }}
                         className="liquid-glass-pill liquid-glass-pill-accent flex-1 inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {isSubmitting ? (

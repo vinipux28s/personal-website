@@ -5,8 +5,9 @@ import { Providers, Shell, ApplicationRoutes } from './Root';
 import type { RenderState } from './lib/render-state';
 import { AchievementVault } from './components/features/dashboard/AchievementVault';
 import { ExperienceEducation } from './components/features/background/ExperienceEducation';
-import { FeedbackSection } from './components/features/issues/FeedbackSection';
-import { ProjectsSection } from './components/features/projects/ProjectSlider';
+import { ProjectsSection } from './components/features/projects/ProjectsSection';
+export { portfolioMetadata } from './lib/portfolio-metadata';
+export { portfolioLocales } from './lib/portfolio-routing';
 export { preferenceBootstrap } from './lib/preference-bootstrap';
 
 export function render(state: RenderState) {
@@ -14,7 +15,6 @@ export function render(state: RenderState) {
   const sections = {
     AchievementVault,
     ExperienceEducation,
-    FeedbackSection,
     ProjectsSection,
   };
   return renderToString(<Providers state={state} sections={sections}><StaticRouter location={location}>

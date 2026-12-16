@@ -20,9 +20,17 @@ const OFF_TOPIC_PATTERNS = [
 
 const MOCK_RESPONSES = [
   {
+    pattern: /\b(salary|compensation)\b/i,
+    reply: 'Oleksandr is open to discussing market-aligned compensation based on role scope and hours. Email viniwell2807@gmail.com.',
+  },
+  {
+    pattern: /\b(pronounce|pronunciation)\b/i,
+    reply: 'An approximate English pronunciation is **oh-lek-SAHN-dr vee-nee-CHEN-koh**.',
+  },
+  {
     pattern: /\b(project|portfolio|autocar|autonomous|iroc|dotlink|hivemind|synthi|work)\b/i,
     reply:
-      "Oleksandr builds product-style full-stack and robotics systems around .NET, React, Python/OpenCV, real-time systems, and AI-native tooling. Good examples to ask about are AUTOCAR #009, DotLink, Motion, Synthi, Hivemind, and this Logic Command Center portfolio.",
+      "Oleksandr builds full-stack and robotics projects. Motion is a local-first editor, and AUTOCAR #009 uses OpenCV to follow lane markings.",
   },
   {
     pattern: /\b(skill|stack|tech|technology|frontend|backend|react|\.net|typescript|postgres)\b/i,
@@ -32,12 +40,12 @@ const MOCK_RESPONSES = [
   {
     pattern: /\b(resume|cv|experience|history|job|hire|recruiter)\b/i,
     reply:
-      "Oleksandr is a full-stack developer focused on .NET and React, with experience building dashboards, real-time integrations, AI-native infrastructure, and public-facing product interfaces. You can use the CV and contact actions on the site for the formal details.",
+      "Oleksandr is a full-stack and systems engineer focused on .NET and React. He interned at Atomity and Technologica and co-founded Vectant.",
   },
   {
     pattern: /\b(contact|email|meeting|available|opportunity|client)\b/i,
     reply:
-      "Oleksandr is open to full-stack opportunities and client work. The fastest paths are the Quick Contact button, his email link, LinkedIn, GitLab, or the scheduling link on the site.",
+      "Oleksandr is open to remote work worldwide and to on-site or hybrid work in Burgas. Reach him at viniwell2807@gmail.com.",
   },
 ];
 

@@ -1,15 +1,13 @@
-import { beginAssistantExploration, recordExploration } from '../../../lib/exploration';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
-import { Activity, Award, Calendar, Download, FileText, Hourglass, Image as ImageIcon, Languages, Layers, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Sun, X } from 'lucide-react';
+import { Award, Calendar, Download, FileText, Hourglass, Image as ImageIcon, Languages, Layers, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Sun, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
 import type { AssistantMessage, AssistantPhase, AssistantUiAction } from '../../../types/assistant';
 import { assistantBlogHref, clearAssistantNavigation, parseAssistantContent, readAssistantNavigation, saveAssistantNavigation } from './assistant-actions';
-import { readSiteControlState } from '../../../lib/site-control-state';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import type { ResolvedThemeMode } from '../../../lib/theme-preference';
 import { AIChatCard } from '@/components/ui/ai-chat-card';
@@ -58,10 +56,6 @@ const getActionIcon = (action: AssistantUiAction) => {
     case 'open_blog':
     case 'open_blog_post':
       return MessageSquare;
-    case 'scroll_to_feedback':
-      return MessageSquare;
-    case 'open_metric_drawer':
-      return Activity;
     case 'switch_language':
       return Languages;
     case 'set_theme':
@@ -70,8 +64,6 @@ const getActionIcon = (action: AssistantUiAction) => {
 };
 
 const dispatchAssistantAction = (action: AssistantUiAction) => {
-  const expected: Record<string, string> = { switch_language: 'controls.language', set_theme: 'controls.theme', open_contact_modal: 'contact.open', open_metric_drawer: 'status.open', scroll_to_background: 'sections.background', scroll_to_vault: 'sections.achievements', scroll_to_feedback: 'sections.contact', scroll_to_project: 'projects.open' };
-  beginAssistantExploration(action.type === 'scroll_to_section' ? 'sections.' + action.target : expected[action.type]);
   window.dispatchEvent(new CustomEvent('lcc:assistant-action', { detail: action }));
 };
 
@@ -120,8 +112,15 @@ export function ViniJrWidget({
   const canSend = inputValue.trim().length > 0 && !isStreaming;
   const isControlled = controlledIsOpen !== undefined;
   const isOpen = controlledIsOpen ?? uncontrolledIsOpen;
-  useEffect(() => { if (isOpen) recordExploration('assistant.open', true); }, [isOpen]);
   const isLightTheme = themeMode === 'light';
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const frame = requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('#assistant-panel textarea')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isOpen]);
 
   useEffect(() => {
     saveAssistantNavigation(navigationStateRef.current);
@@ -146,7 +145,7 @@ export function ViniJrWidget({
         setInputValue(saved.inputValue);
         setConversationId(saved.conversationId);
       }
-      if (!isControlled) setUncontrolledIsOpen(readSiteControlState().assistantOpen);
+      if (!isControlled) setUncontrolledIsOpen(false);
     };
     window.addEventListener('pageshow', restore);
     return () => window.removeEventListener('pageshow', restore);
@@ -348,7 +347,6 @@ export function ViniJrWidget({
       }
     } finally {
       if (receivedDone && responseText.trim() && !didError && !abortController.signal.aborted) {
-        recordExploration('assistant.reply');
         setCompletedReplies(count => count + 1);
         setAttachments([]);
         setAttachmentError('');
@@ -433,7 +431,7 @@ export function ViniJrWidget({
       onAnimationComplete={() => window.dispatchEvent(new Event('lcc:chat-settled'))}
       style={{ transformOrigin: '100% 100%' }}
       className="pointer-events-auto ml-auto w-[min(calc(100vw-2rem),372px)] sm:w-[388px]"
-      aria-label="Vini jr. assistant chat"
+      role="dialog" id="assistant-panel" aria-label="Vini jr."
     >
       <AIChatCard
         mascotAnchor
@@ -461,7 +459,7 @@ export function ViniJrWidget({
         contentClassName={`space-y-3 px-4 py-4 scrollbar-thin scrollbar-track-transparent ${
           isLightTheme ? 'scrollbar-thumb-slate-300' : 'scrollbar-thumb-white/10'
         }`}
-        className="h-[min(560px,calc(100svh-12rem))] min-h-[min(400px,calc(100svh-12rem))]"
+        className="h-[min(560px,calc(100dvh-7rem))] min-h-[min(400px,calc(100dvh-7rem))]"
         attachments={
           <>
             <input
@@ -541,11 +539,7 @@ export function ViniJrWidget({
                                 onClick={event => {
                                   if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                                   event.preventDefault();
-                                  beginAssistantExploration(action.type === 'open_blog' ? 'blog.visit' : 'blog.article');
-                                  if (document.documentElement.dataset.portfolioNative === 'true') {
-                                    saveAssistantNavigation({ messages, inputValue, conversationId });
-                                    window.location.assign(blogHref);
-                                  } else navigate(blogHref);
+                                  navigate(blogHref);
                                 }}
                                 className={`${baseClass} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0070f3]`}>
                                 <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -557,7 +551,7 @@ export function ViniJrWidget({
                               return (
                                 <a
                                   key={`${message.id}-${action.type}-${action.label}`}
-                                  onClick={() => beginAssistantExploration('contact.cv')} href={getCvHref()}
+                                  href={getCvHref()}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className={baseClass}
@@ -572,7 +566,7 @@ export function ViniJrWidget({
                               return (
                                 <a
                                   key={`${message.id}-${action.type}-${action.label}`}
-                                  onClick={() => beginAssistantExploration('contact.schedule')} href="https://cal.com/oleksandr-vinichenko"
+                                  href="https://cal.com/oleksandr-vinichenko"
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className={baseClass}
@@ -629,7 +623,7 @@ export function ViniJrWidget({
   );
 
   return (
-    <div data-mascot-chat-frame className="pointer-events-none fixed bottom-20 right-4 z-40 sm:bottom-[5.5rem] sm:right-5">
+    <div data-mascot-chat-frame className="pointer-events-none fixed right-4 bottom-4 z-[45] sm:right-5 sm:bottom-5">
       <AnimatePresence>
         {isOpen ? (
           chatPanel

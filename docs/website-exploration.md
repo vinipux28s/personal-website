@@ -1,5 +1,7 @@
 # Website exploration checklist
 
+> Historical record. The public checklist and its notifications have been retired. See the [current interaction guide](../UX-CONTRACT.md).
+
 Implemented on 2026-10-21. Explore sits beside OV, preserving its About shortcut,
 and is also available in blog and issues headers. Thirteen expandable groups cover
 62 distinct steps: 21 required local interactions and 41 optional extras. Opening

@@ -1,39 +1,59 @@
 import { createRequire } from 'node:module';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { getBackgroundItems } from '../src/i18n/data/background.ts';
+import { copy } from './cv-copy.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
+const template = await readFile(new URL('./cv.html', import.meta.url), 'utf8');
+const output = new URL('../artifacts/cv/', import.meta.url);
+await mkdir(output, { recursive: true });
+
+function escape(text) {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+function render(locale) {
+  const values = { locale, ...copy[locale] };
+  const roles = getBackgroundItems(locale, 'work').map(entry => `
+    <article>
+      <h3>${escape(entry.title)} — ${escape(entry.organization)} <span>${escape(entry.date)} · ${escape(entry.context)}</span></h3>
+      <ul>${entry.details.map(detail => '<li>' + escape(detail) + '</li>').join('')}</ul>
+    </article>`).join('');
+  const schools = getBackgroundItems(locale, 'education').map(entry =>
+    `<p><strong>${escape(entry.title)}</strong>, ${escape(entry.organization)} · ${escape(entry.date)}</p>`).join('');
+  return template.replace('{{roles}}', roles).replace('{{schools}}', schools)
+    .replace(/{{(\w+)}}/g, (_, key) => escape(values[key]));
+}
+
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH });
+const files = new Map();
 try {
   const page = await browser.newPage();
-  await page.route('http://cv.local/**', async route => {
-    const script = new URL(route.request().url()).pathname.endsWith('.js');
-    await route.fulfill({ body: await readFile(new URL(script ? '../public/cv-i18n.js' : '../public/cv.html', import.meta.url)), contentType: script ? 'application/javascript' : 'text/html' });
-  });
-  const output = new URL('../artifacts/portfolio-polish/', import.meta.url);
-  await mkdir(output, { recursive: true });
-  for (const locale of ['en', 'bg', 'de', 'uk', 'ru']) {
-    await page.goto(`http://cv.local/cv.html?lang=${locale}`);
-    await page.waitForFunction(locale => document.documentElement.lang === locale, locale);
+  for (const locale of Object.keys(copy)) {
+    await page.setContent(render(locale));
     const content = await page.locator('body').innerText();
-    for (const name of ['Atomity', 'Coding Kids', 'Technologica', 'Motion', 'DotLink']) assert(content.includes(name), `${locale}: preserve ${name}`);
-    assert(!content.includes('&amp;'), `${locale}: HTML entities must render correctly`);
-    const atomityContext = await page.locator('[data-i18n="sections.experience.atomity.context"]').innerText();
-    assert(atomityContext.includes('10 ') && !atomityContext.includes('LinkedIn'), `${locale}: Atomity context should show a 10-person company without a source label`);
-    const companyLinks = await page.locator('.entry-org').evaluateAll(links => links.map(link => ({ href: link.href, target: link.target, rel: link.rel })));
-    assert.deepEqual(companyLinks, [
-      { href: 'https://atomity.de/', target: '_blank', rel: 'noopener noreferrer' },
-      { href: 'https://www.codingburgas.bg/', target: '_blank', rel: 'noopener noreferrer' },
-      { href: 'https://vectant.dev/', target: '_blank', rel: 'noopener noreferrer' },
-      { href: 'https://technologica.com/en/', target: '_blank', rel: 'noopener noreferrer' },
-      { href: 'https://technologica.com/en/', target: '_blank', rel: 'noopener noreferrer' }
-    ], `${locale}: company links should be complete and safe`);
-    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, scale: 1 });
+    for (const name of ['Atomity', 'Vectant', 'Coding Kids', 'Technologica', 'AUTOCAR #009', 'Motion', 'DotLink', '202/210']) {
+      assert(content.includes(name), `${locale}: missing ${name}`);
+    }
+    assert(!/&amp;|\+359|\p{Extended_Pictographic}/u.test(content), `${locale}: unexpected contact or icon`);
+    const links = await page.locator('a').evaluateAll(nodes => nodes.map(node => node.href));
+    assert(links.includes('https://gitlab.com/vinipux28/dotlink'));
+    assert(links.every(link => link.startsWith('https://') || link.startsWith('mailto:')));
+    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged: true, scale: 1 });
     const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length;
-    assert.equal(pages, 1, `${locale}: exactly one A4 page at normal scale`);
     await writeFile(new URL(`cv-${locale}.pdf`, output), pdf);
-    if (locale === 'en' && process.argv.includes('--write')) await writeFile(new URL('../public/cv.pdf', import.meta.url), pdf);
-    console.log(`${locale}: one A4 page, all roles retained, normal print scale`);
+    console.log(`${locale}: ${pages} page(s), ${pdf.length} bytes`);
+    if (pages !== 1) process.exitCode = 1;
+    files.set(locale, pdf);
+  }
+  assert(!process.exitCode, 'All CVs must be one A4 page at normal print scale.');
+  if (process.argv.includes('--write')) {
+    for (const [locale, pdf] of files) {
+      const file = locale === 'en' ? 'cv.pdf' : `cv-${locale}.pdf`;
+      await writeFile(new URL('../public/' + file, import.meta.url), pdf);
+    }
+    await writeFile(new URL('../../LogicCommandCenter.Api/Knowledge/cv-current.pdf', import.meta.url), files.get('en'));
   }
 } finally { await browser.close(); }

@@ -53,16 +53,16 @@ try {
     const end = await page.evaluate(() => performance.now());
     actions.push({ name, start, end });
   }
-  await action('controls-open', () => page.locator('[data-site-controls-trigger]').click());
   for (let i = 0; i < 3; i++) {
     await action(`theme-cycle-${i + 1}`, () => page.locator('[data-theme-toggle]').click());
   }
-  for (const name of ['Background', 'Projects', 'Vault', 'Contact', 'About']) {
-    await action(`section-${name.toLowerCase()}`, () => page.locator('[data-section-toc]').getByRole('button', { name, exact: true }).click());
+  for (const name of ['background', 'projects', 'achievements', 'contact', 'about']) {
+    if (await page.locator('.navigation-toggle').isVisible()) await page.locator('.navigation-toggle').click();
+    await action(`section-${name}`, () => page.locator('#section-links a[href="#' + name + '"]').click());
   }
-  await action('status-open', () => page.getByRole('button', { name: 'Live Status', exact: true }).click());
-  await page.getByText('Command Center', { exact: true }).waitFor({ timeout: 15000 });
-  await action('status-close', () => page.getByRole('button', { name: 'Close', exact: true }).click());
+  await action('assistant-open', () => page.locator('[data-assistant-toggle]').click());
+  await page.waitForSelector('#assistant-panel textarea');
+  await action('assistant-close', () => page.keyboard.press('Escape'));
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await action('quick-contact-open', () => page.getByRole('button', { name: 'Quick Contact', exact: true }).first().click());
   await page.locator('form input[type=email]').waitFor({ timeout: 15000 });

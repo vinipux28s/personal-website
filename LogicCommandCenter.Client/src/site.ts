@@ -8,3 +8,5 @@ export function isProductionSite(): boolean {
     host === 'www.oleksandr-vinichenko.xyz'
   )
 }
+
+export const mobilePageSpeedUrl = 'https://pagespeed.web.dev/analysis?url=https%3A%2F%2Foleksandr-vinichenko.com%2Fen%2F&form_factor=mobile';

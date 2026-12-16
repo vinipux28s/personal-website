@@ -1,12 +1,13 @@
-import { ExploreTrigger } from '../../ui/ExploreTrigger';
+import { SiteControlDock } from '../controls/SiteControlDock';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Toaster } from 'sonner';
 import { ArrowLeft, Eye, LogIn, LogOut, PenSquare } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
 import { useBlogAuth, useBlogView } from './BlogViewContext';
 import { useThemeMode } from '../../../hooks/useThemeMode';
 import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 import { useBlogCopy } from '../../../i18n/blog-copy';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import './blog-layout.css';
 import { portfolioHref } from '../../../lib/portfolio-routing';
 
@@ -24,7 +25,7 @@ export function useBlogTheme() {
       ? 'border-slate-200/80 bg-white text-slate-950'
       : 'border-white/10 bg-[#111116] text-white',
     muted: isLight ? 'text-slate-600' : 'text-gray-400',
-    quiet: isLight ? 'text-slate-500' : 'text-gray-500',
+    quiet: isLight ? 'text-slate-600' : 'text-gray-400',
     heading: isLight ? 'text-slate-950' : 'text-white',
     chip: isLight ? 'border-slate-200 bg-white/75 text-slate-700' : 'border-white/10 bg-white/5 text-gray-300',
     ghost: isLight
@@ -36,12 +37,14 @@ export function useBlogTheme() {
 export function BlogShell({
   children,
   title,
+  description,
   actions,
   wide = false,
   className = '',
 }: {
   children: ReactNode;
   title?: string;
+  description?: string;
   actions?: ReactNode;
   wide?: boolean;
   className?: string;
@@ -53,6 +56,12 @@ export function BlogShell({
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { t, locale } = useBlogCopy();
+  const pageTitle = title || t('Blog');
+  const summary = description || t('Practical notes on .NET, React, operations, and the bits I keep relearning.');
+  useEffect(() => {
+    document.title = pageTitle + ' · Oleksandr Vinichenko';
+    document.querySelector('meta[name="description"]')?.setAttribute('content', summary);
+  }, [pageTitle, summary]);
   const pillGlass = { material: 'clear' as const, refraction: 14, dispersion: 0.12, blur: 0.8, interactive: true, elastic: true };
   const portfolioGlassRef = useLiquidGlassRef<HTMLAnchorElement>(pillGlass);
   const visitorGlassRef = useLiquidGlassRef<HTMLButtonElement>(pillGlass, Boolean(admin?.isAdmin));
@@ -69,23 +78,25 @@ export function BlogShell({
         color: theme.pageFg,
       }}
     >
+      <Toaster position="bottom-left" theme={theme.themeMode} />
       <header className={`blog-shell-header sticky top-0 z-30 border-b backdrop-blur-xl ${theme.border}`} style={{ backgroundColor: theme.isLight ? 'rgba(247,250,252,0.9)' : 'rgba(10,10,15,0.9)' }}>
-        <nav className="blog-shell-nav" aria-label={t('Blog')}>
+        <nav className="blog-shell-nav" data-admin={Boolean(admin?.isAdmin)} aria-label={t('Blog')}>
           <div className="blog-shell-nav-brand">
-            <a
+            <Link
               ref={portfolioGlassRef}
-              href={portfolioHref(locale)}
+              to={portfolioHref(locale)}
+              aria-label={t('Portfolio')}
               className="blog-nav-link liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              {t('Portfolio')}
-            </a>
-            <Link to="/blog" aria-label={t('Blog home')} title={title} className={`blog-wordmark ${theme.heading}`}>
+              <span className="blog-portfolio-label">{t('Portfolio')}</span>
+            </Link>
+            <Link to="/blog" aria-label={"OV. " + t('Writing') + ' · ' + t('Blog home')} title={title} className={`blog-wordmark ${theme.heading}`}>
               <span>OV<span className="text-[#0070f3]">.</span></span>
               <span className={`blog-wordmark-label ${theme.quiet}`}>{t('Writing')}</span>
             </Link>
           </div>
-          <div className="blog-shell-nav-explore"><ExploreTrigger /></div>
+          <SiteControlDock />
           <div className="blog-shell-nav-actions">
             {admin?.isAdmin && (
               <button
@@ -117,21 +128,23 @@ export function BlogShell({
               <button
                 ref={authGlassRef}
                 type="button"
+                aria-label={t('Sign in')}
                 onClick={() => openAuthModal('login')}
                 className="blog-nav-link liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
               >
                 <LogIn className="h-3.5 w-3.5" />
-                {t('Sign in')}
+                <span className="blog-auth-label">{t('Sign in')}</span>
               </button>
             ) : (
               <button
                 ref={authGlassRef}
                 type="button"
+                aria-label={t('Sign out')}
                 onClick={logout}
                 className="blog-nav-link liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                {t('Sign out')}
+                <span className="blog-auth-label">{t('Sign out')}</span>
               </button>
             )}
           </div>

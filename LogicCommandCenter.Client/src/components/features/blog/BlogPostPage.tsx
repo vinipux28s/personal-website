@@ -1,4 +1,3 @@
-import { recordExploration } from '../../../lib/exploration';
 import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
@@ -44,7 +43,7 @@ export function BlogPostPage() {
       .then((data) => {
         if (version !== loadVersion.current) return;
         setPost(data);
-        if (data.status === 'Published') recordExploration('blog.article', true);
+
         setError(null);
       })
       .catch((err) => {
@@ -82,7 +81,7 @@ export function BlogPostPage() {
     try {
       const reactions = await blogApi.toggleReaction(token, kind, { postId: post.id });
       setPost({ ...post, reactions });
-      recordExploration('community.react');
+
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("Reaction failed"));
     }
@@ -100,7 +99,7 @@ export function BlogPostPage() {
     );
   }
 
-  if (error || !post) {
+  if (error || !post || (post.status !== 'Published' && !user?.isAdmin)) {
     return (
       <BlogShell>
         <div className={`rounded-2xl border p-8 text-center ${theme.card}`}>
@@ -116,6 +115,7 @@ export function BlogPostPage() {
   return (
     <BlogShell
       title={post.title}
+      description={post.excerpt ?? undefined}
       wide
       actions={
         user?.isAdmin ? (
@@ -147,7 +147,7 @@ export function BlogPostPage() {
               ) : <span>{t("Draft")}</span>}
               <span aria-hidden="true">/</span>
               <span>{t('{minutes} min read', { minutes: post.readingTimeMinutes })}</span>
-              {typeof post.viewCount === 'number' && (
+              {user?.isAdmin && typeof post.viewCount === 'number' && (
                 <>
                   <span aria-hidden="true">/</span>
                   <span className="blog-view-count">

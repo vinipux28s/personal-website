@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 
 // Use an installed Playwright, or point PLAYWRIGHT_MODULE_PATH at an existing package. No API writes.
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true });
 const base = process.env.ASSISTANT_BROWSER_BASE || 'http://127.0.0.1:4173';
 const translations = {
   en: ['Browse blog', 'Read Verification article'],
@@ -23,7 +24,8 @@ try {
     await page.route('**/api/**', async route => {
       const request = route.request();
       const path = new URL(request.url()).pathname;
-      if (path === '/api/assistant/chat/stream') {
+      if (path.endsWith('/views')) return route.fulfill({ json: { viewCount: 1 } });
+      if (path.toLowerCase() === '/api/assistant/chat/stream') {
         assert.equal(request.method(), 'POST');
         requests.push(request.postDataJSON());
         const tokens = ['This article explains the verification engine.\n[UI_',
@@ -31,7 +33,7 @@ try {
           '[UI_ACTION: open_blog_post, target="verification-article", label="Verification article"]\n',
           '[UI_ACTION: open_blog_post, target="verification-article", label="Duplicate"]\n',
           '[UI_ACTION: open_blog_post, target="https://evil.example/", label="Bad destination"]\n',
-          '[UI_ACTION: scroll_to_section, target="background", label="View career timeline"]'];
+          '[UI_ACTION: scroll_to_section, target="background", label="View experience"]'];
         return route.fulfill({ contentType: 'text/event-stream',
           headers: { 'access-control-allow-origin': '*' },
           body: tokens.map(text => 'event: token\ndata: ' + JSON.stringify({ text }) + '\n\n').join('')
@@ -56,9 +58,8 @@ try {
       });
       await page.reload();
       await page.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
-      await page.locator('[data-site-controls-trigger]').click();
       await page.locator('[data-assistant-toggle]').click();
-      const panel = page.locator('section[aria-label="Vini jr. assistant chat"]');
+      const panel = page.locator('#assistant-panel');
       await panel.locator('textarea').fill('Show me your blog article about the verification engine');
       await panel.locator('form').evaluate(form => form.requestSubmit());
       const article = panel.getByRole('link', { name: labels[1], exact: true });
@@ -68,7 +69,7 @@ try {
       assert.equal(await article.getAttribute('target'), null, 'Article navigation stays in the same tab.');
       assert.equal(await panel.getByRole('link', { name: labels[0], exact: true }).getAttribute('href'), '/blog');
       assert.equal(await panel.getByText('Bad destination', { exact: true }).count(), 0);
-      assert.equal(await panel.getByRole('button', { name: 'View career timeline', exact: true }).count(), 1);
+      assert.equal(await panel.getByRole('button', { name: 'View experience', exact: true }).count(), 1);
       assert.ok(!(await panel.innerText()).includes('UI_ACTION'), 'Raw protocol tokens remain hidden.');
       await article.focus();
       assert.ok(await article.evaluate(element => element === document.activeElement), 'Article links accept keyboard focus.');
@@ -93,27 +94,27 @@ try {
       assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem('lcc-assistant-navigation')).inputValue), 'Keep this follow-up draft', 'The tab retains the current draft for any navigation.');
       await panel.locator('form').evaluate(form => form.requestSubmit());
       await page.waitForFunction(() => {
-        const input = document.querySelector('section[aria-label="Vini jr. assistant chat"] textarea');
+        const input = document.querySelector('#assistant-panel textarea');
         return input && !input.disabled && input.value === '';
       });
       assert.equal(requests.at(-1).conversationId, 'verification', 'Follow-up messages keep the same conversation ID.');
       await page.goto(base + `/${locale}/`);
+      await page.waitForSelector('html[data-hydrated=true]');
+      assert.equal(await panel.count(), 0, 'Navigation to a new document closes chat');
+      await page.locator('[data-assistant-toggle]').click();
       await panel.waitFor({ state: 'visible' });
-      assert.ok((await panel.innerText()).includes('This article explains the verification engine.'), 'Returning to the main page restores the conversation.');
-      assert.equal(await page.locator('[data-site-controls-trigger]').getAttribute('aria-expanded'), 'true', 'Returning to the main page keeps the toolbar expanded.');
+      assert.ok((await panel.innerText()).includes('This article explains the verification engine.'), 'The conversation remains available on request');
       await page.goBack();
-      await panel.waitFor({ state: 'visible' });
-      assert.equal(await page.locator('[data-site-controls-trigger]').getAttribute('aria-expanded'), 'true', 'Browser back preserves the expanded toolbar.');
-      await panel.locator('header button').click();
-      await panel.waitFor({ state: 'hidden' });
+      await page.waitForSelector('html[data-hydrated=true]');
+      assert.equal(await page.locator('[data-assistant-toggle]').getAttribute('aria-expanded'), 'false', 'Browser back leaves chat closed');
       await page.reload();
-      await page.locator('[data-site-controls-trigger]').waitFor();
-      assert.equal(await panel.count(), 0, 'The persisted closed state must not reopen a deliberately closed chat.');
+      await page.waitForSelector('html[data-hydrated=true]');
+      assert.equal(await panel.count(), 0, 'Reload leaves chat closed');
     }
     assert.deepEqual(errors, [], 'No browser runtime errors.');
     await context.close();
   }
-  console.log('Assistant blog browser verification passed: five locales, both shells and reading actions, persisted toolbar/chat/draft/conversation state, return to portfolio, browser back, canonical links, keyboard navigation, and mobile layout.');
+  console.log('Assistant blog browser verification passed: five locales, both shells and reading actions, chat drafts and conversation state, closed on reload, return to portfolio, browser back, canonical links, keyboard navigation, and mobile layout.');
 } finally {
   await browser.close();
 }

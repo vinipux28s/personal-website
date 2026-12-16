@@ -126,7 +126,7 @@ export function AIChatCard({
         className,
       )}
     >
-      <header className="flex items-start justify-between gap-4 border-b border-[color-mix(in_srgb,var(--portfolio-muted-text)_20%,transparent)] px-5 pb-4 pt-5">
+      <div data-chat-header className="flex items-start justify-between gap-4 border-b border-[color-mix(in_srgb,var(--portfolio-muted-text)_20%,transparent)] px-5 pb-4 pt-5">
         <div className="min-w-0">
           <h2 className="truncate text-[16px] font-medium leading-6 text-foreground">{title}</h2>
           <p className={cn('mt-0.5 truncate text-sm leading-5 text-muted-foreground', subtitleClassName)}>{subtitle}</p>
@@ -167,7 +167,7 @@ export function AIChatCard({
             </button>
           ) : null}
         </div>
-      </header>
+      </div>
 
       {children ? (
         <div ref={contentRef} className={cn('min-h-0 flex-1 overflow-y-auto', contentClassName)}>

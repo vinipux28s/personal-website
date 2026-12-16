@@ -11,7 +11,7 @@ await writeFile(path.join(root, 'dist/spa.html'), template);
 const serverDir = path.join(root, 'node_modules/.cache/portfolio-ssg');
 await build({ build: { ssr: 'src/entry-server.tsx', outDir: serverDir, copyPublicDir: false, assetsInlineLimit: 0 } });
 globalThis.fetch = () => { throw new Error('Network requests are forbidden during static rendering'); };
-const { render, preferenceBootstrap } = await import(pathToFileURL(path.join(serverDir, 'entry-server.js')).href);
+const { render, preferenceBootstrap, portfolioMetadata, portfolioLocales } = await import(pathToFileURL(path.join(serverDir, 'entry-server.js')).href);
 // Read the client's emitted assets, not source URLs or a second public bundle.
 const manifest = JSON.parse(await readFile(path.join(root, 'dist/.vite/manifest.json'), 'utf8'));
 const assets = await readdir(path.join(root, 'dist/assets'));
@@ -23,28 +23,36 @@ const asset = name => {
 };
 const css = (await Promise.all(assets.filter(file => file.endsWith('.css')).map(file => readFile(path.join(root, 'dist/assets', file), 'utf8')))).join('\n');
 const stylesheet = `/assets/${assets.find(file => file.endsWith('.css'))}`;
-const activitySource = await readFile(path.join(root, 'src/lib/portfolio-activity.ts'), 'utf8');
-const activityClasses = [...activitySource.matchAll(/className = '([^']*)'/g)].map(match => match[1]).join(' ');
 // Bootstrap source is deliberately a plain exported string. The SSR entry exports
 // it too, keeping the build free of TypeScript loaders and browser dependencies.
 if (!preferenceBootstrap) throw new Error('Missing pre-paint preference bootstrap');
-const portraitSet = [144, 288, 432].map(size => `${asset(`profile-${size}`)} ${size}w`).join(', ');
+const escapeHtml = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const year = new Date().getFullYear();
-for (const locale of ['en', 'bg', 'de', 'uk', 'ru']) {
+const publicPaths = [...portfolioLocales.map(code => '/' + code + '/'), '/blog', '/demo/dotlink'];
+await writeFile(path.join(root, 'dist/sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${publicPaths.map(route => '  <url><loc>https://oleksandr-vinichenko.com' + route + '</loc></url>').join('\n')}
+</urlset>
+`);
+for (const locale of portfolioLocales) {
   const state = { locale, identifierPrefix: `portfolio-${locale}-`, year };
   const rendered = render(state);
   // Preserve React DOM, SVGs and Suspense boundaries for hydration.
   const html = rendered;
   if (!html.includes('<h1') || !html.includes('id="background"') || !html.includes('id="achievements"')) throw new Error(`Incomplete ${locale} render`);
-  const critical = criticalPortfolioCss(css, html, activityClasses);
+  const critical = criticalPortfolioCss(css, html);
+  const { title, description, properties } = portfolioMetadata(locale);
+  const socialTags = Object.entries(properties).map(([property, value]) =>
+    `<meta data-portfolio-seo property="${property}" content="${escapeHtml(value)}">`).join('\n');
   const headers = `<style data-portfolio-styles="${stylesheet}">${critical.replaceAll('</style', '<\\/style')}</style>
-<noscript><style>.portfolio-section-entry,.portfolio-deferred-heading{display:none!important}.portfolio-section{content-visibility:visible!important;min-height:0!important}</style></noscript>
-<link rel="preload" as="image" href="${asset('profile-288')}" imagesrcset="${portraitSet}" imagesizes="(min-width: 768px) 144px, 112px" fetchpriority="high">
+${socialTags}
 ${['bg', 'uk', 'ru'].includes(locale) ? `<link rel="preload" href="${asset('inter-cyrillic')}" as="font" type="font/woff2" crossorigin>` : ''}
 <link data-portfolio-seo rel="canonical" href="https://oleksandr-vinichenko.com/${locale}/">
-${['en','bg','de','uk','ru'].map(lang => `<link data-portfolio-seo rel="alternate" hreflang="${lang}" href="https://oleksandr-vinichenko.com/${lang}/">`).join('\n')}
+${portfolioLocales.map(lang => `<link data-portfolio-seo rel="alternate" hreflang="${lang}" href="https://oleksandr-vinichenko.com/${lang}/">`).join('\n')}
 <link data-portfolio-seo rel="alternate" hreflang="x-default" href="https://oleksandr-vinichenko.com/en/">`;
   let document = template.replace('<html lang="en"', `<html lang="${locale}"`)
+    .replace(/<title>.*?<\/title>/, `<title>${escapeHtml(title)}</title>`)
+    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escapeHtml(description)}">`)
     .replace(/<link[^>]*rel="stylesheet"[^>]*>/g, '')
     .replace('</head>', `${headers}</head>`)
     .replace('<div id="root"></div>', `<div id="root">${html}</div><script id="portfolio-state" type="application/json">${JSON.stringify(state)}</script>`);

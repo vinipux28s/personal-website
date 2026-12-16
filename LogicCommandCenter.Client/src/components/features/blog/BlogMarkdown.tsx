@@ -1,3 +1,4 @@
+import { mobilePageSpeedUrl } from '../../../site';
 import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
@@ -34,7 +35,7 @@ function CodeBlock({ language, children }: { language?: string; children: ReactN
   return (
     <div className="blog-code-block not-prose group/code my-5 min-w-0 overflow-hidden rounded-xl border border-white/10 bg-[#0d1117]">
       <div className="flex items-center justify-between border-b border-white/5 bg-white/[0.03] px-4 py-1.5">
-        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-500">
+        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-gray-400">
           {language ?? 'code'}
         </span>
         <button
@@ -80,16 +81,22 @@ export function BlogMarkdown({ content, className = '' }: { content: string; cla
               </code>
             );
           },
-          a: ({ href, children }) => (
-            <a
-              href={href}
-              target={href?.startsWith('#') ? undefined : '_blank'}
-              rel={href?.startsWith('#') ? undefined : 'noopener noreferrer'}
+          a: ({ href, children }) => {
+            // The domain migration predates some published articles. Keep original
+            // markdown and scores intact, and offer a fresh test on the current host.
+            const legacyTest = href?.startsWith('https://pagespeed.web.dev/analysis/https-oleksandr-vinichenko-xyz-');
+            const url = legacyTest ? mobilePageSpeedUrl : href;
+            const external = url && /^(?:https?:)?\/\//i.test(url)
+              && !/^https:\/\/(?:www\.)?oleksandr-vinichenko\.com(?:\/|$)/i.test(url);
+            return <a
+              href={url}
+              target={external ? '_blank' : undefined}
+              rel={external ? 'noopener noreferrer' : undefined}
               className="font-medium text-[#0070f3] no-underline transition-colors hover:text-[#66b3ff] hover:underline"
             >
-              {children}
-            </a>
-          ),
+              {legacyTest ? 'Run a new mobile test on the current .com site' : children}
+            </a>;
+          },
           blockquote: ({ children }) => (
             <blockquote
               className={`border-l-2 border-[#0070f3]/60 pl-4 not-italic ${

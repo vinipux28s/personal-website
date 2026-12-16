@@ -1,6 +1,6 @@
 async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
-  await page.route('**/api/**', route => route.fulfill({ json: [] }));
+  await page.route(/^https?:\/\/[^/]+\/api\//, route => route.fulfill({ json: [] }));
   await page.route('**/hubs/**', route => route.abort());
   const results = [];
   const begin = () => page.evaluate(() => {
@@ -39,7 +39,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const action = value => page.evaluate(value => window.dispatchEvent(new Event(`lcc:assistant-${value}`)), value);
   for (const [width, height] of [[1440, 1000], [390, 667]]) {
     await page.setViewportSize({ width, height });
-    await page.goto(`${baseURL}/en/`);
+    await page.goto(`${baseURL}/en/?mascotDebug=1`);
     await page.locator('[data-mascot-overlay]').waitFor();
     await begin(); await action('open'); await mode('PERCHED_ON_CHAT'); await page.waitForTimeout(350);
     await finish(`${width}px cold drawer entrance`);

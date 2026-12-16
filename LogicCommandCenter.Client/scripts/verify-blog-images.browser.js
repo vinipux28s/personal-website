@@ -1,5 +1,5 @@
 // Run with Playwright browser_run_code_unsafe(filename). No external publications are made.
-async (page) => {
+async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const assert = (value, message) => { if (!value) throw new Error(message); };
   const post = {
     id: 'image-post', slug: 'image-check', title: 'Four images in one article', excerpt: 'A gallery and publication links.',
@@ -18,7 +18,7 @@ async (page) => {
   await page.route('**/__blog_gallery/**', imageHandler);
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('http://127.0.0.1:5173/blog/image-check');
+    await page.goto(baseURL + '/blog/image-check');
     const viewer = page.getByRole('dialog', { name: 'Images for Four images in one article' });
     await page.getByRole('button', { name: 'View image 4 of 4' }).click();
     await viewer.waitFor();

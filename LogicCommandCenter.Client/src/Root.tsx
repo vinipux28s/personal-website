@@ -1,21 +1,15 @@
-import { initExploration } from './lib/exploration';
 import { lazy, Suspense, StrictMode, useContext, useEffect, type ReactNode } from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import { useInterfaceCopy } from './i18n/interface-copy';
 import { portfolioLocales, portfolioHref } from './lib/portfolio-routing';
 import { AuthProvider } from './context/AuthContext';
 import { SiteLocaleProvider, useSiteLocale } from './i18n/locale-context';
 import { BlogViewProvider } from './components/features/blog/BlogViewContext';
 import { SiteControls } from './components/features/controls/SiteControls';
-import { Toaster } from 'sonner';
 import { useThemeMode } from './hooks/useThemeMode';
 import { RenderStateContext, type RenderState } from './lib/render-state';
 import { PortfolioSectionsContext, type PortfolioSections } from './lib/portfolio-sections';
 
-function ThemeToaster() {
-  const { themeMode } = useThemeMode();
-  return <Toaster position="bottom-left" theme={themeMode} />;
-}
 export function Providers({ state, children, sections }: { state: RenderState | null; children: ReactNode; sections?: PortfolioSections }) {
   const defaults = useContext(PortfolioSectionsContext);
   return <StrictMode><RenderStateContext.Provider value={state}>
@@ -37,10 +31,10 @@ export function Shell({ children }: { children: ReactNode }) {
     }, 0);
     return () => clearTimeout(ready);
   }, []);
-  useEffect(() => { initExploration(); }, []);
-  return <BlogViewProvider><ThemeToaster /><SiteControls />{children}</BlogViewProvider>;
+  return <BlogViewProvider><SiteControls>{children}</SiteControls></BlogViewProvider>;
 }
 
+const DotLinkDemo = lazy(() => import('./components/demos/DotLinkDemo'));
 const BlogIndexPage = lazy(() => import('./components/features/blog/BlogIndexPage').then(module => ({ default: module.BlogIndexPage })))
 const BlogPostPage = lazy(() => import('./components/features/blog/BlogPostPage').then(module => ({ default: module.BlogPostPage })))
 const BlogAdminPage = lazy(() => import('./components/features/blog/BlogAdminPage').then(module => ({ default: module.BlogAdminPage })))
@@ -48,14 +42,9 @@ const BlogAdminPage = lazy(() => import('./components/features/blog/BlogAdminPag
 
 function LegacyIssueRedirect() {
   const { locale } = useSiteLocale();
-  const { pathname, search } = useLocation();
   useEffect(() => {
-    const query = new URLSearchParams(search);
-    const target = pathname.split('/')[2];
-    if (target === 'new') query.set('compose', 'feedback');
-    else if (target && /^\d+$/.test(target)) query.set('issue', target);
-    window.location.replace(`${portfolioHref(locale)}${query.size ? `?${query}` : ''}#contact`);
-  }, [locale, pathname, search]);
+    window.location.replace(`${portfolioHref(locale)}#contact`);
+  }, [locale]);
   return <RouteLoading />;
 }
 
@@ -74,6 +63,7 @@ export function ApplicationRoutes({ Portfolio }: { Portfolio: React.ComponentTyp
         {portfolioLocales.map(locale => <Route key={locale} path={`/${locale}/`} element={<Portfolio />} />)}
         <Route path="/auth/callback" element={<Portfolio />} />
         <Route path="/issues/*" element={<LegacyIssueRedirect />} />
+        <Route path="/demo/dotlink" element={<DotLinkDemo />} />
         <Route path="/blog" element={<BlogIndexPage />} />
         <Route path="/blog/admin" element={<BlogAdminPage />} />
         <Route path="/blog/admin/:id" element={<BlogAdminPage />} />

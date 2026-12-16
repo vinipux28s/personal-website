@@ -1,4 +1,3 @@
-import { recordExploration } from '../lib/exploration';
 import React, { createContext, lazy, Suspense, startTransition, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { apiConfig } from '../api/config';
 import type { AuthMode } from '../components/features/auth/AuthModal';
@@ -95,7 +94,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (response.ok) {
           const userData = await response.json();
           if (controller.signal.aborted) return;
-          recordExploration('community.signin', true);
+
           startTransition(() => setUser(normalizeOwnerAvatar({
             id: userData.id,
             name: userData.name,
