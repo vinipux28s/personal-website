@@ -1,6 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { ControlsContext } from './components/features/controls/SiteControlDock';
 import type { BackgroundCategory } from './i18n/data/background';
-import { ArrowDown, ArrowUpRight, Calendar, Check, Code2, Copy, Download, Gitlab, Linkedin, Mail, MessageSquare, Speech } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Calendar, Check, Code2, Copy, Download, Gitlab, Linkedin, Mail, MessageSquare, Speech } from 'lucide-react';
 import { SiDotnet, SiReact, SiTypescript, SiPostgresql, SiDocker, SiGooglecloud, SiCplusplus, SiPython, SiLinux } from 'react-icons/si';
 import { VscAzure } from 'react-icons/vsc';
 import { ParticleMesh } from './components/ui/ParticleMesh';
@@ -96,6 +98,8 @@ function Pronunciation({ label }: { label: string }) {
 function Hero({ onNavigate, onContact }: { onContact: () => void; onNavigate: (id: PortfolioSectionId) => void }) {
   const { copy } = useSiteLocale();
   const { hero } = copy;
+  const { t } = useInterfaceCopy();
+  const controls = useContext(ControlsContext);
   const go = (event: MouseEvent, id: PortfolioSectionId) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
@@ -132,7 +136,10 @@ function Hero({ onNavigate, onContact }: { onContact: () => void; onNavigate: (i
       </div>
       <div className="about-map"><MapCard /></div>
       <div className="about-stack" data-mascot-anchor="stack">
-        <h2 className="panel-title"><Code2 aria-hidden="true" size={16} />{hero.techStack}</h2>
+        <div className="stack-heading">
+          <h2 className="panel-title"><Code2 aria-hidden="true" size={16} />{hero.techStack}</h2>
+          <Link to="/blog" onClick={controls?.onNavigation}>{t('Blog')}<ArrowRight size={14} aria-hidden="true" /></Link>
+        </div>
         <ul>{stack.map(([name, Icon, background, color = '#fff']) =>
           <li key={name}><span style={{ background, color }}><Icon aria-hidden="true" size={21} /></span>{name}</li>)}</ul>
       </div>

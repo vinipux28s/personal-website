@@ -50,7 +50,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     await scroll(boundary - 160);
     assert(await scale() < samples[2], 'Reverse scrolling reverses progress.');
     await navigate('background');
-    await page.locator('.portfolio-navigation-dock').hover();
+    await page.locator('.portfolio-navigation-pill').hover();
     assert(await page.evaluate(() => document.activeElement.id === 'background-heading'), 'Hovering navigation preserves the destination heading focus.');
     await page.waitForFunction(() => document.querySelector('.portfolio-page').dataset.activeSection === 'background').catch(async () => {
       throw new Error(JSON.stringify(await page.evaluate(() => ({ width: innerWidth, y: scrollY,

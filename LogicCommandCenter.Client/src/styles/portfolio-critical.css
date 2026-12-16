@@ -132,7 +132,7 @@ html[data-theme='light'] {
   --shadow-float: 0 3px 8px #1736680a, 0 16px 38px #17366823;
 }
 .portfolio-page {
-  --portfolio-nav-offset: 99px;
+  --portfolio-nav-offset: 100px;
   min-height: 100svh;
   font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
   line-height: 1.55;
@@ -217,6 +217,12 @@ html[data-theme='light'] {
 .about-map { grid-area: map; isolation: isolate; overflow: hidden; min-height: 214px; }
 .about-stack, .about-highlights { padding: 20px; display: flex; flex-direction: column; }
 .about-stack { grid-area: stack; }
+.stack-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stack-heading a {
+  display: inline-flex; gap: 5px; align-items: center; min-height: 36px; margin-block: -9px;
+  font-size: 13px; font-weight: 550; color: var(--portfolio-accent-text);
+}
+.stack-heading a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .panel-title {
   display: flex; align-items: center; gap: 7px;
   color: var(--portfolio-muted-text); font-size: 12px; line-height: 18px; font-weight: 620;

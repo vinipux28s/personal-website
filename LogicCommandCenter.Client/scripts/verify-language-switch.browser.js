@@ -17,6 +17,9 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     const cv = '/cv' + (locale === 'en' ? '' : '-' + locale) + '.pdf';
     const links = await page.locator('a[href="' + cv + '"][target="_blank"]').count();
     assert(links === 2, 'PDF links for ' + locale);
+    const blog = page.locator('.about-stack a[href="/blog"]');
+    assert(await blog.isVisible() && await blog.textContent() === await page.locator('#section-links a[href="/blog"]').textContent(),
+      'Bento and navigation agree on the blog label for ' + locale);
     assert(await page.locator('.background-list [data-entry]').count() === 5, locale + ' experiences');
     assert(await page.locator('a[hreflang]').count() === 0 && await page.locator('link[hreflang]').count() === 6, 'Alternate metadata');
     assert(await page.locator('meta[property="og:title"]').getAttribute('content') === await page.title(), 'Localized title');
@@ -29,11 +32,17 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
         const rect = el => el.getBoundingClientRect();
         const all = selector => [...document.querySelectorAll(selector)].filter(el => el.offsetWidth);
         if (document.body.scrollWidth > innerWidth) problems.push('document width ' + document.body.scrollWidth);
-        for (const el of all('.about-layout > div, .project-body, .project-card, .work-description, .background-list, .award-heading, .award-list li, .award-highlights li, .contact-content, .profile-links, .portfolio-button, .navigation-inner, .about-highlights a, .about-stack li, .about-name, .project-title')) {
+        for (const el of all('.about-layout > div, .project-body, .project-card, .work-description, .background-list, .award-heading, .award-list li, .award-highlights li, .contact-content, .profile-links, .portfolio-button, .navigation-inner, .portfolio-navigation-pill, .stack-heading, .about-highlights a, .about-stack li, .about-name, .project-title')) {
           if (el.scrollWidth > el.clientWidth + 2 || rect(el).right > innerWidth + 1 || rect(el).left < -1)
             problems.push((el.className || el.outerHTML.slice(0, 42)) + ' overflow ' + (el.scrollWidth - el.clientWidth));
         }
-        const controls = all('.navigation-inner a, .navigation-inner button, .navigation-inner label, .about-actions > *, .profile-links a, .profile-links button, .contact-actions > *, .background-filters button');
+        const wordmark = rect(document.querySelector('.portfolio-wordmark'));
+        const pill = rect(document.querySelector('.portfolio-navigation-pill'));
+        const gap = document.elementFromPoint((wordmark.right + pill.left) / 2, pill.top + 10);
+        if (pill.top < 1 || pill.left <= wordmark.right || gap?.closest('.portfolio-navigation-dock')) {
+          problems.push('Floating controls must leave the page clickable between them');
+        }
+        const controls = all('.navigation-inner a, .navigation-inner button, .navigation-inner label, .about-actions > *, .stack-heading a, .profile-links a, .profile-links button, .contact-actions > *, .background-filters button');
         for (let i = 0; i < controls.length; i++) {
           const a = rect(controls[i]);
           for (const other of controls.slice(i + 1)) {

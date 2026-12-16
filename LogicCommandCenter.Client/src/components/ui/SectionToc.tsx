@@ -49,21 +49,26 @@ export function SectionToc({ activeSection, onSectionSelect }: {
   };
 
   return <header className="portfolio-navigation-dock" ref={header}>
-    <div className="portfolio-width navigation-inner">
+    <div className="navigation-inner">
       <a href="#about" className="portfolio-wordmark" aria-label="OV. Oleksandr Vinichenko"
-        onClick={event => go(event, 'about')}>OV<span>.</span></a>
-      <div className="navigation-tools" onClick={() => setOpen(false)}><SiteControlDock /></div>
-      <button type="button" className="navigation-toggle" ref={toggle} aria-controls="section-links"
-        aria-label={copy.aria.sectionNavigation} aria-expanded={open}
-        onClick={event => { controls?.onNavigation(event); setOpen(!open); }}>
-        {open ? <X size={21} /> : <Menu size={21} />}
-      </button>
-      <nav id="section-links" aria-label={copy.aria.sectionNavigation} data-open={open}>
-        {portfolioSectionIds.map(id => <a key={id} href={'#' + id}
-          aria-current={id === activeSection ? 'location' : undefined}
-          onClick={event => go(event, id)}>{copy.nav[id]}</a>)}
-        <Link to="/blog" onClick={controls?.onNavigation}>{t('Blog')}</Link>
-      </nav>
+        onClick={event => go(event, 'about')}>
+        <span className="portfolio-monogram">OV<span>.</span></span>
+        <span className="portfolio-wordmark-name" data-expanded={activeSection === 'about'}>Oleksandr Vinichenko</span>
+      </a>
+      <div className="portfolio-navigation-pill">
+        <div className="navigation-tools" onClick={() => setOpen(false)}><SiteControlDock /></div>
+        <button type="button" className="navigation-toggle" ref={toggle} aria-controls="section-links"
+          aria-label={copy.aria.sectionNavigation} aria-expanded={open}
+          onClick={event => { controls?.onNavigation(event); setOpen(!open); }}>
+          {open ? <X size={21} /> : <Menu size={21} />}
+        </button>
+        <nav id="section-links" aria-label={copy.aria.sectionNavigation} data-open={open}>
+          {portfolioSectionIds.map(id => <a key={id} href={'#' + id}
+            aria-current={id === activeSection ? 'location' : undefined}
+            onClick={event => go(event, id)}>{copy.nav[id]}</a>)}
+          <Link to="/blog" onClick={controls?.onNavigation}>{t('Blog')}</Link>
+        </nav>
+      </div>
     </div>
   </header>;
 }
