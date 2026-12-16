@@ -1,4 +1,4 @@
-import { SiteControlDock } from '../controls/SiteControlDock';
+import { ControlsContext, SiteControlDock } from '../controls/SiteControlDock';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { ArrowLeft, Eye, LogIn, LogOut, PenSquare } from 'lucide-react';
@@ -7,7 +7,7 @@ import { useBlogAuth, useBlogView } from './BlogViewContext';
 import { useThemeMode } from '../../../hooks/useThemeMode';
 import { useLiquidGlassRef } from '../../../hooks/useLiquidGlass';
 import { useBlogCopy } from '../../../i18n/blog-copy';
-import { useEffect, type ReactNode } from 'react';
+import { useContext, useEffect, type ReactNode } from 'react';
 import './blog-layout.css';
 import { portfolioHref } from '../../../lib/portfolio-routing';
 
@@ -50,6 +50,7 @@ export function BlogShell({
   className?: string;
 }) {
   const theme = useBlogTheme();
+  const controls = useContext(ControlsContext);
   const { user, openAuthModal, logout } = useBlogAuth();
   const { user: admin } = useAuth();
   const { visitorView, setVisitorView } = useBlogView();
@@ -85,13 +86,14 @@ export function BlogShell({
             <Link
               ref={portfolioGlassRef}
               to={portfolioHref(locale)}
+              onClick={controls?.onNavigation}
               aria-label={t('Portfolio')}
               className="blog-nav-link liquid-glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span className="blog-portfolio-label">{t('Portfolio')}</span>
             </Link>
-            <Link to="/blog" aria-label={"OV. " + t('Writing') + ' · ' + t('Blog home')} title={title} className={`blog-wordmark ${theme.heading}`}>
+            <Link to="/blog" onClick={controls?.onNavigation} aria-label={"OV. " + t('Writing') + ' · ' + t('Blog home')} title={title} className={`blog-wordmark ${theme.heading}`}>
               <span>OV<span className="text-[#0070f3]">.</span></span>
               <span className={`blog-wordmark-label ${theme.quiet}`}>{t('Writing')}</span>
             </Link>

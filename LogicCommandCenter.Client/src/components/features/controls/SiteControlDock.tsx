@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, type MouseEvent } from 'react';
 import { Globe, MessageCircle, Moon, Sun } from 'lucide-react';
 import { siteLocales, useSiteLocale, type SiteLocale } from '../../../i18n/locale-context';
 import { useThemeMode, useThemePreferenceWriter } from '../../../hooks/useThemeMode';
@@ -8,6 +8,7 @@ export const ControlsContext = createContext<{
   assistantOpen: boolean;
   onLocaleChange: (locale: SiteLocale) => void;
   onAssistantToggle: () => void;
+  onNavigation: (event: MouseEvent) => void;
 } | null>(null);
 
 const nativeNames: Record<SiteLocale, string> = {

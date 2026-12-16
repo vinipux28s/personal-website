@@ -146,7 +146,8 @@ export function SiteControls({ children }: { children: ReactNode }) {
     queueMicrotask(flushPendingAction);
     const onAction = (event: Event) => {
       const action = (event as CustomEvent<AssistantUiAction>).detail;
-      if (!action) return;
+      if (!action || typeof action.type !== 'string') return;
+      if (action.type.startsWith('scroll_to_')) setAssistantOpen(false);
       if (action.type === 'switch_language' && action.locale) {
         changeLocale(action.locale);
         announce(copy.toasts.languageDescription.replace('{language}', languageNames[action.locale]));
@@ -166,7 +167,13 @@ export function SiteControls({ children }: { children: ReactNode }) {
     };
   }, [pathname, navigate, changeLocale, copy.toasts]);
 
-  return <ControlsContext.Provider value={{ assistantOpen, onLocaleChange: changeLocale, onAssistantToggle: () => setAssistantVisibility(!assistantOpen) }}>
+  return <ControlsContext.Provider value={{
+    assistantOpen, onLocaleChange: changeLocale, onAssistantToggle: () => setAssistantVisibility(!assistantOpen),
+    onNavigation: event => {
+      // Hand focus to the menu or destination without clearing the conversation.
+      if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) setAssistantOpen(false);
+    },
+  }}>
     {children}
     <span role="status" className="sr-only">{announcement}</span>
     <MascotLoader active={mascotDebug || (assistantOpen && !viewport.compact)}

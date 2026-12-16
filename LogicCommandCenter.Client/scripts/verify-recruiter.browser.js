@@ -143,6 +143,25 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   assert(await toggle.evaluate(el => el === document.activeElement), 'Return keyboard focus to chat opener');
   await toggle.click();
   await chat.waitFor();
+  await page.setViewportSize({ width: 390, height: 667 });
+  const menu = page.locator('.navigation-toggle');
+  await menu.click();
+  await chat.waitFor({ state: 'hidden' });
+  const links = page.locator('#section-links a');
+  const usable = await links.evaluateAll(items => items.filter(item => {
+    const box = item.getBoundingClientRect();
+    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest('a') === item;
+  }).length);
+  assert(usable === 6, 'The mobile menu must expose every link after closing chat');
+  await page.locator('#section-links [href="#background"]').click();
+  await page.waitForSelector('#background-heading:focus');
+  await toggle.click();
+  assert(await chat.locator('textarea').inputValue() === 'Short screen check', 'Menu preserves the draft');
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await jump('projects');
+  await chat.waitFor({ state: 'hidden' });
+  await toggle.click();
+  await chat.waitFor();
   await page.reload();
   await page.waitForSelector('html[data-hydrated=true]');
   assert(await toggle.getAttribute('aria-expanded') === 'false' && !await chat.isVisible(), 'Reload starts with chat closed');

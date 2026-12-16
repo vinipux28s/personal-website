@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useContext, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Menu, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSiteLocale } from '../../i18n/locale-context';
 import { useInterfaceCopy } from '../../i18n/interface-copy';
 import { portfolioSectionIds, type PortfolioSectionId } from '../../lib/portfolio-navigation';
-import { SiteControlDock } from '../features/controls/SiteControlDock';
+import { ControlsContext, SiteControlDock } from '../features/controls/SiteControlDock';
 import './section-toc.css';
 
 export function SectionToc({ activeSection, onSectionSelect }: {
@@ -13,6 +13,7 @@ export function SectionToc({ activeSection, onSectionSelect }: {
 }) {
   const { copy } = useSiteLocale();
   const { t } = useInterfaceCopy();
+  const controls = useContext(ControlsContext);
   const [open, setOpen] = useState(false);
   const header = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -43,6 +44,7 @@ export function SectionToc({ activeSection, onSectionSelect }: {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
     setOpen(false);
+    controls?.onNavigation(event);
     onSectionSelect(id);
   };
 
@@ -52,14 +54,15 @@ export function SectionToc({ activeSection, onSectionSelect }: {
         onClick={event => go(event, 'about')}>OV<span>.</span></a>
       <div className="navigation-tools" onClick={() => setOpen(false)}><SiteControlDock /></div>
       <button type="button" className="navigation-toggle" ref={toggle} aria-controls="section-links"
-        aria-label={copy.aria.sectionNavigation} aria-expanded={open} onClick={() => setOpen(!open)}>
+        aria-label={copy.aria.sectionNavigation} aria-expanded={open}
+        onClick={event => { controls?.onNavigation(event); setOpen(!open); }}>
         {open ? <X size={21} /> : <Menu size={21} />}
       </button>
       <nav id="section-links" aria-label={copy.aria.sectionNavigation} data-open={open}>
         {portfolioSectionIds.map(id => <a key={id} href={'#' + id}
           aria-current={id === activeSection ? 'location' : undefined}
           onClick={event => go(event, id)}>{copy.nav[id]}</a>)}
-        <Link to="/blog">{t('Blog')}</Link>
+        <Link to="/blog" onClick={controls?.onNavigation}>{t('Blog')}</Link>
       </nav>
     </div>
   </header>;

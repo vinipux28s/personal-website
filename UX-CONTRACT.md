@@ -18,7 +18,9 @@ All five sections share one scrolling document. The top progress line tracks the
 
 Project and award details use a named native dialog. Arrow keys move through evidence. Escape closes an enlarged image before its parent dialog. The scrim and close button return focus to the opener and restore scrolling. Project links use `?project=` and support browser Back and Forward.
 
-Chat is optional and starts closed. Drafts and conversations can persist in the current tab. Escape dismisses the active overlay. A keyboard user can reach every page section by Tab without interacting with the assistant.
+Chat is optional and starts closed. Opening the mobile menu or following a header link dismisses chat and preserves the draft. Links inside a conversation keep that conversation available when browsing articles. A request to show a portfolio section clears the panel so the destination is visible. Escape dismisses the active overlay. A keyboard user can reach every page section by Tab without interacting with the assistant.
+
+The chat panel follows the visible viewport above the phone keyboard. On short screens the input, attachment and send controls share a row. A compact header portrait replaces the floating mascot below 768 pixels wide or 760 pixels high.
 
 ## Blog
 
@@ -28,7 +30,7 @@ The index highlights one published article. The compact public list omits view c
 
 `GET /api/system-status/development` serves the latest provider snapshots. The endpoint and SignalR channel remain available without a public status drawer. Combined metrics union active UTC dates and track the age of each provider independently. Refresh failures preserve the previous snapshot. Successful zero activity, partial data, unavailable providers and stale snapshots are distinct.
 
-GitLab event requests use the server token. Anonymous queries confirm public project access and exclude confidential issues before details can be shared. The service batches lookups and respects provider retry windows. GitLab imports can generate bulk events without enough metadata for individual commit counts.
+GitLab event requests and the public project list use the server token. Both the project and its repository must allow public access before a push can appear. Anonymous queries verify shared repositories, issues, merge requests and pipelines. The service batches lookups and respects provider retry windows. GitLab imports can generate bulk events without enough metadata for individual commit counts.
 
 ## Verification
 
