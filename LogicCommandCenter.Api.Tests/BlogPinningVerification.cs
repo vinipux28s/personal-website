@@ -12,18 +12,14 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 
-// TEST_BLOG_DATABASE_CONNECTION must point to local PostgreSQL. Uses and removes its own schema.
+// Creates and removes its own schema in the isolated test database.
 internal static class BlogPinningVerification
 {
     public static async Task RunAsync()
     {
-        var connection = new NpgsqlConnectionStringBuilder(
-            Environment.GetEnvironmentVariable("TEST_BLOG_DATABASE_CONNECTION")
-            ?? throw new InvalidOperationException("Set TEST_BLOG_DATABASE_CONNECTION to local PostgreSQL."));
-        Assert(connection.Host is "localhost" or "127.0.0.1" or "::1", "This check must use local PostgreSQL.");
+        var connection = PostgresFixture.Connection();
         var schema = "blog_pin_verify_" + Guid.NewGuid().ToString("N");
         connection.SearchPath = schema;
-        connection.Pooling = false;
         await using var sql = new NpgsqlConnection(connection.ConnectionString);
         await sql.OpenAsync();
         await using (var create = new NpgsqlCommand($"CREATE SCHEMA \"{schema}\"", sql))
@@ -35,7 +31,7 @@ internal static class BlogPinningVerification
                 .Options;
             await using var db = new LogicCommandCenterContext(options);
             await db.GetService<IMigrator>().MigrateAsync("20261007083015_NullableBlogSocialMetrics");
-            var author = new User { Id = Guid.NewGuid(), Name = "Pin verification", Provider = "test", ProviderId = schema, Email = "pin@example.test" };
+            var author = new User { Id = Guid.NewGuid(), Name = "Pin verification", Provider = "test", ProviderId = schema, Email = "viniwell2807@gmail.com", IsAdmin = true };
             db.Users.Add(author);
             await db.SaveChangesAsync();
             var legacyId = Guid.NewGuid();
@@ -55,7 +51,10 @@ internal static class BlogPinningVerification
             db.ChangeTracker.Clear();
             Assert((await service.GetByIdAsync(legacyId, null, default))!.IsPinned, "Pin state must persist and appear in detail responses.");
             var visible = await service.ListAsync(null, null, false, null, default);
-            Assert(visible.Count == 2 && visible[0].Id == legacyId && visible[0].IsPinned, "Pinned published posts must sort first while pinned drafts stay private.");
+            var imported = visible.Single(post => post.Slug == "autocar-opencv-second-lap");
+            Assert((await db.BlogPosts.SingleAsync(post => post.Id == imported.Id)).AuthorId == author.Id
+                && await db.Users.CountAsync() == 1, "The existing site owner is the author on an initialized installation.");
+            Assert(visible.Count == 3 && visible[0].Id == legacyId && visible[0].IsPinned, "Pinned published posts must sort first while pinned drafts stay private.");
             Assert((await service.ListAsync("Newer", null, false, null, default)).Single().Id == newer.Id, "Pinning must preserve search filtering.");
             await service.UpdateAsync(legacyId, new UpdateBlogPostRequest { Title = "Older article", ContentMarkdown = "Edited content" }, default);
             Assert((await service.GetByIdAsync(legacyId, null, default))!.IsPinned, "Editing must preserve a post's pin.");

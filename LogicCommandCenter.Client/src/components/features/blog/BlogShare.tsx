@@ -1,4 +1,3 @@
-import { recordExploration } from '../../../lib/exploration';
 import { useBlogCopy } from '../../../i18n/blog-copy';
 import { Check, Link as LinkIcon, Linkedin } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -23,7 +22,7 @@ export function BlogShare() {
     try {
       await navigator.clipboard.writeText(articleUrl);
       setCopied(true);
-      recordExploration('article.copy');
+
     } catch {
       toast.error(t("Could not copy the link. Copy the address from your browser."));
     }
@@ -34,7 +33,7 @@ export function BlogShare() {
       <a
         ref={linkedinGlassRef}
         className="liquid-glass-pill"
-        onClick={() => recordExploration('article.share')}
+
         href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(articleUrl)}`}
         target="_blank"
         rel="noopener noreferrer"

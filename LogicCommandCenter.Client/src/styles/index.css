@@ -184,5 +184,40 @@ html, body {
   background: rgba(0, 112, 243, 0.18);
 }
 
-/* Carousel geometry lives in portfolio-critical.css so deferred widgets do not
-   change size or position when this stylesheet arrives. Motion owns card scale. */
+[data-mascot-chat-frame] {
+  bottom: max(1rem + var(--chat-inset, 0px), env(safe-area-inset-bottom));
+  right: max(1rem, env(safe-area-inset-right));
+}
+#assistant-panel [data-mascot-chat] {
+  min-height: 0;
+  height: clamp(148px, var(--chat-height, 100dvh) - 6.5rem - env(safe-area-inset-bottom) - env(safe-area-inset-top), 560px);
+}
+@media (max-width: 960px) {
+  #assistant-panel textarea { font-size: 16px; }
+}
+[data-short-chat] {
+  #assistant-panel [data-mascot-chat] {
+    height: max(130px, var(--chat-height) - 5.75rem - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  }
+  #assistant-panel [data-chat-avatar] { width: 28px; height: 28px; }
+  #assistant-panel [data-chat-header] { padding: 6px 12px; align-items: center; }
+  #assistant-panel [data-chat-header] p { display: none; }
+  #assistant-panel form { padding: 6px 10px 8px; }
+  #assistant-panel form > div {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr) 36px;
+    gap: 4px 8px;
+    align-items: center;
+    padding: 4px 8px;
+  }
+  #assistant-panel [data-chat-tools] { display: contents; }
+  #assistant-panel [data-chat-tools] button:first-child { grid-area: 1 / 1; }
+  #assistant-panel textarea { grid-area: 1 / 2; max-height: 40px; }
+  #assistant-panel button[type=submit] { grid-area: 1 / 3; }
+  #assistant-panel form > div > :is(div:not([data-chat-tools]), p) {
+    grid-column: 1 / -1;
+    max-height: 44px;
+    overflow: auto;
+  }
+  #assistant-panel [role=log] { padding: 8px 12px; }
+}

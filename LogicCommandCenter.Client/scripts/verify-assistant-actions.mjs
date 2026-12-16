@@ -7,6 +7,8 @@ const { parseAssistantContent, assistantBlogHref, readAssistantNavigation, saveA
   Buffer.from(stripTypeScriptTypes(source)).toString('base64'));
 
 const parsed = parseAssistantContent(`Article summary.
+[UI_ACTION: open_metric_drawer, label="Removed"]
+[UI_ACTION: scroll_to_feedback, label="Removed"]
 [UI_ACTION: open_blog, label="Browse blog"]
 [UI_ACTION: open_blog_post, target="valid-article", label="Article title"]
 [UI_ACTION: open_blog_post, target="valid-article", label="Duplicate"]

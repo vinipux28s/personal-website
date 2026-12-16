@@ -1,172 +1,107 @@
-// Playwright MCP browser_run_code_unsafe(filename). All API responses are fixtures.
+// Run against the prerendered build with scripts unavailable, delayed or ready.
 async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
-  const browser = page.context().browser();
-  const base = baseURL;
-  const assert = (condition, message) => { if (!condition) throw new Error(message); };
+  const assert = (ok, message) => { if (!ok) throw new Error(message); };
+  const errors = [];
   const locales = ['en', 'bg', 'de', 'uk', 'ru'];
-  const results = [];
-  const contexts = [];
-  const create = async options => {
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, ...options });
-    context.setDefaultTimeout(15000);
-    contexts.push(context);
-    const target = await context.newPage();
-    const errors = [];
-    target.on('pageerror', error => errors.push(error.message));
-    target.on('console', message => {
-      if (message.type() === 'error' && /Hydration|hydrated|didn't match|does not match/.test(message.text())) errors.push(message.text());
+  const session = async (options, run) => {
+    const context = await page.context().browser().newContext({
+      viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', ...options,
     });
-    await target.route('**/api/**', async route => {
-      assert(route.request().method() === 'GET' || route.request().method() === 'OPTIONS', 'SSG checks must not write API data.');
-      const path = new URL(route.request().url()).pathname;
-      if (path === '/api/auth/me') return route.fulfill({ json: { id: 'test', name: 'Test Admin', isAdmin: true } });
-      if (path === '/api/systemstatus') return route.fulfill({ json: { gtd: { tasksCompleted: 0, totalTasks: 0, velocityPercentage: 0 }, gym: { recentPRs: [], currentStreak: 0, recoveryPercentage: 0 }, timestamp: '2026-10-11T00:00:00Z' } });
-      if (path === '/api/systemstatus/github') return route.fulfill({ json: { commitStats: { totalCommits: 0, trend: '0%' }, codingStreak: { currentStreak: 0, longestStreak: 0, recentContributions: [] }, buildStatuses: [], recentActivities: [] } });
-      return route.fulfill({ json: [] });
-    });
-    await target.route('**/hubs/**', route => route.fulfill({ status: 503, body: '' }));
-    return { context, target, errors };
+    try {
+      context.setDefaultTimeout(7500);
+      const target = await context.newPage();
+      target.on('pageerror', e => errors.push(e.message));
+      target.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+      await target.route('**/api/**', route => {
+        if (new URL(route.request().url()).pathname === '/api/auth/me' && route.request().method() === 'GET') {
+          return route.fulfill({ json: { id: 'test', name: 'Test Admin', isAdmin: true } });
+        }
+        errors.push('Unexpected request during portfolio startup');
+        return route.abort();
+      });
+      return await run(target);
+    } finally { await context.close(); }
   };
-  try {
-    for (const locale of locales) {
-      const { context, target } = await create({ javaScriptEnabled: false });
-      await target.goto(`${base}/${locale}/`);
-      assert(await target.locator('#about h1').innerText(), `${locale} must contain a static hero.`);
-      assert(await target.locator('html').getAttribute('lang') === locale, `${locale} HTML language must match.`);
-      for (const id of ['background', 'projects', 'achievements', 'contact']) {
-        assert(await target.locator(`#${id} h2, #${id} h3`).count() > 0, `${locale}/${id} must already be rendered.`);
+  await session({ javaScriptEnabled: false }, async target => {
+    for (const path of ['/', ...locales.map(locale => '/' + locale + '/')]) {
+      const language = path.split('/')[1] || 'en';
+      await target.goto(baseURL + path);
+      assert((await target.locator('#about h1').innerText()) === 'Oleksandr Vinichenko', path + ' identity');
+      assert(await target.locator('html').getAttribute('lang') === language, path + ' language');
+      for (const [selector, count] of [['#background-list > li', 5], ['[data-project]', 5], ['[data-award]', 8],
+        ['#section-links a', 6], ['.project-card a[href^="https://gitlab.com/"]', 4]]) {
+        assert(await target.locator(selector).count() === count, path + ' ' + selector);
       }
-      assert(await target.locator('#about img[alt="Oleksandr Vinichenko"]').evaluate(image => image.naturalWidth > 0), 'Portrait must load without JS.');
-      await target.locator('#section-toc-background').click();
-      await target.waitForTimeout(1200);
-      assert(await target.locator('#background').evaluate(element => Math.abs(element.getBoundingClientRect().top - parseFloat(getComputedStyle(element).scrollMarginTop)) < 8), 'Native anchors respect the navigation offset without JavaScript.');
-      results.push(`no-js-${locale}`);
-      await context.close();
+      const pdf = '/cv' + (language === 'en' ? '' : '-' + language) + '.pdf';
+      assert(await target.locator('a[href="' + pdf + '"]').count() === 2, path + ' static résumé');
+      assert(await target.locator('.about-portrait-card img').evaluate(image => image.naturalWidth > 0), path + ' portrait');
+      assert(await target.locator('.project-card video[controls]').count() === 1, path + ' native video');
+      await target.locator('#section-links a[href="#background"]').click();
+      await target.waitForFunction(() => {
+        const rect = document.querySelector('#background').getBoundingClientRect();
+        return rect.top >= document.querySelector('header').getBoundingClientRect().bottom && rect.top < 150;
+      });
+      assert(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + ' no overflow');
     }
-    for (const locale of locales) {
-      const { context, target, errors } = await create();
+  });
+
+  for (const locale of locales) {
+    await session({ colorScheme: 'dark' }, async target => {
       let release;
-      const blocked = new Promise(resolve => { release = resolve; });
-      await target.route('**/assets/portfolio-shell-*.js', async route => { await blocked; await route.continue(); });
-      await target.goto(`${base}/${locale}/`, { waitUntil: 'domcontentloaded' });
-      await target.evaluate(() => { window.__originalHero = document.querySelector('#about h1'); });
-      const firstHeading = await target.locator('#about h1').innerText();
-      release();
-      await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
-      assert(await target.evaluate(() => window.__originalHero === document.querySelector('#about h1')), 'Hydration must retain the original hero node.');
-      assert(await target.locator('#about h1').innerText() === firstHeading, 'Hydration must not change the initial language.');
-      assert(errors.length === 0, `${locale} hydration errors: ${errors.join('\n')}`);
-      results.push(`hydrate-${locale}`);
-      await context.close();
-    }
-    {
-      const { context, target, errors } = await create();
-      await target.addInitScript(() => {
-        localStorage.setItem('lcc-locale', 'bg');
-        localStorage.setItem('lcc-projects-autoscroll', 'false');
-        localStorage.setItem('auth_token', 'ssg-test-token');
-      });
-      await target.goto(`${base}/?q=physics#background`);
-      await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
-      assert(new URL(target.url()).pathname === '/bg/', 'Root must resolve the saved language.');
-      assert(new URL(target.url()).search === '?q=physics' && new URL(target.url()).hash === '#background', 'Redirect must retain query and fragment.');
-      await target.waitForFunction(() => document.getElementById('section-toc-background')?.getAttribute('aria-current') === 'location');
-      assert(await target.evaluate(() => localStorage.getItem('lcc-projects-autoscroll')) === 'false', 'Hydration must preserve project autoplay preference.');
-      assert(await target.evaluate(() => localStorage.getItem('auth_token')) === 'ssg-test-token', 'Hydration must preserve authentication.');
-      assert(errors.length === 0, errors.join('\n'));
-      await target.goto(`${base}/en/`);
-      await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
-      assert(await target.locator('html').getAttribute('lang') === 'en', 'Explicit language must override saved language.');
-      results.push('preferences-auth-deeplink');
-      await context.close();
-    }
-    {
-      const { context, target, errors } = await create();
-      await target.addInitScript(() => {
-        Storage.prototype.getItem = () => { throw new DOMException('Blocked', 'SecurityError'); };
-        Storage.prototype.setItem = () => { throw new DOMException('Blocked', 'SecurityError'); };
-      });
-      await target.goto(`${base}/`);
-      await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
-      assert(new URL(target.url()).pathname === '/en/', 'Blocked storage must use English.');
-      await target.locator('[data-site-controls-trigger]').click();
-      for (const preference of ['light', 'dark', 'system']) {
+      const gate = new Promise(resolve => { release = resolve; });
+      await target.route('**/assets/entry-client-*.js', async route => { await gate; await route.continue(); }, { times: 1 });
+      try {
+        await target.goto(baseURL + '/' + locale + '/', { waitUntil: 'domcontentloaded' });
+        await target.waitForSelector('h1');
+        assert(await target.evaluate(() => {
+          window.originalHeading = document.querySelector('h1');
+          return !document.documentElement.dataset.hydrated && document.documentElement.dataset.theme === 'dark';
+        }), locale + ' pre-paint theme');
         await target.locator('[data-theme-toggle]').click();
-        await target.waitForFunction(value => document.documentElement.dataset.themePreference === value, preference);
-      }
-      assert(errors.length === 0, errors.join('\n'));
-      results.push('blocked-storage-theme-cycle');
-      await context.close();
-    }
-    {
-      const { context, target, errors } = await create();
-      let release;
-      const held = new Promise(resolve => { release = resolve; });
-      await target.route('**/assets/portfolio-shell-*.js', async route => { await held; await route.continue(); });
-      await target.goto(`${base}/en/`, { waitUntil: 'domcontentloaded' });
-      await target.locator('[data-site-controls-trigger]').click();
-      await target.locator('[data-theme-toggle]').click();
-      assert(await target.evaluate(() => !window.__portfolioBoot.ready && document.documentElement.dataset.themePreference === 'light'), 'Theme must work before React loads.');
-      await target.locator('[data-portfolio-action="contact"]').first().click();
-      assert(await target.locator('[data-portfolio-action="contact"]').first().getAttribute('aria-busy') === 'true', 'Early actions need immediate feedback.');
-      release();
-      await target.locator('form input[type="email"]').waitFor();
-      assert(errors.length === 0, errors.join('\n'));
-      results.push('early-controls-action-replay');
-      await context.close();
-    }
-    {
-      const { context, target, errors } = await create();
-      let release;
-      const held = new Promise(resolve => { release = resolve; });
-      await target.route('**/assets/portfolio-shell-*.js', async route => { await held; await route.continue(); });
-      await target.goto(`${base}/en/`, { waitUntil: 'domcontentloaded' });
-      const status = target.locator('[data-portfolio-action="status"]').first();
-      await status.click();
-      assert(await status.getAttribute('aria-busy') === 'true', 'Early status needs immediate feedback.');
-      release();
-      await target.getByText('Command Center', { exact: true }).waitFor();
-      assert(errors.length === 0, errors.join('\n'));
-      results.push('early-status-replay');
-      await context.close();
-    }
-    {
-      const { context, target, errors } = await create();
-      await target.goto(`${base}/auth/callback?token=fixture-only&q=physics#background`);
-      await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
-      await target.waitForFunction(() => location.pathname === '/en/');
-      assert(new URL(target.url()).search === '?q=physics' && new URL(target.url()).hash === '#background', 'OAuth cleanup must remove only the token and retain navigation state.');
-      await target.evaluate(() => { window.__languageHero = document.querySelector('#about h1'); });
-      for (const locale of ['bg', 'de', 'uk', 'ru', 'en']) {
-        const trigger = target.locator('[data-site-controls-trigger]');
-        if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
-        await target.locator('[data-site-controls] button:has(.lucide-globe)').click();
-        await target.waitForURL(`**/${locale}/?q=physics#background`);
-        await target.waitForFunction(() => document.documentElement.dataset.hydrated === 'true');
-        assert(await target.locator('html').getAttribute('lang') === locale, 'Language switching must update the language and URL together.');
-        assert(await target.evaluate(() => window.__languageHero === document.querySelector('#about h1')), 'SPA language switching must retain the portfolio tree.');
-      }
-      assert(errors.length === 0, errors.join('\n'));
-      results.push('oauth-cleanup-language-cycle');
-      await context.close();
-    }
-    {
-      const { context, target } = await create({ javaScriptEnabled: false });
-      await target.goto(base + '/');
-      assert(await target.locator('#about h1').innerText() && new URL(target.url()).pathname === '/', 'The root must remain readable English without JavaScript.');
-      assert(await target.locator('script[type=module]').count() === 0, 'The redirect document must not download or start another app entry.');
-      for (const id of ['background', 'projects', 'achievements', 'contact']) {
-        assert(await target.locator(`#${id} h2, #${id} h3`).count() > 0, `Root fallback must retain readable ${id} content.`);
-      }
-      for (const path of ['/blog', '/issues', '/auth/callback']) {
-        await target.goto(base + path);
-        assert(await target.locator('#root').innerHTML() === '', 'SPA routes must not contain portfolio HTML.');
-      }
-      results.push('spa-fallback');
-      await context.close();
-    }
-    return results;
-  } finally {
-    await Promise.all(contexts.map(context => context.close()));
+      } finally { release(); }
+      await target.waitForSelector('html[data-hydrated=true][data-theme=light]');
+      assert(await target.evaluate(() => window.originalHeading === document.querySelector('h1') &&
+        localStorage.getItem('lcc-theme-mode') === 'light'), locale + ' retained DOM and one queued click');
+      await target.reload();
+      await target.waitForSelector('html[data-hydrated=true][data-theme=light]');
+      assert(await target.locator('link[rel=alternate][hreflang]').count() === 6, 'Alternate metadata');
+    });
   }
+  await session({}, async target => {
+    // Drop the entry module until a visitor chooses a different language.
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await target.route('**/assets/entry-client-*.js', async route => { await gate; await route.continue().catch(() => {}); }, { times: 1 });
+    try {
+      await target.goto(baseURL + '/en/?source=cv#background', { waitUntil: 'domcontentloaded' });
+      await target.locator('[data-locale-toggle]').selectOption('bg');
+      await target.waitForURL('**/bg/?source=cv#background', { waitUntil: 'domcontentloaded' });
+    } finally { release(); }
+    await target.waitForSelector('html[data-hydrated=true][lang=bg]');
+    await target.goto(baseURL + '/?source=profile#background');
+    await target.waitForURL('**/bg/?source=profile#background');
+    await target.waitForSelector('.portfolio-page[data-active-section=background]');
+    await target.goto(baseURL + '/auth/callback?token=fixture&source=test#projects');
+    await target.waitForURL('**/bg/?source=test#projects');
+    await target.waitForSelector('html[data-hydrated=true]');
+    assert(await target.evaluate(() => localStorage.getItem('auth_token') === 'fixture'), 'OAuth callback restored session');
+    await target.goto(baseURL + '/issues/42');
+    await target.waitForURL('**/bg/#contact');
+    await target.waitForSelector('.portfolio-page[data-active-section=contact]');
+  });
+  await session({ colorScheme: 'light' }, async target => {
+    await target.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', { get() { throw new Error('Storage disabled'); } });
+    });
+    await target.goto(baseURL + '/');
+    await target.waitForSelector('html[lang=en][data-hydrated=true][data-theme=light]');
+    await target.emulateMedia({ colorScheme: 'dark' });
+    await target.waitForSelector('html[data-theme=dark]');
+    await target.locator('[data-theme-toggle]').click();
+    await target.waitForSelector('html[data-theme=light]');
+    await target.locator('[data-locale-toggle]').selectOption('de');
+    await target.waitForSelector('html[lang=de]');
+  });
+  assert(!errors.length, errors.join('\n'));
+  return { static: locales, slowHydration: true, blockedStorage: true, callback: true, redirects: true };
 }

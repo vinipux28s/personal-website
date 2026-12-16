@@ -12,6 +12,3 @@ export function readRenderState(): RenderState | null {
   const element = document.getElementById('portfolio-state');
   return element ? JSON.parse(element.textContent || 'null') : null;
 }
-export function pendingPortfolioAction() {
-  return typeof window !== 'undefined' ? (window as any).__portfolioBoot?.action : null;
-}

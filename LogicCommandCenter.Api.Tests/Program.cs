@@ -106,7 +106,8 @@ internal static class AssistantChatServiceVerification
         await AchievementQuestionAlwaysAppendsVaultActionAsync();
         await GuardrailReturnsConfiguredReplyWithoutHardcodedActionsAsync();
         await RecruiterIntentAppendsCvAndSchedulerActionsAsync();
-        await FeedbackIntentAppendsFeedbackActionAsync();
+        await FeedbackIntentOffersContactAsync();
+        await RecruiterQuestionsGetGroundedAnswersAsync();
         await BulgarianLanguageIntentAppendsLocaleActionAsync();
         await PromptIncludesLayoutLocaleFromRequestAsync();
         await PromptIncludesUntrustedAttachmentContextAsync();
@@ -294,11 +295,11 @@ internal static class AssistantChatServiceVerification
             CancellationToken.None));
 
         var systemPrompt = chatCompletion.LastMessages.Single(message => message.Role == "system").Content;
-        Assert(systemPrompt.Contains("Co-founder & Full-Stack Architect role at Vectant", StringComparison.Ordinal),
+        Assert(systemPrompt.Contains("Co-founder & Full-Stack Engineer role at Vectant", StringComparison.Ordinal),
             "Prompt should explicitly preserve the Vectant co-founder role.");
-        Assert(systemPrompt.Contains("Backend Intern role at Technologica", StringComparison.Ordinal),
+        Assert(systemPrompt.Contains("Backend Engineering Intern role at Technologica", StringComparison.Ordinal),
             "Prompt should explicitly preserve the Technologica backend internship.");
-        Assert(systemPrompt.Contains("Low-Level Systems Intern role at Technologica", StringComparison.Ordinal),
+        Assert(systemPrompt.Contains("C++ Engineering Intern role at Technologica", StringComparison.Ordinal),
             "Prompt should explicitly preserve the Technologica low-level systems internship.");
         Assert(systemPrompt.Contains("scroll_to_section", StringComparison.Ordinal),
             "Prompt should require the model to append section navigation tokens.");
@@ -603,29 +604,59 @@ internal static class AssistantChatServiceVerification
             "Combined CV and interview intent should prioritize a single scheduler action token.");
     }
 
-    private static async Task FeedbackIntentAppendsFeedbackActionAsync()
+    private static async Task FeedbackIntentOffersContactAsync()
     {
         var service = CreateService(
             new FakeGuardrailService(false),
             new FakeVectorSearchService(
             [
                 new AssistantContextDocument(
-                    "The portfolio includes a public feedback area for bug reports and suggestions.",
+                    "Oleksandr accepts suggestions by email.",
                     "Feedback FAQ",
                     "faq",
                     0.86)
             ]),
             new FakeChatCompletionService([
-                "Oleksandr welcomes website feedback. [UI_ACTION: scroll_to_feedback, label=\"💬 Go to Feedback Section\"]",
+                """Email Oleksandr. [UI_ACTION: scroll_to_feedback, label="Old action"][UI_ACTION: open_metric_drawer, label="Old metrics"][UI_ACTION: scroll_to_section, target="contact", label="Contact Oleksandr"]""",
             ]));
-
         var events = await CollectAsync(service.StreamResponseAsync(
             new AssistantChatRequest { Message = "I found a layout bug and have a suggestion." },
             CancellationToken.None));
-
         var text = CombinedTokenText(events);
-        Assert(text.Contains("[UI_ACTION: scroll_to_feedback, label=\"💬 Go to Feedback Section\"]", StringComparison.Ordinal),
-            "Feedback or bug-report intent should append a feedback action token.");
+        Assert(CountUiActions(text) == 1 && text.Contains("target=\"contact\""), "Only the contact section is relevant to suggestions.");
+    }
+
+    private static async Task RecruiterQuestionsGetGroundedAnswersAsync()
+    {
+        var search = new FakeVectorSearchService([]);
+        var model = new FakeChatCompletionService(["More details"]);
+        var service = CreateService(new AssistantGuardrailService(), search, model);
+        foreach (var (question, expected) in new[]
+        {
+            (" Hi! ", "Hi! Want to explore"),
+            ("Привіт!", "проєкти"),
+            ("What is your expected salary range?", "market-aligned compensation"),
+            ("How do I pronounce your name?", "oh-lek-SAHN-dr vee-nee-CHEN-koh"),
+            ("Where are you based?", "UTC+3 in summer"),
+            ("Are you willing to relocate?", "remote work worldwide"),
+            ("Do you need visa sponsorship?", "confirm"),
+            ("When can you start?", "2027")
+        })
+        {
+            var events = await CollectAsync(service.StreamResponseAsync(
+                new AssistantChatRequest { Message = question, ConversationId = "recruiter-test" }, CancellationToken.None));
+            var text = CombinedTokenText(events);
+            Assert(text.Contains(expected) && !text.Contains("I don't know"), "Verified reply for " + question);
+            Assert(events.Last() is AssistantDoneEvent { ConversationId: "recruiter-test" }, "Preserve the existing conversation.");
+        }
+        Assert(search.CallCount == 0 && model.CallCount == 0, "Simple recruiting questions can be answered without upstream services.");
+        await CollectAsync(service.StreamResponseAsync(new AssistantChatRequest
+            { Message = "Hi, how did you implement compensation in your project?" }, CancellationToken.None));
+        Assert(model.CallCount == 1, "Do not replace unrelated questions with keyword replies.");
+        var prompt = model.LastMessages.Single(message => message.Role == "system").Content;
+        Assert(prompt.Contains("market-aligned compensation") && prompt.Contains("Europe/Sofia")
+            && prompt.Contains("oh-lek-SAHN-dr") && prompt.Contains("Never infer citizenship")
+            && !prompt.Contains("open_metric_drawer") && !prompt.Contains("scroll_to_feedback"), "Recruiter facts survive empty retrieval.");
     }
 
     private static async Task PromptIncludesLayoutLocaleFromRequestAsync()

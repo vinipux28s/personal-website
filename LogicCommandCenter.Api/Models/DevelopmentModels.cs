@@ -6,6 +6,8 @@ public record DevelopmentProviderData
     public DateTime? LastSuccessAt { get; init; }
     public bool Failed { get; init; }
     public bool Incomplete { get; init; }
+    // A provider can throttle optional enrichment after verifying public push activity.
+    public DateTimeOffset? RetryAt { get; init; }
     public int CurrentCommits { get; init; }
     public int PreviousCommits { get; init; }
     public List<ContributionDay> Contributions { get; init; } = new();

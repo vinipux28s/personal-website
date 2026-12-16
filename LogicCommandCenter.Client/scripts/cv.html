@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="{{locale}}">
+<head>
+  <meta charset="utf-8">
+  <title>Oleksandr Vinichenko | {{role}}</title>
+  <style>
+    @page { size: A4; margin: 11mm 13mm; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font: 10.25pt/1.25 Arial, "Liberation Sans", sans-serif; color: #162033; }
+    h1 { font-size: 23pt; line-height: 1.12; letter-spacing: -.5pt; }
+    header strong { display: block; font-size: 12.5pt; margin-top: 2pt; color: #154e87; }
+    header p { margin-top: 3pt; }
+    h2 { font-size: 12pt; margin: 9pt 0 4pt; padding-bottom: 2pt; border-bottom: 1px solid #91abc2; color: #154e87; }
+    h3 { font-size: 10.75pt; }
+    h3 span { display: block; font-size: 9.75pt; font-weight: normal; color: #34445a; }
+    a { color: #114f87; text-decoration: underline; text-underline-offset: 1pt; }
+    article + article { margin-top: 6pt; }
+    ul { padding-left: 13pt; margin-top: 1.5pt; }
+    li::marker { color: #154e87; }
+    li + li { margin-top: 1pt; }
+    p + p { margin-top: 3pt; }
+    .project + .project { margin-top: 4pt; }
+    :lang(en) body { font-size: 10.5pt; line-height: 1.30; }
+    p, li { text-wrap: pretty; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Oleksandr Vinichenko</h1>
+    <strong>{{role}}</strong>
+    <p>{{city}} | <a href="mailto:viniwell2807@gmail.com">viniwell2807@gmail.com</a> | <a href="https://oleksandr-vinichenko.com/{{locale}}/">oleksandr-vinichenko.com</a></p>
+    <p><a href="https://gitlab.com/vinipux28">gitlab.com/vinipux28</a> | <a href="https://www.linkedin.com/in/oleksandr-vinichenko-vinipux28/">linkedin.com/in/oleksandr-vinichenko-vinipux28</a></p>
+  </header>
+  <h2>{{work}}</h2>
+  {{roles}}
+  <h2>{{skills}}</h2>
+  <p>C#, ASP.NET Core, TypeScript, React, Next.js, Node.js, C++, Rust, Python, Java, Spring Boot, PostgreSQL, SQLite, Redis, SignalR, WebRTC, Yjs, Docker, Git, Linux</p>
+  <h2>{{projects}}</h2>
+  <p class="project"><strong><a href="https://gitlab.com/vinipux28/motion">Motion</a></strong> — {{motion}}</p>
+  <p class="project"><strong><a href="https://gitlab.com/vinipux28/autonomous-car">AUTOCAR #009</a></strong> — {{car}}</p>
+  <p class="project"><strong><a href="https://gitlab.com/vinipux28/dotlink">DotLink</a></strong> — {{dotlink}}</p>
+  <h2>{{education}}</h2>
+  {{schools}}
+  <h2>{{awards}}</h2>
+  <p>{{achievements}}</p>
+  <p>{{languages}}</p>
+</body>
+</html>

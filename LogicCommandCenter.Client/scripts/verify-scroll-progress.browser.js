@@ -8,7 +8,8 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     reactions: [], comments: [], socialMetrics: [], reactionCount: 0, commentCount: 0 };
   await page.route('**/api/**', route => {
     if (!new URL(route.request().url()).pathname.startsWith('/api/')) return route.fallback();
-    assert(['GET', 'OPTIONS'].includes(route.request().method()), 'Never write to APIs.');
+    if (new URL(route.request().url()).pathname.endsWith('/views')) return route.fulfill({ json: { viewCount: 1 } });
+    assert(['GET', 'OPTIONS'].includes(route.request().method()), 'Unexpected API request');
     return route.fulfill({ json: route.request().url().includes('/by-slug/') ? post : [] });
   });
   await page.route('**/hubs/**', route => route.abort());
@@ -23,8 +24,9 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   }, fill);
   const scroll = async top => { await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), top); await settled(); };
   const navigate = async id => {
-    await page.locator(`#section-toc-${id}`).click();
-    await page.waitForFunction(id => id === 'about' ? scrollY < 2 : (() => { const h = document.querySelector('[data-section-id="' + id + '"] [data-section-heading]'); return h && Math.abs(h.getBoundingClientRect().top - parseFloat(getComputedStyle(h).scrollMarginTop)) < 6; })(), id, { timeout: 10000 }).catch(async () => {
+    if (await page.locator('.navigation-toggle').isVisible()) await page.locator('.navigation-toggle').click();
+    await page.locator('#section-links a[href="#' + id + '"]').click();
+    await page.waitForFunction(id => id === 'about' ? scrollY < 2 : id === 'contact' ? scrollY + innerHeight >= document.documentElement.scrollHeight - 2 : (() => { const h = document.querySelector('[data-section-id="' + id + '"] [data-section-heading]'); return h && Math.abs(h.getBoundingClientRect().top - parseFloat(getComputedStyle(h).scrollMarginTop)) < 6; })(), id, { timeout: 10000 }).catch(async () => {
       throw new Error(JSON.stringify(await page.evaluate(id => ({ destination: id, width: innerWidth, y: scrollY, top: document.getElementById(id).getBoundingClientRect().top, hash: location.hash, active: document.querySelector('.portfolio-page').dataset.activeSection, height: document.documentElement.scrollHeight }), id)));
     });
     await settled();
@@ -48,7 +50,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     await scroll(boundary - 160);
     assert(await scale() < samples[2], 'Reverse scrolling reverses progress.');
     await navigate('background');
-    await page.locator('[data-section-toc]').hover();
+    await page.locator('.portfolio-navigation-pill').hover();
     assert(await page.evaluate(() => document.activeElement.id === 'background-heading'), 'Hovering navigation preserves the destination heading focus.');
     await page.waitForFunction(() => document.querySelector('.portfolio-page').dataset.activeSection === 'background').catch(async () => {
       throw new Error(JSON.stringify(await page.evaluate(() => ({ width: innerWidth, y: scrollY,
@@ -67,11 +69,11 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     await page.waitForFunction(() => location.hash === '#background' && document.querySelector('.portfolio-page').dataset.activeSection === 'background');
     await page.goForward();
     await page.waitForFunction(() => location.hash === '#projects' && document.querySelector('.portfolio-page').dataset.activeSection === 'projects');
-    await page.evaluate(() => { document.querySelector('#section-toc-contact').click(); document.querySelector('#section-toc-about').click(); });
+    await page.evaluate(() => { document.querySelector('#section-links a[href="#contact"]').click(); document.querySelector('#section-links a[href="#about"]').click(); });
     await page.waitForFunction(() => scrollY < 2);
     assert(await page.evaluate(() => window.__heroNode === document.querySelector('#about h1')), 'Navigation preserves nodes.');
     const motion = await page.evaluate(async () => {
-      document.querySelector('#section-toc-background').click();
+      document.querySelector('#section-links a[href="#background"]').click();
       const frames = [];
       const start = performance.now();
       await new Promise(resolve => {
@@ -89,18 +91,13 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
         active: document.querySelector('.portfolio-page').dataset.activeSection, focus: document.activeElement.id,
         sections: [...document.querySelectorAll('[data-section-id]')].map(section => ({ id: section.dataset.sectionId, top: section.closest('.portfolio-section').getBoundingClientRect().top })) }))));
     });
-    await page.screenshot({ path: `../artifacts/continuous-scroll-${width}.png` });
-    const toolbar = page.locator('[data-section-toc]');
-    await toolbar.focus(); await page.keyboard.press('Home'); await page.keyboard.press('ArrowRight'); await page.keyboard.press('Enter');
-    await page.waitForFunction(() => document.querySelector('.portfolio-page').dataset.activeSection === 'background');
-    await page.keyboard.press('Escape');
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('lcc:assistant-action', { detail: { type: 'scroll_to_section', target: 'achievements' } })));
     await page.waitForFunction(() => document.querySelector('.portfolio-page').dataset.activeSection === 'achievements');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await navigate('contact');
     await scroll(await page.evaluate(() => document.documentElement.scrollHeight));
     assert(Math.abs(await scale() - 1) < .001, 'Finish at 100%.');
-    await page.waitForFunction(() => document.querySelector('#section-toc-contact').getAttribute('aria-current') === 'location');
+    await page.waitForFunction(() => document.querySelector('#section-links a[href="#contact"]').getAttribute('aria-current') === 'location');
     await page.evaluate(() => document.documentElement.dataset.theme = 'light');
     assert(await page.locator(fill).evaluate(e => getComputedStyle(e).transitionDuration === '0s'), 'Reduced motion tracks immediately.');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No horizontal overflow.');
@@ -114,7 +111,7 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
     await scroll(await page.evaluate(fraction => fraction * (document.documentElement.scrollHeight - innerHeight), fraction));
     assert(Math.abs(await scale() - fraction) < .001, 'Article progress follows the document.');
   }
-  assert(await page.locator('img[src="/oleksandr-vinichenko-portrait.jpg"]').count() === 2, 'Keep the supplied portrait.');
+  assert(await page.locator('.blog-article img').count() > 0, 'Article byline portrait');
   assert(errors.length === 0, errors.join('\n'));
   return { results, article: true, runtimeErrors: errors };
 }

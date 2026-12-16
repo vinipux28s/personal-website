@@ -1,6 +1,6 @@
 // Run with the Playwright browser_run_code_unsafe tool's filename argument.
 // Uses the existing localhost:5173 preview and mocked API responses; no posts are written.
-async (page) => {
+async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   const assert = (condition, message) => { if (!condition) throw new Error(message); };
   const paragraph = 'The worker clears its cached snapshot after sync. Readers see fresh data without polling the database on every request. ';
   const markdown = [
@@ -30,7 +30,10 @@ async (page) => {
     } else {
       const tag = url.searchParams.get('tag');
       const search = url.searchParams.get('search')?.toLowerCase();
-      const posts = [post, plainPost].filter((item) => (!tag || item.tags.includes(tag)) && (!search || item.title.toLowerCase().includes(search)));
+      const more = Array.from({ length: 13 }, (_, index) => ({ ...post,
+        id: 'notes-' + index, slug: 'notes-' + index, title: 'Systems note ' + index,
+        publishedAt: '2025-02-01T10:00:00Z' }));
+      const posts = [post, plainPost, ...more].filter((item) => (!tag || item.tags.includes(tag)) && (!search || item.title.toLowerCase().includes(search)));
       await route.fulfill({ json: posts });
     }
   };
@@ -48,7 +51,7 @@ async (page) => {
   page.on('pageerror', onError);
   try {
     await page.setViewportSize({ width: 1600, height: 950 });
-    await page.goto('http://localhost:5173/blog/blog-design-verification#section-cache-invalidation-2-2');
+    await page.goto(baseURL + '/blog/blog-design-verification#section-cache-invalidation-2-2');
     await page.locator('#section-cache-invalidation-2-2').waitFor();
     const toc = page.getByRole('navigation', { name: 'Table of contents' });
     assert(await toc.getByRole('link').count() === 6, 'Contents should include rendered h2/h3, excluding headings in code fences.');
@@ -63,14 +66,14 @@ async (page) => {
     assert(await page.locator('.blog-toc-inner').evaluate((node) => node.getBoundingClientRect().top >= 100), 'Contents should remain visible while reading.');
     await page.locator(`[id="${unicodeId}"]`).evaluate((node) => node.scrollIntoView());
     await page.waitForFunction((id) => document.querySelector('.blog-toc a[aria-current]')?.getAttribute('href') === `#${id}`, unicodeId);
-    await page.goto(`http://localhost:5173/blog/blog-design-verification#${encodeURIComponent(unicodeId)}`);
+    await page.goto(`${baseURL}/blog/blog-design-verification#${encodeURIComponent(unicodeId)}`);
     await page.locator(`[id="${unicodeId}"]`).waitFor();
     await page.waitForFunction((id) => Math.abs(document.getElementById(id).getBoundingClientRect().top - 112) < 5, unicodeId);
     assert(await page.getByRole('link', { name: 'Back to the first section' }).getAttribute('target') === null, 'Internal Markdown anchors should stay in the current tab.');
     await page.locator('.blog-article-meta').getByRole('button', { name: 'Copy article link' }).click();
-    assert(await page.evaluate(() => window.__copiedArticleLink) === 'http://localhost:5173/blog/blog-design-verification', 'Copy should share the article URL without the active section.');
+    assert(await page.evaluate(() => window.__copiedArticleLink) === baseURL + '/blog/blog-design-verification', 'Copy should share the article URL without the active section.');
     const linkedInUrl = await page.locator('.blog-article-meta').getByRole('link', { name: 'Share article on LinkedIn' }).getAttribute('href');
-    assert(new URL(linkedInUrl).searchParams.get('url') === 'http://localhost:5173/blog/blog-design-verification', 'LinkedIn should receive the canonical article URL.');
+    assert(new URL(linkedInUrl).searchParams.get('url') === baseURL + '/blog/blog-design-verification', 'LinkedIn should receive the canonical article URL.');
 
     for (const theme of ['dark', 'light']) {
       await page.evaluate((mode) => {
@@ -90,17 +93,17 @@ async (page) => {
     await page.getByRole('dialog').waitFor();
     await page.keyboard.press('Escape');
 
-    await page.goto('http://localhost:5173/blog/plain-post');
+    await page.goto(baseURL + '/blog/plain-post');
     await page.getByRole('heading', { level: 1, name: plainPost.title }).waitFor();
     assert(await page.locator('.blog-toc').count() === 0, 'Short posts should not show an empty contents panel.');
-    await page.goto('http://localhost:5173/blog');
-    await page.locator('.blog-post-list').getByRole('heading', { level: 2, name: post.title }).waitFor();
-    assert(await page.locator('.blog-post-entry').count() === 2, 'Index should render the article list.');
+    await page.goto(baseURL + '/blog');
+    await page.locator('.blog-featured-card').getByRole('heading', { level: 2, name: post.title }).waitFor();
+    assert(await page.locator('.blog-post-entry').count() === 14, 'Index should render the article list.');
     await page.getByRole('textbox', { name: 'Search articles' }).fill('without sections');
     await page.waitForFunction(() => document.querySelectorAll('.blog-post-entry').length === 1);
     assert(await page.getByRole('heading', { level: 2 }).innerText() === plainPost.title, 'Search should filter the editorial article list.');
     await page.getByRole('button', { name: 'Clear search' }).click();
-    await page.waitForFunction(() => document.querySelectorAll('.blog-post-entry').length === 2);
+    await page.waitForFunction(() => document.querySelectorAll('.blog-post-entry').length === 14);
     await page.getByRole('button', { name: 'Operations', exact: true }).click();
     await page.waitForURL('**/blog?tag=Operations');
     await page.getByRole('button', { name: 'Operations', exact: true, pressed: true }).waitFor();

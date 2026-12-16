@@ -1,0 +1,74 @@
+.dl-demo {
+  color-scheme: dark;
+  --dl-rule: #2c2d38;
+  --dl-muted: #b7b7c8;
+  --dl-accent: #bb9aff;
+  min-height: 100dvh;
+  color: #f3f4fd;
+  background: radial-gradient(750px 550px at 30% 0, #6c3ec623, transparent), radial-gradient(600px 460px at 95% 35%, #097ab31c, transparent), #09090d;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.dl-demo header, .dl-demo main { margin: auto; width: min(100% - 32px, 760px); }
+.dl-demo header, .dl-demo a, .dl-demo button, .dl-tools, .dl-tools label, .dl-filter,
+.dl-author, .dl-author > span:first-child, .dl-actions, .dl-replies form, .dl-compose > div {
+  display: flex; align-items: center; gap: 8px;
+}
+.dl-demo header { min-height: 76px; justify-content: space-between; border-bottom: 1px solid var(--dl-rule); }
+.dl-demo header strong {
+  font-size: clamp(17px, 5vw, 23px); font-weight: 780; letter-spacing: -.03em;
+  color: transparent; background: linear-gradient(105deg, #9764ff, #2ee1fe, #ad89fa); background-clip: text;
+}
+.dl-demo main { padding-block: clamp(28px, 5vh, 60px) 72px; }
+.dl-label { font-size: 12px; font-weight: 650; color: var(--dl-accent); text-transform: uppercase; letter-spacing: .12em; }
+.dl-demo h1 { margin-block: 4px 12px; font-size: clamp(34px, 6vw, 46px); line-height: 1.12; font-weight: 670; letter-spacing: -.04em; }
+.dl-demo main > p:not(.dl-label), .dl-author, .dl-demo a, .dl-demo button { color: var(--dl-muted); }
+.dl-demo :is(button,a) { min-height: 42px; padding-inline: 8px; border-radius: 9px; font-size: 14px; font-weight: 550; }
+.dl-demo a { padding-inline: 0; gap: 5px; }
+.dl-demo button { min-width: 40px; justify-content: center; cursor: pointer; }
+.dl-demo button:disabled { opacity: .66; cursor: default; }
+.dl-demo :is(button,a):hover { color: white; }
+.dl-demo button:hover { background: #20202b; }
+.dl-demo button[aria-pressed=true] { color: var(--dl-accent); background: #9c69ff1c; }
+.dl-demo .dl-primary { padding-inline: 16px; background: #7242d5; color: white; }
+.dl-demo .dl-primary:hover { background: #6533bc; }
+.dl-demo :is(a,button,input,textarea,select):focus-visible { outline: 2px solid #55d9f9; outline-offset: 3px; }
+.dl-demo :is(input,textarea,select), .dl-tools label {
+  background: #0e0e15; border: 1px solid #3b3b4c; padding: 10px 12px; border-radius: 10px; min-width: 0; font-size: 16px;
+}
+.dl-demo :is(input,textarea)::placeholder { color: #9a9bad; }
+.dl-tools { margin-top: 26px; gap: 12px; }
+.dl-tools label { flex: 1; padding-inline: 14px; color: var(--dl-muted); }
+.dl-tools input { flex: 1; border: none; padding: 0; color: white; }
+.dl-tools button { min-height: 48px; }
+.dl-filter { margin-top: 20px; }
+.dl-filter button { padding-inline: 16px; }
+.dl-card { padding: clamp(16px, 4vw, 26px); margin-top: 15px; border-radius: 18px; border: 1px solid var(--dl-rule); background: #13131bf2; }
+.dl-author { font-size: 14px; gap: 10px; }
+.dl-author > span:first-child { width: 32px; height: 32px; border-radius: 50%; color: #d7ceff; background: #372b58; justify-content: center; }
+.dl-author strong { color: #eeeef7; }
+.dl-card h2 { font-size: 20px; font-weight: 620; line-height: 1.35; letter-spacing: -.02em; margin: 18px 0 8px; }
+.dl-card > p, .dl-replies p { color: #cecedc; white-space: pre-wrap; }
+.dl-actions { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--dl-rule); gap: 2px; }
+.dl-actions strong { font-size: 14px; min-width: 22px; text-align: center; }
+.dl-actions button:last-child { margin-left: auto; }
+.dl-replies { padding-top: 4px; }
+.dl-replies p { padding: 10px 14px; margin-block: 8px; border-left: 2px solid #7356bd; }
+.dl-replies strong { display: block; color: #d7c6ff; }
+.dl-replies form { margin-top: 14px; }
+.dl-replies input { flex: 1; }
+.dl-compose label { display: grid; gap: 6px; margin-bottom: 14px; font-weight: 550; }
+.dl-compose > div { justify-content: space-between; }
+.dl-compose textarea { resize: vertical; }
+.dl-empty button { margin-top: 10px; color: var(--dl-accent); }
+@media (max-width: 420px) {
+  .dl-demo header { min-height: 62px; }
+  .dl-demo header a { font-size: 13px; }
+  .dl-demo main { padding-top: 28px; }
+  .dl-demo .dl-primary, .dl-filter button { padding-inline: 10px; }
+  .dl-tools { gap: 8px; }
+  .dl-tools label { padding-inline: 9px; }
+  .dl-actions button { min-width: 33px; padding-inline: 4px; }
+}
+@media (forced-colors: active) { .dl-demo header strong { color: CanvasText; } }

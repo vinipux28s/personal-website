@@ -126,13 +126,9 @@ internal static class AssistantKnowledgeVerification
 
     public static async Task RunPostgresAsync(bool live)
     {
-        var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("TEST_BLOG_DATABASE_CONNECTION")
-            ?? throw new InvalidOperationException("Set TEST_BLOG_DATABASE_CONNECTION to local PostgreSQL."));
-        Assert(connection.Host is "localhost" or "127.0.0.1" or "::1" ||
-            (Environment.GetEnvironmentVariable("CI") == "true" && connection.Host == "postgres" && connection.Database == "assistant_ci"),
-            "Verification requires local PostgreSQL or the dedicated CI service database.");
+        var connection = PostgresFixture.Connection();
         var schema = "assistant_verify_" + Guid.NewGuid().ToString("N");
-        connection.SearchPath = schema; connection.Pooling = false;
+        connection.SearchPath = schema;
         await using var sql = new NpgsqlConnection(connection.ConnectionString);
         await sql.OpenAsync();
         await using (var create = new NpgsqlCommand($"CREATE SCHEMA \"{schema}\"", sql)) await create.ExecuteNonQueryAsync();
@@ -155,6 +151,13 @@ internal static class AssistantKnowledgeVerification
         try
         {
             await db.Database.MigrateAsync();
+            // The synchronization scenarios below use their own isolated set of sources.
+            var article = await db.BlogPosts.Include(p => p.Author).SingleAsync(p => p.Slug == "autocar-opencv-second-lap");
+            Assert(article.Status == BlogPostStatus.Published && article.Author is { IsAdmin: false, Provider: "byline" }
+                && article.ContentMarkdown.Contains("3,009") && article.ContentMarkdown.Contains("4.297 ms"),
+                "Fresh preview databases include the engineering article without a privileged user.");
+            db.BlogPosts.Remove(article);
+            await db.SaveChangesAsync();
             if (live)
             {
                 var bundledKnowledge = Path.Combine(AppContext.BaseDirectory, "Knowledge");

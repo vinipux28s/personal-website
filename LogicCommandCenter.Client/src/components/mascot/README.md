@@ -1,6 +1,6 @@
 # Vini Jr.
 
-The live bear uses one Retina-scaled `<canvas>` rendered by a unified organic
+Opening chat shows the bear inside the header on narrow or short screens. At 768 × 760 pixels or larger, the bear sits on the panel. The chat frame follows the space above the on-screen keyboard. The animated bear uses one Retina-scaled `<canvas>` rendered by a unified organic
 Bezier character engine (`mascotPose.ts` + `mascotRenderer.ts`). Vini Jr. is a
 fluid, hand-drawn-feeling cartoon mechanical bear: a seamless cobalt ceramic
 silhouette with glossy dome highlights, porcelain acoustic ear dishes, a curved
@@ -43,7 +43,7 @@ frame. Opening chat launches from offscreen or interrupts the bear's current
 position with preserved velocity. Reduced motion seats and dismisses immediately
 while retaining static chat feedback.
 
-Desktop roaming chooses among visible cards after 8–14 seconds and respects the
+In the development playground, desktop roaming chooses among visible cards after 8–14 seconds and respects the
 scenario's anchor count and adjacency. Scrolling, resizing, tab suspension, and
 chat opening cancel active card scenes. Mobile and reduced motion skip roaming
 and anchor observation.
@@ -51,7 +51,7 @@ and anchor observation.
 ## Preview and verification
 
 Run with `VITE_APP_ENV=development` and open `/en/?mascotDebug=1`. The debug
-panel provides:
+panel provides the following controls.
 
 - Pinned playback toolbar: **Freeze animation**, **Playback speed** (`1×`,
   `0.5×`, `0.25×`, `0.1×`), **Reverse** / **Play forward**, **← Frame** /
@@ -64,7 +64,7 @@ panel provides:
   automatic roaming toggle, and manual triggers for all scenarios and edge peeks.
 
 From the client directory, run the checks against a development-enabled build
-served by Vite preview on port 4173:
+served by Vite preview on port 4173.
 
 ```sh
 node --experimental-strip-types scripts/verify-mascot-machine.ts

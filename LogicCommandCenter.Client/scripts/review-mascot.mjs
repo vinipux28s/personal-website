@@ -34,7 +34,7 @@ try {
       document.querySelector('[data-mascot-overlay]')?.dataset[k] === v, [key, value]);
 
     try {
-      await page.route('**/api/**', async route => {
+      await page.route(/^https?:\/\/[^/]+\/api\//, async route => {
         if (route.request().resourceType() === 'script') return route.continue();
         if (!route.request().url().includes('/assistant/chat/stream')) return route.fulfill({ json: [] });
         await new Promise(resolve => setTimeout(resolve, 1550));
@@ -54,7 +54,7 @@ try {
       if (await page.getByRole('button', { name: 'Open Vini jr. assistant', exact: true }).count()) {
         throw new Error('The old in-page assistant button is still present');
       }
-      const opportunities = page.locator('.about-opportunities');
+      const opportunities = page.locator('.about-highlights');
       if (await opportunities.locator('.bear-portrait, [data-mascot-guide]').count()) {
         throw new Error('The work card still renders a mascot portrait');
       }
@@ -77,7 +77,7 @@ try {
       await state('activity', 'chat_ready');
       await page.waitForTimeout(400);
       await shot('05-reply');
-      await page.locator('[data-mascot-chat] header button').last().click();
+      await page.locator('[data-mascot-chat] [data-chat-header] button').last().click();
       if (!reduced) {
         await state('mode', 'FREE_FALLING');
         await page.waitForTimeout(265);

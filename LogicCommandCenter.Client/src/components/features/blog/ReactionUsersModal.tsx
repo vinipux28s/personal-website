@@ -1,4 +1,3 @@
-import { recordExploration } from '../../../lib/exploration';
 import { useBlogCopy } from '../../../i18n/blog-copy';
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
@@ -33,7 +32,7 @@ export function ReactionUsersModal({
     blogApi
       .reactionUsers({ postId, commentId, kind })
       .then((data) => {
-        if (!cancelled) { setUsers(data); recordExploration('article.reactions'); }
+        if (!cancelled) { setUsers(data); }
       })
       .catch(() => {
         if (!cancelled) setUsers([]);

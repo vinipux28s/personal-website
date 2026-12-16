@@ -12,7 +12,7 @@ import { useMascotMachine } from './useMascotMachine';
 import { scenarios } from './scenarios';
 import type { ArmPose, LegPose, MascotChatState, MascotExpression, MascotPose, Point, ScenarioRun } from './types';
 
-interface Props { open: boolean; chat: MascotChatState; label: string }
+interface Props { open: boolean; chat: MascotChatState; label: string; onHidden?: () => void }
 const idlePose: MascotPose = { arms: 'idle', legs: 'idle' };
 interface Scene {
   pose: MascotPose;
@@ -55,7 +55,7 @@ const DEBUG_SAMPLES: readonly {
   { id: 'peekSide', label: 'Peek Side', clip: 'peekSide', peek: { edge: 'left', hold: 2500 } },
 ];
 
-export default function MascotOverlay({ open, chat, label }: Props) {
+export default function MascotOverlay({ open, chat, label, onHidden }: Props) {
   const reduced = !!useReducedMotion();
   const [desktop, setDesktop] = useState(() => innerWidth >= 768);
   const [pageVisible, setPageVisible] = useState(() => !document.hidden);
@@ -434,6 +434,10 @@ export default function MascotOverlay({ open, chat, label }: Props) {
     if ((!desktop || reduced || !pageVisible) && state.scenario) dispatch({ type: 'SCENARIO_DONE' });
   }, [desktop, reduced, pageVisible, state.scenario]);
 
+  useEffect(() => {
+    if (!open && (state.mode === 'HIDDEN_COOLDOWN' || state.mode === 'ROAMING')) onHidden?.();
+  }, [open, state.mode, onHidden]);
+
   const thinking = state.open && state.activity === 'chat_thinking';
   const ready = state.open && state.activity === 'chat_ready';
   const falling = state.mode === 'FREE_FALLING';
@@ -505,9 +509,9 @@ export default function MascotOverlay({ open, chat, label }: Props) {
   };
 
   return createPortal(<>
-    <div data-mascot-overlay data-mode={state.mode} data-activity={state.activity} data-scenario={state.scenario?.scenario.id ?? ''} data-visible={visible} style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 41, overflow: 'clip' }}>
-      {visible && <motion.button type="button" data-mascot-body aria-label={label} onClick={event => { event.stopPropagation(); cute(); }}
-        style={{ position: 'absolute', left: 0, top: 0, width: 96, height: 96, padding: 0, border: 0, background: 'transparent', pointerEvents: 'auto', transform, transformOrigin: '48px 88px', clipPath: peekHitArea, cursor: 'pointer', borderRadius: 20 }}
+    <div data-mascot-overlay data-mode={state.mode} data-activity={state.activity} data-scenario={state.scenario?.scenario.id ?? ''} data-visible={visible} style={{ position: 'fixed', inset: 0, pointerEvents: 'none', zIndex: 46, overflow: 'clip' }}>
+      {visible && <motion.button type="button" data-mascot-body disabled={falling} aria-label={label} onClick={event => { event.stopPropagation(); cute(); }}
+        style={{ position: 'absolute', left: 0, top: 0, width: 96, height: 96, padding: 0, border: 0, background: 'transparent', pointerEvents: falling ? 'none' : 'auto', transform, transformOrigin: '48px 88px', clipPath: peekHitArea, cursor: 'pointer', borderRadius: 20 }}
         className="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400">
         <motion.div className="mascot-stage" style={{ transform: scene.peek ? undefined : landingTransform, transformOrigin: '48px 70px' }}>
           <MascotCanvas clip={clip} after={after} cue={cue} peek={scene.peek}

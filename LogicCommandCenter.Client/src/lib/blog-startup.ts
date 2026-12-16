@@ -6,6 +6,9 @@ let initialPosts: Promise<BlogPostListItem[]> | undefined;
 
 // Start the public request alongside the SPA imports, not after route rendering.
 export function prefetchBlogIndex() {
+  // A signed-in editor loads a different list. An unused public preload could
+  // otherwise resurface later when the author switches to visitor preview.
+  try { if (localStorage.getItem('auth_token')) return; } catch { /* anonymous visit */ }
   const origin = new URL(apiConfig.baseUrl, location.href).origin;
   const connection = document.createElement('link');
   connection.rel = 'preconnect';

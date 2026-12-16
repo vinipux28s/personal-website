@@ -69,6 +69,8 @@ public class GitHubBackgroundService : BackgroundService
                 try
                 {
                     var next = await client.FetchAsync(source, DateTime.UtcNow, ct);
+                    if (next.RetryAt is { } resumeAt) retryAfter[source] = resumeAt;
+                    else retryAfter.Remove(source);
                     cache.UpdateDevelopmentProvider(next);
                     cache.UpdateSyncTimestamp(source);
                     foreach (var activity in next.Activities.OrderBy(a => a.Timestamp))

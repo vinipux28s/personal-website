@@ -1,20 +1,19 @@
-import { beginAssistantExploration, recordExploration } from '../../../lib/exploration';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useReducedMotion } from '../../../hooks/useReducedMotion';
-import { Activity, Award, Calendar, Download, FileText, Hourglass, Image as ImageIcon, Languages, Layers, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Sun, X } from 'lucide-react';
+import { Award, Calendar, Download, FileText, Hourglass, Image as ImageIcon, Languages, Layers, Loader2, Mail, MessageCircle, MessageSquare, Moon, Search, Sun, X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { streamAssistantResponse } from '../../../api/assistant';
 import type { AssistantMessage, AssistantPhase, AssistantUiAction } from '../../../types/assistant';
 import { assistantBlogHref, clearAssistantNavigation, parseAssistantContent, readAssistantNavigation, saveAssistantNavigation } from './assistant-actions';
-import { readSiteControlState } from '../../../lib/site-control-state';
 import { useSiteLocale } from '../../../i18n/locale-context';
 import type { ResolvedThemeMode } from '../../../lib/theme-preference';
 import { AIChatCard } from '@/components/ui/ai-chat-card';
 
 import type { MascotChatState } from '../../mascot/types';
+import chatAvatar from '../../mascot/art/vini-celebrate.webp';
 
 const MAX_ATTACHMENT_COUNT = 3;
 const MAX_TEXT_ATTACHMENT_BYTES = 100 * 1024;
@@ -58,10 +57,6 @@ const getActionIcon = (action: AssistantUiAction) => {
     case 'open_blog':
     case 'open_blog_post':
       return MessageSquare;
-    case 'scroll_to_feedback':
-      return MessageSquare;
-    case 'open_metric_drawer':
-      return Activity;
     case 'switch_language':
       return Languages;
     case 'set_theme':
@@ -70,8 +65,6 @@ const getActionIcon = (action: AssistantUiAction) => {
 };
 
 const dispatchAssistantAction = (action: AssistantUiAction) => {
-  const expected: Record<string, string> = { switch_language: 'controls.language', set_theme: 'controls.theme', open_contact_modal: 'contact.open', open_metric_drawer: 'status.open', scroll_to_background: 'sections.background', scroll_to_vault: 'sections.achievements', scroll_to_feedback: 'sections.contact', scroll_to_project: 'projects.open' };
-  beginAssistantExploration(action.type === 'scroll_to_section' ? 'sections.' + action.target : expected[action.type]);
   window.dispatchEvent(new CustomEvent('lcc:assistant-action', { detail: action }));
 };
 
@@ -82,6 +75,8 @@ const formatActionLabel = (label: string) => {
 const chatSpring = { type: 'spring' as const, stiffness: 520, damping: 38, mass: 0.75 };
 
 interface ViniJrWidgetProps {
+  viewport: { height: number; bottom: number };
+  inlineAvatar: boolean;
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
   showLauncher?: boolean;
@@ -90,6 +85,8 @@ interface ViniJrWidgetProps {
 }
 
 export function ViniJrWidget({
+  viewport,
+  inlineAvatar,
   isOpen: controlledIsOpen,
   onOpenChange,
   showLauncher = true,
@@ -111,6 +108,7 @@ export function ViniJrWidget({
   const [attachments, setAttachments] = useState<File[]>([]);
   const [attachmentError, setAttachmentError] = useState('');
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const followLatest = useRef(true);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const idleTimeoutRef = useRef<number | null>(null);
@@ -120,8 +118,15 @@ export function ViniJrWidget({
   const canSend = inputValue.trim().length > 0 && !isStreaming;
   const isControlled = controlledIsOpen !== undefined;
   const isOpen = controlledIsOpen ?? uncontrolledIsOpen;
-  useEffect(() => { if (isOpen) recordExploration('assistant.open', true); }, [isOpen]);
   const isLightTheme = themeMode === 'light';
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const frame = requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('#assistant-panel textarea')?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isOpen]);
 
   useEffect(() => {
     saveAssistantNavigation(navigationStateRef.current);
@@ -146,7 +151,7 @@ export function ViniJrWidget({
         setInputValue(saved.inputValue);
         setConversationId(saved.conversationId);
       }
-      if (!isControlled) setUncontrolledIsOpen(readSiteControlState().assistantOpen);
+      if (!isControlled) setUncontrolledIsOpen(false);
     };
     window.addEventListener('pageshow', restore);
     return () => window.removeEventListener('pageshow', restore);
@@ -160,7 +165,7 @@ export function ViniJrWidget({
     ? 'border-red-300 bg-red-50 text-red-800'
     : 'border border-red-400/25 bg-red-500/12 text-red-50';
   const actionButtonClass = isLightTheme
-    ? 'border-[#0070f3]/25 bg-[#0070f3]/8 text-[#0070f3] hover:border-[#0070f3]/40 hover:bg-[#0070f3]/14'
+    ? 'border-[#0070f3]/25 bg-[#0070f3]/8 text-[#003e8a] hover:border-[#0070f3]/40 hover:bg-[#0070f3]/14'
     : 'border-[#0070f3]/25 bg-[#0070f3]/10 text-[#66b3ff] hover:border-[#0070f3]/45 hover:bg-[#0070f3]/16';
   useEffect(() => {
     setMessages((current) => {
@@ -191,12 +196,36 @@ export function ViniJrWidget({
     return copy.assistant.ready;
   }, [copy.assistant, phase]);
 
-  useEffect(() => {
-    scrollContainerRef.current?.scrollTo({
-      top: scrollContainerRef.current.scrollHeight,
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+  useLayoutEffect(() => {
+    const log = scrollContainerRef.current;
+    if (!isOpen || !log) return;
+    // Keep the latest answer visible on rotation or when the composer grows.
+    // Someone scrolling through older answers should keep their place.
+    followLatest.current = true;
+    let width = log.clientWidth;
+    let height = log.clientHeight;
+    const trackEnd = () => {
+      if (width === log.clientWidth && height === log.clientHeight) {
+        followLatest.current = log.scrollHeight - height - log.scrollTop <= 4;
+      }
+    };
+    const observer = new ResizeObserver(() => {
+      width = log.clientWidth;
+      height = log.clientHeight;
+      if (followLatest.current) log.scrollTop = log.scrollHeight;
     });
-  }, [messages]);
+    observer.observe(log);
+    log.addEventListener('scroll', trackEnd, { passive: true });
+    return () => {
+      observer.disconnect();
+      log.removeEventListener('scroll', trackEnd);
+    };
+  }, [isOpen]);
+
+  useLayoutEffect(() => {
+    const log = scrollContainerRef.current;
+    if (isOpen && log && followLatest.current) log.scrollTop = log.scrollHeight;
+  }, [messages, isOpen]);
 
   useEffect(() => {
     const openAssistant = () => {
@@ -287,6 +316,7 @@ export function ViniJrWidget({
       idleTimeoutRef.current = null;
     }
 
+    followLatest.current = true;
     setMessages((currentMessages) => [...currentMessages, userMessage, assistantMessage]);
     setInputValue('');
     setPhase('thinking');
@@ -328,7 +358,7 @@ export function ViniJrWidget({
         setPhase('error');
         updateAssistantMessage(assistantMessageId, (message) => ({
           ...message,
-          content: streamEvent.message,
+          content: streamEvent.code === 'server_error' ? copy.assistant.unavailable : streamEvent.message,
           status: 'error',
         }));
       }
@@ -336,19 +366,14 @@ export function ViniJrWidget({
       if (!(error instanceof DOMException && error.name === 'AbortError')) {
         didError = true;
         setPhase('error');
-        const fallbackMessage =
-          error instanceof Error
-            ? error.message
-            : copy.assistant.unavailable;
         updateAssistantMessage(assistantMessageId, (message) => ({
           ...message,
-          content: fallbackMessage,
+          content: copy.assistant.unavailable,
           status: 'error',
         }));
       }
     } finally {
       if (receivedDone && responseText.trim() && !didError && !abortController.signal.aborted) {
-        recordExploration('assistant.reply');
         setCompletedReplies(count => count + 1);
         setAttachments([]);
         setAttachmentError('');
@@ -433,10 +458,11 @@ export function ViniJrWidget({
       onAnimationComplete={() => window.dispatchEvent(new Event('lcc:chat-settled'))}
       style={{ transformOrigin: '100% 100%' }}
       className="pointer-events-auto ml-auto w-[min(calc(100vw-2rem),372px)] sm:w-[388px]"
-      aria-label="Vini jr. assistant chat"
+      role="dialog" id="assistant-panel" aria-label="Vini jr."
     >
       <AIChatCard
         mascotAnchor
+        headerIcon={inlineAvatar && <img data-chat-avatar src={chatAvatar} alt="" width={38} height={38} />}
         title="Vini jr."
         subtitle={statusLabel}
         subtitleClassName={phase === 'idle'
@@ -461,7 +487,6 @@ export function ViniJrWidget({
         contentClassName={`space-y-3 px-4 py-4 scrollbar-thin scrollbar-track-transparent ${
           isLightTheme ? 'scrollbar-thumb-slate-300' : 'scrollbar-thumb-white/10'
         }`}
-        className="h-[min(560px,calc(100svh-12rem))] min-h-[min(400px,calc(100svh-12rem))]"
         attachments={
           <>
             <input
@@ -504,12 +529,13 @@ export function ViniJrWidget({
             return (
               <div key={message.id} className={`flex ${isAssistant ? 'justify-start' : 'justify-end'}`}>
                 <div
-                  className={`max-w-[82%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                  data-chat-role={message.role}
+                  className={`min-w-0 max-w-[88%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere] ${
                     isAssistant
                       ? message.status === 'error'
                         ? assistantErrorBubbleClass
                         : assistantBubbleClass
-                      : 'about-primary border text-white shadow-[0_8px_24px_rgba(0,112,243,0.28)]'
+                      : 'border border-[#075cca] bg-[#0864db] text-white'
                   }`}
                 >
                   {isAssistant ? (
@@ -520,7 +546,7 @@ export function ViniJrWidget({
                       <div
                         className={`break-words [&_a]:underline [&_code]:rounded [&_code]:px-1 [&_code]:py-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0 [&_p+p]:mt-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:p-3 [&_pre]:text-[13px] [&_strong]:font-semibold [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 ${
                           isLightTheme
-                            ? '[&_a]:text-[#0070f3] [&_code]:bg-slate-950/[0.06] [&_pre]:bg-slate-950/[0.04]'
+                            ? '[&_a]:text-[#004da4] [&_code]:bg-slate-950/[0.06] [&_pre]:bg-slate-950/[0.04]'
                             : '[&_a]:text-[#66b3ff] [&_code]:bg-white/8 [&_pre]:bg-black/25'
                         }`}
                       >
@@ -541,11 +567,7 @@ export function ViniJrWidget({
                                 onClick={event => {
                                   if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                                   event.preventDefault();
-                                  beginAssistantExploration(action.type === 'open_blog' ? 'blog.visit' : 'blog.article');
-                                  if (document.documentElement.dataset.portfolioNative === 'true') {
-                                    saveAssistantNavigation({ messages, inputValue, conversationId });
-                                    window.location.assign(blogHref);
-                                  } else navigate(blogHref);
+                                  navigate(blogHref);
                                 }}
                                 className={`${baseClass} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0070f3]`}>
                                 <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -557,7 +579,7 @@ export function ViniJrWidget({
                               return (
                                 <a
                                   key={`${message.id}-${action.type}-${action.label}`}
-                                  onClick={() => beginAssistantExploration('contact.cv')} href={getCvHref()}
+                                  href={getCvHref()}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className={baseClass}
@@ -572,7 +594,7 @@ export function ViniJrWidget({
                               return (
                                 <a
                                   key={`${message.id}-${action.type}-${action.label}`}
-                                  onClick={() => beginAssistantExploration('contact.schedule')} href="https://cal.com/oleksandr-vinichenko"
+                                  href="https://cal.com/oleksandr-vinichenko"
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className={baseClass}
@@ -629,7 +651,9 @@ export function ViniJrWidget({
   );
 
   return (
-    <div data-mascot-chat-frame className="pointer-events-none fixed bottom-20 right-4 z-40 sm:bottom-[5.5rem] sm:right-5">
+    <div data-mascot-chat-frame data-short-chat={viewport.height <= 480 ? '' : undefined}
+      style={{ '--chat-height': viewport.height + 'px', '--chat-inset': viewport.bottom + 'px' } as React.CSSProperties}
+      className="pointer-events-none fixed z-[45]">
       <AnimatePresence>
         {isOpen ? (
           chatPanel

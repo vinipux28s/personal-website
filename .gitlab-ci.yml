@@ -116,6 +116,11 @@ api-test:
     - cd LogicCommandCenter.Api && dotnet run --no-build --configuration Release -- --validate-assistant-knowledge && cd ..
     - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release
     - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release -- --assistant-knowledge-postgres
+    - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release -- --development-metrics
+    - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release -- --blog-pinning-postgres
+    - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release -- --blog-views-postgres
+    - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release -- --buffer-publish-postgres
+    - dotnet run --project LogicCommandCenter.Api.Tests --no-build --configuration Release -- --blog-media
 
 client-test:
   <<: [*rules-app-code, *interruptible]
@@ -133,6 +138,9 @@ client-test:
     - cd LogicCommandCenter.Client
     - npm ci --legacy-peer-deps
     - node scripts/verify-assistant-actions.mjs
+    - node scripts/verify-background-data.mjs
+    - node scripts/verify-achievement-data.mjs
+    - npm run typecheck
     - npm run build
 
 # ==========================================
@@ -190,6 +198,12 @@ package-client:
       VITE_ASSISTANT_STREAM_MODE="${VITE_ASSISTANT_STREAM_MODE:-api}"
       VITE_CARTO_BASEMAP_KEY="$(env_get VITE_CARTO_BASEMAP_KEY)"
 
+      # Use the guest workspace preview for portfolio review until Motion ships.
+      MOTION_PREVIEW=""
+      if [ "$CI_COMMIT_REF_SLUG" = "feat-recruiter-portfolio" ] || [ "$CI_COMMIT_BRANCH" = "dev" ]; then
+        MOTION_PREVIEW="https://feat-guest-workspace.motion.preview.oleksandr-vinichenko.com/?guest=1"
+      fi
+
       for key in VITE_EMAILJS_SERVICE_ID VITE_EMAILJS_TEMPLATE_ID VITE_EMAILJS_PUBLIC_KEY VITE_CARTO_BASEMAP_KEY; do
         eval "val=\$$key"
         if [ -z "$val" ]; then
@@ -200,7 +214,9 @@ package-client:
 
       echo "Building client with VITE_API_URL=https://$DOM_API"
       docker build \
+        --build-arg "CHAT_UPSTREAM=${STACK_NAME}-api" \
         --build-arg "VITE_API_URL=https://$DOM_API" \
+        --build-arg "VITE_MOTION_GUEST_URL=$MOTION_PREVIEW" \
         --build-arg "VITE_EMAILJS_SERVICE_ID=$VITE_EMAILJS_SERVICE_ID" \
         --build-arg "VITE_EMAILJS_TEMPLATE_ID=$VITE_EMAILJS_TEMPLATE_ID" \
         --build-arg "VITE_EMAILJS_PUBLIC_KEY=$VITE_EMAILJS_PUBLIC_KEY" \
@@ -237,6 +253,7 @@ package-client:
       require "${ENV_NAME:-}" ENV_NAME
 
       AUTH_LABELS=""
+      FRONT_HOSTS="${DOM_FRONT_LEGACY}, ${DOM_FRONT}"
       if [ "${ENV_NAME:-}" != "production" ]; then
         echo "🔒 Enabling Basic Auth protection for preview environment: ${ENV_NAME}"
         
@@ -248,6 +265,10 @@ package-client:
             caddy.basic_auth.${USER_NAME}: \"${ESCAPED_HASH}\""
       else
         echo "🌐 Public production deployment detected — skipping Basic Auth"
+        # Opt in once the alternate name and www have DNS records for this origin.
+        if [ "${ENABLE_SURNAME_ALIAS:-false}" = "true" ]; then
+          FRONT_HOSTS="${FRONT_HOSTS}, oleksandr-vinchenko.com, www.oleksandr-vinchenko.com"
+        fi
       fi
 
       if [ -z "${APP_ENV_FILE:-}" ]; then
@@ -391,7 +412,7 @@ package-client:
             retries: 3
             start_period: 10s
           labels:
-            caddy: "${DOM_FRONT_LEGACY}, ${DOM_FRONT}"
+            caddy: "${FRONT_HOSTS}"
             caddy.reverse_proxy: "{{upstreams 3000}}"
             caddy.reverse_proxy.health_uri: /
             caddy.reverse_proxy.health_interval: 15s
@@ -465,6 +486,10 @@ package-client:
       docker compose -p "${STACK_NAME}" pull
       docker compose -p "${STACK_NAME}" up -d --force-recreate --wait --wait-timeout 120
       docker compose -p "${STACK_NAME}" ps
+      # Exercise the same-origin proxy and deterministic greeting inside the
+      # deployed client, including password-protected preview environments.
+      docker exec "${STACK_NAME}-client" wget -T 10 -qO- --header='Content-Type: application/json' --post-data='{"message":"hi","layoutLocale":"en"}' http://127.0.0.1:3000/api/assistant/chat/stream | awk '/Hi! Want to explore/ { greeting=1 } /^event: done/ { done=1 } END { exit !(greeting && done) }'
+      echo "Assistant greeting streamed successfully through the client."
       docker image prune -f
       REMOTE
 

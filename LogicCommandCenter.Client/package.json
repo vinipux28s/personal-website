@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/build-ssg.mjs"
+    "build": "node scripts/build-ssg.mjs",
+    "typecheck": "tsc -p tsconfig.app.json",
+    "cv:build": "node scripts/verify-cv-print.mjs --write",
+    "cv:check": "node scripts/verify-cv-print.mjs"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",

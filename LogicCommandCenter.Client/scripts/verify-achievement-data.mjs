@@ -17,7 +17,9 @@ assert(compareAchievements({ ...example, scope: 'International', placement: 2 },
 assert(compareAchievements(example, { ...example, placement: 2, yearLabel: '2026' }) < 0, 'Placement precedes recency');
 assert(compareAchievements({ ...example, yearLabel: '2026' }, example) < 0, 'Year resolves equal prestige');
 assert(compareAchievements(example, { ...example, placement: undefined, scope: 'International' }) < 0, 'Ranked results precede unranked credentials');
-const firstEight = sorted.slice(0, 8);
+const firstEight = sorted.filter(item => item.featured);
+assert.equal(firstEight.length, 8);
+assert(!firstEight.some(item => item.category === 'Certifications' || item.id.includes('chemistry')));
 for (const category of ['Programming', 'Physics', 'Mathematics', 'Languages']) {
   assert(firstEight.some(item => item.category === category), `${category} appears without expansion`);
 }

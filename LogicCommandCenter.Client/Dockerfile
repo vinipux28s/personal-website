@@ -13,7 +13,7 @@ COPY . .
 ARG VITE_API_URL=http://localhost:8080
 ENV VITE_API_URL=$VITE_API_URL
 
-ARG VITE_API_URL
+ARG VITE_MOTION_GUEST_URL
 ARG VITE_EMAILJS_SERVICE_ID
 ARG VITE_EMAILJS_TEMPLATE_ID
 ARG VITE_EMAILJS_PUBLIC_KEY
@@ -22,7 +22,6 @@ ARG VITE_ASSISTANT_STREAM_MODE=api
 ARG VITE_APP_ENV=production
 ARG VITE_CARTO_BASEMAP_KEY
 
-ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_EMAILJS_SERVICE_ID=$VITE_EMAILJS_SERVICE_ID
 ENV VITE_EMAILJS_TEMPLATE_ID=$VITE_EMAILJS_TEMPLATE_ID
 ENV VITE_EMAILJS_PUBLIC_KEY=$VITE_EMAILJS_PUBLIC_KEY
@@ -31,6 +30,7 @@ ENV VITE_ASSISTANT_STREAM_MODE=$VITE_ASSISTANT_STREAM_MODE
 ENV VITE_APP_ENV=$VITE_APP_ENV
 ENV VITE_CARTO_BASEMAP_KEY=$VITE_CARTO_BASEMAP_KEY
 
+ENV VITE_SAME_ORIGIN_CHAT=true
 RUN npm run build
 
 # Stage 2: Production with Nginx
@@ -41,6 +41,9 @@ RUN rm /etc/nginx/conf.d/default.conf
 
 # Copy custom nginx config
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+# The external Docker network contains multiple stacks with the alias "api".
+ARG CHAT_UPSTREAM=api
+RUN sed -i "s/set \$chat_backend api:8080/set \$chat_backend ${CHAT_UPSTREAM}:8080/" /etc/nginx/conf.d/default.conf
 
 # Copy built assets
 COPY --from=build /app/dist /usr/share/nginx/html

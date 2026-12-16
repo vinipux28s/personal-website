@@ -17,7 +17,7 @@ const start = () => {
 }
 const boot = (window as any).__portfolioBoot
 if (boot) boot.start = start
-if (!document.getElementById('portfolio-state') || boot?.action || boot?.explore) start()
+if (!document.getElementById('portfolio-state') || boot?.clicks.length) start()
 else if (performance.getEntriesByName('first-contentful-paint').length) setTimeout(start, 0)
 else if (PerformanceObserver.supportedEntryTypes.includes('paint')) {
   const observer = new PerformanceObserver(list => {
