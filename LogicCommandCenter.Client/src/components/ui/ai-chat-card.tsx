@@ -136,8 +136,7 @@ export function AIChatCard({
       data-mascot-chat={mascotAnchor ? '' : undefined}
       className={cn(
         'flex w-full flex-col overflow-hidden rounded-[24px] border border-[color-mix(in_srgb,var(--portfolio-muted-text)_20%,transparent)] text-foreground',
-        'pf-theme-0-2 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.6)]',
-        '!bg-[color-mix(in_srgb,var(--portfolio-page-bg)_90%,transparent)]',
+        'pf-theme-0-2 !bg-[var(--portfolio-page-bg)] shadow-[0_20px_50px_rgba(0,0,0,0.6)]',
         className,
       )}
     >

@@ -75,6 +75,15 @@ async (page, { baseURL = 'http://127.0.0.1:4173' } = {}) => {
   await toggle.click();
   await chat.locator('textarea').waitFor();
   await page.waitForFunction(() => document.activeElement.matches('#assistant-panel textarea'));
+  const opaque = await chat.locator('[data-mascot-chat]').evaluate(element => {
+    const swatch = document.createElement('span');
+    swatch.style.backgroundColor = 'var(--portfolio-page-bg)';
+    element.append(swatch);
+    const matches = getComputedStyle(swatch).backgroundColor === getComputedStyle(element).backgroundColor;
+    swatch.remove();
+    return matches;
+  });
+  assert(opaque, 'Page text must stay hidden behind the assistant even without backdrop blur');
   for (const [question, answer] of [
     ['What is your expected salary range?', 'market-aligned compensation'],
     ['How do I pronounce your name?', 'vee-nee-CHEN-koh'],
